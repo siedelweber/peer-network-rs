@@ -37,7 +37,7 @@ The document practices the labeling discipline: the label at each heading or env
 
 **Requirement (std only)** · `req:xchg:std-only` Version 1 targets std only; no `no_std` engineering. Potential consumers are workspace packages. If interchange documents ever travel to constrained targets, `no_std` support becomes a recorded revision with its own design pass, cheaper then than speculative generality now.
 
-**Requirement (Determinism as an API property)** · `req:xchg:determinism` The API makes non-determinism unrepresentable rather than checked-for: encoding takes typed values and can only emit canonical bytes; decoding refuses non-canonical input at the door, so downstream code never holds a non-canonical document. Byte equality of encodings is equality of structures, and the crate's public surface preserves that property everywhere (`metathm:interchange:unique-names`).
+**Requirement (Determinism as an API property)** · `req:xchg:determinism` The API makes non-determinism unrepresentable rather than checked-for: encoding takes typed values and can only emit canonical bytes; decoding refuses non-canonical input at the door, so downstream code never holds a non-canonical document. Byte equality of encodings is equality of structures, and the crate's public surface preserves that property everywhere (`metathm:interchange:unique-names`). In the designed document-struct route, only bridge-private serde wrappers describe documents, and only the strict reader constructs a received document. Public structs expose neither unrestricted serde implementation nor access to another serializer/deserializer (`amend:xchg:document-structs`). That route is unbuilt.
 
 ## Scope boundary · `sec:xchg:scope`
 
