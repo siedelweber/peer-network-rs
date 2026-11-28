@@ -50,6 +50,25 @@ impl tracing::Subscriber for Observer {
 /// ´test:integration:disclosure-profile´
 #[test]
 fn disclosure_profile() {
+    // A sibling test may register the same callsite without a subscriber.
+    // Keep the span witness in a process with only this test selected.
+    if std::env::var_os("PN_EPOCH_DISCLOSURE_PROFILE_CHILD").is_none() {
+        let child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "admission::ridge_charge::publication::disclosures::profile::disclosure_profile",
+                "--nocapture",
+            ])
+            .env("PN_EPOCH_DISCLOSURE_PROFILE_CHILD", "1")
+            .output()
+            .unwrap();
+        assert!(child.status.success(), "isolated disclosure profile: {child:?}");
+        assert!(
+            String::from_utf8_lossy(&child.stdout).contains("running 1 test"),
+            "isolated test was not selected: {child:?}"
+        );
+        return;
+    }
     let (closed, carrier, check) = fixture(None);
     let admitted = publication::assemble(&closed, carrier, &check).unwrap();
     let raw = admitted.disclosures();
