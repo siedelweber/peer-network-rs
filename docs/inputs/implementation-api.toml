@@ -3,9 +3,9 @@ version = [1, 0, 0]
 
 [[rows]]
 name = "submit-act"
-operation = "Submit a proposed act"
+operation = "Submit a completed act"
 contracts = ["sig:design:records", "alg:design:admission", "sig:design:host"]
-behavior = "Validate the typed act and its public authentication evidence, preserve its structural identifier and record an atomic receipt. A receipt is not final membership, admission or publication; return its durable status and permit status recovery by act identifier."
+behavior = "The designed successor accepts a completed act, its exact approval and required domain documents and openings as one nameable invocation. After execution admission it returns a complete receipt or server-class error; no local proposal or intermediate status is offered. Inclusion is read from acts lists of exact selected claims, not inferred from a receipt or a lost response. This route remains unbuilt pending its domain, authority and private-opening admissions."
 requirements = ["complete-acts", "admission", "final-membership"]
 bite = 8
 
@@ -21,7 +21,7 @@ bite = 8
 name = "fetch-publication"
 operation = "Read fixed epoch payloads"
 contracts = ["sig:design:host", "dec:api:schema"]
-behavior = "The API owners admit named domain reads, their contextual discovery and preview before service. Exact payload bytes follow (`inv:design:fixed-payload-carriage`); typed projections are distinct read results under (`inv:api:document-bytes`). Until the coordinated title replacement, the first historical read returns its exact version-one document under (`inv:api:document-bytes`); that cut withdraws delivery of title-bearing documents of the single-owner design under (`conv:actepoch:title-removal`). The successor title service is designed and unbuilt: it reads an explicitly named timeline at a named evaluation point and separately lists branches, without a default winner."
+behavior = "The designed successor first offers an explicitly named exact domain-document fetch with contextual profiled introspection and an admitted provider; further lists, schemas and references require their own admissions. Exact payload bytes follow (`inv:design:fixed-payload-carriage`); selected view fields are distinct from a complete domain document under (`inv:api:document-bytes`). The designed historical version-one read is withdrawn only with its coordinated producer and consumer replacement under (`conv:actepoch:title-removal`). The successor title service remains designed and unbuilt, with no default winner."
 requirements = ["publication"]
 bite = 8
 
@@ -29,7 +29,7 @@ bite = 8
 name = "replay-inputs"
 operation = "Fetch replay inputs"
 contracts = ["sig:design:host", "sig:design:replay", "alg:design:reconstruction"]
-behavior = "Return the disclosed causes, declaration editions and exact evidence documents named by the historical package until the coordinated title replacement, or, after admission, by the epoch record under (`inv:design:epoch-reference-authority`). A bounded page states its scope and continuation; only the verifier can establish complete reconstruction. The replay crate consumes these public bytes without server-side replay authority. Delivery of old title-bearing packages ends with (`conv:actepoch:title-removal`)."
+behavior = "The designed successor reads exact named evidence documents through admitted providers and reference bindings under (`inv:design:epoch-reference-authority`). Lists and bounded pages preserve an explicit immutable selection; a partial page does not establish required replay closure. The replay crate checks the public bytes and references independently, without server-side replay authority. The designed historical package route ends only with its coordinated replacement under (`conv:actepoch:title-removal`)."
 requirements = ["public-inputs", "replay"]
 bite = 9
 
@@ -45,6 +45,6 @@ bite = 10
 name = "faucet"
 operation = "Grant development test asset"
 contracts = ["sig:devnet:faucet", "sig:design:devnet", "rule:devnet:grant-outcomes"]
-behavior = "Only in the declared development run, validate the recipient and exact amount, reserve the published quotas and funds, and return the durable grant state or its attributable refusal. Recover by run/request identifier; a grant is not a burn and supplies no standing."
+behavior = "A future development-only grant route remains absent from discovery until its owner admits a receipt subject and authority/recovery binding. Its eventual invocation must end in a truthful complete receipt or server-class error; no grant-status or durable response-recovery route is inferred here. A grant is not a burn and supplies no standing."
 requirements = ["burn-boundary", "public-inputs"]
 bite = 8

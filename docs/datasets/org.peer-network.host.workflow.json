@@ -8,153 +8,63 @@
   "rows": [
     {
       "category": "operation",
-      "contract": "sig:design:host",
-      "inputs": "stage, act identifier and exact public proposal header or approval document; private handshake material stays in the reviewed custody context",
-      "kind": "mutation",
-      "name": "submitAct",
-      "outcome": "transient handshake response or committed slot winner and placement; no durable receipt or stage for an unordered attempt",
+      "contract": "rule:api:read-scope",
+      "inputs": "resolved context and an admitted document name or exact epoch claim",
+      "kind": "query",
+      "name": "exact document fetch (operation names unassigned)",
+      "outcome": "Found with complete domain bytes, Unknown or Unavailable under (`rule:api:read-scope`)",
+      "status": "planned; not served",
+      "surface": "node"
+    },
+    {
+      "category": "operation",
+      "contract": "rule:api:read-scope",
+      "inputs": "resolved context, ordered names or admitted reference roles and bounds",
+      "kind": "query",
+      "name": "explicit lists, domain schemas and references (operation names unassigned)",
+      "outcome": "per-entry results in requested positions; required closure is checked by the reader",
+      "status": "planned; not served",
+      "surface": "node"
+    },
+    {
+      "category": "operation",
+      "contract": "model:api:profile-reads",
+      "inputs": "resolved context, scope, order and continuation",
+      "kind": "query",
+      "name": "navigation and Actor listing (operation names unassigned)",
+      "outcome": "marker-selected claims, claims beyond them and the separate host pointer; no default newest",
       "status": "planned; not served",
       "surface": "node"
     },
     {
       "category": "operation",
       "contract": "rule:api:submission",
-      "inputs": "act identifier",
-      "kind": "query",
-      "name": "actStatus",
-      "outcome": "committed winning ActId and epoch/position for the queried author/sequence slot, or Unknown before commitment; unavailable evidence stays Unavailable",
+      "inputs": "completed act, exact approval and every required document and opening",
+      "kind": "mutation",
+      "name": "act submission (operation name unassigned)",
+      "outcome": "receipt or server-class error under (`rule:api:execution-receipt-boundary`); no staged status",
       "status": "planned; not served",
       "surface": "node"
     },
     {
       "category": "operation",
-      "contract": "sig:design:storage",
-      "inputs": "consistent epoch/profile/version/read-view selectors and bounded selections",
-      "kind": "query",
-      "name": "epoch facts (operation names unassigned)",
-      "outcome": "reviewed typed views beside fixed source payloads; no default newest claim",
+      "contract": "rule:api:execution-receipt-boundary",
+      "inputs": "complete wish documents; open adds the complete content document",
+      "kind": "mutation",
+      "name": "open or close wish (operation names unassigned)",
+      "outcome": "receipt or server-class error",
       "status": "planned; not served",
       "surface": "node"
     },
     {
       "category": "operation",
-      "contract": "proto:design:encoding",
-      "inputs": "explicit historical selection or admitted exact epoch claim",
-      "kind": "query",
-      "name": "publication reads (operation names unassigned)",
-      "outcome": "historical complete package under (`inv:api:document-bytes`); successor independently selected fixed payloads and derived planned-read manifest",
+      "contract": "amend:api:development-faucet",
+      "inputs": "held",
+      "kind": "mutation",
+      "name": "development faucet",
+      "outcome": "absent from discovery until its receipt subject is admitted under (`amend:api:development-faucet`)",
       "status": "planned; not served",
       "surface": "node"
-    },
-    {
-      "category": "operation",
-      "contract": "sig:design:replay",
-      "inputs": "exact epoch claim and admitted bounded selection",
-      "kind": "query",
-      "name": "replay inputs (operation names unassigned)",
-      "outcome": "public causes and referenced evidence; complete replay depends on checked required references, not one response",
-      "status": "planned; not served",
-      "surface": "node"
-    },
-    {
-      "category": "operation",
-      "contract": "sig:design:readouts",
-      "inputs": "declared request and boundary",
-      "kind": "query",
-      "name": "rawService",
-      "outcome": "unsupported until the optional readout cut",
-      "status": "planned; not served",
-      "surface": "node"
-    },
-    {
-      "category": "operation",
-      "contract": "sig:devnet:faucet",
-      "inputs": "run, request, destination and exact amount",
-      "kind": "mutation",
-      "name": "grant",
-      "outcome": "durable reservation and funding status, development profile only",
-      "status": "planned; not served",
-      "surface": "node"
-    },
-    {
-      "category": "operation",
-      "contract": "rule:devnet:grant-outcomes",
-      "inputs": "run and request",
-      "kind": "query",
-      "name": "grantStatus",
-      "outcome": "reserved, uncertain or reconciled funding receipt",
-      "status": "planned; not served",
-      "surface": "node"
-    },
-    {
-      "category": "operation",
-      "contract": "rule:harness:wallet-recovery",
-      "inputs": "run, request and wallet selection",
-      "kind": "mutation",
-      "name": "clientFund",
-      "outcome": "funding workflow stage",
-      "status": "planned; not served",
-      "surface": "client"
-    },
-    {
-      "category": "operation",
-      "contract": "rule:harness:burn-targets",
-      "inputs": "run, request, prepared authenticated binding, asset, amount and fee policy",
-      "kind": "mutation",
-      "name": "clientBurnNew",
-      "outcome": "new-account destruction stage; no inferred admission",
-      "status": "planned; not served",
-      "surface": "client"
-    },
-    {
-      "category": "operation",
-      "contract": "rule:harness:burn-targets",
-      "inputs": "run, request, existing binding, asset, amount and fee policy",
-      "kind": "mutation",
-      "name": "clientBurnExisting",
-      "outcome": "fresh destruction stage, including gift funding; no transferred old burn",
-      "status": "planned; not served",
-      "surface": "client"
-    },
-    {
-      "category": "operation",
-      "contract": "rule:harness:wallet-recovery",
-      "inputs": "original run and request",
-      "kind": "mutation",
-      "name": "clientRecover",
-      "outcome": "authoritative recovered stage or unknown effect",
-      "status": "planned; not served",
-      "surface": "client"
-    },
-    {
-      "category": "operation",
-      "contract": "open:identity:act-production-concealment",
-      "inputs": "selected run, author and unused public slot, intended act, and private custody capability outside public variables",
-      "kind": "mutation",
-      "name": "clientPrepareAct",
-      "outcome": "prepared proposal status or unsupported custody",
-      "status": "planned; not served",
-      "surface": "client"
-    },
-    {
-      "category": "operation",
-      "contract": "open:crypto:dependency-admission",
-      "inputs": "exact verified act and current original proposal in private working custody",
-      "kind": "mutation",
-      "name": "clientApproveAct",
-      "outcome": "approval and submission stage after all equality and opening checks",
-      "status": "planned; not served",
-      "surface": "client"
-    },
-    {
-      "category": "operation",
-      "contract": "open:identity:act-production-concealment",
-      "inputs": "selected run and author, known slot if available, and complete authenticated public history",
-      "kind": "query",
-      "name": "clientRecoverAct",
-      "outcome": "public winning act and placement, unspent-at-prefix slot for a fresh attempt, or unavailable evidence; no recovered pending state",
-      "status": "planned; not served",
-      "surface": "client"
     },
     {
       "category": "operation",
@@ -168,23 +78,13 @@
     },
     {
       "category": "operation",
-      "contract": "amend:api:node-package",
-      "inputs": "authenticated local selection",
-      "kind": "query",
-      "name": "inspect",
-      "outcome": "bounded operational state",
+      "contract": "rule:api:middleware-view",
+      "inputs": "a local connection under (`rule:api:middleware-view`)",
+      "kind": "query and mutation",
+      "name": "health and supported control (operation names unassigned)",
+      "outcome": "admin status or an admin action result",
       "status": "planned; not served",
-      "surface": "control"
-    },
-    {
-      "category": "operation",
-      "contract": "amend:api:node-package",
-      "inputs": "explicit allow-listed local operation",
-      "kind": "mutation",
-      "name": "administer",
-      "outcome": "durable administration outcome or unsupported",
-      "status": "planned; not served",
-      "surface": "control"
+      "surface": "admin"
     },
     {
       "action": "Validate profile, run, request, this attempt's target and amount, authority and resource limits before effects.",
@@ -298,7 +198,7 @@
     },
     {
       "category": "hold",
-      "evidence": "reviewed SDL/register/introspection equality, native exact scalars, declared control-register capacities with independent agreement and measured finite listener limits, direct-listener contract and its stated path cost, independent messages and historical package reads",
+      "evidence": "reviewed profiled runtime view, mapping and contextual introspection agreement, native exact scalars, finite route and listener capacities, direct-listener contract and its stated path cost, independent messages and exact domain-document reads; the built in-process control edition retains its authored schema/register evidence until coordinated replacement",
       "hold": "open:design:api-evidence",
       "name": "8-i",
       "owner": "lane/design",
