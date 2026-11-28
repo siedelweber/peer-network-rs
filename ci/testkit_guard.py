@@ -19,7 +19,7 @@ FEATURE_CLASSES = {
     'pn-fixtures': {},
     'pn-graph': {},
     'pn-host': {'default': 'production', 'development-network': 'production'},
-    'pn-interchange': {},
+    'pn-interchange': {'naming': 'production'},
     'pn-records': {'test-support': 'development-only'},
     'pn-secret-home': {}, 'pn-testkit': {}, 'pn-verification': {},
     'pn-wallet': {'default': 'production', 'fuzzing': 'development-only'},

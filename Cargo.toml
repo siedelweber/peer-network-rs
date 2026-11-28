@@ -12,6 +12,7 @@ version = "0.1.0"
 license = "AGPL-3.0-only"
 
 [workspace.dependencies]
+blake3 = { version = "1.8.8", default-features = false, features = ["std"] }
 rustix = { version = "=1.1.6", features = ["mm", "process"] }
 zeroize = { version = "=1.9.1", default-features = false }
 getrandom = { version = "=0.4.3", default-features = false }

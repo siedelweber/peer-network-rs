@@ -48668,7 +48668,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "Inflector@0.11.4",
           "first_line": 5,
           "last_line": 7,
@@ -51816,7 +51816,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "ar_archive_writer@0.5.5",
           "first_line": 9,
           "last_line": 10,
@@ -52348,7 +52348,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "async-graphql-derive@7.2.1",
           "first_line": 465,
           "last_line": 466,
@@ -52933,7 +52933,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "async-graphql-parser@7.2.1",
           "first_line": 696,
           "last_line": 697,
@@ -53112,7 +53112,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "async-graphql-value@7.2.1",
           "first_line": 927,
           "last_line": 928,
@@ -55741,7 +55741,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "async-graphql@7.2.1",
           "first_line": 234,
           "last_line": 235,
@@ -56039,7 +56039,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "async-io@2.6.0",
           "first_line": 1158,
           "last_line": 1159,
@@ -56645,7 +56645,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "asynk-strim@0.1.5",
           "first_line": 1391,
           "last_line": 1392,
@@ -69282,7 +69282,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "concurrent-queue@2.5.0",
           "first_line": 1418,
           "last_line": 1419,
@@ -71415,7 +71415,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "crossbeam-utils@0.8.23",
           "first_line": 1651,
           "last_line": 1652,
@@ -72633,7 +72633,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "darling@0.23.0",
           "first_line": 1888,
           "last_line": 1889,
@@ -73243,7 +73243,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "darling_core@0.23.0",
           "first_line": 1915,
           "last_line": 1916,
@@ -73356,7 +73356,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "darling_macro@0.23.0",
           "first_line": 1942,
           "last_line": 1943,
@@ -74918,7 +74918,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "encoding_rs@0.8.44",
           "first_line": 1969,
           "last_line": 1970,
@@ -76910,7 +76910,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "form_urlencoded@1.2.2",
           "first_line": 2254,
           "last_line": 2255,
@@ -77663,7 +77663,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "futures-io@0.3.34",
           "first_line": 2489,
           "last_line": 2490,
@@ -77881,7 +77881,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "futures-lite@2.6.1",
           "first_line": 2726,
           "last_line": 2727,
@@ -83098,7 +83098,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "hermit-abi@0.5.3",
           "first_line": 3007,
           "last_line": 3008,
@@ -92546,7 +92546,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "ident_case@1.0.1",
           "first_line": 3240,
           "last_line": 3241,
@@ -104449,7 +104449,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "mime@0.3.18",
           "first_line": 3265,
           "last_line": 3266,
@@ -106108,7 +106108,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "multer@3.1.0",
           "first_line": 3495,
           "last_line": 3496,
@@ -106262,7 +106262,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "multiversion_no_op@1.0.0",
           "first_line": 3522,
           "last_line": 3523,
@@ -110346,7 +110346,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "object@0.39.1",
           "first_line": 3776,
           "last_line": 3777,
@@ -113521,7 +113521,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "parking@2.2.1",
           "first_line": 4011,
           "last_line": 4012,
@@ -114727,7 +114727,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "pest@2.9.6",
           "first_line": 4256,
           "last_line": 4257,
@@ -114878,7 +114878,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "pest_stack_guard@1.0.1",
           "first_line": 4489,
           "last_line": 4490,
@@ -117355,7 +117355,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "polling@3.11.0",
           "first_line": 4722,
           "last_line": 4723,
@@ -120928,7 +120928,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "psm@0.1.32",
           "first_line": 4955,
           "last_line": 4956,
@@ -130928,7 +130928,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "ryu@1.0.23",
           "first_line": 5181,
           "last_line": 5182,
@@ -133419,7 +133419,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "serde_urlencoded@0.7.1",
           "first_line": 5389,
           "last_line": 5390,
@@ -134533,7 +134533,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "signal-hook-registry@1.4.8",
           "first_line": 6812,
           "last_line": 6813,
@@ -134818,7 +134818,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "signal-hook@0.4.6",
           "first_line": 6579,
           "last_line": 6580,
@@ -135081,7 +135081,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "simdutf8@0.1.5",
           "first_line": 5599,
           "last_line": 5600,
@@ -136822,7 +136822,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "spin@0.9.9",
           "first_line": 5802,
           "last_line": 5803,
@@ -137214,7 +137214,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "stacker@0.1.25",
           "first_line": 5828,
           "last_line": 5829,
@@ -137435,7 +137435,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "static_assertions_next@1.1.2",
           "first_line": 6063,
           "last_line": 6064,
@@ -137915,7 +137915,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "strum@0.27.2",
           "first_line": 6295,
           "last_line": 6296,
@@ -138196,7 +138196,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "strum_macros@0.27.2",
           "first_line": 6322,
           "last_line": 6323,
@@ -154169,7 +154169,7 @@
       "owners": [
         {
           "path": "docs/NODE-NOTICES",
-          "sha256": "055d352620d552375b1ef660da3ef2dd00cc60df37494dbb42688b79248510a7",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
           "covered_identity": "ucd-trie@0.1.7",
           "first_line": 6349,
           "last_line": 6350,
@@ -205208,6 +205208,916 @@
           }
         }
       ]
+    },
+    {
+      "source": "registry",
+      "identity": "blake3@1.8.8",
+      "evidence": [
+        {
+          "kind": "notice-file",
+          "path": "LICENSE_A2",
+          "sha256": "00fcc7a934ddbc9ece2a7cc063ac788e284b703b1d705ccbba72d462aa97921e"
+        },
+        {
+          "kind": "notice-file",
+          "path": "LICENSE_A2LLVM",
+          "sha256": "a5695f57ea0c221e0e8b7d784ff774c35e88c3d3270353646a925880bb3492cc"
+        },
+        {
+          "kind": "notice-file",
+          "path": "LICENSE_CC0",
+          "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+        }
+      ],
+      "owners": [
+        {
+          "path": "docs/NODE-NOTICES",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
+          "covered_identity": "blake3@1.8.8",
+          "first_line": 7046,
+          "last_line": 7046,
+          "asserted": {
+            "identity": "blake3 1.8.8",
+            "source_digest": null,
+            "expression": "CC0-1.0"
+          },
+          "correspondence": {
+            "source_expression": "CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception",
+            "note": "Selected CC0-1.0 from the declared alternatives while retaining all upstream licence files."
+          }
+        }
+      ],
+      "review": {
+        "source_identity": {
+          "name": "blake3",
+          "version": "1.8.8",
+          "origin": "registry",
+          "archive_sha256": "64c0e36294adc8db531500e3f2b8ec75c4af9177271e9c6d33f93609d56e57cd",
+          "package_path": ""
+        },
+        "member_map": [
+          {
+            "path": ".cargo/config.toml",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "d2ee74a7f6fb14e176d103139f5b327cfe0ba80a0c7e232e106d4f5e34ffaa8c",
+            "target": null
+          },
+          {
+            "path": ".cargo_vcs_info.json",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "62656e5e1ff731c33795c5878daffdfd866cc4359a305f1b85f37cf6aa876b2e",
+            "target": null
+          },
+          {
+            "path": ".git-blame-ignore-revs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "44ba66af5bc8972edf0bfcfaea1d8eac408a0fc0f3a151a5f314ae487eaca059",
+            "target": null
+          },
+          {
+            "path": ".github/workflows/build_b3sum.py",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "92a71b05b250751d2dc30c8b19b96902df554ec74fb4420ad601e8225ef2ff6e",
+            "target": null
+          },
+          {
+            "path": ".github/workflows/ci.yml",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "1b5bdfb19a33a18ca35ede352e42190cafd8875c660ca68f17125feb80aed64c",
+            "target": null
+          },
+          {
+            "path": ".github/workflows/tag.yml",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "48baa1ad323c5680b96cfa0e1906695009423cf58d704fbebd87a686a884e82d",
+            "target": null
+          },
+          {
+            "path": ".github/workflows/upload_github_release_asset.py",
+            "kind": "file",
+            "mode": "100755",
+            "sha256": "4e3cec6aa141b7baec6a5ad476c4d996cf91cdcf91b3ebc286116d345d452001",
+            "target": null
+          },
+          {
+            "path": ".gitignore",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "944bf600c6230664922a011cbca026699969f2f89f6c7ff689835836ccd7b1de",
+            "target": null
+          },
+          {
+            "path": "CONTRIBUTING.md",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "8b645b49f5c95f12c07786c3a6e665b8ae0986c5910dd1e2b9c70e4f353de4de",
+            "target": null
+          },
+          {
+            "path": "Cargo.lock",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "87029ce3362dc6897187dd5988f8a801e181c7c14ec76c87643e090983c506f5",
+            "target": null
+          },
+          {
+            "path": "Cargo.toml",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "e970939808a2eca60ac5d4119077bcfd12eb7c1cc22012360f7ffef67c3cd0ba",
+            "target": null
+          },
+          {
+            "path": "Cargo.toml.orig",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "99dbe9daec955304303dcd50500ffdf6c9e298ea22b9232ad5535e8011394709",
+            "target": null
+          },
+          {
+            "path": "LICENSE_A2",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "00fcc7a934ddbc9ece2a7cc063ac788e284b703b1d705ccbba72d462aa97921e",
+            "target": null
+          },
+          {
+            "path": "LICENSE_A2LLVM",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "a5695f57ea0c221e0e8b7d784ff774c35e88c3d3270353646a925880bb3492cc",
+            "target": null
+          },
+          {
+            "path": "LICENSE_CC0",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+            "target": null
+          },
+          {
+            "path": "README.md",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "129edcd4fe45289a231e78b84bbdd0bfd9c983f0e8f1d168479b79b34dd0278e",
+            "target": null
+          },
+          {
+            "path": "benches/bench.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "3c8cf54aaeb9fbef305c7e9c4496ea74e3ceec9eec1f5eeaca84cd4e7cad224d",
+            "target": null
+          },
+          {
+            "path": "build.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "9ec9b359db417071b525a459a191b810e3dd79b9708ae66be4085b2efd2ba7d9",
+            "target": null
+          },
+          {
+            "path": "c/.gitignore",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "71c88750b9972deacea7d28da5c4de15e5db6b616290d5d6433ed825498257d6",
+            "target": null
+          },
+          {
+            "path": "c/CMakeLists.txt",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "56438ffc0319c32d4c6afba219844be26354520cbb377cb992105d029c835e51",
+            "target": null
+          },
+          {
+            "path": "c/CMakePresets.json",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "1054adaed060f07b901c777c63bdfe5fc5098415be4a6e75e960b0dc1669e16d",
+            "target": null
+          },
+          {
+            "path": "c/Makefile.testing",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "3bf2742a8b114d8a02b77f7a937c2ef90f8f23bc3454b2e4240cb13e6d23f484",
+            "target": null
+          },
+          {
+            "path": "c/README.md",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "73bea639287160d3ccecb78c44d3aea915a922a0cae3794cf0dcd26c3be47dcf",
+            "target": null
+          },
+          {
+            "path": "c/blake3-config.cmake.in",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "a7eee43353356b179082bd4ebf93b0e080bf9224e54c42fe55ff82456d70f866",
+            "target": null
+          },
+          {
+            "path": "c/blake3.c",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "b118ddf7cf9e6e5ef3fded72dcb1acf9dfdc4ea923cbe4605900ad6ee9afe1af",
+            "target": null
+          },
+          {
+            "path": "c/blake3.h",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "f4bd03a6753e75cbc2770b341cc0bc5938e310bcdd402661c292f1a5fae77f33",
+            "target": null
+          },
+          {
+            "path": "c/blake3_avx2.c",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "8b3516a8e42d981a9868ef670b1698f6d10207283086bd810b11cdaac1aca8f1",
+            "target": null
+          },
+          {
+            "path": "c/blake3_avx2_x86-64_unix.S",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "a2d95519fd9845cf80252110e21a93124e81c03da836eaac0bca0537be4f8324",
+            "target": null
+          },
+          {
+            "path": "c/blake3_avx2_x86-64_windows_gnu.S",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "c5b5e561f8fbbd252492a52f9a09da8e9e99a6ecccb88e2d1bfa2ebc7961f425",
+            "target": null
+          },
+          {
+            "path": "c/blake3_avx2_x86-64_windows_msvc.asm",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "2aad514ac8fb748accc8c0c0426606c91e6d404cff9c8499b2052e8108cbf67a",
+            "target": null
+          },
+          {
+            "path": "c/blake3_avx512.c",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "46653e718211d883e56d5caa9ded6d9450f2f5b44ebfa81372b3c0be538e9e3c",
+            "target": null
+          },
+          {
+            "path": "c/blake3_avx512_x86-64_unix.S",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "ebce9a9ce8cb547be316c4644390b3c2228dda0edcbac9424fdd8829b04eb100",
+            "target": null
+          },
+          {
+            "path": "c/blake3_avx512_x86-64_windows_gnu.S",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "b5c94f9201ab86dc1d5170b43aea440fe2a7cdbe2bec03fa1efd7c16dde1ddfb",
+            "target": null
+          },
+          {
+            "path": "c/blake3_avx512_x86-64_windows_msvc.asm",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "10a46aee705ad10a41db286c56030e3aa2456d293272029f6e5a71b218d4aac3",
+            "target": null
+          },
+          {
+            "path": "c/blake3_dispatch.c",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "134f21550138c0af6312925c988aeee35df287e4119e8ad1d206fccdb2238fe3",
+            "target": null
+          },
+          {
+            "path": "c/blake3_impl.h",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "d388dca3574602c8849805ea3c8c0a12d082ac0e428756f305e111942f099af4",
+            "target": null
+          },
+          {
+            "path": "c/blake3_neon.c",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "67e88d017a82df1b76d5f841e7b7215135a007486ac14c5be1407e1bca5201b0",
+            "target": null
+          },
+          {
+            "path": "c/blake3_portable.c",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "2bc25b0dad67b4329d0b49cfa075ab2b0d04e424addbddc4e9c389c52a192524",
+            "target": null
+          },
+          {
+            "path": "c/blake3_sse2.c",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "51194fff1b0e9cb79f4db6fc148a3b34f683ca6ec3a260d66166e0f7d5b7012e",
+            "target": null
+          },
+          {
+            "path": "c/blake3_sse2_x86-64_unix.S",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "94baa998f4114bf57b99e1791a21e9f0bcdc4bd5803864eb30a2477440b7380c",
+            "target": null
+          },
+          {
+            "path": "c/blake3_sse2_x86-64_windows_gnu.S",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "cf719d08059efee4bafecea32ef8fba46ed1f41f60782461f5047046c5e405ec",
+            "target": null
+          },
+          {
+            "path": "c/blake3_sse2_x86-64_windows_msvc.asm",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "27bf95d5611dca1530f85106748208a6d7a68f9a4f7f61670aa680bcc9a5e436",
+            "target": null
+          },
+          {
+            "path": "c/blake3_sse41.c",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "1f38e2ca58aa59af094f492f1326957b423d7a25e32daaae159fcc1966949f58",
+            "target": null
+          },
+          {
+            "path": "c/blake3_sse41_x86-64_unix.S",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "135048e4a81a6f9e86960b115141874a55954dbfd2cd1e8e9818837b46b498ad",
+            "target": null
+          },
+          {
+            "path": "c/blake3_sse41_x86-64_windows_gnu.S",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "f41da21f411bbf3920feb9e5e34e3fcc66274b02edb930882eeae2d0aba74a08",
+            "target": null
+          },
+          {
+            "path": "c/blake3_sse41_x86-64_windows_msvc.asm",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "c3e218899b6b52e22c1d552392bf972e7ac513addc2c247635cf60325dc39724",
+            "target": null
+          },
+          {
+            "path": "c/blake3_tbb.cpp",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "56a9fc1145c496121bb2acea3234a8e85a727126132137575e3f3f854177b1f0",
+            "target": null
+          },
+          {
+            "path": "c/cmake/BLAKE3/ContinuousIntegration.cmake",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "1553e2d51f502679de223b2b562b9186c899799a187e1d6ba8068f4adf581602",
+            "target": null
+          },
+          {
+            "path": "c/cmake/BLAKE3/Examples.cmake",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "f879dca6211bb103c38a087a1033e1afe0ae0db00fccc1d3deb2a1245ecc1530",
+            "target": null
+          },
+          {
+            "path": "c/cmake/BLAKE3/Testing.cmake",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "d8bb8e837d0ef948709b5cb45ae80063bd5eae9fa871e14a22e836bb360de8a5",
+            "target": null
+          },
+          {
+            "path": "c/cmake/BLAKE3/Utils.cmake",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "fcd2fb36cc229a774d811804821939a0ceb1a3491443ac501f0b73be2a64ae48",
+            "target": null
+          },
+          {
+            "path": "c/dependencies/CMakeLists.txt",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "5850e33eb8962314d4b7621fea6229639462ae55b8eea5202a3d4ce7f110d714",
+            "target": null
+          },
+          {
+            "path": "c/dependencies/tbb/CMakeLists.txt",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "dd6d47ca1463f91d2a556550c4c8b78f76869d8ddb2aae1b133b71f39fefc3ce",
+            "target": null
+          },
+          {
+            "path": "c/example.c",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "280e37e4afa96a97d1cf31411bb6d956352f561d2d10893f413eb2cdfa003121",
+            "target": null
+          },
+          {
+            "path": "c/example_tbb.c",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "a9fd204dab2bb4a1470a6062ac5a04d58a68821610246057b237c63bdb1e3ad6",
+            "target": null
+          },
+          {
+            "path": "c/libblake3.pc.in",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "b5d87cb9afe2e0909ed81c5f89cde6f1070708ce05e9399e6812e2094a8db89b",
+            "target": null
+          },
+          {
+            "path": "c/main.c",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "2638e68647ba36dcacf9dbdb4d87d53a94356c34ee8ee41f32030b25418bebea",
+            "target": null
+          },
+          {
+            "path": "c/test.py",
+            "kind": "file",
+            "mode": "100755",
+            "sha256": "3b466433c2022d821cdc784687bb7e9927e41e8064a6815f6ae16d8b0279ed41",
+            "target": null
+          },
+          {
+            "path": "media/B3.svg",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "6f9f3f06cdd21332b95a7ad385edcda60dcb4913366ae4b5840fed00804636d8",
+            "target": null
+          },
+          {
+            "path": "media/BLAKE3.svg",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "450ea30ba934c0430cc1d05db4dd4185b8464bc1d7d68cfd0532ce95917ccf9c",
+            "target": null
+          },
+          {
+            "path": "media/speed.svg",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "bfcc3fc3df66440e5e6b37f69fc3d940fc721efd9d814cdb828d2156551fa376",
+            "target": null
+          },
+          {
+            "path": "src/ffi_avx2.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "8769cfe9d5cf98732a9e24c20e966a121f7db42afcdcda26d02b3492d52be871",
+            "target": null
+          },
+          {
+            "path": "src/ffi_avx512.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "2afacbfac72c4886fcde647a549817493fd392d27a0768327f8c498b88796b65",
+            "target": null
+          },
+          {
+            "path": "src/ffi_neon.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "ad9146e823497c3ad701556167b456ed084f0006664f1253fa779a74ad42469e",
+            "target": null
+          },
+          {
+            "path": "src/ffi_sse2.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "60d3f6b881210ee67fb1003181b07ff72c7f20e501fb687adc8d13ec1a65551f",
+            "target": null
+          },
+          {
+            "path": "src/ffi_sse41.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "82715fa59fd6870e33a8068f81516ea993616e7a3b6b8551692b2f4d1eea202b",
+            "target": null
+          },
+          {
+            "path": "src/guts.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "b26a4fa3e64760206de4faccb48ad8fa4f2b21537751227c1a891e8bef44ef9a",
+            "target": null
+          },
+          {
+            "path": "src/hazmat.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "e7f62a675a73c586e5e22086c84d0a4d16cdd62a976ee526c8392b2a18968d77",
+            "target": null
+          },
+          {
+            "path": "src/hex.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "2f598864875026d18338f44357e713f931e492ee87d32d1bdcf4bc9f916e6319",
+            "target": null
+          },
+          {
+            "path": "src/io.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "edee565384ab79ab1e0b463380cb65d14e5c34c484934e72661e8f19e15d3070",
+            "target": null
+          },
+          {
+            "path": "src/join.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "3ef4082a598d222db3877eae0e4c6fc8d1c9434068031d91ba303dbbe5f5ef5e",
+            "target": null
+          },
+          {
+            "path": "src/lib.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "26dac771e08ac47b9ad25f56d58e9cd2e1ce68fce3ebb201031ec1c276ab31c7",
+            "target": null
+          },
+          {
+            "path": "src/platform.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "954e3564bb976c333cfaa68fc672a8543afc2e021c8b89e8d9393816b0ad90d1",
+            "target": null
+          },
+          {
+            "path": "src/portable.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "85ed8cd8f601e6801c0a26358c7ac70e29759445cfe39c584f40af072a201601",
+            "target": null
+          },
+          {
+            "path": "src/rust_avx2.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "629e67554297ed7ae7f72cb96f2d7016152264b848d947bf7ff1004e15fa750d",
+            "target": null
+          },
+          {
+            "path": "src/rust_sse2.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "bf0079540becd178fc7e015102706ed07cadd32316256c3edf385248976249ae",
+            "target": null
+          },
+          {
+            "path": "src/rust_sse41.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "550491b968f4ba3fc510566d38d6df277e45510f49b1a8af5cd97f615daea064",
+            "target": null
+          },
+          {
+            "path": "src/test.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "e0461595615a99d04684ea8b24244b5b152f58c318686abaa7ab5d888c3e21d5",
+            "target": null
+          },
+          {
+            "path": "src/traits.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "73d3b543f69bfd111a3559a682c64ce531e26716524b9618fba9af14c2d4491d",
+            "target": null
+          },
+          {
+            "path": "src/wasm32_simd.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "bcb145f222cdd9e266c2be6e2cf6aff691fc7e521c944fb4447473d24582064d",
+            "target": null
+          },
+          {
+            "path": "tools/release.md",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "c7ce491427a4485fc164d0b8b29b0d8c997ddffe9d09fa8adf25d02b118bc57c",
+            "target": null
+          }
+        ],
+        "member_map_sha256": "40062750aab5f2931e0f3b27b475d052905f79b7164b8ff6d2423ff4a7d0f4d2",
+        "declarations": [
+          {
+            "path": "Cargo.toml",
+            "member": "license",
+            "license": "CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception",
+            "license_file": null
+          },
+          {
+            "path": "Cargo.toml.orig",
+            "member": "license",
+            "license": "CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception",
+            "license_file": null
+          }
+        ],
+        "selected_evidence": [
+          {
+            "kind": "notice-file",
+            "path": "LICENSE_A2",
+            "sha256": "00fcc7a934ddbc9ece2a7cc063ac788e284b703b1d705ccbba72d462aa97921e"
+          },
+          {
+            "kind": "notice-file",
+            "path": "LICENSE_A2LLVM",
+            "sha256": "a5695f57ea0c221e0e8b7d784ff774c35e88c3d3270353646a925880bb3492cc"
+          },
+          {
+            "kind": "notice-file",
+            "path": "LICENSE_CC0",
+            "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+          }
+        ],
+        "inspection": "Examined the verified complete source member map, manifest licence declarations, upstream alternatives and all three retained licence files for the optional naming source.",
+        "absence": false,
+        "required_owners": [
+          {
+            "path": "docs/NODE-NOTICES",
+            "first_line": 7046,
+            "last_line": 7046
+          }
+        ]
+      }
+    },
+    {
+      "source": "registry",
+      "identity": "constant_time_eq@0.6.2",
+      "evidence": [
+        {
+          "kind": "notice-file",
+          "path": "LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "kind": "notice-file",
+          "path": "LICENSE-CC0",
+          "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+        },
+        {
+          "kind": "notice-file",
+          "path": "LICENSE-MIT0",
+          "sha256": "9a3aeb3f63659c4c6302d315e1d98784d1e8559858a47ff9562e091bb922d28d"
+        }
+      ],
+      "owners": [
+        {
+          "path": "docs/NODE-NOTICES",
+          "sha256": "d65a2192e0b0e49fd0f469b52f004932806fd72a9ced80914db7bb09f3bdad4d",
+          "covered_identity": "constant_time_eq@0.6.2",
+          "first_line": 7047,
+          "last_line": 7047,
+          "asserted": {
+            "identity": "constant_time_eq 0.6.2",
+            "source_digest": null,
+            "expression": "MIT-0"
+          },
+          "correspondence": {
+            "source_expression": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+            "note": "Selected MIT-0 from the declared alternatives while retaining all upstream licence files."
+          }
+        }
+      ],
+      "review": {
+        "source_identity": {
+          "name": "constant_time_eq",
+          "version": "0.6.2",
+          "origin": "registry",
+          "archive_sha256": "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7",
+          "package_path": ""
+        },
+        "member_map": [
+          {
+            "path": ".cargo_vcs_info.json",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "51cfea1729bb8a0f8f841ebbc44e0d831c266b0e2293ddc3f6b1effe97201481",
+            "target": null
+          },
+          {
+            "path": ".github/workflows/ci.yml",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "4174e85285d7c856514f551d4322ed292386ad18a0fc52f16e4e20fb048e6b3b",
+            "target": null
+          },
+          {
+            "path": ".gitignore",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "44c92e3a70ad3307b7056871c2bdb096d8bfa9373f5bf06a79bb6324a20ff2fb",
+            "target": null
+          },
+          {
+            "path": "CHANGES",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "dddfc54bd4e1c50537a25cf0dde87d44ee274ad30ec562855a1d4aac9c80b9a1",
+            "target": null
+          },
+          {
+            "path": "Cargo.lock",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "9187661db543747ae7382dda4edc5103d2cb9c02062975eba917f6dfb990e918",
+            "target": null
+          },
+          {
+            "path": "Cargo.toml",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "4b2f0b8e01bf27a055bf9a93b4b6becd88d1dc0d9a3f86f5d2659afcb6aa4fe5",
+            "target": null
+          },
+          {
+            "path": "Cargo.toml.orig",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "0f6d39e3501d903fe50755c54ad8bf48ed7f9470d25934fb0b1b6897ab505492",
+            "target": null
+          },
+          {
+            "path": "LICENSE-APACHE",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+            "target": null
+          },
+          {
+            "path": "LICENSE-CC0",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+            "target": null
+          },
+          {
+            "path": "LICENSE-MIT0",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "9a3aeb3f63659c4c6302d315e1d98784d1e8559858a47ff9562e091bb922d28d",
+            "target": null
+          },
+          {
+            "path": "README",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "774db79f21a40257022943fb9d4631597b73068768dd39033fb882f3ab160ece",
+            "target": null
+          },
+          {
+            "path": "benches/bench.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "c319d82b22c948d0de80686bade499c0d942f955a7905daa0794c9c8e85bf995",
+            "target": null
+          },
+          {
+            "path": "benches/bench_generic.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "51c4b00f3652a9e851c3d2fb283209e436d02f5320e44c0c492feededaa4ecd1",
+            "target": null
+          },
+          {
+            "path": "build.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "4e23a60cd7315883885737a5d6cd91129bc29a3655a6166f6603fd265d5f4504",
+            "target": null
+          },
+          {
+            "path": "rustfmt.toml",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "903c8aaa927b68e1397573dd6f5da449c2a6c125dc4a8489df2a7cd7a577a1dc",
+            "target": null
+          },
+          {
+            "path": "src/dit.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "eb76076e2f9517b506928cf3705bd53abd729185ea83d67f05848761e897f365",
+            "target": null
+          },
+          {
+            "path": "src/generic.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "4d019fb0a6dd9e4567c5bcc4bf63ff55f6764e1a5d20b12152f49c462010c7eb",
+            "target": null
+          },
+          {
+            "path": "src/lib.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "bf972f283cd63d467aba7843c9dd5e781bb382a4cc90a315519bbf3c81523820",
+            "target": null
+          },
+          {
+            "path": "src/neon.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "49a162285e7b831faba773794458a3f916e85f231c33a936c852b5fde0557144",
+            "target": null
+          },
+          {
+            "path": "src/sse2.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "48463fa68e133a808a5eae797408a2c13ec92ac88933160c54396ae59e4a8d7d",
+            "target": null
+          },
+          {
+            "path": "tests/count_instructions.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "3c56a11e3eb7c1fba199295ba8bad17306aa8645782895d216ff9af6753199d1",
+            "target": null
+          },
+          {
+            "path": "tests/count_instructions_generic.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "396fd1176805fe79f82afd07d7c898fc3b6f6c473f4ee02e9ab532c2760b27c6",
+            "target": null
+          },
+          {
+            "path": "tests/exhaustive.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "f2f11bcba3ab93f02927b6691e45c8200117d091064768e7bb016616342e9879",
+            "target": null
+          }
+        ],
+        "member_map_sha256": "bce36a0f88603a3502bfe85e8d8905c9d6cc3ae7582366d97c007c31a26b1fe3",
+        "declarations": [
+          {
+            "path": "Cargo.toml",
+            "member": "license",
+            "license": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+            "license_file": null
+          },
+          {
+            "path": "Cargo.toml.orig",
+            "member": "license",
+            "license": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+            "license_file": null
+          }
+        ],
+        "selected_evidence": [
+          {
+            "kind": "notice-file",
+            "path": "LICENSE-APACHE",
+            "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+          },
+          {
+            "kind": "notice-file",
+            "path": "LICENSE-CC0",
+            "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+          },
+          {
+            "kind": "notice-file",
+            "path": "LICENSE-MIT0",
+            "sha256": "9a3aeb3f63659c4c6302d315e1d98784d1e8559858a47ff9562e091bb922d28d"
+          }
+        ],
+        "inspection": "Examined the verified complete source member map, manifest licence declarations, upstream alternatives and all three retained licence files for the optional naming source.",
+        "absence": false,
+        "required_owners": [
+          {
+            "path": "docs/NODE-NOTICES",
+            "first_line": 7047,
+            "last_line": 7047
+          }
+        ]
+      }
     }
   ]
 }

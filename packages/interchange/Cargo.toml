@@ -7,11 +7,15 @@ license.workspace = true
 [lints]
 workspace = true
 
+[features]
+naming = ["dep:blake3"]
+
 [[bench]]
 name = "workload-transport"
 harness = false
 
 [dependencies]
+blake3 = { workspace = true, optional = true }
 secrecy.workspace = true
 serde_core.workspace = true
 tracing.workspace = true

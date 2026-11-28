@@ -400,6 +400,30 @@ definition = "Capability baseline for the designed native route, checked against
 paths = ["ci/hash-citation-families.toml", "docs/templates/adr/007-crate-decomposition.md.j2", "adr/007-crate-decomposition.md"]
 
 [[rows]]
+family = "platform-hash-specification-source"
+group = "platform hash evidence"
+measures = "Public Git revision of the BLAKE3 specification text the identity and cryptographic records cite"
+producer = "BLAKE3 specification public source history"
+establishment = "resolvable"
+reader = "public-git"
+locator = "https://github.com/BLAKE3-team/BLAKE3-specs/commit/ac784c9f22a48327782f042ec2f4d8126b3b1744"
+commit = "ac784c9f22a48327782f042ec2f4d8126b3b1744"
+definition = "Pins the cited specification text; it confirms no implementation against it."
+paths = ["ci/hash-citation-families.toml", "docs/templates/adr/006-identity-adjudication.md.j2", "adr/006-identity-adjudication.md", "docs/templates/adr/023-cryptographic-base.md.j2", "adr/023-cryptographic-base.md"]
+
+[[rows]]
+family = "platform-hash-advisory-source"
+group = "platform hash evidence"
+measures = "Public Git revision of the advisory database the dated dependency review searched"
+producer = "RustSec advisory database public history"
+establishment = "resolvable"
+reader = "public-git"
+locator = "https://github.com/RustSec/advisory-db/commit/3eebb903ba6c43f60c57dc0e15fa61eef06231d1"
+commit = "3eebb903ba6c43f60c57dc0e15fa61eef06231d1"
+definition = "The advisory tree searched by the dated review; absence of an advisory proves no security property."
+paths = ["ci/hash-citation-families.toml", "docs/templates/adr/010-interchange-design.md.j2", "adr/010-interchange-design.md"]
+
+[[rows]]
 family = "host-crate-archives"
 group = "host transport dependencies"
 measures = "SHA-256 of a registry crate archive"

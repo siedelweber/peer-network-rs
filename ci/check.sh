@@ -194,6 +194,8 @@ step lint-node-fixture-debug cargo clippy -p pn --all-targets --no-deps \
     --no-default-features --features debug-observation,fixture --offline --locked --profile gate -- -D warnings
 step lint-interchange-lib cargo clippy -p pn-interchange --lib --no-deps \
     --offline --locked --profile gate -- -D warnings
+step lint-interchange-naming cargo clippy -p pn-interchange --lib --no-deps \
+    --no-default-features --features naming --offline --locked --profile gate -- -D warnings
 step build-workspace cargo build --workspace --offline --locked --profile gate
 step build-node-default cargo build -p pn --offline --locked --profile gate
 step build-node-no-default cargo build -p pn --no-default-features --offline --locked --profile gate
