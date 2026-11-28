@@ -4529,20 +4529,6 @@ display = "exact"
 exact_digits = 100
 
 [[rows]]
-id = "num:numbers:receiving-small-focused-seconds"
-value = "317/100"
-unit = "seconds"
-display = "exact"
-exact_digits = 100
-
-[[rows]]
-id = "num:numbers:receiving-showcase-focused-seconds"
-value = "6"
-unit = "seconds"
-display = "exact"
-exact_digits = 100
-
-[[rows]]
 id = "num:numbers:partition-export-registrations"
 value = "2"
 unit = "dimensionless"
@@ -5906,24 +5892,8 @@ display = "exact"
 exact_digits = 30
 
 [[rows]]
-id = "num:numbers:devperf-nullable-count-warm-ratio"
-value = "70669892/33340387"
-unit = "dimensionless"
-display = "rounded"
-exact_digits = 30
-magnitude = -1
-
-[[rows]]
 id = "num:numbers:devperf-former-warm-margin-percent"
 value = "1003700/19963"
-unit = "dimensionless"
-display = "rounded"
-exact_digits = 30
-magnitude = 1
-
-[[rows]]
-id = "num:numbers:devperf-record-margin-percent"
-value = "2300/57"
 unit = "dimensionless"
 display = "rounded"
 exact_digits = 30
@@ -5942,119 +5912,6 @@ value = "5"
 unit = "dimensionless"
 display = "exact"
 exact_digits = 30
-
-[[rows]]
-id = "num:numbers:devperf-profile-default-test-median"
-value = "6.987"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-profile-debugless-test-median"
-value = "7.573"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-profile-optimized-test-median"
-value = "4.571"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-profile-default-documents-median"
-value = "0.678"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-profile-debugless-documents-median"
-value = "0.603"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-profile-optimized-documents-median"
-value = "0.357"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-profile-before-edit-median"
-value = "0.627"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-profile-after-edit-median"
-value = "0.475"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-runner-default-cargo-median"
-value = "6.926"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-runner-default-nextest-median"
-value = "5.655"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-runner-gate-cargo-median"
-value = "4.642"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-runner-gate-nextest-median"
-value = "4.87"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-runner-gate-overhead-seconds"
-value = "0.228"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-bundled-link-edit-median"
-value = "0.691"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-system-link-edit-median"
-value = "3.251"
-unit = "seconds"
-display = "exact"
-exact_digits = 40
-
-[[rows]]
-id = "num:numbers:devperf-runtime-calibration-median-margin-percent"
-value = "136300/4137"
-unit = "dimensionless"
-display = "rounded"
-exact_digits = 40
-magnitude = -2
 
 [[rows]]
 id = "num:numbers:observe-historical-queue-record-capacity"
@@ -6169,141 +6026,8 @@ display = "exact"
 exact_digits = 30
 
 [[rows]]
-id = "num:numbers:observe-prior-artifact-reference-count"
-value = "9356"
-unit = "dimensionless"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-prior-artifact-object-count"
-value = "85"
-unit = "dimensionless"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-current-artifact-reference-count"
-value = "441"
-unit = "dimensionless"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-current-artifact-object-count"
-value = "8"
-unit = "dimensionless"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-prior-inline-stream-bytes"
-value = "600000"
-unit = "bytes"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-current-inline-stream-bytes"
-value = "902000"
-unit = "bytes"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
 id = "num:numbers:observe-storage-capture-attempt-limit"
 value = "3"
-unit = "dimensionless"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-prior-inline-nesting-level-count"
-value = "32"
-unit = "dimensionless"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-calibration-prior-run-1-wall-seconds"
-value = "8.356"
-unit = "seconds"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-calibration-prior-run-1-cpu-seconds"
-value = "12.455"
-unit = "seconds"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-calibration-prior-run-1-shared-cores"
-value = "3.760"
-unit = "dimensionless"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-calibration-prior-run-1-pressure-percent"
-value = "0.548"
-unit = "dimensionless"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-calibration-prior-run-2-wall-seconds"
-value = "9.104"
-unit = "seconds"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-calibration-prior-run-2-cpu-seconds"
-value = "13.644"
-unit = "seconds"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-calibration-prior-run-2-shared-cores"
-value = "2.598"
-unit = "dimensionless"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-calibration-prior-run-2-pressure-percent"
-value = "0.514"
-unit = "dimensionless"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-calibration-prior-run-3-wall-seconds"
-value = "9.808"
-unit = "seconds"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-calibration-prior-run-3-cpu-seconds"
-value = "14.687"
-unit = "seconds"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-calibration-prior-run-3-shared-cores"
-value = "1.504"
-unit = "dimensionless"
-display = "exact"
-exact_digits = 30
-
-[[rows]]
-id = "num:numbers:observe-calibration-prior-run-3-pressure-percent"
-value = "1.094"
 unit = "dimensionless"
 display = "exact"
 exact_digits = 30
@@ -6365,35 +6089,6 @@ display = "exact"
 exact_digits = 24
 
 [[rows]]
-id = "num:numbers:burn-sibling-floor-wall-seconds"
-value = "3.620010"
-unit = "seconds"
-display = "exact"
-exact_digits = 24
-
-[[rows]]
-id = "num:numbers:burn-sibling-floor-cpu-seconds"
-value = "3.223848"
-unit = "seconds"
-display = "exact"
-exact_digits = 24
-
-[[rows]]
-id = "num:numbers:burn-switch-floor-wall-seconds"
-value = "2.492792"
-unit = "seconds"
-display = "exact"
-exact_digits = 24
-
-[[rows]]
-id = "num:numbers:burn-switch-floor-cpu-seconds"
-value = "2.487646"
-unit = "seconds"
-display = "exact"
-exact_digits = 24
-
-# Calibration resource-counter probe.
-[[rows]]
 id = "num:numbers:calibration-fixture-resource-events"
 value = "7"
 unit = "dimensionless"
@@ -6401,48 +6096,6 @@ display = "exact"
 exact_digits = 24
 
 # Serial suite calibration, after separating the tagged wall controller.
-
-[[rows]]
-id = "num:numbers:calibration-epoch-numeric-suite-wall-seconds"
-value = "45.085418"
-unit = "seconds"
-display = "exact"
-exact_digits = 24
-
-[[rows]]
-id = "num:numbers:calibration-epoch-numeric-suite-cpu-seconds"
-value = "44.204498"
-unit = "seconds"
-display = "exact"
-exact_digits = 24
-
-[[rows]]
-id = "num:numbers:calibration-graph-numeric-suite-wall-seconds"
-value = "11.206342"
-unit = "seconds"
-display = "exact"
-exact_digits = 24
-
-[[rows]]
-id = "num:numbers:calibration-graph-numeric-suite-cpu-seconds"
-value = "9.195566"
-unit = "seconds"
-display = "exact"
-exact_digits = 24
-
-[[rows]]
-id = "num:numbers:calibration-records-properties-suite-wall-seconds"
-value = "2.686175"
-unit = "seconds"
-display = "exact"
-exact_digits = 24
-
-[[rows]]
-id = "num:numbers:calibration-records-properties-suite-cpu-seconds"
-value = "2.226368"
-unit = "seconds"
-display = "exact"
-exact_digits = 24
 
 [[rows]]
 id = "num:numbers:schedule-fixture-initial-wall"

@@ -59,7 +59,7 @@
 
 **Section (harness)** · `sec:foundation:area-harness` If harness discipline fails, a fast substitute can conceal a real-service defect or a client retry can repeat an irreversible effect. (`rec:harness:decision`) fixes test levels, shared suites, functional substitutes and client evidence.
 
-**Section (devperf)** · `sec:foundation:area-devperf` If development performance fails, slow feedback hides defects or noisy timings make correct evidence appear unreliable. (`rec:devperf:decision`) records the retired budgets, findings and registered expensive work under (`amend:foundation:verification-transition`); timing never decided a test or gate verdict.
+**Section (devperf)** · `sec:foundation:area-devperf` Stored performance measurements, budgets, calibrations and comparisons have no replacement under (`amend:foundation:verification-transition`). Computational work, capacity and executable memory limits remain product contracts; retiring timing machinery does not change their meanings.
 
 
 **Section (intranet)** · `sec:foundation:area-intranet` If host-intranet boundaries fail, private reachability leaks or an operator-provided path is mistaken for implementation-provided transport security. (`rec:intranet:decision`) separates those duties and requires an explicit public case while keeping all connection material secret-owned.

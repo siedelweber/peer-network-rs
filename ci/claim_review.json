@@ -2338,14 +2338,6 @@
       "review": "Reviewed each fixture assertion; stated its concrete scope without extending the evidence to untested inputs."
     },
     {
-      "operation": "documents::integration::tracker_replacement_artifacts",
-      "path": "packages/documents/tests/integration.rs",
-      "claim": "DOCUMENTS::claim:render:tracker-replacement-artifacts",
-      "before": "",
-      "after": "Claim: A stale tracker emits the exact committed replacement triple without repairing its input or changing the shared tree.",
-      "review": "Read the retained assertions and exact scoped controls. The split cases preserve their original predicates; added controls distinguish changed bodies, comparable compile CPU and bounded cache retention without changing functional verdicts."
-    },
-    {
       "operation": "documents::panic_contract::panic_backtrace_selection",
       "path": "packages/documents/tests/panic_contract.rs",
       "claim": "DOCUMENTS::claim:cli:panic-backtrace-selection",

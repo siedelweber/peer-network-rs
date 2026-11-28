@@ -456,7 +456,6 @@
     "documents::integration::template_fragments": "Claim: included and imported fragments share dataset tracking, emit no separate output, and preserve raw delimiters.",
     "documents::integration::text_output": "Claim: non-Markdown text outputs render from datasets and participate in fixed-point checking.",
     "documents::integration::tracked_census": "Claim: untracked Markdown is outside the census, while tracked Markdown under a nested target directory still needs a template.",
-    "documents::integration::tracker_replacement_artifacts": "",
     "documents::integration::vendor_census": "Claim: the census excludes explicitly declared vendor package roots, including excluded patches, and refuses an undeclared Markdown file or a non-normalized vendor path.",
     "documents::numbers::tests::rust_integer_boundaries": "Rust pin offsets retain their integer value with underscore groups across digit boundaries.",
     "documents::panic_contract::panic_backtrace_selection": "",

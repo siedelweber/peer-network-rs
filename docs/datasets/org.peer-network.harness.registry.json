@@ -1225,7 +1225,6 @@
         "documents::integration::template_fragments",
         "documents::integration::text_output",
         "documents::integration::tracked_census",
-        "documents::integration::tracker_replacement_artifacts",
         "documents::integration::vendor_census"
       ],
       "implementation": "documents-rust",
