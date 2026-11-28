@@ -179,7 +179,7 @@ fn assert_refusal<T: Serialize>(output: &mut ReservedBytes, value: &T, failure: 
     assert_eq!(output.as_slice(), &[0u8; 0]);
 }
 
-/// Unsupported serde events refuse without publishing a partial value.
+/// Unsupported or misshaped serde events refuse without publishing a partial value, and the seed refuses mismatched validated input.
 /// ´test:unit:unsupported-event-refuses´
 #[test]
 fn unsupported_event_refuses() {

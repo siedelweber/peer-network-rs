@@ -53,28 +53,47 @@ impl serde::de::Error for BridgeError {
     }
 }
 
-struct Writer<'a> {
+struct BridgeSession<'a> {
     output: &'a mut ReservedBytes,
+    failure: Option<BridgeError>,
 }
 
-impl Writer<'_> {
+impl BridgeSession<'_> {
+    fn remember(&mut self, failure: BridgeError) {
+        self.failure.get_or_insert(failure);
+    }
+
+    fn write(&mut self, bytes: &[u8]) -> Result<(), BridgeError> {
+        self.output.write(bytes).map_err(|error| {
+            let failure = BridgeError::from(error);
+            self.remember(failure);
+            failure
+        })
+    }
+}
+
+struct Writer<'s, 'a> {
+    session: &'s mut BridgeSession<'a>,
+}
+
+impl Writer<'_, '_> {
     fn head(&mut self, major: u8, argument: u64) -> Result<(), BridgeError> {
-        write_head_with(major, argument, |head| self.output.write(head)).map_err(BridgeError::from)
+        write_head_with(major, argument, |head| self.session.write(head))
     }
 
     fn payload(&mut self, bytes: &[u8]) -> Result<(), BridgeError> {
-        self.output.write(bytes).map_err(BridgeError::from)
+        self.session.write(bytes)
     }
 
     fn refuse<T>(self, failure: BridgeError) -> Result<T, BridgeError> {
-        self.output.remember(failure);
+        self.session.remember(failure);
         Err(failure)
     }
 
     fn argument(&mut self, length: usize) -> Result<u64, BridgeError> {
         u64::try_from(length).map_err(|_| {
             let failure = BridgeError::Resource(ResourceFailure::Representation);
-            self.output.remember(failure);
+            self.session.remember(failure);
             failure
         })
     }
@@ -84,35 +103,36 @@ impl Writer<'_> {
 // Justified: only the private bridge tests call this entry until document construction or reading supplies a library caller.
 #[allow(dead_code)]
 pub(crate) fn serialize_reserved<T: Serialize + ?Sized>(wire: &T, output: &mut ReservedBytes) -> Result<(), BridgeError> {
-    output.begin();
-    let result = wire.serialize(Writer { output });
-    let result = match output.take_failure() {
+    output.clear();
+    let mut session = BridgeSession { output, failure: None };
+    let result = wire.serialize(Writer { session: &mut session });
+    let result = match session.failure {
         Some(failure) => Err(failure),
         None => result,
     };
     if result.is_err() {
-        output.clear();
+        session.output.clear();
     }
     result
 }
 
-struct TupleWriter<'a> {
-    output: &'a mut ReservedBytes,
+struct TupleWriter<'s, 'a> {
+    session: &'s mut BridgeSession<'a>,
     remaining: usize,
 }
 
-impl SerializeTuple for TupleWriter<'_> {
+impl SerializeTuple for TupleWriter<'_, '_> {
     type Ok = ();
     type Error = BridgeError;
 
     fn serialize_element<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Self::Error> {
         if self.remaining == 0 {
-            self.output.remember(BridgeError::Shape);
+            self.session.remember(BridgeError::Shape);
             return Err(BridgeError::Shape);
         }
         value
-            .serialize(Writer { output: self.output })
-            .inspect_err(|failure| self.output.remember(*failure))?;
+            .serialize(Writer { session: self.session })
+            .inspect_err(|failure| self.session.remember(*failure))?;
         self.remaining -= 1;
         Ok(())
     }
@@ -121,42 +141,42 @@ impl SerializeTuple for TupleWriter<'_> {
         if self.remaining == 0 {
             Ok(())
         } else {
-            self.output.remember(BridgeError::Shape);
+            self.session.remember(BridgeError::Shape);
             Err(BridgeError::Shape)
         }
     }
 }
 
-struct MapWriter<'a> {
-    output: &'a mut ReservedBytes,
+struct MapWriter<'s, 'a> {
+    session: &'s mut BridgeSession<'a>,
     remaining: usize,
     previous: Option<u64>,
     pending: bool,
 }
 
-impl SerializeMap for MapWriter<'_> {
+impl SerializeMap for MapWriter<'_, '_> {
     type Ok = ();
     type Error = BridgeError;
 
     fn serialize_key<T: Serialize + ?Sized>(&mut self, key: &T) -> Result<(), Self::Error> {
         if self.pending || self.remaining == 0 {
-            self.output.remember(BridgeError::Shape);
+            self.session.remember(BridgeError::Shape);
             return Err(BridgeError::Shape);
         }
-        let start = self.output.as_slice().len();
-        key.serialize(Writer { output: self.output })
-            .inspect_err(|failure| self.output.remember(*failure))?;
+        let start = self.session.output.as_slice().len();
+        key.serialize(Writer { session: self.session })
+            .inspect_err(|failure| self.session.remember(*failure))?;
         let mut position = 0;
         let (head, encoded_len) = {
-            let encoded = &self.output.as_slice()[start..];
+            let encoded = &self.session.output.as_slice()[start..];
             (decode::read_head(encoded, &mut position), encoded.len())
         };
         let Ok(head) = head else {
-            self.output.remember(BridgeError::Shape);
+            self.session.remember(BridgeError::Shape);
             return Err(BridgeError::Shape);
         };
         if head.major != 0 || position != encoded_len || self.previous.is_some_and(|last| last >= head.argument) {
-            self.output.remember(BridgeError::Shape);
+            self.session.remember(BridgeError::Shape);
             return Err(BridgeError::Shape);
         }
         self.previous = Some(head.argument);
@@ -166,12 +186,12 @@ impl SerializeMap for MapWriter<'_> {
 
     fn serialize_value<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Self::Error> {
         if !self.pending {
-            self.output.remember(BridgeError::Shape);
+            self.session.remember(BridgeError::Shape);
             return Err(BridgeError::Shape);
         }
         value
-            .serialize(Writer { output: self.output })
-            .inspect_err(|failure| self.output.remember(*failure))?;
+            .serialize(Writer { session: self.session })
+            .inspect_err(|failure| self.session.remember(*failure))?;
         self.pending = false;
         self.remaining -= 1;
         Ok(())
@@ -181,20 +201,20 @@ impl SerializeMap for MapWriter<'_> {
         if self.remaining == 0 && !self.pending {
             Ok(())
         } else {
-            self.output.remember(BridgeError::Shape);
+            self.session.remember(BridgeError::Shape);
             Err(BridgeError::Shape)
         }
     }
 }
 
-impl<'a> serde::Serializer for Writer<'a> {
+impl<'s, 'a> serde::Serializer for Writer<'s, 'a> {
     type Ok = ();
     type Error = BridgeError;
     type SerializeSeq = Impossible<(), BridgeError>;
-    type SerializeTuple = TupleWriter<'a>;
+    type SerializeTuple = TupleWriter<'s, 'a>;
     type SerializeTupleStruct = Impossible<(), BridgeError>;
     type SerializeTupleVariant = Impossible<(), BridgeError>;
-    type SerializeMap = MapWriter<'a>;
+    type SerializeMap = MapWriter<'s, 'a>;
     type SerializeStruct = Impossible<(), BridgeError>;
     type SerializeStructVariant = Impossible<(), BridgeError>;
 
@@ -284,7 +304,7 @@ impl<'a> serde::Serializer for Writer<'a> {
         let length = self.argument(len)?;
         self.head(4, length)?;
         Ok(TupleWriter {
-            output: self.output,
+            session: self.session,
             remaining: len,
         })
     }
@@ -307,7 +327,7 @@ impl<'a> serde::Serializer for Writer<'a> {
         let length = self.argument(len)?;
         self.head(5, length)?;
         Ok(MapWriter {
-            output: self.output,
+            session: self.session,
             remaining: len,
             previous: None,
             pending: false,

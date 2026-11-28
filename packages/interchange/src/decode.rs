@@ -980,6 +980,38 @@ pub(crate) fn read_head(input: &[u8], position: &mut usize) -> Result<Head, Deco
     read_head_policy(input, position, &mut ReadPolicy::Strict)
 }
 
+/// Find the end of one already validated item using the decoder's head grammar.
+/// The canonical walk has already checked every child and the whole root.
+pub(crate) fn validated_item_end(input: &[u8], position: &mut usize) -> Result<(), DecodeError> {
+    let mut pending = 1u64;
+    while pending != 0 {
+        pending -= 1;
+        let head = read_head(input, position)?;
+        match head.major {
+            2 | 3 => {
+                read_payload(input, position, head.argument)?;
+            }
+            4 => {
+                pending = pending
+                    .checked_add(head.argument)
+                    .ok_or(DecodeError::Truncated { offset: input.len() })?;
+            }
+            5 => {
+                let children = head
+                    .argument
+                    .checked_mul(2)
+                    .ok_or(DecodeError::Truncated { offset: input.len() })?;
+                pending = pending
+                    .checked_add(children)
+                    .ok_or(DecodeError::Truncated { offset: input.len() })?;
+            }
+            6 => pending = pending.checked_add(1).ok_or(DecodeError::Truncated { offset: input.len() })?,
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 fn read_head_policy(input: &[u8], position: &mut usize, policy: &mut ReadPolicy<'_>) -> Result<Head, DecodeError> {
     let start = *position;
     let &initial = input.get(start).ok_or(DecodeError::Truncated { offset: input.len() })?;

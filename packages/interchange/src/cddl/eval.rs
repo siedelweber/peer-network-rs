@@ -66,6 +66,8 @@ use crate::regexp::XsdPattern;
 use crate::value::{Float, FloatWidth, Value};
 use crate::{ContentKey, Document};
 
+pub(crate) mod borrowed;
+
 /// The outcome of `d ⊨ S`. Structural only: it inspects the shape and the
 /// values of `d` against `S` and nothing else.
 ///
@@ -569,6 +571,306 @@ pub(crate) struct Evaluator<'a> {
 /// exceeds, which keeps the judgment a verdict rather than a crash.
 const MATCH_DEPTH_LIMIT: usize = 256;
 
+/// The finite document profile's data distinctions, independent of how a
+/// validated item is stored or traversed.
+#[derive(Clone, Copy)]
+pub(super) enum FiniteAtom<'a> {
+    Unsigned(u64),
+    Bool,
+    Bytes(&'a [u8]),
+    Text(&'a str),
+    Other,
+}
+
+impl<'a> From<&'a Value> for FiniteAtom<'a> {
+    fn from(value: &'a Value) -> Self {
+        match value {
+            Value::Unsigned(number) => Self::Unsigned(*number),
+            Value::Bool(_) => Self::Bool,
+            Value::Bytes(bytes) => Self::Bytes(bytes.as_slice()),
+            Value::Text(text) => Self::Text(text.as_str()),
+            _ => Self::Other,
+        }
+    }
+}
+
+/// A literal supported by structural documents; `None` leaves the wider
+/// generic evaluator to handle its other literal forms.
+pub(super) fn finite_literal(literal: &Literal, item: FiniteAtom<'_>) -> Option<bool> {
+    match (&literal.kind, item) {
+        (ValueKind::Number(number), item) => match control::number_literal(number) {
+            Some(control::Num::Int(expected)) if expected >= 0 => {
+                Some(matches!(item, FiniteAtom::Unsigned(actual) if i128::from(actual) == expected))
+            }
+            _ => None,
+        },
+        (ValueKind::Text(expected), item) if !expected.contains('\\') => {
+            Some(matches!(item, FiniteAtom::Text(actual) if actual == expected))
+        }
+        _ => None,
+    }
+}
+
+/// The four primitive names admitted by the structural profile.
+pub(super) fn finite_primitive(name: &str, item: FiniteAtom<'_>) -> Option<bool> {
+    match name {
+        "uint" => Some(matches!(item, FiniteAtom::Unsigned(_))),
+        "bool" => Some(matches!(item, FiniteAtom::Bool)),
+        "bstr" => Some(matches!(item, FiniteAtom::Bytes(_))),
+        "tstr" => Some(matches!(item, FiniteAtom::Text(_))),
+        _ => None,
+    }
+}
+
+pub(super) fn finite_range(item: FiniteAtom<'_>, low: u64, high: u64, inclusive: bool) -> bool {
+    matches!(item, FiniteAtom::Unsigned(actual) if actual >= low && (actual < high || (inclusive && actual == high)))
+}
+
+pub(super) fn finite_byte_length(item: FiniteAtom<'_>) -> Option<u64> {
+    match item {
+        FiniteAtom::Bytes(bytes) => u64::try_from(bytes.len()).ok(),
+        FiniteAtom::Text(text) => u64::try_from(text.len()).ok(),
+        _ => None,
+    }
+}
+
+pub(super) fn finite_key(key: &MemberKey) -> Option<u64> {
+    let MemberKeyKind::Type { key: typed, .. } = &key.kind else {
+        return None;
+    };
+    if typed.operation.is_some() {
+        return None;
+    }
+    let Type2Kind::Value(literal) = &typed.target.kind else {
+        return None;
+    };
+    let ValueKind::Number(number) = &literal.kind else {
+        return None;
+    };
+    let Some(control::Num::Int(number)) = control::number_literal(number) else {
+        return None;
+    };
+    u64::try_from(number).ok()
+}
+
+/// The one keyed-entry form admitted by a finite structural map.
+pub(super) fn finite_member(entry: &GroupEntry) -> Option<(u64, bool, &Type)> {
+    let GroupEntryKind::Member { key: Some(key), value } = &entry.kind else {
+        return None;
+    };
+    let key = finite_key(key)?;
+    if !matches!(
+        entry.occur.as_ref().map(|occur| &occur.kind),
+        None | Some(OccurKind::Optional)
+    ) {
+        return None;
+    }
+    let optional = matches!(entry.occur.as_ref().map(|occur| &occur.kind), Some(OccurKind::Optional));
+    Some((key, optional, value))
+}
+
+/// The finite map walk agrees with the generic walk for one choice of
+/// distinct keyed entries, regardless of the entries' value types.
+fn finite_map_entries(group: &Group) -> bool {
+    let [choice] = group.choices.as_slice() else { return false };
+    choice.entries.iter().enumerate().all(|(index, entry)| {
+        finite_member(entry).is_some_and(|(key, _, _)| {
+            !choice.entries[..index]
+                .iter()
+                .any(|earlier| finite_member(earlier).is_some_and(|(previous, _, _)| previous == key))
+        })
+    })
+}
+
+pub(super) fn finite_array_entry(entry: &GroupEntry) -> Option<&Type> {
+    match &entry.kind {
+        GroupEntryKind::Member { key: None, value } if entry.occur.is_none() => Some(value),
+        _ => None,
+    }
+}
+
+/// A closed finite map admits only its declared unsigned keys.
+pub(super) fn finite_closed_entry<E>(
+    entries: &[GroupEntry],
+    actual: u64,
+    mut visit: impl FnMut() -> Result<(), E>,
+) -> Result<Option<&Type>, E> {
+    let mut found = None;
+    for entry in entries {
+        visit()?;
+        let Some((key, _, value)) = finite_member(entry) else {
+            return Ok(None);
+        };
+        if key == actual {
+            found = Some(value);
+            break;
+        }
+    }
+    Ok(found)
+}
+
+pub(super) enum FiniteArrayWalk<E> {
+    Unsupported,
+    Count,
+    Failed(E),
+    Holds,
+}
+
+/// The fixed-array and enum-tuple case, with storage-specific child access
+/// supplied by the two evaluation modes.
+pub(super) fn finite_array_walk<'a, E>(
+    group: &'a Group,
+    length: usize,
+    mut visit: impl FnMut(usize, &'a Type) -> Result<(), E>,
+) -> FiniteArrayWalk<E> {
+    let [choice] = group.choices.as_slice() else {
+        return FiniteArrayWalk::Unsupported;
+    };
+    if !choice.entries.iter().all(|entry| finite_array_entry(entry).is_some()) {
+        return FiniteArrayWalk::Unsupported;
+    }
+    if length != choice.entries.len() {
+        return FiniteArrayWalk::Count;
+    }
+    for (index, entry) in choice.entries.iter().enumerate() {
+        let Some(value) = finite_array_entry(entry) else {
+            return FiniteArrayWalk::Unsupported;
+        };
+        if let Err(error) = visit(index, value) {
+            return FiniteArrayWalk::Failed(error);
+        }
+    }
+    FiniteArrayWalk::Holds
+}
+
+pub(super) trait FiniteMapAccess<'a> {
+    type Error;
+    fn key(&mut self, index: usize) -> Result<Option<u64>, Self::Error>;
+    fn value(&mut self, index: usize, key: u64, ty: &'a Type) -> Result<(), Self::Error>;
+    fn missing(&mut self, key: u64, ty: &'a Type) -> Result<(), Self::Error>;
+    fn unknown(&mut self, index: usize, key: Option<u64>) -> Result<(), Self::Error>;
+    fn checked_entry(&mut self) -> Result<(), Self::Error>;
+}
+
+/// One finite map's declared-key, optional-key and closed-key decisions.
+/// The access object supplies either owned diagnostics or bounded cursors.
+///
+/// # Panics
+///
+/// Panics only if an immutable entry stops satisfying the finite-map check
+/// between that check and its walk, which these borrows cannot arrange.
+pub(super) fn finite_map_walk<'a, A: FiniteMapAccess<'a>>(
+    group: &'a Group,
+    length: usize,
+    access: &mut A,
+) -> Option<Result<(), A::Error>> {
+    let [choice] = group.choices.as_slice() else { return None };
+    if !choice.entries.iter().all(|entry| finite_member(entry).is_some()) {
+        return None;
+    }
+    Some((|| {
+        for entry in &choice.entries {
+            let Some((expected, optional, value)) = finite_member(entry) else {
+                unreachable!()
+            };
+            let mut found = None;
+            for index in 0..length {
+                let key = access.key(index)?;
+                access.checked_entry()?;
+                if key == Some(expected) {
+                    found = Some(index);
+                    break;
+                }
+            }
+            match found {
+                Some(index) => access.value(index, expected, value)?,
+                None if optional => {}
+                None => access.missing(expected, value)?,
+            }
+        }
+        for index in 0..length {
+            let key = access.key(index)?;
+            let admitted = match key {
+                Some(actual) => finite_closed_entry(&choice.entries, actual, || access.checked_entry())?.is_some(),
+                None => false,
+            };
+            if !admitted {
+                access.unknown(index, key)?;
+            }
+        }
+        Ok(())
+    })())
+}
+
+struct OwnedFiniteMap<'e, 'a> {
+    evaluator: &'e mut Evaluator<'a>,
+    map: &'e crate::value::Map,
+    consumed: &'e mut [bool],
+    faults: &'e mut Vec<Fault>,
+}
+
+impl<'a> FiniteMapAccess<'a> for OwnedFiniteMap<'_, 'a> {
+    type Error = ();
+
+    fn key(&mut self, index: usize) -> Result<Option<u64>, Self::Error> {
+        Ok(self.map.entries().get(index).and_then(|(key, _)| match key {
+            Value::Unsigned(number) => Some(*number),
+            _ => None,
+        }))
+    }
+
+    fn value(&mut self, index: usize, key: u64, ty: &'a Type) -> Result<(), Self::Error> {
+        let Some((member_key, member_value)) = self.map.entries().get(index) else {
+            return Err(());
+        };
+        self.evaluator.exhausted = None;
+        let matched = self.evaluator.match_inner(member_value, ty);
+        let exhausted = self.evaluator.exhausted.take();
+        self.consumed[index] = true;
+        if let Some(exhaustion) = exhausted {
+            self.faults.push(budget_fault(member_key, member_value, &exhaustion));
+        } else if !matched {
+            self.faults.push(Fault {
+                key,
+                expected: printed_type(ty),
+                found: render(member_value),
+                kind: MismatchKind::Unsatisfied,
+            });
+        }
+        Ok(())
+    }
+
+    fn missing(&mut self, key: u64, ty: &'a Type) -> Result<(), Self::Error> {
+        self.faults.push(Fault {
+            key,
+            expected: printed_type(ty),
+            found: "nothing: the key is absent".to_owned(),
+            kind: MismatchKind::Unsatisfied,
+        });
+        Ok(())
+    }
+
+    fn unknown(&mut self, index: usize, key: Option<u64>) -> Result<(), Self::Error> {
+        if self.consumed[index] {
+            return Ok(());
+        }
+        let Some((_, value)) = self.map.entries().get(index) else {
+            return Err(());
+        };
+        self.faults.push(Fault {
+            key: key.unwrap_or_default(),
+            expected: "no key: the theory does not enumerate it".to_owned(),
+            found: render(value),
+            kind: MismatchKind::Unsatisfied,
+        });
+        Ok(())
+    }
+
+    fn checked_entry(&mut self) -> Result<(), Self::Error> {
+        Ok(())
+    }
+}
+
 /// A `.regexp` match that ran out of budget: what it was matching against,
 /// and how much it was given.
 #[derive(Clone, Debug)]
@@ -616,6 +918,22 @@ impl<'a> Evaluator<'a> {
     /// first choice's, which for a theory of the assignable fragment is the
     /// only choice there is.
     fn map_faults(&mut self, map: &crate::value::Map, group: &'a Group) -> Vec<Fault> {
+        // For fewer values than declarations, the generic walk is cheaper
+        // than checking all declaration pairs and already reports the faults.
+        if group.choices.first().is_some_and(|choice| choice.entries.len() <= map.len()) && finite_map_entries(group) {
+            let mut consumed = vec![false; map.len()];
+            let mut faults = Vec::new();
+            let mut access = OwnedFiniteMap {
+                evaluator: self,
+                map,
+                consumed: &mut consumed,
+                faults: &mut faults,
+            };
+            if matches!(finite_map_walk(group, map.len(), &mut access), Some(Ok(()))) {
+                faults.sort_by_key(|fault| fault.key);
+                return faults;
+            }
+        }
         let mut first: Option<Vec<Fault>> = None;
         for choice in &group.choices {
             let mut consumed = vec![false; map.len()];
@@ -834,6 +1152,11 @@ impl<'a> Evaluator<'a> {
 
     /// The value type of the first entry whose member key admits this key.
     fn entry_for_key(&mut self, entries: &'a [GroupEntry], member_key: &Value) -> Option<&'a Type> {
+        if let Value::Unsigned(actual) = member_key
+            && let Some(found) = finite_closed_entry(entries, *actual, || Ok::<(), ()>(())).ok().flatten()
+        {
+            return Some(found);
+        }
         for entry in entries {
             if let GroupEntryKind::Member { key: Some(key), value } = &entry.kind
                 && self.match_member_key(member_key, key)
@@ -846,6 +1169,9 @@ impl<'a> Evaluator<'a> {
 
     /// Whether a map key matches a member key.
     fn match_member_key(&mut self, key: &Value, member: &'a MemberKey) -> bool {
+        if let Some(expected) = finite_key(member) {
+            return matches!(key, Value::Unsigned(actual) if *actual == expected);
+        }
         match &member.kind {
             MemberKeyKind::Type { key: typed, .. } => self.match_type1(key, typed),
             MemberKeyKind::Bareword(name) => match key {
@@ -875,6 +1201,22 @@ impl<'a> Evaluator<'a> {
 
     /// Whether an array matches a group: the group must consume it whole.
     fn match_array(&mut self, values: &[Value], group: &'a Group) -> bool {
+        let has_splice = group.choices.iter().any(|choice| {
+            choice.entries.iter().any(|entry| match &entry.kind {
+                GroupEntryKind::Member { value, .. } => self.spliced(value).is_some(),
+                GroupEntryKind::Inline(_) => true,
+            })
+        });
+        if !has_splice {
+            match finite_array_walk(group, values.len(), |index, ty| {
+                let Some(value) = values.get(index) else { return Err(()) };
+                self.match_inner(value, ty).then_some(()).ok_or(())
+            }) {
+                FiniteArrayWalk::Holds => return true,
+                FiniteArrayWalk::Failed(()) => return false,
+                FiniteArrayWalk::Count | FiniteArrayWalk::Unsupported => {}
+            }
+        }
         self.array_group(values, 0, group) == Some(values.len())
     }
 
@@ -1081,9 +1423,16 @@ impl<'a> Evaluator<'a> {
 
         self.visiting.push(&name.text);
         self.scopes.push(frame);
-        let matched = match rule.body() {
-            RuleBody::Type(ty) => self.match_type(value, ty),
-            RuleBody::Group(_) => false,
+        let matched = if rule.is_from_prelude() && args.is_none() {
+            finite_primitive(&name.text, value.into()).unwrap_or_else(|| match rule.body() {
+                RuleBody::Type(ty) => self.match_type(value, ty),
+                RuleBody::Group(_) => false,
+            })
+        } else {
+            match rule.body() {
+                RuleBody::Type(ty) => self.match_type(value, ty),
+                RuleBody::Group(_) => false,
+            }
         };
         self.scopes.pop();
         self.visiting.pop();
@@ -1146,6 +1495,9 @@ impl<'a> Evaluator<'a> {
     /// A literal: "matches only a data item with that specific value (no
     /// conversions defined)".
     fn match_literal(value: &Value, literal: &'a Literal) -> bool {
+        if let Some(answer) = finite_literal(literal, value.into()) {
+            return answer;
+        }
         match &literal.kind {
             ValueKind::Text(raw) => match value {
                 Value::Text(text) => unescape_text(raw, literal.span).is_ok_and(|denoted| denoted == text.as_str()),
@@ -1184,6 +1536,9 @@ impl<'a> Evaluator<'a> {
         };
         match (low, high) {
             (control::Num::Int(low), control::Num::Int(high)) => {
+                if let (Ok(low), Ok(high)) = (u64::try_from(low), u64::try_from(high)) {
+                    return finite_range(value.into(), low, high, inclusive);
+                }
                 let Some(here) = control::integer_of(value) else {
                     return false;
                 };
@@ -1231,6 +1586,9 @@ const REFERENCE_DEPTH: usize = 16;
 
 /// The occurrence bounds of an entry: `1*1` where none was written.
 fn bounds(entry: &GroupEntry) -> (u64, u64) {
+    if let Some((_, optional, _)) = finite_member(entry) {
+        return (u64::from(!optional), 1);
+    }
     match entry.occur.as_ref().map(|occur| &occur.kind) {
         None => (1, 1),
         Some(OccurKind::Optional) => (0, 1),

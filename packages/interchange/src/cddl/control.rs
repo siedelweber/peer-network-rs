@@ -107,14 +107,8 @@ pub(crate) fn apply<'a>(
 /// or more admits every uint, so a type naming one is satisfied outright.
 fn size<'a>(evaluator: &mut Evaluator<'a>, value: &Value, operand: &'a Type2) -> bool {
     match value {
-        Value::Text(text) => {
-            let bytes = text.as_str().len() as u64;
-            evaluator.match_type2(&Value::Unsigned(bytes), operand)
-        }
-        Value::Bytes(bytes) => {
-            let length = bytes.as_slice().len() as u64;
-            evaluator.match_type2(&Value::Unsigned(length), operand)
-        }
+        Value::Text(_) | Value::Bytes(_) => super::eval::finite_byte_length(value.into())
+            .is_some_and(|length| evaluator.match_type2(&Value::Unsigned(length), operand)),
         Value::Unsigned(number) => {
             for probe in needed_bytes(*number)..=MAX_UINT_SIZE {
                 if evaluator.match_type2(&Value::Unsigned(probe), operand) {
