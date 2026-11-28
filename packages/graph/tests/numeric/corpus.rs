@@ -1,4 +1,4 @@
-//! Retained exact rational reference figures identified by `NumberId` registry entries and this public fixture; attribution to the current reference build requires the external-exact join.
+//! Retained exact rational figures for this historical reference matrix, identified by `NumberId` registry entries; the external-exact act-response and ridge join does not attribute this standing corpus to a later reference census.
 //! (´[ROOT-rec:design:pending-reference-corpus]´)
 use super::NumberId;
 use nrz_cas::{Rational, limits::Budget};

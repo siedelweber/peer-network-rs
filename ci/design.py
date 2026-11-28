@@ -470,14 +470,16 @@ MATERIAL_EXCEPTIONS = {
     'rem:comparator:source-limit-survey': 'courtesy',
     'rem:comparator:surface-readings': 'oracle',
     'cond:deployment:boundary-conduct': 'courtesy',
-    'rem:deployment:boundary-conduct-oversight': 'courtesy',
+    'cond:deployment:boundary-timestamp-recording': 'courtesy',
+    'cond:deployment:solver-availability-and-cadence-adaptation': 'courtesy',
+    'rem:deployment:boundary-observation-limits': 'courtesy',
     'rem:deployment:boundary-search-courtesies': 'courtesy',
     'rem:deployment:calibration-publication-conduct': 'courtesy',
     'rem:deployment:calibration-publication-practice': 'courtesy',
     'rem:deployment:canonical-byte-encoding-practice': 'courtesy',
     'rem:deployment:canonical-encoding-oversight': 'courtesy',
     'rem:deployment:centralized-monitoring-conduct': 'courtesy',
-    'rem:deployment:certificate-monitoring-courtesies': 'courtesy',
+    'cond:deployment:certificate-monitoring-diagnostics': 'courtesy',
     'rem:deployment:computed-copy-accountability': 'courtesy',
     'rem:deployment:standing-publication-practice': 'courtesy',
     'rem:deployment:title-certificate-monitoring-courtesies': 'courtesy',
@@ -547,7 +549,7 @@ def validate():
     inventory = data('inventory')
     constants = data('constants')
     material_classes(inventory)
-    if not (len(inventory) == 1772 and len({row['label'] for row in inventory}) == 1772):
+    if not (len(inventory) == 1776 and len({row['label'] for row in inventory}) == 1776):
         raise ValueError('inventory label census')
     placeholders = [row for row in inventory if re.search(r'^Track\s+.+\s+as a separately addressable\s+', row['statement'])]
     structural = {'section', 'subsection', 'appendix', 'motto'}
@@ -664,10 +666,10 @@ def validate():
     print('PAPER-KINDS=' + json.dumps({kind: dict(citable=sum(row['citable'] for row in inventory if row['label'].split(':')[0] == kind), ineligible=sum(not row['citable'] for row in inventory if row['label'].split(':')[0] == kind)) for kind in sorted({row['label'].split(':')[0] for row in inventory})}, sort_keys=True))
 
 
-PAPER_TAG = 'network-v0.37.5'
-CURRENT_INVENTORY_PIN = '6d8766e300590e2abcb7597883cad94b06ddd37def20167a0a3e0c61bc816b09'
-REFRESHED_CONSTANTS_PIN = 'd2743642faaeec9867468ee19adfa3600ae3478d6a1da7038fdaf8ea578247a7'
-RELEASE_QUESTIONS_PIN = '9f387cfb15e0c899e0baa71529acac95af0e165b8a5ba814e253ca45861da445'
+PAPER_TAG = 'network-v0.37.6'
+CURRENT_INVENTORY_PIN = 'fd1fac1ec92f2f4573e90b2fe440e95e86c60895783c00c594e228cced5cda9c'
+REFRESHED_CONSTANTS_PIN = 'ec3c0c120047e3c6eba08120817b674670bcfe9f5add7ed0cdf30274d022d670'
+RELEASE_QUESTIONS_PIN = '13a97ae39bed673c6b1ef4260d297c598b3bc21be1c56eee9632cb71c4098f93'
 
 
 CRATES_PIN = '1567509b6e394ad0843b1a045401f3e5760b979b38b4d5bd0a58458a8c714ae6'

@@ -207,7 +207,7 @@
       "reason": "This retains the bounded historical candidate-conduct comparison, not external timing truth or successor static conformance.",
       "relation": "realizes",
       "source": "ROOT::alg:design:closure-registration",
-      "target": "rem:deployment:boundary-conduct-oversight"
+      "target": "rem:deployment:boundary-observation-limits"
     },
     {
       "conditional_on": "",
@@ -340,7 +340,7 @@
       "reason": "This retains the bounded historical candidate-conduct comparison, not external timing truth or successor static conformance.",
       "relation": "realizes",
       "source": "ROOT::amend:design:candidate-admission-boundary",
-      "target": "rem:deployment:boundary-conduct-oversight"
+      "target": "rem:deployment:boundary-observation-limits"
     },
     {
       "conditional_on": "",
@@ -865,7 +865,7 @@
       "reason": "This retains only consistency of supplied assertions in the historical conduct audit, not elapsed-time truth.",
       "relation": "realizes",
       "source": "ROOT::dec:design:final-membership",
-      "target": "rem:deployment:boundary-conduct-oversight"
+      "target": "rem:deployment:boundary-observation-limits"
     },
     {
       "conditional_on": "",
@@ -977,7 +977,7 @@
       "reason": "This separates external duration audit and oracle reading from closure without adopting external timing truth.",
       "relation": "realizes",
       "source": "ROOT::def:actepoch:schedule",
-      "target": "rem:deployment:boundary-conduct-oversight"
+      "target": "rem:deployment:boundary-observation-limits"
     },
     {
       "conditional_on": "",
@@ -1062,6 +1062,13 @@
       "relation": "realizes",
       "source": "ROOT::open:actepoch:authority-boundary",
       "target": "ROOT::amend:identity:act-proposal-admission"
+    },
+    {
+      "conditional_on": "",
+      "reason": "This compares the designed authority boundary and declared assessment placement with the supplied-input oracle scope; it asserts no external authority, bound paper case or implemented successor.",
+      "relation": "realizes",
+      "source": "ROOT::open:actepoch:authority-boundary",
+      "target": "def:graph:author-authority-oracle"
     },
     {
       "conditional_on": "",
@@ -1404,7 +1411,7 @@
       "reason": "This identifies the separate conduct audit and does not claim it as epoch replay.",
       "relation": "realizes",
       "source": "ROOT::rule:actepoch:checking",
-      "target": "rem:deployment:boundary-conduct-oversight"
+      "target": "rem:deployment:boundary-observation-limits"
     },
     {
       "conditional_on": "",
@@ -1460,14 +1467,7 @@
       "reason": "The conduct audit is separate from declared-run accounting and structural consistency and supplies no timing premise to it.",
       "relation": "realizes",
       "source": "ROOT::rule:actepoch:parent-connection",
-      "target": "rem:deployment:boundary-conduct-oversight"
-    },
-    {
-      "conditional_on": "",
-      "reason": "This surface enforces the carriage hold and claims no entropy or admitted replacement process.",
-      "relation": "realizes",
-      "source": "ROOT::rule:api:submission",
-      "target": "ROOT::open:design:proposal-carriage"
+      "target": "rem:deployment:boundary-observation-limits"
     },
     {
       "conditional_on": "",
