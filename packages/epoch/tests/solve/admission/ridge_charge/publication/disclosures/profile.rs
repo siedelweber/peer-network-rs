@@ -45,28 +45,32 @@ impl tracing::Subscriber for Observer {
     fn exit(&self, _: &tracing::span::Id) {}
 }
 
+/// Runs `test` as the only test of a child process and returns whether the caller is that child.
+/// A span callsite first registered by a thread without a subscriber, while another thread's scoped subscriber is the only dispatcher, caches no interest for the whole process, so a sibling test can hide a shared product span from this witness.
+/// The parent passes only when the child succeeds having run exactly one test.
+fn isolated_span_witness(test: &str) -> bool {
+    if std::env::var_os("PN_EPOCH_SPAN_WITNESS_CHILD").is_some() {
+        return true;
+    }
+    let child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", test, "--nocapture"])
+        .env("PN_EPOCH_SPAN_WITNESS_CHILD", "1")
+        .output()
+        .unwrap();
+    assert!(child.status.success(), "isolated span witness: {child:?}");
+    assert!(
+        String::from_utf8_lossy(&child.stdout).contains("running 1 test"),
+        "isolated test was not selected: {child:?}"
+    );
+    false
+}
+
 /// Claim: In the declared publication fixture, incomplete realization and a changed numeric or procedure limit refuse restoration before any nested instrumented replay operation starts; a successful restoration exercises the same observer.
 /// ´claim:admission:disclosure-profile-precedes-restoration-work´
 /// ´test:integration:disclosure-profile´
 #[test]
 fn disclosure_profile() {
-    // A sibling test may register the same callsite without a subscriber.
-    // Keep the span witness in a process with only this test selected.
-    if std::env::var_os("PN_EPOCH_DISCLOSURE_PROFILE_CHILD").is_none() {
-        let child = std::process::Command::new(std::env::current_exe().unwrap())
-            .args([
-                "--exact",
-                "admission::ridge_charge::publication::disclosures::profile::disclosure_profile",
-                "--nocapture",
-            ])
-            .env("PN_EPOCH_DISCLOSURE_PROFILE_CHILD", "1")
-            .output()
-            .unwrap();
-        assert!(child.status.success(), "isolated disclosure profile: {child:?}");
-        assert!(
-            String::from_utf8_lossy(&child.stdout).contains("running 1 test"),
-            "isolated test was not selected: {child:?}"
-        );
+    if !isolated_span_witness("admission::ridge_charge::publication::disclosures::profile::disclosure_profile") {
         return;
     }
     let (closed, carrier, check) = fixture(None);
@@ -103,6 +107,9 @@ fn disclosure_profile() {
 /// ´test:integration:ridge-disclosure-profile´
 #[test]
 fn ridge_disclosure_profile() {
+    if !isolated_span_witness("admission::ridge_charge::publication::disclosures::profile::ridge_disclosure_profile") {
+        return;
+    }
     let evidence = proof(NumberId::NumbersRidgeCertificatePrecision);
     let (closed, carrier, check) = fixture(Some(&evidence));
     let admitted = publication::assemble(&closed, carrier.clone(), &check).unwrap();

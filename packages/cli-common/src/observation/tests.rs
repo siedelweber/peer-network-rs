@@ -8,6 +8,26 @@ fn receive<T>(receiver: &mpsc::Receiver<T>, event: &str) -> T {
 
 use super::*;
 
+/// Runs `test` as the only test of a child process and returns whether the caller is that child.
+/// A span callsite first registered by a thread without a subscriber, while another thread's scoped subscriber is the only dispatcher, caches no interest for the whole process, so a sibling test can hide a shared product span from this witness.
+/// The parent passes only when the child succeeds having run exactly one test.
+pub(crate) fn isolated_span_witness(test: &str) -> bool {
+    if std::env::var_os("PN_CLI_SPAN_WITNESS_CHILD").is_some() {
+        return true;
+    }
+    let child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", test, "--nocapture"])
+        .env("PN_CLI_SPAN_WITNESS_CHILD", "1")
+        .output()
+        .unwrap();
+    assert!(child.status.success(), "isolated span witness: {child:?}");
+    assert!(
+        String::from_utf8_lossy(&child.stdout).contains("running 1 test"),
+        "isolated test was not selected: {child:?}"
+    );
+    false
+}
+
 /// Claim: Both kinds check disable spelling first; valid debug disable is refused, while only release retains the silent level conflict.
 /// ´claim:cli:build-kind-mode-admission´
 /// ´test:unit:build-kind-mode-admission´
@@ -253,6 +273,9 @@ fn entry_origin_installation_transfer() {
 /// ´test:unit:entry-origin-adoption-is-private´
 #[test]
 fn entry_origin_adoption_is_private() {
+    if !isolated_span_witness("observation::tests::entry_origin_adoption_is_private") {
+        return;
+    }
     for trace in [false, true] {
         let (mut observation, clock, capture) = fixture();
         observation.full_trace = trace;
@@ -403,6 +426,9 @@ fn default_emission() {
             panic!("default captured content")
         }
     }
+    if !isolated_span_witness("observation::tests::default_emission") {
+        return;
+    }
     assert_eq!(
         EmissionPolicy::select(None, None, BuildKind::Release),
         Ok(EmissionPolicy::Default)
@@ -493,6 +519,9 @@ fn default_return_outcomes() {
     )]
     fn returned(error: bool) -> Result<Payload, Payload> {
         if error { Err(Payload) } else { Ok(Payload) }
+    }
+    if !isolated_span_witness("observation::tests::default_return_outcomes") {
+        return;
     }
     let (mut observation, _, capture) = fixture();
     observation.full_trace = false;
@@ -709,6 +738,9 @@ fn artifact_root_survives_directory_change() {
 /// ´test:unit:custom-debug-error-outcome´
 #[test]
 fn custom_debug_error_outcome() {
+    if !isolated_span_witness("observation::tests::custom_debug_error_outcome") {
+        return;
+    }
     let (observation, _, capture) = fixture();
     let subscriber = tracing_subscriber::registry().with(AccountingLayer(observation.clone(), None));
     tracing::subscriber::with_default(subscriber, || {
@@ -2517,6 +2549,9 @@ fn counter_contention() {
 /// ´test:unit:host-owner-accounting´
 #[test]
 fn host_owner_accounting() {
+    if !isolated_span_witness("observation::tests::host_owner_accounting") {
+        return;
+    }
     for trace in [false, true] {
         let (mut observation, clock, capture) = fixture();
         observation.full_trace = trace;
@@ -2634,6 +2669,9 @@ fn artifact_digest_vector() {
 /// ´test:unit:wallet-owner-accounting´
 #[test]
 fn wallet_owner_accounting() {
+    if !isolated_span_witness("observation::tests::wallet_owner_accounting") {
+        return;
+    }
     for trace in [false, true] {
         let (mut observation, clock, capture) = fixture();
         observation.full_trace = trace;
@@ -2679,6 +2717,9 @@ fn wallet_owner_accounting() {
 /// ´test:unit:graph-owner-accounting´
 #[test]
 fn graph_owner_accounting() {
+    if !isolated_span_witness("observation::tests::graph_owner_accounting") {
+        return;
+    }
     for trace in [false, true] {
         let (mut observation, clock, capture) = fixture();
         observation.full_trace = trace;
@@ -2724,6 +2765,9 @@ fn graph_owner_accounting() {
 /// ´test:unit:fixture-owner-accounting´
 #[test]
 fn fixture_owner_accounting() {
+    if !isolated_span_witness("observation::tests::fixture_owner_accounting") {
+        return;
+    }
     for trace in [false, true] {
         let (mut observation, clock, capture) = fixture();
         observation.full_trace = trace;
@@ -2776,6 +2820,9 @@ fn fixture_owner_accounting() {
 /// ´test:unit:epoch-owner-accounting´
 #[test]
 fn epoch_owner_accounting() {
+    if !isolated_span_witness("observation::tests::epoch_owner_accounting") {
+        return;
+    }
     for trace in [false, true] {
         let (mut observation, clock, capture) = fixture();
         observation.full_trace = trace;

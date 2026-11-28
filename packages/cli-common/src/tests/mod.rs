@@ -60,6 +60,9 @@ fn entry_origin_runner_order() {
         Outcome,
         tests::{fixture_installation, records, with_fixture_subscriber},
     };
+    if !crate::observation::tests::isolated_span_witness("tests::entry_origin_runner_order") {
+        return;
+    }
     let (installed, observation, clock, capture) = fixture_installation(json!({"command":"fixture"}));
     let events = RefCell::new(Vec::new());
     let emitted = Cell::new(false);
