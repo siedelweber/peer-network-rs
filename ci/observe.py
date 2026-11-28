@@ -228,7 +228,10 @@ def main():
     parser.add_argument('--census-binary', type=Path, help='use a prepared syntax reader without compiling')
     parser.add_argument('--census-only',action='store_true')
     parser.add_argument('--write-operation-vocabulary',action='store_true')
+    parser.add_argument('--check-operation-vocabulary',action='store_true')
     args=parser.parse_args()
+    if args.check_operation_vocabulary and args.write_operation_vocabulary:
+        parser.error('--check-operation-vocabulary excludes --write-operation-vocabulary')
     raw_registry=read_fragments(Path.cwd(), 'observation-registry')
     vocabulary_path=Path('packages/cli-common/src/observation_operations.rs')
     if args.write_operation_vocabulary:
@@ -237,6 +240,9 @@ def main():
     try:
         if vocabulary_path.read_text()!=operation_source(raw_registry):
             raise StructuralError('operation vocabulary differs from registry; regenerate with --write-operation-vocabulary')
+        if args.check_operation_vocabulary:
+            print('OBSERVATION-VOCABULARY matched')
+            return 0
         data=syntax_census(args.census_binary)
         Path('.lane/observation-syntax.json').write_text(json.dumps(data,indent=2)+'\n')
         if not args.census_only:

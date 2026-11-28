@@ -1088,6 +1088,7 @@ def main():
         if not required <= {row["path"] for row in config["disallowed-methods"]} or manifest["workspace"]["lints"]["clippy"].get("disallowed_methods") != "deny":
             print("SECRET-EXPOSURES deny configuration missing")
             failed = True
+        pathlib.Path(".lane").mkdir(exist_ok=True)
         pathlib.Path(".lane/secret-exposures.json").write_text(json.dumps(exposures, indent=2) + "\n")
         print(f"SECRET-EXPOSURES sites={len(exposures)} labels={len(set(labels))} findings={int(failed)} artifact=.lane/secret-exposures.json")
         print(f"SUPPRESSIONS files={len(sources)} findings={int(failed)}")

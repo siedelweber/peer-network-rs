@@ -204,6 +204,13 @@ step build-node-fixture-debug cargo build -p pn --no-default-features \
 step check-no-default cargo check "${package_args[@]}" --no-default-features --offline --locked --profile gate
 step check-epoch-test-support cargo check -p pn-epoch --lib --no-default-features \
     --features test-support --offline --locked --profile gate
+# These retained checks import ci/devperf.py, ci/harness.py and ci/registry_fragments.py
+# and read docs/inputs/harness-dependencies.toml; keep or move those helpers before removal.
+step unsafe-sites python3 -B ci/discipline.py suppressions
+step protected-packages python3 -B ci/protected_packages.py --tests
+step cargo-config python3 -B ci/discipline.py cargo-config
+step feature-classification python3 -B ci/testkit_guard.py
+step observation-vocabulary python3 -B ci/observe.py --check-operation-vocabulary
 step tests-no-services cargo test --workspace --exclude pn-host --exclude pn-wallet \
     --offline --locked --profile gate --no-fail-fast
 step tests-host-public cargo test -p pn-host --test public --offline --locked --profile gate --no-fail-fast
