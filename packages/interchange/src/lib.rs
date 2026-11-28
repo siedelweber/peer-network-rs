@@ -81,6 +81,7 @@ mod cddl;
 pub mod control_register;
 pub mod control_schema;
 mod decode;
+mod document;
 mod encode;
 mod envelope;
 mod error;

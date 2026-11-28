@@ -1,16 +1,25 @@
 use super::*;
 use crate::{Array, Map, Tag};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 pub(super) type Requests = Vec<(usize, usize, usize)>;
 thread_local! {
     static REQUESTS: RefCell<Requests> = const { RefCell::new(Vec::new()) };
+    static FAIL_NEXT: Cell<bool> = const { Cell::new(false) };
 }
-pub(super) fn requested(amount: usize, usage: &EncodingUsage) {
+pub(super) fn requested(amount: usize, usage: &EncodingUsage) -> Result<(), ()> {
     REQUESTS.with_borrow_mut(|calls| calls.push((amount, usage.allocation_calls, usage.allocation_bytes)));
+    if FAIL_NEXT.with(|flag| flag.replace(false)) {
+        return Err(());
+    }
+    Ok(())
 }
-pub(super) fn clear() {
+pub(crate) fn clear() {
     REQUESTS.with_borrow_mut(Vec::clear);
+    FAIL_NEXT.with(|flag| flag.set(false));
+}
+pub(crate) fn fail_next() {
+    FAIL_NEXT.with(|flag| flag.set(true));
 }
 pub(super) fn calls() -> Requests {
     REQUESTS.with_borrow(Clone::clone)

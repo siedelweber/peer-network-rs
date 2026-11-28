@@ -47,15 +47,28 @@ pub(crate) const fn head_len(argument: u64) -> usize {
 
 // Justified: initial_byte selects each argument width only after checking its numeric bound.
 #[allow(clippy::cast_possible_truncation)]
-fn write_head(out: &mut Vec<u8>, major: u8, argument: u64) {
+pub(crate) fn write_head_with<E>(major: u8, argument: u64, write: impl FnOnce(&[u8]) -> Result<(), E>) -> Result<(), E> {
     let initial = initial_byte(major, argument);
-    out.push(initial);
+    let mut head = [0_u8; 9];
+    head[0] = initial;
+    let length = head_len(argument);
     match initial & 0x1f {
-        24 => out.push(argument as u8),
-        25 => out.extend_from_slice(&(argument as u16).to_be_bytes()),
-        26 => out.extend_from_slice(&(argument as u32).to_be_bytes()),
-        27 => out.extend_from_slice(&argument.to_be_bytes()),
+        24 => head[1] = argument as u8,
+        25 => head[1..3].copy_from_slice(&(argument as u16).to_be_bytes()),
+        26 => head[1..5].copy_from_slice(&(argument as u32).to_be_bytes()),
+        27 => head[1..9].copy_from_slice(&argument.to_be_bytes()),
         _ => {}
+    }
+    write(&head[..length])
+}
+
+fn write_head(out: &mut Vec<u8>, major: u8, argument: u64) {
+    let result = write_head_with(major, argument, |head| {
+        out.extend_from_slice(head);
+        Ok::<(), std::convert::Infallible>(())
+    });
+    if let Err(never) = result {
+        match never {}
     }
 }
 
@@ -522,6 +535,20 @@ impl EncodingUsage {
         scope.finish(&(&result, self));
         result
     }
+
+    /// Reserve an exact requested capacity for a crate-private structural output.
+    pub(crate) fn reserve_exact_buffer<T>(
+        &mut self,
+        buffer: &mut Vec<T>,
+        additional: usize,
+        ceiling: usize,
+    ) -> Result<(), EncodingError> {
+        let capacity = buffer.len().checked_add(additional).ok_or(EncodingError::Length)?;
+        if capacity <= buffer.capacity() {
+            return Ok(());
+        }
+        reserve_checked(buffer, capacity, ceiling, self, &mut |_| Ok(()))
+    }
 }
 
 enum WritePolicy<'a> {
@@ -549,23 +576,36 @@ impl WritePolicy<'_> {
             return Ok(());
         }
         let capacity = values.capacity().checked_mul(2).ok_or(EncodingError::Limit)?.max(length);
-        let amount = capacity.checked_mul(std::mem::size_of::<T>()).ok_or(EncodingError::Limit)?;
-        let next = usage.allocation_bytes.checked_add(amount).ok_or(EncodingError::Limit)?;
-        let calls = usage.allocation_calls.checked_add(1).ok_or(EncodingError::Limit)?;
-        if next > *limit {
-            return Err(EncodingError::Limit);
-        }
-        reservation(amount).map_err(|()| EncodingError::Reservation)?;
-        usage.allocation_bytes = next;
-        usage.allocation_calls = calls;
-        encoding_reserve(values, capacity, usage)
+        reserve_checked(values, capacity, *limit, usage, reservation).map_err(|error| match error {
+            EncodingError::Length => EncodingError::Limit,
+            other => other,
+        })
     }
+}
+
+fn reserve_checked<T>(
+    values: &mut Vec<T>,
+    capacity: usize,
+    limit: usize,
+    usage: &mut EncodingUsage,
+    reservation: &mut dyn FnMut(usize) -> Result<(), ()>,
+) -> Result<(), EncodingError> {
+    let amount = capacity.checked_mul(std::mem::size_of::<T>()).ok_or(EncodingError::Length)?;
+    let next = usage.allocation_bytes.checked_add(amount).ok_or(EncodingError::Length)?;
+    let calls = usage.allocation_calls.checked_add(1).ok_or(EncodingError::Length)?;
+    if next > limit {
+        return Err(EncodingError::Limit);
+    }
+    reservation(amount).map_err(|()| EncodingError::Reservation)?;
+    usage.allocation_bytes = next;
+    usage.allocation_calls = calls;
+    encoding_reserve(values, capacity, usage)
 }
 
 fn encoding_reserve<T>(values: &mut Vec<T>, capacity: usize, usage: &EncodingUsage) -> Result<(), EncodingError> {
     // Site observation cannot see allocations bypassing this site.
     #[cfg(test)]
-    budget_tests::requested(capacity * std::mem::size_of::<T>(), usage);
+    budget_tests::requested(capacity * std::mem::size_of::<T>(), usage).map_err(|()| EncodingError::Allocation)?;
     let _ = usage;
     values
         .try_reserve_exact(capacity - values.len())
@@ -1056,7 +1096,7 @@ mod secret_tests {
 }
 
 #[cfg(test)]
-mod budget_tests;
+pub(crate) mod budget_tests;
 
 #[cfg(test)]
 mod response_tests {

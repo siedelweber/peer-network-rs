@@ -22,6 +22,8 @@ use crate::encode::initial_byte;
 use crate::error::DecodeError;
 use crate::value::{Array, Bytes, Float, FloatWidth, Map, Negative, Simple, Tag, Text, Value, bits_to_f64};
 
+pub(crate) mod view;
+
 /// A container whose head has been read and whose items have not.
 ///
 /// `start` is where the container's own head began, which becomes the
