@@ -13,6 +13,7 @@ harness = false
 
 [dependencies]
 secrecy.workspace = true
+serde_core.workspace = true
 tracing.workspace = true
 # Public anchored-plus-budget fork (Paligo/regexml#15), scalar aliases and local XSD count-preserving endpoint search; see README.
 # Retire when upstream releases the anchored matcher, budget and count-preserving endpoint search.
@@ -27,9 +28,7 @@ criterion.workspace = true
 # prop_recursive over the recursive Value model (adr/010-interchange-design.md, dependency
 # justifications).
 proptest.workspace = true
-# Loads the vector corpus in tests only. The library's refusal of serde
-# (adr/010-interchange-design.md, refused dependencies) is about its own data model, which no
-# test fixture reaches.
+# Test, bench and example JSON: independent vectors, evidence records and receipts; the normal serde_core edge carries no JSON codec.
 serde_json = { workspace = true }
 
 [[bench]]

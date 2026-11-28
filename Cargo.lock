@@ -2121,6 +2121,7 @@ dependencies = [
  "proptest",
  "regexml",
  "secrecy",
+ "serde_core",
  "serde_json",
  "thiserror",
  "tracing",

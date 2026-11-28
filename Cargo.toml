@@ -35,7 +35,9 @@ criterion = { version = "0.8", default-features = false }
 cli-common = { path = "packages/cli-common" }
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
-# Interchange tests load the vector corpus; the library data model does not depend on serde.
+# Private canonical-bridge traversal; no derive or allocating serde collection policy.
+serde_core = { version = "1.0.229", default-features = false }
+# Interchange tests load the vector corpus; serde_json is not its canonical bridge.
 serde_json = { version = "1", features = ["raw_value"] }
 tempfile = "3"
 thiserror = "2"
