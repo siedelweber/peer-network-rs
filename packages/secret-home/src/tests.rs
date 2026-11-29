@@ -615,6 +615,41 @@ fn completion_repeat() {
     );
 }
 
+/// A synthetic null home has no byte view. Destruction does not inspect bytes;
+/// its existing unmap hook refuses cleanup before any kernel mapping call.
+/// ´test:unit:null-mapping-refuses-bytes´
+#[test]
+fn null_mapping_refuses_bytes() {
+    let Some(_) = child_case("tests::null_mapping_refuses_bytes", &["null"]) else {
+        return;
+    };
+    let _serial = SERIAL.lock().unwrap();
+    let process = ProcessIdentity::acquire().unwrap();
+    let reserved = RESERVED.load(Ordering::SeqCst);
+    for completion in [None, Some(Err(CompletionError::Ownership))] {
+        set_fault("unmap");
+        let mut home = Home {
+            pointer: std::ptr::null_mut(),
+            len: page_size().unwrap(),
+            process: process.share(),
+            locked: false,
+            released: false,
+            completion,
+        };
+        assert_eq!(home.checked_bytes().unwrap_err(), Error::Mapping);
+        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| drop(home))).is_ok());
+        FAULT.with_borrow(|state| {
+            assert_eq!(
+                state.events.as_slice(),
+                if completion.is_some() { &[][..] } else { &["unmap"][..] }
+            );
+            assert!(!state.erased, "no bytes were erased");
+            assert!(state.retained.is_none(), "no bytes were observed");
+        });
+        assert_eq!(RESERVED.load(Ordering::SeqCst), reserved, "no reservation moved");
+    }
+}
+
 pub(crate) struct Trace(pub(crate) Arc<std::sync::Mutex<String>>);
 struct Fields<'a>(&'a mut String);
 impl tracing::field::Visit for Fields<'_> {

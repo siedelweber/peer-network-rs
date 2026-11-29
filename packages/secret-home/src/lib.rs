@@ -373,14 +373,16 @@ impl Home {
         if !current {
             return Err(Error::Process);
         }
+        if self.pointer.is_null() {
+            return Err(Error::Mapping);
+        }
         Ok(self.bytes())
     }
 
     // Justified: The sole private byte view lends the owned initialized mapping after the caller's identity check.
     #[expect(unsafe_code, reason = "exclusive owned mapping bytes")]
     fn bytes(&mut self) -> &mut [u8] {
-        assert!(!self.pointer.is_null());
-        // SAFETY: checked_bytes or Drop established this process as the owner before this private call, with no intervening fork or mapping invalidation. This owner's non-null live readable/writable anonymous mapping is zero-initialized. Its original length is within one allocation and isize::MAX. The exclusive self borrow bounds the slice lifetime and excludes other accesses; release requires that borrow to end.
+        // SAFETY: checked_bytes or Drop established this process as the owner and checked that the pointer is non-null before this private call, with no intervening fork or mapping invalidation. This owner's non-null live readable/writable anonymous mapping is zero-initialized. Its original length is within one allocation and isize::MAX. The exclusive self borrow bounds the slice lifetime and excludes other accesses; release requires that borrow to end.
         // (´[ROOT-cav:crypto:home-bytes]´)
         unsafe { std::slice::from_raw_parts_mut(self.pointer.cast(), self.len) }
     }
@@ -420,7 +422,7 @@ impl Drop for Home {
     fn drop(&mut self) {
         if self.completion.is_some() {
             #[cfg(test)]
-            if !self.released && self.process.is_current() {
+            if !self.released && self.process.is_current() && !self.pointer.is_null() {
                 tests::observe_retained(self.bytes());
             }
             return;

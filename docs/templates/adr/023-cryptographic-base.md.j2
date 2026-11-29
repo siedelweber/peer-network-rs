@@ -84,7 +84,7 @@ The wallet cryptographic integration implementer named in (`amend:crypto:wallet-
 
 **Caveat (Mapping lock)** · `cav:crypto:home-lock` The private lock item locks its own complete live page-aligned allocation before filling it; failure refuses and the zero-initialized allocation is released.
 
-**Caveat (Mapping bytes)** · `cav:crypto:home-bytes` The sole private bytes item is called only after checked_bytes or Drop establishes current ownership, without an intervening fork or mapping invalidation. It constructs a slice from the owner's non-null live readable/writable mapping and original bounded length. Anonymous zero fill initializes every byte; the exclusive owner borrow limits the returned reference and prevents release or competing access during that lifetime. The method is not a public exposure route.
+**Caveat (Mapping bytes)** · `cav:crypto:home-bytes` The sole private bytes item is called only after checked_bytes or Drop establishes current ownership and checks that the pointer is non-null, without an intervening fork or mapping invalidation. It constructs a slice from the owner's non-null live readable/writable mapping and original bounded length. Anonymous zero fill initializes every byte; the exclusive owner borrow limits the returned reference and prevents release or competing access during that lifetime. The method is not a public exposure route.
 
 **Caveat (Mapping unlock)** · `cav:crypto:home-unlock` The private unlock item receives only the original live mapping after every slice borrow ends and full-allocation erasure completes. The owner still holds the allocation until unmap.
 
