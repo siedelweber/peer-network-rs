@@ -156,7 +156,7 @@
           "optional": [
             "blake3"
           ],
-          "role": "Independent mirror and optional backend; designed"
+          "role": "Independent mirror, ordinary optional backend and standard adapter; built"
         },
         {
           "dependencies": [],

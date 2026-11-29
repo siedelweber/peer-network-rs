@@ -403,6 +403,7 @@ fn validate_output(document: &str, vendors: &[PathBuf]) -> Result<()> {
             document,
             "packages/documents/README.md"
                 | "packages/interchange/README.md"
+                | "packages/hash/README.md"
                 | "packages/cli-common/README.md"
                 | "packages/execwrap/README.md"
                 | "packages/testkit/README.md"

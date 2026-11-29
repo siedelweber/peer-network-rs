@@ -20,6 +20,7 @@ FEATURE_CLASSES = {
     'pn-graph': {},
     'pn-host': {'default': 'production', 'development-network': 'production'},
     'pn-interchange': {'naming': 'production'},
+    'pn-hash': {'default': 'production', 'blake3': 'production', 'std-adapter': 'production'},
     'pn-records': {'test-support': 'development-only'},
     'pn-secret-home': {}, 'pn-testkit': {}, 'pn-verification': {},
     'pn-wallet': {'default': 'production', 'fuzzing': 'development-only'},

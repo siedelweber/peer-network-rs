@@ -46,7 +46,7 @@ name = "document-crates"
 status = "accepted"
 host_dependencies = []
 added_crates = [
-  { name = "pn-hash", role = "Independent mirror and optional backend; designed", dependencies = [], optional = ["blake3"] },
+  { name = "pn-hash", role = "Independent mirror, ordinary optional backend and standard adapter; built", dependencies = [], optional = ["blake3"] },
   { name = "pn-cbor-serde", role = "CBOR values, modes and Ref; designed", dependencies = [], optional = ["serde_core", "tracing and thiserror (value feature)", "pn-document-derive (build host)"] },
   { name = "pn-cddl-serde", role = "General CDDL structure and text pair; designed", dependencies = ["serde_core", "thiserror", "tracing"], optional = [] },
   { name = "pn-document", role = "CBOR-CDDL evaluation and structural documents; designed", dependencies = ["pn-cbor-serde", "pn-cddl-serde", "pn-hash", "regexml", "thiserror", "tracing"], optional = ["pn-document-derive (build host)", "serde with derive", "pn-hash/blake3"] },

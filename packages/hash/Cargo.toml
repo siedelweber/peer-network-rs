@@ -1,0 +1,19 @@
+[package]
+name = "pn-hash"
+description = "Independent 32-byte hashing protocol and optional adapters"
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+blake3 = ["dep:blake3"]
+std-adapter = []
+
+[dependencies]
+blake3 = { workspace = true, optional = true }

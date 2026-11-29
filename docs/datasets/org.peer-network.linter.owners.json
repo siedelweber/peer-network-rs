@@ -308,6 +308,10 @@
         {
           "owner": "NODE",
           "target": "HOST"
+        },
+        {
+          "owner": "HASH",
+          "target": "ROOT"
         }
       ],
       "name": "declaration",
@@ -331,7 +335,8 @@
         "DERIVATION",
         "NODE",
         "GENERATOR",
-        "FIXTURES"
+        "FIXTURES",
+        "HASH"
       ],
       "partitions": [
         {
@@ -453,6 +458,11 @@
           "name": "fixtures-package",
           "owner": "FIXTURES",
           "pattern": "%s\"packages/fixtures/\" *VCHAR"
+        },
+        {
+          "name": "hash-package",
+          "owner": "HASH",
+          "pattern": "%s\"packages/hash/\" *VCHAR"
         }
       ],
       "root_owner": "ROOT"

@@ -642,3 +642,36 @@ allowances = []
 
 [FIXTURES."profile.tests-conform"]
 allowances = []
+
+[HASH."labels.citations-import-form"]
+allowances = []
+
+[HASH."labels.citations-imported-resolve"]
+allowances = []
+
+[HASH."labels.citations-layer-conform"]
+allowances = []
+
+[HASH."labels.citations-local-resolve"]
+allowances = []
+
+[HASH."labels.generated-regions-conform"]
+allowances = []
+
+[HASH."labels.heads-conform"]
+allowances = []
+
+[HASH."labels.mints-kind-conform"]
+allowances = []
+
+[HASH."labels.mints-unique"]
+allowances = []
+
+[HASH."labels.mints-well-formed"]
+allowances = []
+
+[HASH."labels.outlines-conform"]
+allowances = []
+
+[HASH."profile.tests-conform"]
+allowances = []

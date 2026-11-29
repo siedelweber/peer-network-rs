@@ -412,6 +412,18 @@ definition = "Pins the cited specification text; it confirms no implementation a
 paths = ["ci/hash-citation-families.toml", "docs/templates/adr/006-identity-adjudication.md.j2", "adr/006-identity-adjudication.md", "docs/templates/adr/023-cryptographic-base.md.j2", "adr/023-cryptographic-base.md"]
 
 [[rows]]
+family = "platform-hash-authors-vectors-source"
+group = "platform hash evidence"
+measures = "Public Git revision of the authors' ordinary-mode known-answer vectors"
+producer = "BLAKE3 public source history at the locked crate's recorded source revision"
+establishment = "resolvable"
+reader = "public-git"
+locator = "https://github.com/BLAKE3-team/BLAKE3/commit/282d06646f0f47d90091e3413d0be2ba5bee3b1e"
+commit = "282d06646f0f47d90091e3413d0be2ba5bee3b1e"
+definition = "Pins test_vectors/test_vectors.json; the test rows use its ordinary hash column and repeating 0..250 byte input. The first 32 output bytes are transcribed as byte arrays."
+paths = ["ci/hash-citation-families.toml", "packages/hash/tests/ordinary_vectors.rs"]
+
+[[rows]]
 family = "platform-hash-advisory-source"
 group = "platform hash evidence"
 measures = "Public Git revision of the advisory database the dated dependency review searched"
