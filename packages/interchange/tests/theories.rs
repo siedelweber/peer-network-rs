@@ -117,6 +117,21 @@ fn fragment_membership_is_decided_before_resolution() {
     assert!(matches!(error, TheoryError::NotInFragment { .. }));
 }
 
+/// A fragment refusal remains ahead of a resolution refusal when the
+/// resolver lives in the notation leaf.
+/// ´test:integration:moved-fragment-precedence´
+#[test]
+fn moved_fragment_precedence() {
+    let error = refuse(concat!(
+        "example = {\n",
+        "  0 => tstr,\n",
+        "  1 => [0, 0, uint],\n",
+        "  2 => missing\n",
+        "}",
+    ));
+    assert!(matches!(error, TheoryError::NotInFragment { .. }));
+}
+
 /// Claim: A fragment refusal names the line its detail is about.
 /// ´claim:theories:a-fragment-refusal-names-a-line´
 /// ´test:integration:every-fragment-refusal-names-a-line´

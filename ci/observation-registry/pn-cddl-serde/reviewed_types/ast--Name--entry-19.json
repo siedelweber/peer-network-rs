@@ -1,0 +1,9 @@
+{
+  "section": "reviewed_types",
+  "value": {
+    "item": "ast::Name",
+    "package": "pn-cddl-serde",
+    "path": "packages/cddl-serde/src/ast.rs",
+    "syntax": "# [doc = \" An `id` as it appears in the source: a type name, group name, bareword,\"] # [doc = \" control-operator name, or generic parameter.\"] # [derive (Clone , Debug)] pub struct Name { # [doc = \" The identifier, byte for byte.\"] pub text : String , # [doc = \" Where it was written.\"] pub span : Span , }"
+  }
+}

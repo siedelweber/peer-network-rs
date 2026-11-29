@@ -176,7 +176,7 @@
           ],
           "name": "pn-cddl-serde",
           "optional": [],
-          "role": "General CDDL structure and text pair; designed"
+          "role": "CDDL syntax, parser, printer and resolution leaf built; checked comment-bearing Schema and providers designed"
         },
         {
           "dependencies": [

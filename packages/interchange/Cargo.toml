@@ -16,6 +16,7 @@ harness = false
 
 [dependencies]
 pn-cbor-serde = { workspace = true, features = ["value"] }
+pn-cddl-serde.workspace = true
 blake3 = { workspace = true, optional = true }
 secrecy.workspace = true
 serde_core.workspace = true

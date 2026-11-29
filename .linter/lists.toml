@@ -708,3 +708,36 @@ allowances = []
 
 [CBORSERDE."profile.tests-conform"]
 allowances = []
+
+[CDDLSERDE."labels.citations-import-form"]
+allowances = []
+
+[CDDLSERDE."labels.citations-imported-resolve"]
+allowances = []
+
+[CDDLSERDE."labels.citations-layer-conform"]
+allowances = []
+
+[CDDLSERDE."labels.citations-local-resolve"]
+allowances = []
+
+[CDDLSERDE."labels.generated-regions-conform"]
+allowances = []
+
+[CDDLSERDE."labels.heads-conform"]
+allowances = []
+
+[CDDLSERDE."labels.mints-kind-conform"]
+allowances = []
+
+[CDDLSERDE."labels.mints-unique"]
+allowances = []
+
+[CDDLSERDE."labels.mints-well-formed"]
+allowances = []
+
+[CDDLSERDE."labels.outlines-conform"]
+allowances = []
+
+[CDDLSERDE."profile.tests-conform"]
+allowances = []

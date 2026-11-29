@@ -1261,6 +1261,13 @@
       "checksum": null
     },
     {
+      "name": "pn-cddl-serde",
+      "version": "0.1.0",
+      "features": [],
+      "source": "workspace:packages/cddl-serde",
+      "checksum": null
+    },
+    {
       "name": "pn-credential-derivation",
       "version": "0.1.0",
       "features": [],

@@ -30,18 +30,14 @@
 //! code, at `tests/corpus/rfc8610-abnf.txt`, so that a reader auditing the
 //! parser against its specification does not have to leave the tree.
 
-pub(crate) mod ast;
 pub(crate) mod companion;
 pub(crate) mod control;
 pub(crate) mod eval;
 pub(crate) mod fragment;
 pub(crate) mod inclusion;
-pub(crate) mod lex;
-pub(crate) mod parse;
-#[path = "print.rs"]
-pub(crate) mod printer;
-pub(crate) mod resolve;
 pub(crate) mod restraint;
+
+use pn_cddl_serde::{ast, lex, parse, printer, resolve};
 
 pub use companion::OpenTheory;
 pub use eval::{Mismatch, MismatchKind, Satisfaction, satisfies, satisfies_global, satisfies_open};
@@ -51,9 +47,10 @@ pub use restraint::{ImplicitReach, Provision, Restrained, RestraintReport};
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use ast::{Cddl, GroupEntryKind, MemberKeyKind, Operation, Operator, RuleBody, Type2Kind};
+use ast::{Cddl, Operation, Operator, RuleBody, Type2Kind};
 use fragment::Fragment;
 use lex::{Span, SyntaxError};
+use pn_cddl_serde::ResolutionError;
 use resolve::RuleTable;
 
 use crate::error::TheoryError;
@@ -132,7 +129,7 @@ impl Theory {
     pub fn parse(source: &str) -> Result<Theory, TheoryError> {
         let cddl = parse::parse(source).map_err(syntax)?;
         let fragment = fragment::check(&cddl)?;
-        let table = RuleTable::build(&cddl)?;
+        let table = RuleTable::build(&cddl).map_err(resolution)?;
         let patterns = compile_patterns(&table)?;
         check_operators(&table)?;
 
@@ -604,7 +601,7 @@ impl BaseTheory {
         let prepared = self.prepared.as_ref()?;
         let body = prepared.table.get(rule)?.body();
         let mut found = None;
-        let _ = for_each_operation::<()>(body, &mut |operation| {
+        let _ = ast::for_each_operation::<()>(body, &mut |operation| {
             if found.is_none() && is_control(operation, "regexp") {
                 found = prepared.patterns.get(&operation.operand.span.start);
             }
@@ -628,7 +625,7 @@ impl BaseTheory {
 /// decide fragment membership, which the base theory does not satisfy.
 fn prepare(source: &str) -> Result<Prepared, TheoryError> {
     let cddl = parse::parse(source).map_err(syntax)?;
-    let table = RuleTable::build(&cddl)?;
+    let table = RuleTable::build(&cddl).map_err(resolution)?;
     let patterns = compile_patterns(&table)?;
     check_operators(&table)?;
     Ok(Prepared { cddl, table, patterns })
@@ -648,7 +645,7 @@ fn compile_patterns(table: &RuleTable) -> Result<BTreeMap<usize, XsdPattern>, Th
     let mut patterns = BTreeMap::new();
 
     for (_, rule) in table.own_rules() {
-        for_each_operation(rule.body(), &mut |operation| -> Result<(), TheoryError> {
+        ast::for_each_operation(rule.body(), &mut |operation| -> Result<(), TheoryError> {
             if !is_control(operation, "regexp") {
                 return Ok(());
             }
@@ -668,7 +665,7 @@ fn compile_patterns(table: &RuleTable) -> Result<BTreeMap<usize, XsdPattern>, Th
 /// Refuse the first control operator outside the evaluable subset.
 fn check_operators(table: &RuleTable) -> Result<(), TheoryError> {
     for (_, rule) in table.own_rules() {
-        for_each_operation(rule.body(), &mut |operation| {
+        ast::for_each_operation(rule.body(), &mut |operation| {
             let Operator::Control(name) = &operation.operator else {
                 return Ok(());
             };
@@ -717,71 +714,18 @@ fn single(ty: &ast::Type) -> Option<&ast::Type2> {
     }
 }
 
-/// Visit every operation of a rule body, innermost last.
-fn for_each_operation<E>(body: &RuleBody, visit: &mut impl FnMut(&Operation) -> Result<(), E>) -> Result<(), E> {
-    match body {
-        RuleBody::Type(ty) => walk_type(ty, visit),
-        RuleBody::Group(entry) => walk_entry(entry, visit),
-    }
-}
-
-fn walk_type<E>(ty: &ast::Type, visit: &mut impl FnMut(&Operation) -> Result<(), E>) -> Result<(), E> {
-    for choice in &ty.choices {
-        walk_type2(&choice.target, visit)?;
-        if let Some(operation) = &choice.operation {
-            visit(operation)?;
-            walk_type2(&operation.operand, visit)?;
-        }
-    }
-    Ok(())
-}
-
-fn walk_type2<E>(ty: &ast::Type2, visit: &mut impl FnMut(&Operation) -> Result<(), E>) -> Result<(), E> {
-    match &ty.kind {
-        Type2Kind::Value(_)
-        | Type2Kind::Representation { .. }
-        | Type2Kind::Any
-        | Type2Kind::Typename { .. }
-        | Type2Kind::Unwrap { .. }
-        | Type2Kind::EnumGroup { .. } => Ok(()),
-        Type2Kind::Parenthesized(inner) | Type2Kind::Tagged { inner, .. } => walk_type(inner, visit),
-        Type2Kind::Map(group) | Type2Kind::Array(group) => walk_group(group, visit),
-        Type2Kind::EnumInline(group) => walk_group(group, visit),
-    }
-}
-
-fn walk_group<E>(group: &ast::Group, visit: &mut impl FnMut(&Operation) -> Result<(), E>) -> Result<(), E> {
-    for choice in &group.choices {
-        for entry in &choice.entries {
-            walk_entry(entry, visit)?;
-        }
-    }
-    Ok(())
-}
-
-fn walk_entry<E>(entry: &ast::GroupEntry, visit: &mut impl FnMut(&Operation) -> Result<(), E>) -> Result<(), E> {
-    match &entry.kind {
-        GroupEntryKind::Member { key, value } => {
-            if let Some(key) = key
-                && let MemberKeyKind::Type { key, .. } = &key.kind
-            {
-                walk_type2(&key.target, visit)?;
-                if let Some(operation) = &key.operation {
-                    visit(operation)?;
-                    walk_type2(&operation.operand, visit)?;
-                }
-            }
-            walk_type(value, visit)
-        }
-        GroupEntryKind::Inline(group) => walk_group(group, visit),
-    }
-}
-
 fn syntax(error: SyntaxError) -> TheoryError {
     TheoryError::Syntax {
         line: error.line,
         column: error.column,
         detail: error.detail,
+    }
+}
+
+fn resolution(error: ResolutionError) -> TheoryError {
+    match error {
+        ResolutionError::Syntax { line, column, detail } => TheoryError::Syntax { line, column, detail },
+        ResolutionError::UnresolvedRule { name, line } => TheoryError::UnresolvedRule { name, line },
     }
 }
 

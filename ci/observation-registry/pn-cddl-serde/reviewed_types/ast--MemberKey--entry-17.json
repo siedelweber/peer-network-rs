@@ -1,0 +1,9 @@
+{
+  "section": "reviewed_types",
+  "value": {
+    "item": "ast::MemberKey",
+    "package": "pn-cddl-serde",
+    "path": "packages/cddl-serde/src/ast.rs",
+    "syntax": "# [doc = \" `memberkey`.\"] # [derive (Clone , Debug)] pub struct MemberKey { # [doc = \" Which form.\"] pub kind : MemberKeyKind , # [doc = \" From the start of the key through its `=>` or `:`.\"] pub span : Span , }"
+  }
+}

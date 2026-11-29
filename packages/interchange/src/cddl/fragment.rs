@@ -58,6 +58,8 @@
 use crate::error::TheoryError;
 use crate::{ContentKey, NamespaceLabel};
 
+pub(crate) use super::ast::uint_text;
+
 use super::ast::{
     Cddl, GroupEntry, GroupEntryKind, MemberKey, MemberKeyKind, Occur, OccurKind, Rule, RuleBody, Type, Type2Kind, ValueKind,
     unescape_text,
@@ -454,22 +456,6 @@ fn literal_uint(number: &NumberToken) -> Option<u64> {
         return None;
     }
     uint_text(&number.text)
-}
-
-/// The value of an unsigned integer as CDDL spells one: decimal, `0x`, or
-/// `0b`.
-///
-/// Shared with the places that read a `uint` outside a literal — a tag
-/// number, an additional information — so that every base CDDL admits is
-/// read the same way wherever it stands.
-pub(crate) fn uint_text(text: &str) -> Option<u64> {
-    if let Some(hex) = text.strip_prefix("0x") {
-        u64::from_str_radix(hex, 16).ok()
-    } else if let Some(bin) = text.strip_prefix("0b") {
-        u64::from_str_radix(bin, 2).ok()
-    } else {
-        text.parse().ok()
-    }
 }
 
 fn require_pinned(required: bool, span: Span, which: &str) -> Result<(), TheoryError> {

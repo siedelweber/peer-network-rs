@@ -328,6 +328,14 @@
         {
           "owner": "INTERCHANGE",
           "target": "CBORSERDE"
+        },
+        {
+          "owner": "CDDLSERDE",
+          "target": "ROOT"
+        },
+        {
+          "owner": "INTERCHANGE",
+          "target": "CDDLSERDE"
         }
       ],
       "name": "declaration",
@@ -353,7 +361,8 @@
         "GENERATOR",
         "FIXTURES",
         "HASH",
-        "CBORSERDE"
+        "CBORSERDE",
+        "CDDLSERDE"
       ],
       "partitions": [
         {
@@ -485,6 +494,11 @@
           "name": "cbor-serde-package",
           "owner": "CBORSERDE",
           "pattern": "%s\"packages/cbor-serde/\" *VCHAR"
+        },
+        {
+          "name": "cddl-serde-package",
+          "owner": "CDDLSERDE",
+          "pattern": "%s\"packages/cddl-serde/\" *VCHAR"
         }
       ],
       "root_owner": "ROOT"
