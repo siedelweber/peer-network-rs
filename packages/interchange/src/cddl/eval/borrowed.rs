@@ -789,6 +789,10 @@ mod tests {
         assert!(!super::super::satisfies(&shared_document, &shared_theory).holds());
         let shared_prepared = prepare_borrowed(&shared_theory).expect("finite shared aliases");
         assert!(run(&shared_prepared, shared_bytes, 4096).is_err());
+        let shared_array = b"\xa3\x00\x6bcom.example\x01\x83\x01\x00\x00\x02\x82\x00\x00";
+        let shared_array_document = Document::from_canonical_bytes(shared_array).expect("canonical fixture");
+        assert!(!super::super::satisfies(&shared_array_document, &shared_theory).holds());
+        assert!(run(&shared_prepared, shared_array, 4096).is_err());
     }
 
     /// ´test:unit:unsupported-definition-refuses´
@@ -805,6 +809,10 @@ mod tests {
                 "{source}"
             );
         }
+        let cyclic = "e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => a}\na = [b]\nb = [a]";
+        let theory = Theory::parse(cyclic).expect("recursion through arrays resolves");
+        let closing = cyclic.rfind("[a]").expect("closing reference") + 1;
+        assert!(matches!(prepare_borrowed(&theory), Err(DefinitionFailure::Cyclic { offset }) if offset == closing));
     }
 
     /// ´test:unit:structured-shape-causes´
