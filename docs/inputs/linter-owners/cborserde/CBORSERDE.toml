@@ -1,0 +1,4 @@
+name = "CBORSERDE"
+position = 21
+partitions = [{ position = 25, value = { name = "cbor-serde-package", owner = "CBORSERDE", pattern = '%s"packages/cbor-serde/" *VCHAR' } }]
+may_cite = [{ position = 76, value = { owner = "CBORSERDE", target = "ROOT" } }, { position = 77, value = { owner = "CBORSERDE", target = "CLICOMMON" } }, { position = 78, value = { owner = "CBORSERDE", target = "TESTKIT" } }]

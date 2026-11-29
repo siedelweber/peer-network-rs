@@ -1251,6 +1251,16 @@
       "checksum": null
     },
     {
+      "name": "pn-cbor-serde",
+      "version": "0.1.0",
+      "features": [
+        "alloc",
+        "value"
+      ],
+      "source": "workspace:packages/cbor-serde",
+      "checksum": null
+    },
+    {
       "name": "pn-credential-derivation",
       "version": "0.1.0",
       "features": [],

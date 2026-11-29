@@ -80,7 +80,9 @@ mod accept;
 mod cddl;
 pub mod control_register;
 pub mod control_schema;
-mod decode;
+mod decode {
+    pub use pn_cbor_serde::decode::*;
+}
 mod document;
 mod encode;
 mod envelope;
@@ -89,7 +91,9 @@ mod label;
 mod observe;
 mod regexp;
 mod registry;
-mod value;
+mod value {
+    pub use pn_cbor_serde::value::*;
+}
 mod version;
 
 pub use accept::{Instrument, Rejection, RejectionCause, Under, Verdict, accept, dispatch, dispatch_prefix};
@@ -99,12 +103,13 @@ pub use cddl::{
 };
 pub use decode::{CanonicalItem, CanonicalUsage, TransportLimits, TransportUsage};
 pub use encode::{
-    EncodingError, EncodingUsage, ResponseView, ResponseWriteError, SecretEncodingLimit, SecretValue, TransportMessage,
-    write_transport_response,
+    ResponseView, ResponseWriteError, SecretEncodingLimit, SecretValue, TransportMessage, write_transport_response,
 };
 pub use envelope::{Content, ContentKey, Document, Envelope, MAX_ENVELOPE_PREFIX};
-pub use error::{AcquireError, DecodeError, EnvelopeError, Error, LabelError, RegexpError, TheoryError, ValueError};
+pub use error::{AcquireError, EnvelopeError, Error, LabelError, RegexpError, TheoryError};
 pub use label::NamespaceLabel;
+pub use pn_cbor_serde::{DecodeError, ValueError};
+pub use pn_cbor_serde::{EncodingError, EncodingUsage};
 pub use registry::Registry;
 pub use value::{Array, Bytes, Float, FloatWidth, Map, Negative, Simple, Tag, Text, TransferError, Value};
 pub use version::{Coordinate, Version};

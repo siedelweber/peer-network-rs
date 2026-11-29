@@ -155,7 +155,7 @@ step() {
     printf ' OWN_USER_S=%s OWN_SYS_S=%s\n' "${own_user:-unavailable}" "${own_sys:-unavailable}"
 }
 
-first_party=(pn pn-credential-generator pn-interchange documents cli-common execwrap pn-testkit pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash)
+first_party=(pn pn-credential-generator pn-interchange documents cli-common execwrap pn-testkit pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde)
 package_args=()
 for package in "${first_party[@]}"; do package_args+=(-p "$package"); done
 guard_members() {
@@ -200,6 +200,9 @@ step lint-hash-bare cargo clippy -p pn-hash --all-targets --no-default-features 
 step lint-hash-backend cargo clippy -p pn-hash --all-targets --no-default-features --features blake3 --no-deps --offline --locked --profile gate -- -D warnings
 step lint-hash-adapter cargo clippy -p pn-hash --all-targets --no-default-features --features std-adapter --no-deps --offline --locked --profile gate -- -D warnings
 step test-hash-options cargo test -p pn-hash --no-default-features --features blake3,std-adapter --offline --locked --profile gate
+step lint-cbor-bare cargo clippy -p pn-cbor-serde --all-targets --no-default-features --no-deps --offline --locked --profile gate -- -D warnings
+step lint-cbor-alloc-bare cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features alloc --no-deps --offline --locked --profile gate -- -D warnings
+step lint-cbor-value cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features value --no-deps --offline --locked --profile gate -- -D warnings
 step build-workspace cargo build --workspace --offline --locked --profile gate
 step build-node-default cargo build -p pn --offline --locked --profile gate
 step build-node-no-default cargo build -p pn --no-default-features --offline --locked --profile gate

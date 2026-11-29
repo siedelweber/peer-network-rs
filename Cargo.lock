@@ -2045,6 +2045,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "pn-cbor-serde"
+version = "0.1.0"
+dependencies = [
+ "cli-common",
+ "pn-testkit",
+ "proptest",
+ "serde_json",
+ "thiserror",
+ "tracing",
+]
+
+[[package]]
 name = "pn-credential-derivation"
 version = "0.1.0"
 dependencies = [
@@ -2147,6 +2159,7 @@ dependencies = [
  "blake3",
  "cli-common",
  "criterion",
+ "pn-cbor-serde",
  "pn-testkit",
  "proptest",
  "regexml",

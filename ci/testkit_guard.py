@@ -21,6 +21,7 @@ FEATURE_CLASSES = {
     'pn-host': {'default': 'production', 'development-network': 'production'},
     'pn-interchange': {'naming': 'production'},
     'pn-hash': {'default': 'production', 'blake3': 'production', 'std-adapter': 'production'},
+    'pn-cbor-serde': {'default': 'production', 'alloc': 'production', 'value': 'production', 'test-support': 'development-only'},
     'pn-records': {'test-support': 'development-only'},
     'pn-secret-home': {}, 'pn-testkit': {}, 'pn-verification': {},
     'pn-wallet': {'default': 'production', 'fuzzing': 'development-only'},

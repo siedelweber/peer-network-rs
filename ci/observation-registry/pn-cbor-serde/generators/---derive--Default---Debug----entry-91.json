@@ -1,0 +1,12 @@
+{
+  "section": "generators",
+  "value": {
+    "item": "decode::TransportUsage",
+    "kind": "derive",
+    "package": "pn-cbor-serde",
+    "path": "packages/cbor-serde/src/decode.rs",
+    "syntax": "# [derive (Default , Debug)]",
+    "expansion_review": "The derived structural transport declarations, usage counters and located refusal variants contain only explicit public scalars and fields; generated operations inherit the consuming interchange boundary.",
+    "class_decision": "public-interchange"
+  }
+}

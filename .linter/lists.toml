@@ -675,3 +675,36 @@ allowances = []
 
 [HASH."profile.tests-conform"]
 allowances = []
+
+[CBORSERDE."labels.citations-import-form"]
+allowances = []
+
+[CBORSERDE."labels.citations-imported-resolve"]
+allowances = []
+
+[CBORSERDE."labels.citations-layer-conform"]
+allowances = []
+
+[CBORSERDE."labels.citations-local-resolve"]
+allowances = []
+
+[CBORSERDE."labels.generated-regions-conform"]
+allowances = []
+
+[CBORSERDE."labels.heads-conform"]
+allowances = []
+
+[CBORSERDE."labels.mints-kind-conform"]
+allowances = []
+
+[CBORSERDE."labels.mints-unique"]
+allowances = []
+
+[CBORSERDE."labels.mints-well-formed"]
+allowances = []
+
+[CBORSERDE."labels.outlines-conform"]
+allowances = []
+
+[CBORSERDE."profile.tests-conform"]
+allowances = []

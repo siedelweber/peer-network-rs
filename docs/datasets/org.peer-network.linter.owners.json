@@ -312,6 +312,22 @@
         {
           "owner": "HASH",
           "target": "ROOT"
+        },
+        {
+          "owner": "CBORSERDE",
+          "target": "ROOT"
+        },
+        {
+          "owner": "CBORSERDE",
+          "target": "CLICOMMON"
+        },
+        {
+          "owner": "CBORSERDE",
+          "target": "TESTKIT"
+        },
+        {
+          "owner": "INTERCHANGE",
+          "target": "CBORSERDE"
         }
       ],
       "name": "declaration",
@@ -336,7 +352,8 @@
         "NODE",
         "GENERATOR",
         "FIXTURES",
-        "HASH"
+        "HASH",
+        "CBORSERDE"
       ],
       "partitions": [
         {
@@ -463,6 +480,11 @@
           "name": "hash-package",
           "owner": "HASH",
           "pattern": "%s\"packages/hash/\" *VCHAR"
+        },
+        {
+          "name": "cbor-serde-package",
+          "owner": "CBORSERDE",
+          "pattern": "%s\"packages/cbor-serde/\" *VCHAR"
         }
       ],
       "root_owner": "ROOT"

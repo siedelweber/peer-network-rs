@@ -166,7 +166,7 @@
             "tracing and thiserror (value feature)",
             "pn-document-derive (build host)"
           ],
-          "role": "CBOR values, modes and Ref; designed"
+          "role": "CBOR value/scalar/validation leaf and facade exports built; public serde modes and Ref designed"
         },
         {
           "dependencies": [

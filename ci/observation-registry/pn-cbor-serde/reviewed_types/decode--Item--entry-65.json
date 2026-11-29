@@ -1,0 +1,9 @@
+{
+  "section": "reviewed_types",
+  "value": {
+    "item": "decode::Item",
+    "package": "pn-cbor-serde",
+    "path": "packages/cbor-serde/src/decode.rs",
+    "syntax": "enum Item { Complete (Value) , CompleteAt (Value , usize) , Container (Frame) , }"
+  }
+}

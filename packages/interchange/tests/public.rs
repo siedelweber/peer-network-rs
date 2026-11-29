@@ -1,5 +1,18 @@
 use pn_interchange::Value;
 
+/// The facade and leaf have identical public value and decoder error types.
+/// ´test:integration:facade-value-identity´
+#[test]
+fn facade_value_identity() {
+    let lower = pn_cbor_serde::Value::Unsigned(7);
+    let facade: pn_interchange::Value = lower;
+    assert_eq!(facade.to_canonical_bytes(), [0x07]);
+
+    let lower_error = pn_cbor_serde::DecodeError::Truncated { offset: 1 };
+    let facade_error: pn_interchange::DecodeError = lower_error;
+    assert_eq!(facade_error.to_string(), "input ends inside an item at byte 1");
+}
+
 /// Claim: Prefix decoding exposes exactly the first value's extent while strict decoding refuses trailing bytes.
 /// ´claim:vectors:public-prefix-extent´
 /// ´test:integration:prefix-extent´
