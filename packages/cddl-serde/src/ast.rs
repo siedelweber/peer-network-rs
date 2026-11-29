@@ -154,8 +154,6 @@ fn hex_quad(chars: &mut std::str::Chars<'_>, span: Span) -> Result<u32, SyntaxEr
 ///
 /// At least one rule, because the ABNF says `1*`.
 #[derive(Clone, Debug)]
-// Justified: every AST node retains its source span for located diagnostics, including nodes not yet queried.
-#[allow(dead_code)]
 pub struct Cddl {
     /// The rules, in the order they were written. The first is the root.
     pub rules: Vec<Rule>,
@@ -257,8 +255,6 @@ impl Name {
 
 /// `genericparm = "<" S id S *("," S id S ) ">"`.
 #[derive(Clone, Debug)]
-// Justified: every AST node retains its source span for located diagnostics, including nodes not yet queried.
-#[allow(dead_code)]
 pub struct GenericParams {
     /// The parameter names, in order. Never empty: the ABNF requires one.
     pub names: Vec<Name>,
@@ -268,8 +264,6 @@ pub struct GenericParams {
 
 /// `genericarg = "<" S type1 S *("," S type1 S ) ">"`.
 #[derive(Clone, Debug)]
-// Justified: every AST node retains its source span for located diagnostics, including nodes not yet queried.
-#[allow(dead_code)]
 pub struct GenericArgs {
     /// The arguments, in order. Never empty: the ABNF requires one.
     ///
@@ -305,8 +299,6 @@ pub struct Type1 {
 
 /// The optional half of a `type1`.
 #[derive(Clone, Debug)]
-// Justified: every AST node retains its source span for located diagnostics, including nodes not yet queried.
-#[allow(dead_code)]
 pub struct Operation {
     /// Which operator.
     pub operator: Operator,
@@ -325,8 +317,8 @@ pub enum Operator {
     RangeExclusive,
     /// `.name`, a control operator.
     ///
-    /// The name is kept as a name and nothing more. Which names this crate
-    /// evaluates, and which it refuses, is settled at a later stage
+    /// The name is kept as a name and nothing more. This crate evaluates no
+    /// name; which names a layer above evaluates, and which it refuses, is settled there
     /// (´[ROOT-dec:xchg:evaluable-subset]´); the parser admits every
     /// name the grammar admits, including names no implementation defines.
     Control(Name),
@@ -407,8 +399,6 @@ pub enum Type2Kind {
 ///
 /// Kept as written, so that `#6.0x18` prints back as `#6.0x18`.
 #[derive(Clone, Debug)]
-// Justified: every AST node retains its source span for located diagnostics, including nodes not yet queried.
-#[allow(dead_code)]
 pub struct Uint {
     /// The digits, byte for byte, in whatever base they were written.
     pub text: String,
@@ -428,8 +418,6 @@ pub struct Group {
 
 /// `grpchoice = *(grpent optcom)`.
 #[derive(Clone, Debug)]
-// Justified: every AST node retains its source span for located diagnostics, including nodes not yet queried.
-#[allow(dead_code)]
 pub struct GroupChoice {
     /// The entries, in order. May be empty: `{}` and `[]` are groups with
     /// one empty choice.

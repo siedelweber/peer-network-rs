@@ -4,6 +4,6 @@
     "item": "ast::GroupChoice",
     "package": "pn-cddl-serde",
     "path": "packages/cddl-serde/src/ast.rs",
-    "syntax": "# [doc = \" `grpchoice = *(grpent optcom)`.\"] # [derive (Clone , Debug)] # [allow (dead_code)] pub struct GroupChoice { # [doc = \" The entries, in order. May be empty: `{}` and `[]` are groups with\"] # [doc = \" one empty choice.\"] pub entries : Vec < GroupEntry > , # [doc = \" The whole choice.\"] pub span : Span , }"
+    "syntax": "# [doc = \" `grpchoice = *(grpent optcom)`.\"] # [derive (Clone , Debug)] pub struct GroupChoice { # [doc = \" The entries, in order. May be empty: `{}` and `[]` are groups with\"] # [doc = \" one empty choice.\"] pub entries : Vec < GroupEntry > , # [doc = \" The whole choice.\"] pub span : Span , }"
   }
 }

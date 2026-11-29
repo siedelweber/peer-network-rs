@@ -22,7 +22,7 @@
     "operation": "pn-cddl-serde::packages/cddl-serde/src/lex.rs::lex::<SyntaxError as fmt :: Display>::fmt",
     "body": "{ write ! (f , \"line {}, column {}: {}\" , self . line , self . column , self . detail) }",
     "class_decision": "public-interchange",
-    "item_premise": "This body inherits the public-interchange decision for cddl::lex::<SyntaxError as fmt :: Display>::fmt.",
+    "item_premise": "This body inherits the public-interchange decision for lex::<SyntaxError as fmt :: Display>::fmt.",
     "assessments": {
       "full_recording": "review-021",
       "secret_flow": "review-002",

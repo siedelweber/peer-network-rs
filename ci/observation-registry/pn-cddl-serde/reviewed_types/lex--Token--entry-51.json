@@ -4,6 +4,6 @@
     "item": "lex::Token",
     "package": "pn-cddl-serde",
     "path": "packages/cddl-serde/src/lex.rs",
-    "syntax": "# [doc = \" One token of CDDL source.\"] # [derive (Clone , Debug)] pub struct Token { # [doc = \" What the token is.\"] pub kind : TokenKind , # [doc = \" Where it sits.\"] pub span : Span , }"
+    "syntax": "# [doc = \" One token of CDDL source.\"] # [derive (Clone , Debug)] pub (crate) struct Token { # [doc = \" What the token is.\"] pub kind : TokenKind , # [doc = \" Where it sits.\"] pub span : Span , }"
   }
 }

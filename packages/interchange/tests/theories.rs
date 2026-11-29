@@ -151,10 +151,10 @@ fn every_fragment_refusal_names_a_line() {
 /// ´test:integration:the-rfc-examples-parse-as-cddl-and-are-not-assignable´
 #[test]
 fn the_rfc_examples_parse_as_cddl_and_are_not_assignable() {
-    let reputon = include_str!("corpus/rfc8610-appendix-h/reputon-verbose.cddl");
+    let reputon = include_str!("../../cddl-serde/tests/corpus/rfc8610-appendix-h/reputon-verbose.cddl");
     assert!(matches!(refuse(reputon), TheoryError::NotInFragment { .. }));
 
-    let prelude = include_str!("corpus/rfc8610-appendix-d-prelude.cddl");
+    let prelude = include_str!("../../cddl-serde/tests/corpus/rfc8610-appendix-d-prelude.cddl");
     assert!(matches!(refuse(prelude), TheoryError::NotInFragment { .. }));
 }
 

@@ -4,6 +4,6 @@
     "item": "ast::GenericArgs",
     "package": "pn-cddl-serde",
     "path": "packages/cddl-serde/src/ast.rs",
-    "syntax": "# [doc = \" `genericarg = \\\"<\\\" S type1 S *(\\\",\\\" S type1 S ) \\\">\\\"`.\"] # [derive (Clone , Debug)] # [allow (dead_code)] pub struct GenericArgs { # [doc = \" The arguments, in order. Never empty: the ABNF requires one.\"] # [doc = \"\"] # [doc = \" The elements are `type1` and not `type`, so an argument cannot be a\"] # [doc = \" bare type choice; `<a / b>` is not generic-argument syntax.\"] pub args : Vec < Type1 > , # [doc = \" From `<` to `>`.\"] pub span : Span , }"
+    "syntax": "# [doc = \" `genericarg = \\\"<\\\" S type1 S *(\\\",\\\" S type1 S ) \\\">\\\"`.\"] # [derive (Clone , Debug)] pub struct GenericArgs { # [doc = \" The arguments, in order. Never empty: the ABNF requires one.\"] # [doc = \"\"] # [doc = \" The elements are `type1` and not `type`, so an argument cannot be a\"] # [doc = \" bare type choice; `<a / b>` is not generic-argument syntax.\"] pub args : Vec < Type1 > , # [doc = \" From `<` to `>`.\"] pub span : Span , }"
   }
 }

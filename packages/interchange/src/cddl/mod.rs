@@ -14,11 +14,7 @@
 //!
 //! | Module | Role |
 //! |---|---|
-//! | [`lex`] | tokenizer over the ABNF of RFC 8610 Appendix B |
-//! | [`ast`] | the CDDL syntax tree |
-//! | [`parse`] | recursive-descent parser onto [`ast`] |
-//! | [`printer`] | the normalized printer |
-//! | [`resolve`] | the rule table, the prelude, generics, sockets |
+//! | `pn_cddl_serde` (imported as `ast`, `lex`, `parse`, `printer`, `resolve`) | the notation: tokenizer, syntax tree, parser, printer, rule table |
 //! | [`fragment`] | assignable-fragment membership |
 //! | [`companion`] | open-companion derivation |
 //! | [`inclusion`] | minor inclusion, key by key |
@@ -26,10 +22,6 @@
 //! | [`eval`] | satisfaction: a `Value` matched against a resolved type |
 //! | [`control`] | control-operator evaluation, over the ruled subset |
 //!
-//! The grammar these implement is checked into the repository beside the
-//! code, at `tests/corpus/rfc8610-abnf.txt`, so that a reader auditing the
-//! parser against its specification does not have to leave the tree.
-
 pub(crate) mod companion;
 pub(crate) mod control;
 pub(crate) mod eval;

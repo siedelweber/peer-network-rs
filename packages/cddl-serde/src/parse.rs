@@ -830,31 +830,6 @@ mod tests {
     /// ´test:unit:every-corpus-document-parses´
     #[test]
     fn every_corpus_document_parses() {
-        let copies: [(&str, &[u8], &[u8]); 4] = [
-            (
-                "RFC 8610 ABNF",
-                include_bytes!("../tests/corpus/rfc8610-abnf.txt").as_slice(),
-                include_bytes!("../../interchange/tests/corpus/rfc8610-abnf.txt").as_slice(),
-            ),
-            (
-                "RFC 8610 prelude",
-                include_bytes!("../tests/corpus/rfc8610-appendix-d-prelude.cddl").as_slice(),
-                include_bytes!("../../interchange/tests/corpus/rfc8610-appendix-d-prelude.cddl").as_slice(),
-            ),
-            (
-                "verbose reputon",
-                include_bytes!("../tests/corpus/rfc8610-appendix-h/reputon-verbose.cddl").as_slice(),
-                include_bytes!("../../interchange/tests/corpus/rfc8610-appendix-h/reputon-verbose.cddl").as_slice(),
-            ),
-            (
-                "compact reputon",
-                include_bytes!("../tests/corpus/rfc8610-appendix-h/reputon-compact.cddl").as_slice(),
-                include_bytes!("../../interchange/tests/corpus/rfc8610-appendix-h/reputon-compact.cddl").as_slice(),
-            ),
-        ];
-        for (what, local, interchange) in copies {
-            assert_eq!(local, interchange, "{what} corpus copy differs");
-        }
         for (what, source) in CORPUS {
             match parse(source) {
                 Ok(cddl) => assert!(!cddl.rules.is_empty(), "{what} has rules"),

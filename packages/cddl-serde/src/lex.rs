@@ -107,10 +107,9 @@ impl Span {
 
 /// A refusal to read the source, located at the character that caused it.
 ///
-/// Crate-internal on purpose: the public failure is `TheoryError::Syntax`,
-/// which this becomes when the theory surface wraps it (`adr/010-interchange-design.md`, the
-/// error taxonomy). Keeping the two apart lets the parser carry a detail
-/// string that is free to name ABNF productions.
+/// The parser's one refusal, public at the crate root. A layer that wraps it
+/// keeps its own failure type, so the detail string here stays free to name
+/// ABNF productions.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SyntaxError {
     /// 1-based line.
@@ -187,7 +186,7 @@ pub struct NumberToken {
 
 /// One token of CDDL source.
 #[derive(Clone, Debug)]
-pub struct Token {
+pub(crate) struct Token {
     /// What the token is.
     pub kind: TokenKind,
     /// Where it sits.
@@ -203,7 +202,7 @@ pub struct Token {
 /// `"#" DIGIT ["." uint]` head because `#6.24` would otherwise reach the
 /// parser as the float `6.24`.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum TokenKind {
+pub(crate) enum TokenKind {
     /// `=`
     Assign,
     /// `/=`
@@ -325,7 +324,7 @@ impl TokenKind {
 /// The returned vector always ends with [`TokenKind::Eof`], so a parser
 /// never has to check for exhaustion separately from checking for the
 /// wrong token.
-pub fn tokenize(source: &str) -> Result<Vec<Token>, SyntaxError> {
+pub(crate) fn tokenize(source: &str) -> Result<Vec<Token>, SyntaxError> {
     let mut lexer = Lexer::new(source);
     let mut tokens = Vec::new();
     loop {

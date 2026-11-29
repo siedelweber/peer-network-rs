@@ -4,6 +4,6 @@
     "item": "ast::Operation",
     "package": "pn-cddl-serde",
     "path": "packages/cddl-serde/src/ast.rs",
-    "syntax": "# [doc = \" The optional half of a `type1`.\"] # [derive (Clone , Debug)] # [allow (dead_code)] pub struct Operation { # [doc = \" Which operator.\"] pub operator : Operator , # [doc = \" The right-hand type.\"] pub operand : Type2 , # [doc = \" From the operator to the end of the operand.\"] pub span : Span , }"
+    "syntax": "# [doc = \" The optional half of a `type1`.\"] # [derive (Clone , Debug)] pub struct Operation { # [doc = \" Which operator.\"] pub operator : Operator , # [doc = \" The right-hand type.\"] pub operand : Type2 , # [doc = \" From the operator to the end of the operand.\"] pub span : Span , }"
   }
 }

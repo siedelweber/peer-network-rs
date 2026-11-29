@@ -2,4 +2,6 @@
 
 pn-cddl-serde owns the CDDL syntax tree, lexer, parser, normalized printer and reference resolver under (`[ROOT-dec:decomposition:document-crates]`). Its checked `ResolvedSyntax` pairs one parsed tree with the table that resolved its references. `ResolutionError` carries a located syntax detail or an unresolved name and line; the interchange facade maps those fields into its existing `TheoryError` without changing the assignable-fragment check's precedence.
 
+The leaf has no tracing dependency. Its invoking theory operation owns observation under (`[ROOT-amend:observe:foundation-leaves]`).
+
 The syntax modules are doc-hidden draft structures for the higher layers. They have no CBOR value, document, assigned theory, checked Schema builder or serde projection. The last two services remain designed.

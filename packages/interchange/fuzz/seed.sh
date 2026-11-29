@@ -13,6 +13,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 corpora="$here/../tests/corpus"
+cddl_corpora="$here/../../cddl-serde/tests/corpus"
 
 mkdir -p "$here/corpus/decode_canonical" \
          "$here/corpus/accept_document" \
@@ -40,7 +41,7 @@ print(f"seeded {count} canonical vectors -> decode_canonical, accept_document")
 PY
 
 n=0
-for f in "$corpora"/rfc8610-appendix-h/*.cddl "$corpora"/rfc8610-appendix-d-prelude.cddl; do
+for f in "$cddl_corpora"/rfc8610-appendix-h/*.cddl "$cddl_corpora"/rfc8610-appendix-d-prelude.cddl; do
     [ -f "$f" ] || continue
     cp "$f" "$here/corpus/cddl_parse/"
     n=$((n + 1))

@@ -68,7 +68,7 @@ pub fn print(cddl: &Cddl) -> String {
 }
 
 /// One rule, without its line feed.
-pub fn print_rule(rule: &Rule, out: &mut String) {
+pub(crate) fn print_rule(rule: &Rule, out: &mut String) {
     out.push_str(&rule.name.text);
     if let Some(params) = &rule.params {
         print_generic_params(params, out);
@@ -307,7 +307,7 @@ fn print_value(value: &Value, out: &mut String) {
 /// on that fallback worth asserting.
 #[cfg(test)]
 #[must_use]
-pub fn assignment_is_unambiguous(assign: super::ast::Assign) -> bool {
+pub(crate) fn assignment_is_unambiguous(assign: super::ast::Assign) -> bool {
     assign != super::ast::Assign::Plain
 }
 
