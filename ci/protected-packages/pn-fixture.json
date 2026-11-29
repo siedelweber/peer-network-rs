@@ -1251,6 +1251,7 @@
       "version": "0.1.0",
       "features": [
         "alloc",
+        "serde",
         "value"
       ],
       "source": "workspace:packages/cbor-serde",
@@ -1268,6 +1269,15 @@
       "version": "0.1.0",
       "features": [],
       "source": "workspace:packages/credential-derivation",
+      "checksum": null
+    },
+    {
+      "name": "pn-document",
+      "version": "0.1.0",
+      "features": [
+        "default"
+      ],
+      "source": "workspace:packages/document",
       "checksum": null
     },
     {

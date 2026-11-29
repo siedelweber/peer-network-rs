@@ -4,23 +4,23 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::super::ast::{
-    Group, GroupEntryKind, MemberKeyKind, OccurKind, Operator, RuleBody, Type, Type1, Type2, Type2Kind, ValueKind,
-};
-use super::super::resolve::{ResolvedRule, RuleTable};
-use super::super::{Theory, control};
 use super::{
     FiniteArrayWalk, FiniteAtom, FiniteMapAccess, finite_array_walk, finite_byte_length, finite_literal, finite_map_walk,
     finite_primitive, finite_range,
 };
-use crate::decode::view::{ItemCursor, ValidatedView};
-use crate::document::budget::{AllocationLedger, ResourceFailure};
-use crate::document::limits::{EvalLimits, EvalUsage};
-use crate::error::DecodeError;
+use super::{PreparedTheory, control};
+use crate::internal::budget::{AllocationLedger, ResourceFailure};
+use crate::internal::limits::{EvalLimits, EvalUsage};
+use pn_cbor_serde::DecodeError;
+use pn_cbor_serde::decode::view::{ItemCursor, ValidatedView};
+use pn_cddl_serde::ast::{
+    Group, GroupEntryKind, MemberKeyKind, OccurKind, Operator, RuleBody, Type, Type1, Type2, Type2Kind, ValueKind,
+};
+use pn_cddl_serde::resolve::{ResolvedRule, RuleTable};
 
 /// A definition outside the deliberately finite structural profile.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum DefinitionFailure {
+pub enum DefinitionFailure {
     Unsupported { offset: usize },
     Cyclic { offset: usize },
     MissingRoot,
@@ -28,15 +28,15 @@ pub(crate) enum DefinitionFailure {
 
 /// The first structural cause, with a bounded path of array positions or map keys.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ShapeCause {
-    pub(crate) depth: usize,
-    pub(crate) rule_offset: usize,
-    pub(crate) byte_offset: Option<usize>,
-    pub(crate) kind: ShapeKind,
+pub struct ShapeCause {
+    pub depth: usize,
+    pub rule_offset: usize,
+    pub byte_offset: Option<usize>,
+    pub kind: ShapeKind,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ShapeKind {
+pub enum ShapeKind {
     Type,
     Count,
     MissingKey,
@@ -47,7 +47,7 @@ pub(crate) enum ShapeKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum ShapeFailure {
+pub enum ShapeFailure {
     Cause(ShapeCause),
     Resource(ResourceFailure),
     Work,
@@ -55,13 +55,15 @@ pub(crate) enum ShapeFailure {
 }
 
 /// A checked subset of a held theory, without a second parsed theory.
-pub(crate) struct BorrowedTheory<'t> {
-    theory: &'t Theory,
+#[derive(Debug)]
+pub struct BorrowedTheory<'t> {
+    theory: &'t PreparedTheory,
     maximum_depth: usize,
 }
 
 /// Storage for the path used by membership, reserved before the input is read.
-pub(crate) struct EvalWorkspace {
+#[derive(Debug)]
+pub struct EvalWorkspace {
     path: Vec<u64>,
     first_path: Vec<u64>,
     first_kind: Option<ShapeKind>,
@@ -75,7 +77,7 @@ pub(crate) struct EvalWorkspace {
 }
 
 impl EvalWorkspace {
-    pub(crate) fn reserve(theory: &BorrowedTheory<'_>, ledger: &mut AllocationLedger) -> Result<Self, ResourceFailure> {
+    pub fn reserve(theory: &BorrowedTheory<'_>, ledger: &mut AllocationLedger) -> Result<Self, ResourceFailure> {
         let mut path = Vec::new();
         let mut first_path = Vec::new();
         let before_calls = ledger.usage().allocation_calls;
@@ -139,15 +141,16 @@ impl EvalWorkspace {
     /// The first mismatch path, retained until the next evaluation.
     // Justified: only the private membership tests inspect the path until a document family's reader retains its workspace.
     #[allow(dead_code)]
-    pub(crate) fn cause_path(&self) -> &[u64] {
+    #[must_use]
+    pub fn cause_path(&self) -> &[u64] {
         &self.first_path
     }
 }
 
-pub(crate) fn prepare_borrowed(theory: &Theory) -> Result<BorrowedTheory<'_>, DefinitionFailure> {
-    let root = super::root_map(&theory.cddl).ok_or(DefinitionFailure::MissingRoot)?;
+pub fn prepare_borrowed(theory: &PreparedTheory) -> Result<BorrowedTheory<'_>, DefinitionFailure> {
+    let root = super::root_map(theory.ast()).ok_or(DefinitionFailure::MissingRoot)?;
     let mut rules = HashMap::new();
-    let depth = check_group(root, &theory.table, &mut rules, true)?;
+    let depth = check_group(root, theory.rules(), &mut rules, true)?;
     Ok(BorrowedTheory {
         theory,
         maximum_depth: depth.max(1),
@@ -596,7 +599,7 @@ impl Matcher<'_> {
     }
 }
 
-pub(crate) fn satisfies_view(
+pub fn satisfies_view(
     theory: &BorrowedTheory<'_>,
     value: ValidatedView<'_>,
     workspace: &mut EvalWorkspace,
@@ -621,7 +624,7 @@ pub(crate) fn satisfies_view(
     if reserved_bytes > limits.scratch_bytes {
         return Err(ShapeFailure::Resource(ResourceFailure::Limit));
     }
-    let root = super::root_map(&theory.theory.cddl).ok_or_else(|| workspace.cause(ShapeKind::Type))?;
+    let root = super::root_map(theory.theory.ast()).ok_or_else(|| workspace.cause(ShapeKind::Type))?;
     let node = value.root().map_err(|_| ShapeFailure::Decoder)?;
     let mut matcher = Matcher {
         workspace,
@@ -632,23 +635,40 @@ pub(crate) fn satisfies_view(
         let failure = matcher.workspace.cause(ShapeKind::Type);
         return Err(matcher.workspace.finish(failure));
     };
-    let result = matcher.map(node, length, root, &theory.theory.table);
+    let result = matcher.map(node, length, root, theory.theory.rules());
     result.map_err(|failure| matcher.workspace.finish(failure))
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::{Evaluation as Satisfaction, PreparedTheory, judge_map, prepare_syntax};
     use super::*;
-    use crate::decode::CanonicalUsage;
-    use crate::{Document, Satisfaction};
+    use pn_cbor_serde::Value;
+    use pn_cbor_serde::decode::CanonicalUsage;
     use std::fmt::Write as _;
+
+    fn prepared_theory(source: &str) -> Result<PreparedTheory, String> {
+        let ast = pn_cddl_serde::parse::parse(source).map_err(|error| error.to_string())?;
+        let resolved = pn_cddl_serde::resolve::resolve(ast).map_err(|error| error.to_string())?;
+        prepare_syntax(resolved).map_err(|error| error.to_string())
+    }
+
+    trait Holds {
+        fn holds(&self) -> bool;
+    }
+
+    impl Holds for Satisfaction {
+        fn holds(&self) -> bool {
+            matches!(self, Satisfaction::Holds)
+        }
+    }
 
     const INPUT: &[u8] = b"\xa3\x00\x6bcom.example\x01\x83\x01\x00\x00\x02\x42\xab\xcd";
     const THEORY: &str = "e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => word}\nword = bstr .size 2";
 
     fn run_with_path<'a>(theory: &'a BorrowedTheory<'a>, bytes: &[u8], work: usize) -> (Result<(), ShapeFailure>, Vec<u64>) {
         let mut canonical = CanonicalUsage::default();
-        let view = crate::decode::view::validate_view(bytes, 4096, &mut canonical).expect("canonical fixture");
+        let view = pn_cbor_serde::decode::view::validate_view(bytes, 4096, &mut canonical).expect("canonical fixture");
         let mut ledger = AllocationLedger::new(4096);
         let mut workspace = EvalWorkspace::reserve(theory, &mut ledger).expect("reserved evaluator");
         let mut usage = EvalUsage::default();
@@ -751,30 +771,26 @@ mod tests {
     /// ´test:unit:borrowed-membership-agrees´
     #[test]
     fn borrowed_membership_agrees() {
-        let theory = Theory::parse(THEORY).expect("held syntax");
+        let theory = prepared_theory(THEORY).expect("held syntax");
         let prepared = prepare_borrowed(&theory).expect("finite syntax");
-        let document = Document::from_canonical_bytes(INPUT).expect("document");
-        assert!(matches!(super::super::satisfies(&document, &theory), Satisfaction::Holds));
+        let document = Value::from_canonical_bytes(INPUT).expect("document");
+        assert!(matches!(judge_map(&document, &theory), Satisfaction::Holds));
         assert!(run(&prepared, INPUT, 4096).is_ok());
 
         let mut wrong = INPUT.to_vec();
         *wrong.last_mut().expect("payload") = 0xce;
-        let wrong_document = Document::from_canonical_bytes(&wrong).expect("canonical document");
+        let wrong_document = Value::from_canonical_bytes(&wrong).expect("canonical document");
         assert_eq!(
-            super::super::satisfies(&wrong_document, &theory).holds(),
+            judge_map(&wrong_document, &theory).holds(),
             run(&prepared, &wrong, 4096).is_ok()
         );
 
         for (source, bytes, expected) in AGREEMENT_CASES {
-            let theory = Theory::parse(source).expect("held syntax");
+            let theory = prepared_theory(source).expect("held syntax");
             let prepared = prepare_borrowed(&theory).expect("finite subset");
-            let document = Document::from_canonical_bytes(bytes).expect("fixture document");
+            let document = Value::from_canonical_bytes(bytes).expect("fixture document");
             assert_eq!(run(&prepared, bytes, 4096).is_ok(), expected, "borrowed membership: {source}");
-            assert_eq!(
-                super::super::satisfies(&document, &theory).holds(),
-                expected,
-                "owned membership: {source}"
-            );
+            assert_eq!(judge_map(&document, &theory).holds(), expected, "owned membership: {source}");
         }
 
         // Shared aliases are prepared once per rule, not once per path through them.
@@ -783,15 +799,15 @@ mod tests {
             writeln!(shared, "a{index} = [a{}, a{}]", index + 1, index + 1).expect("string write");
         }
         shared.push_str("a30 = uint");
-        let shared_theory = Theory::parse(&shared).expect("shared aliases resolve");
+        let shared_theory = prepared_theory(&shared).expect("shared aliases resolve");
         let shared_bytes = b"\xa3\x00\x6bcom.example\x01\x83\x01\x00\x00\x02\x00";
-        let shared_document = Document::from_canonical_bytes(shared_bytes).expect("canonical fixture");
-        assert!(!super::super::satisfies(&shared_document, &shared_theory).holds());
+        let shared_document = Value::from_canonical_bytes(shared_bytes).expect("canonical fixture");
+        assert!(!judge_map(&shared_document, &shared_theory).holds());
         let shared_prepared = prepare_borrowed(&shared_theory).expect("finite shared aliases");
         assert!(run(&shared_prepared, shared_bytes, 4096).is_err());
         let shared_array = b"\xa3\x00\x6bcom.example\x01\x83\x01\x00\x00\x02\x82\x00\x00";
-        let shared_array_document = Document::from_canonical_bytes(shared_array).expect("canonical fixture");
-        assert!(!super::super::satisfies(&shared_array_document, &shared_theory).holds());
+        let shared_array_document = Value::from_canonical_bytes(shared_array).expect("canonical fixture");
+        assert!(!judge_map(&shared_array_document, &shared_theory).holds());
         assert!(run(&shared_prepared, shared_array, 4096).is_err());
     }
 
@@ -803,14 +819,14 @@ mod tests {
             "e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => tstr .regexp \"x\"}",
             "e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => [* uint]}",
         ] {
-            let theory = Theory::parse(source).expect("generic theory permits the construct");
+            let theory = prepared_theory(source).expect("generic theory permits the construct");
             assert!(
                 matches!(prepare_borrowed(&theory), Err(DefinitionFailure::Unsupported { .. })),
                 "{source}"
             );
         }
         let cyclic = "e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => a}\na = [b]\nb = [a]";
-        let theory = Theory::parse(cyclic).expect("recursion through arrays resolves");
+        let theory = prepared_theory(cyclic).expect("recursion through arrays resolves");
         let closing = cyclic.rfind("[a]").expect("closing reference") + 1;
         assert!(matches!(prepare_borrowed(&theory), Err(DefinitionFailure::Cyclic { offset }) if offset == closing));
     }
@@ -818,7 +834,7 @@ mod tests {
     /// ´test:unit:structured-shape-causes´
     #[test]
     fn structured_shape_causes() {
-        let theory = Theory::parse(THEORY).expect("held syntax");
+        let theory = prepared_theory(THEORY).expect("held syntax");
         let prepared = prepare_borrowed(&theory).expect("finite syntax");
         let mut wrong = INPUT.to_vec();
         let last = wrong.last_mut().expect("payload");
@@ -863,7 +879,7 @@ mod tests {
             ),
         ];
         for (source, bytes, kind, key) in cases {
-            let theory = Theory::parse(source).expect("held syntax");
+            let theory = prepared_theory(source).expect("held syntax");
             let prepared = prepare_borrowed(&theory).expect("finite subset");
             let (result, path) = run_with_path(&prepared, bytes, 4096);
             assert!(
@@ -876,11 +892,11 @@ mod tests {
     /// ´test:unit:evaluation-inability-is-not-mismatch´
     #[test]
     fn evaluation_inability_is_not_mismatch() {
-        let theory = Theory::parse(THEORY).expect("held syntax");
+        let theory = prepared_theory(THEORY).expect("held syntax");
         let prepared = prepare_borrowed(&theory).expect("finite syntax");
         assert_eq!(run(&prepared, INPUT, 1), Err(ShapeFailure::Work));
         let mut canonical = CanonicalUsage::default();
-        let view = crate::decode::view::validate_view(INPUT, 4096, &mut canonical).expect("canonical fixture");
+        let view = pn_cbor_serde::decode::view::validate_view(INPUT, 4096, &mut canonical).expect("canonical fixture");
         let mut ledger = AllocationLedger::new(4096);
         let mut workspace = EvalWorkspace::reserve(&prepared, &mut ledger).expect("reserved evaluator");
         let mut usage = EvalUsage::default();
@@ -909,7 +925,8 @@ mod tests {
         mismatch[20] = 0x41;
         mismatch.pop();
         let mut mismatch_usage = CanonicalUsage::default();
-        let mismatch_view = crate::decode::view::validate_view(&mismatch, 4096, &mut mismatch_usage).expect("canonical mismatch");
+        let mismatch_view =
+            pn_cbor_serde::decode::view::validate_view(&mismatch, 4096, &mut mismatch_usage).expect("canonical mismatch");
         assert!(matches!(
             satisfies_view(&prepared, mismatch_view, &mut workspace, ample, &mut usage),
             Err(ShapeFailure::Cause(ShapeCause {
@@ -921,14 +938,14 @@ mod tests {
         satisfies_view(&prepared, view, &mut workspace, ample, &mut usage).expect("workspace remains reusable");
         let empty: &[u64] = &[];
         assert_eq!(workspace.cause_path(), empty);
-        crate::encode::budget_tests::clear();
-        crate::encode::budget_tests::fail_next();
+        pn_cbor_serde::test_support::clear();
+        pn_cbor_serde::test_support::fail_next();
         let mut refused_ledger = AllocationLedger::new(4096);
         assert!(matches!(
             EvalWorkspace::reserve(&prepared, &mut refused_ledger),
             Err(ResourceFailure::Allocation)
         ));
         assert_eq!(refused_ledger.usage().allocation_calls, 1);
-        crate::encode::budget_tests::clear();
+        pn_cbor_serde::test_support::clear();
     }
 }

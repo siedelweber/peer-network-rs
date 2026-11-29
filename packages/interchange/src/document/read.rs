@@ -3,18 +3,18 @@
 //! This driver owns the order and selected-theory membership. A document
 //! family supplies the remaining stage work when its materialization exists.
 
-use super::budget::{AllocationLedger, ResourceFailure};
 use super::descriptor::{Descriptor, OperationSpec};
-use super::limits::{EvalLimits, EvalUsage, ReadLimits, SchemaLimits};
 use crate::cddl::Theory;
-use crate::cddl::eval::borrowed::{
-    BorrowedTheory, DefinitionFailure, EvalWorkspace, ShapeFailure, prepare_borrowed, satisfies_view,
-};
 use crate::decode::CanonicalUsage;
 use crate::decode::view::{ValidatedView, validate_view};
 use crate::error::DecodeError;
 use crate::registry::Registry;
 use crate::{NamespaceLabel, Version};
+use pn_document::evaluation::borrowed::{
+    BorrowedTheory, DefinitionFailure, EvalWorkspace, ShapeFailure, prepare_borrowed, satisfies_view,
+};
+use pn_document::internal::budget::{AllocationLedger, ResourceFailure};
+use pn_document::internal::limits::{EvalLimits, EvalUsage, ReadLimits, SchemaLimits};
 
 /// The order in which a byte read may gain authority to seal a value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -190,7 +190,7 @@ impl DocumentReadPolicy {
         let mut prepared = Vec::new();
         for minor in descriptor.minors {
             let theory = holding.theory(minor.minor).ok_or(DefinitionFailure::MissingRoot)?;
-            prepared.push((minor.minor, prepare_borrowed(theory)?));
+            prepared.push((minor.minor, prepare_borrowed(&theory.prepared)?));
         }
         for version in operation.read_cases.iter().chain(operation.write_cases) {
             if version.major() != descriptor.major || !descriptor.cases.iter().any(|case| case.version == *version) {

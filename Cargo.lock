@@ -2051,6 +2051,7 @@ dependencies = [
  "cli-common",
  "pn-testkit",
  "proptest",
+ "serde_core",
  "serde_json",
  "thiserror",
  "tracing",
@@ -2081,6 +2082,19 @@ dependencies = [
  "clap",
  "cli-common",
  "pn-secret-home",
+ "tracing",
+]
+
+[[package]]
+name = "pn-document"
+version = "0.1.0"
+dependencies = [
+ "pn-cbor-serde",
+ "pn-cddl-serde",
+ "pn-testkit",
+ "regexml",
+ "serde_core",
+ "thiserror",
  "tracing",
 ]
 
@@ -2168,11 +2182,10 @@ dependencies = [
  "criterion",
  "pn-cbor-serde",
  "pn-cddl-serde",
+ "pn-document",
  "pn-testkit",
  "proptest",
- "regexml",
  "secrecy",
- "serde_core",
  "serde_json",
  "thiserror",
  "tracing",

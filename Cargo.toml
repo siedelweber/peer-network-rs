@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 exclude = ["packages/interchange/fuzz", "packages/wallet/fuzz", "vendor/bitcoin", "vendor/elements", "vendor/secp256k1", "vendor/secp256k1-sys", "vendor/secp256k1-zkp", "vendor/secp256k1-zkp-sys"]
-members = ["packages/node", "packages/credential-generator", "packages/interchange", "vendor/regexml", "packages/documents", "packages/cli-common", "packages/execwrap", "packages/testkit", "packages/records", "packages/verification", "packages/host", "packages/wallet", "packages/graph", "packages/epoch", "packages/act-profile", "packages/secret-home", "packages/act-authentication", "packages/credential-derivation", "packages/fixtures", "packages/hash", "packages/cbor-serde", "packages/cddl-serde"]
+members = ["packages/node", "packages/credential-generator", "packages/interchange", "vendor/regexml", "packages/documents", "packages/cli-common", "packages/execwrap", "packages/testkit", "packages/records", "packages/verification", "packages/host", "packages/wallet", "packages/graph", "packages/epoch", "packages/act-profile", "packages/secret-home", "packages/act-authentication", "packages/credential-derivation", "packages/fixtures", "packages/hash", "packages/cbor-serde", "packages/cddl-serde", "packages/document"]
 
 [workspace.package]
 authors = ["Peer Network contributors"]
@@ -33,6 +33,7 @@ proptest = "1"
 pn-testkit = { path = "packages/testkit" }
 pn-cbor-serde = { path = "packages/cbor-serde", default-features = false }
 pn-cddl-serde = { path = "packages/cddl-serde" }
+pn-document = { path = "packages/document" }
 # Measurement only; plotting and parallel analysis are unnecessary for owned smoke runs.
 criterion = { version = "0.8", default-features = false }
 cli-common = { path = "packages/cli-common" }

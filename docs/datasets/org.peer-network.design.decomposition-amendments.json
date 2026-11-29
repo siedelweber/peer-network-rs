@@ -182,7 +182,6 @@
           "dependencies": [
             "pn-cbor-serde",
             "pn-cddl-serde",
-            "pn-hash",
             "regexml",
             "thiserror",
             "tracing"
@@ -193,7 +192,7 @@
             "serde with derive",
             "pn-hash/blake3"
           ],
-          "role": "CBOR-CDDL evaluation and structural documents; designed"
+          "role": "CBOR-CDDL evaluator, prepared/borrowed interfaces and reservation owner built; structural declarations and publication designed"
         },
         {
           "dependencies": [

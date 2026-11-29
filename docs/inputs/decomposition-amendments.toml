@@ -49,7 +49,7 @@ added_crates = [
   { name = "pn-hash", role = "Independent mirror, ordinary optional backend and standard adapter; built", dependencies = [], optional = ["blake3"] },
   { name = "pn-cbor-serde", role = "CBOR value/scalar/validation leaf and facade exports built; public serde modes and Ref designed", dependencies = [], optional = ["serde_core", "tracing and thiserror (value feature)", "pn-document-derive (build host)"] },
   { name = "pn-cddl-serde", role = "CDDL syntax, parser, printer and resolution leaf built; checked comment-bearing Schema and providers designed", dependencies = ["serde_core", "thiserror", "tracing"], optional = [] },
-  { name = "pn-document", role = "CBOR-CDDL evaluation and structural documents; designed", dependencies = ["pn-cbor-serde", "pn-cddl-serde", "pn-hash", "regexml", "thiserror", "tracing"], optional = ["pn-document-derive (build host)", "serde with derive", "pn-hash/blake3"] },
+  { name = "pn-document", role = "CBOR-CDDL evaluator, prepared/borrowed interfaces and reservation owner built; structural declarations and publication designed", dependencies = ["pn-cbor-serde", "pn-cddl-serde", "regexml", "thiserror", "tracing"], optional = ["pn-document-derive (build host)", "serde with derive", "pn-hash/blake3"] },
   { name = "pn-envelope", role = "Namespace/version and stamped selection; designed", dependencies = ["pn-document", "pn-cbor-serde", "pn-cddl-serde", "thiserror", "tracing"], optional = ["pn-document-derive (build host)", "pn-document/naming"] },
   { name = "pn-document-derive", role = "Codec, document and envelope attributes; designed", dependencies = ["syn", "quote", "proc-macro2"], optional = [] },
 ]

@@ -89,7 +89,6 @@ mod envelope;
 mod error;
 mod label;
 mod observe;
-mod regexp;
 mod registry;
 mod value {
     pub use pn_cbor_serde::value::*;

@@ -115,10 +115,6 @@
         },
         {
           "owner": "INTERCHANGE",
-          "target": "VENDOR"
-        },
-        {
-          "owner": "INTERCHANGE",
           "target": "ROOT"
         },
         {
@@ -336,6 +332,30 @@
         {
           "owner": "INTERCHANGE",
           "target": "CDDLSERDE"
+        },
+        {
+          "owner": "DOCMODEL",
+          "target": "ROOT"
+        },
+        {
+          "owner": "DOCMODEL",
+          "target": "CBORSERDE"
+        },
+        {
+          "owner": "DOCMODEL",
+          "target": "CDDLSERDE"
+        },
+        {
+          "owner": "DOCMODEL",
+          "target": "VENDOR"
+        },
+        {
+          "owner": "DOCMODEL",
+          "target": "TESTKIT"
+        },
+        {
+          "owner": "INTERCHANGE",
+          "target": "DOCMODEL"
         }
       ],
       "name": "declaration",
@@ -362,7 +382,8 @@
         "FIXTURES",
         "HASH",
         "CBORSERDE",
-        "CDDLSERDE"
+        "CDDLSERDE",
+        "DOCMODEL"
       ],
       "partitions": [
         {
@@ -499,6 +520,11 @@
           "name": "cddl-serde-package",
           "owner": "CDDLSERDE",
           "pattern": "%s\"packages/cddl-serde/\" *VCHAR"
+        },
+        {
+          "name": "document-package",
+          "owner": "DOCMODEL",
+          "pattern": "%s\"packages/document/\" *VCHAR"
         }
       ],
       "root_owner": "ROOT"

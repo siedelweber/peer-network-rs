@@ -1,4 +1,4 @@
 name = "CDDLSERDE"
 position = 22
 partitions = [{ position = 26, value = { name = "cddl-serde-package", owner = "CDDLSERDE", pattern = '%s"packages/cddl-serde/" *VCHAR' } }]
-may_cite = [{ position = 80, value = { owner = "CDDLSERDE", target = "ROOT" } }]
+may_cite = [{ position = 79, value = { owner = "CDDLSERDE", target = "ROOT" } }]

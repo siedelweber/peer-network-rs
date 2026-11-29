@@ -12,7 +12,7 @@
 //! Two properties are required of whatever stands behind it: that it
 //! implement the XSD flavor itself, so this crate holds a wrapper and never
 //! a translator; and that compiling a pattern not execute it, so a pattern
-//! this crate cannot use is refused at `Theory::parse` rather than at match
+//! this crate cannot use is refused at preparation rather than at match
 //! time. The engine is `regexml` (´[ROOT-dec:xchg:regexp-engine]´), entered
 //! through `Regex::xsd` and never through `Regex::xpath`, whose `XPath`
 //! `fn:matches` semantics are a substring search that would accept subjects
@@ -89,7 +89,7 @@ use std::sync::Arc;
 
 use regexml::Regex;
 
-use crate::error::RegexpError;
+use super::error::RegexpError;
 
 #[cfg(test)]
 #[path = "regexp_oracle.rs"]
@@ -111,10 +111,10 @@ pub(crate) const OPS_BUDGET: usize = 100_000;
 /// A compiled XSD regular expression, as `.regexp` means it.
 ///
 /// Held behind an [`Arc`] because the engine's `Regex` is not [`Clone`] and
-/// a `Theory` is: a theory carries every pattern it compiled, and cloning
+/// a prepared theory is: it carries every pattern it compiled, and cloning
 /// one must not recompile them.
 #[derive(Clone, Debug)]
-pub(crate) struct XsdPattern {
+pub struct XsdPattern {
     source: Box<str>,
     regex: Arc<Regex>,
 }
@@ -123,7 +123,7 @@ impl XsdPattern {
     /// Compile a pattern under XML Schema rules.
     ///
     /// A pattern this crate cannot use is refused here rather than at match
-    /// time, which is what makes satisfaction total once a `Theory` exists.
+    /// time, which is what makes satisfaction total once a prepared theory exists.
     ///
     /// The flags argument the engine takes is always empty: XSD flags are
     /// an XPath-level notion that `.regexp` gives no syntax for, so there
@@ -154,14 +154,15 @@ impl XsdPattern {
     /// [`RegexpError::BudgetExhausted`], never a bool — refusal is loud,
     /// deterministic, and machine-independent, because the budget counts
     /// operations and not time.
-    pub(crate) fn is_match(&self, text: &str) -> Result<bool, RegexpError> {
+    pub fn is_match(&self, text: &str) -> Result<bool, RegexpError> {
         self.regex
             .is_full_match_bounded(text, OPS_BUDGET)
             .map_err(|_| RegexpError::BudgetExhausted { budget: OPS_BUDGET })
     }
 
     /// The pattern as given, for diagnostics.
-    pub(crate) fn source(&self) -> &str {
+    #[must_use]
+    pub fn source(&self) -> &str {
         &self.source
     }
 }

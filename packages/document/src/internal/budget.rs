@@ -1,10 +1,10 @@
 //! Reserved output storage backed by the encoder's checked reservation site.
 
-use crate::encode::{EncodingError, EncodingUsage};
+use pn_cbor_serde::encode::{EncodingError, EncodingUsage};
 
 /// The resource category retained by an internal structural operation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ResourceFailure {
+pub enum ResourceFailure {
     Representation,
     Limit,
     /// Produced only through a reservation callback; the ledger's exact reservation passes none.
@@ -14,13 +14,14 @@ pub(crate) enum ResourceFailure {
 
 /// One operation's cumulative reservation accounting.
 #[derive(Debug)]
-pub(crate) struct AllocationLedger {
+pub struct AllocationLedger {
     limit: usize,
     usage: EncodingUsage,
 }
 
 impl AllocationLedger {
-    pub(crate) const fn new(limit: usize) -> Self {
+    #[must_use]
+    pub const fn new(limit: usize) -> Self {
         Self {
             limit,
             usage: EncodingUsage {
@@ -30,7 +31,7 @@ impl AllocationLedger {
         }
     }
 
-    pub(crate) fn reserve<T>(&mut self, out: &mut Vec<T>, additional: usize) -> Result<(), ResourceFailure> {
+    pub fn reserve<T>(&mut self, out: &mut Vec<T>, additional: usize) -> Result<(), ResourceFailure> {
         self.usage
             .reserve_exact_buffer(out, additional, self.limit)
             .map_err(|error| match error {
@@ -41,7 +42,8 @@ impl AllocationLedger {
             })
     }
 
-    pub(crate) const fn usage(&self) -> &EncodingUsage {
+    #[must_use]
+    pub const fn usage(&self) -> &EncodingUsage {
         &self.usage
     }
 }

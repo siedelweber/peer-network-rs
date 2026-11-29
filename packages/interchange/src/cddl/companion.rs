@@ -42,7 +42,7 @@ use super::lex::{NumberToken, Span};
 use super::resolve::RuleTable;
 use super::{Theory, fragment, printer};
 use crate::NamespaceLabel;
-use crate::regexp::XsdPattern;
+use pn_document::evaluation::regexp::XsdPattern;
 
 /// The open companion of an assigned theory: the minor position freed to
 /// `uint`, the closure replaced by the base theory's wildcard, each
@@ -166,16 +166,16 @@ impl OpenTheory {
 /// is a clone, so every `.regexp` operand stands where it stood, and the
 /// keys of the pattern map still find it.
 pub(crate) fn derive(theory: &Theory) -> OpenTheory {
-    let mut cddl = theory.cddl.clone();
+    let mut cddl = theory.prepared.ast().clone();
     relax(&mut cddl);
     let table = match cddl.rules.first() {
-        Some(root) => theory.table.with_rule_body(&root.name.text, root.body.clone()),
-        None => theory.table.clone(),
+        Some(root) => theory.prepared.rules().with_rule_body(&root.name.text, root.body.clone()),
+        None => theory.prepared.rules().clone(),
     };
     OpenTheory {
         cddl,
         table,
-        patterns: theory.patterns.clone(),
+        patterns: theory.prepared.patterns().clone(),
         label: theory.label().clone(),
         floor: theory.coordinate(),
     }

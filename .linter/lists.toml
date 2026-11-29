@@ -741,3 +741,36 @@ allowances = []
 
 [CDDLSERDE."profile.tests-conform"]
 allowances = []
+
+[DOCMODEL."labels.citations-import-form"]
+allowances = []
+
+[DOCMODEL."labels.citations-imported-resolve"]
+allowances = []
+
+[DOCMODEL."labels.citations-layer-conform"]
+allowances = []
+
+[DOCMODEL."labels.citations-local-resolve"]
+allowances = []
+
+[DOCMODEL."labels.generated-regions-conform"]
+allowances = []
+
+[DOCMODEL."labels.heads-conform"]
+allowances = []
+
+[DOCMODEL."labels.mints-kind-conform"]
+allowances = []
+
+[DOCMODEL."labels.mints-unique"]
+allowances = []
+
+[DOCMODEL."labels.mints-well-formed"]
+allowances = []
+
+[DOCMODEL."labels.outlines-conform"]
+allowances = []
+
+[DOCMODEL."profile.tests-conform"]
+allowances = []

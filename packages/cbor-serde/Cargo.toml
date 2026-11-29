@@ -13,10 +13,12 @@ workspace = true
 [features]
 default = []
 alloc = []
+serde = ["dep:serde_core"]
 value = ["alloc", "dep:tracing", "dep:thiserror"]
 test-support = ["value"]
 
 [dependencies]
+serde_core = { workspace = true, optional = true }
 tracing = { workspace = true, optional = true }
 thiserror = { workspace = true, optional = true }
 

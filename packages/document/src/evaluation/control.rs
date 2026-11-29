@@ -8,9 +8,9 @@
 //! data item match the target, and does it satisfy the control.
 //!
 //! The four operators outside the subset — `.cbor`, `.cborseq`, `.within`,
-//! and `.and` — never arrive: `Theory::parse` refuses a theory carrying one
-//! with `TheoryError::Unevaluable`. The dispatch below asserts that rather
-//! than refusing a second time.
+//! and `.and` — never arrive: preparation refuses a theory carrying one
+//! with an unsupported-control refusal. The dispatch below asserts that
+//! rather than refusing a second time.
 //!
 //! # Three readings of §3.8, recorded where they are implemented
 //!
@@ -32,12 +32,17 @@
 
 use std::cmp::Ordering;
 
-use super::ast::{Name, Operation, Operator, Type2, Type2Kind};
-use super::eval::Evaluator;
-use super::fragment;
-use super::lex::NumberToken;
-use crate::error::RegexpError;
-use crate::value::Value;
+use pn_cbor_serde::value::Value;
+use pn_cddl_serde::ast::{self, Name, Operation, Operator, Type2, Type2Kind};
+use pn_cddl_serde::lex::NumberToken;
+
+use super::EVALUABLE;
+use super::Evaluator;
+use super::error::RegexpError;
+
+fn control_supported(name: &str) -> bool {
+    EVALUABLE.contains(&name)
+}
 
 /// The greatest `.size` width that distinguishes one unsigned integer from
 /// another.
@@ -73,6 +78,11 @@ pub(crate) fn apply<'a>(
     name: &Name,
     operation: &'a Operation,
 ) -> bool {
+    // (´[ROOT-inv:xchg:prepared-controls]´) A prepared instrument reaches only evaluable controls.
+    debug_assert!(
+        control_supported(&name.text),
+        "inv:xchg:prepared-controls: prepared control is evaluable"
+    );
     if !evaluator.match_type2(value, target) {
         return false;
     }
@@ -87,13 +97,7 @@ pub(crate) fn apply<'a>(
         "ge" => ordered(evaluator, value, operand, Ordering::Greater, true),
         "eq" => equals(evaluator, value, operand),
         "ne" | "default" => !equals(evaluator, value, operand),
-        other => {
-            debug_assert!(
-                false,
-                "`.{other}` is outside the evaluable subset and refuses at Theory::parse"
-            );
-            false
-        }
+        _other => false,
     }
 }
 
@@ -107,8 +111,9 @@ pub(crate) fn apply<'a>(
 /// or more admits every uint, so a type naming one is satisfied outright.
 fn size<'a>(evaluator: &mut Evaluator<'a>, value: &Value, operand: &'a Type2) -> bool {
     match value {
-        Value::Text(_) | Value::Bytes(_) => super::eval::finite_byte_length(value.into())
-            .is_some_and(|length| evaluator.match_type2(&Value::Unsigned(length), operand)),
+        Value::Text(_) | Value::Bytes(_) => {
+            super::finite_byte_length(value.into()).is_some_and(|length| evaluator.match_type2(&Value::Unsigned(length), operand))
+        }
         Value::Unsigned(number) => {
             for probe in needed_bytes(*number)..=MAX_UINT_SIZE {
                 if evaluator.match_type2(&Value::Unsigned(probe), operand) {
@@ -166,7 +171,7 @@ fn needed_bytes(value: u64) -> u64 {
 /// `.regexp`: the compiled pattern, matched against the whole of a text
 /// string.
 ///
-/// The pattern was compiled at `Theory::parse` and is looked up by where
+/// The pattern was compiled at preparation and is looked up by where
 /// its operand stands; nothing here compiles one. A match that exhausts the
 /// seam's operation budget is recorded rather than answered, and the
 /// evaluator renders it as a mismatch of its own kind.
@@ -278,8 +283,8 @@ pub(crate) fn number_literal(number: &NumberToken) -> Option<Num> {
         return number.text.parse::<f64>().ok().map(Num::Float);
     }
     match number.text.strip_prefix('-') {
-        Some(magnitude) => fragment::uint_text(magnitude).map(|n| Num::Int(-i128::from(n))),
-        None => fragment::uint_text(&number.text).map(|n| Num::Int(i128::from(n))),
+        Some(magnitude) => ast::uint_text(magnitude).map(|n| Num::Int(-i128::from(n))),
+        None => ast::uint_text(&number.text).map(|n| Num::Int(i128::from(n))),
     }
 }
 
@@ -296,5 +301,35 @@ fn compare(left: Num, right: Num) -> Option<Ordering> {
         (Num::Float(left), Num::Float(right)) => left.partial_cmp(&right),
         (Num::Int(left), Num::Float(right)) => (left as f64).partial_cmp(&right),
         (Num::Float(left), Num::Int(right)) => left.partial_cmp(&(right as f64)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use pn_cbor_serde::value::Value;
+    use pn_cddl_serde::ast::{Operator, RuleBody};
+
+    use super::{Evaluator, apply};
+
+    /// A preparation bypass cannot dispatch an unsupported control.
+    /// ´test:unit:prepared-control-assertion´
+    #[test]
+    #[should_panic(expected = "inv:xchg:prepared-controls: prepared control is evaluable")]
+    fn prepared_control_assertion() {
+        let ast = pn_cddl_serde::parse::parse("example = uint .cbor uint").expect("valid syntax");
+        let syntax = pn_cddl_serde::resolve::resolve(ast).expect("resolved syntax");
+        let RuleBody::Type(ty) = syntax.rules().get("example").expect("rule exists").body() else {
+            panic!("expected type rule");
+        };
+        let choice = &ty.choices[0];
+        let operation = choice.operation.as_ref().expect("control exists");
+        let Operator::Control(name) = &operation.operator else {
+            panic!("expected control operator");
+        };
+        let patterns = BTreeMap::new();
+        let mut evaluator = Evaluator::new(syntax.rules(), &patterns);
+        let _ = apply(&mut evaluator, &Value::Unsigned(1), &choice.target, name, operation);
     }
 }

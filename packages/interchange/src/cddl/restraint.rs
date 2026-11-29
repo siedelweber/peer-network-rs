@@ -459,13 +459,13 @@ impl ImplicitReach {
 
 /// Compute the report: one walk per content key, in ascending key order.
 pub(crate) fn report(theory: &Theory) -> RestraintReport {
-    let mut entries = fragment::content_entries(&theory.cddl);
+    let mut entries = fragment::content_entries(theory.prepared.ast());
     entries.sort_by_key(|(key, _, _)| key.get());
 
     let mut report = RestraintReport::default();
     for (key, _, ty) in entries {
         let mut walk = Walk {
-            table: &theory.table,
+            table: theory.prepared.rules(),
             key,
             path: Vec::new(),
             entered: BTreeSet::new(),
@@ -938,11 +938,11 @@ mod tests {
             Ok(theory) => theory,
             Err(error) => panic!("expected {source:?} at a content key, but: {error}"),
         };
-        let entries = fragment::content_entries(&theory.cddl);
+        let entries = fragment::content_entries(theory.prepared.ast());
         let [(_, _, ty)] = entries.as_slice() else {
             panic!("one content key");
         };
-        shape_of_type(&theory.table, ty, &mut BTreeSet::new())
+        shape_of_type(theory.prepared.rules(), ty, &mut BTreeSet::new())
     }
 
     /// The prelude's float names, read off the prelude itself: `float64`
@@ -1012,10 +1012,13 @@ mod tests {
             Ok(theory) => theory,
             Err(error) => panic!("expected an assigned theory, but: {error}"),
         };
-        let entries = fragment::content_entries(&theory.cddl);
+        let entries = fragment::content_entries(theory.prepared.ast());
         let [(_, _, ty)] = entries.as_slice() else {
             panic!("one content key");
         };
-        assert_eq!(shape_of_type(&theory.table, ty, &mut BTreeSet::new()), Shape::plain());
+        assert_eq!(
+            shape_of_type(theory.prepared.rules(), ty, &mut BTreeSet::new()),
+            Shape::plain()
+        );
     }
 }

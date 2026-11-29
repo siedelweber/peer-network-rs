@@ -155,7 +155,7 @@ step() {
     printf ' OWN_USER_S=%s OWN_SYS_S=%s\n' "${own_user:-unavailable}" "${own_sys:-unavailable}"
 }
 
-first_party=(pn pn-credential-generator pn-interchange documents cli-common execwrap pn-testkit pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde pn-cddl-serde)
+first_party=(pn pn-credential-generator pn-interchange documents cli-common execwrap pn-testkit pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde pn-cddl-serde pn-document)
 package_args=()
 for package in "${first_party[@]}"; do package_args+=(-p "$package"); done
 guard_members() {
@@ -204,6 +204,8 @@ step lint-cbor-bare cargo clippy -p pn-cbor-serde --all-targets --no-default-fea
 step lint-cbor-alloc-bare cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features alloc --no-deps --offline --locked --profile gate -- -D warnings
 step lint-cbor-value cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features value --no-deps --offline --locked --profile gate -- -D warnings
 step lint-cddl-notation cargo clippy -p pn-cddl-serde --all-targets --no-deps --offline --locked --profile gate -- -D warnings
+step lint-cbor-serde cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features serde --no-deps --offline --locked --profile gate -- -D warnings
+step lint-document cargo clippy -p pn-document --all-targets --no-deps --offline --locked --profile gate -- -D warnings
 step build-workspace cargo build --workspace --offline --locked --profile gate
 step build-node-default cargo build -p pn --offline --locked --profile gate
 step build-node-no-default cargo build -p pn --no-default-features --offline --locked --profile gate

@@ -7,13 +7,13 @@
 
 use std::fmt;
 
+use pn_cbor_serde::serde;
 use serde::de::{DeserializeSeed, SeqAccess, Visitor};
 use serde::ser::{Impossible, Serialize, SerializeMap, SerializeTuple};
-use serde_core as serde;
 
 use super::budget::{ReservedBytes, ResourceFailure, WriteError};
-use crate::decode::{self, view::ValidatedView};
-use crate::encode::write_head_with;
+use pn_cbor_serde::decode::{self, view::ValidatedView};
+use pn_cbor_serde::encode::write_head_with;
 
 /// Closed internal failures; no family error class is assigned here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,7 +1,6 @@
 //! Transport response and protected encoding adapters over canonical CBOR emission.
 
 use pn_cbor_serde::Value;
-pub(crate) use pn_cbor_serde::encode::write_head_with;
 use pn_cbor_serde::encode::{Node as PublicNode, PublicOutput, WritePolicy, public_node, write_head};
 pub(crate) use pn_cbor_serde::{EncodingError, EncodingUsage};
 use secrecy::{ExposeSecret, ExposeSecretMut, SecretBox, SecretSlice, SecretString};

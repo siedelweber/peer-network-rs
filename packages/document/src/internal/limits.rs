@@ -2,39 +2,39 @@
 
 /// Finite evaluator storage and work allowances.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct EvalLimits {
-    pub(crate) scratch_bytes: usize,
-    pub(crate) work: usize,
+pub struct EvalLimits {
+    pub scratch_bytes: usize,
+    pub work: usize,
 }
 
 /// Counters retained on both membership and inability.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct EvalUsage {
-    pub(crate) allocation_calls: usize,
-    pub(crate) allocation_bytes: usize,
-    pub(crate) work: usize,
+pub struct EvalUsage {
+    pub allocation_calls: usize,
+    pub allocation_bytes: usize,
+    pub work: usize,
 }
 
 /// Read ceilings are separate by phase so one failure does not mask another.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct ReadLimits {
-    pub(crate) input_bytes: usize,
-    pub(crate) canonical_allocation_bytes: usize,
-    pub(crate) evaluation: EvalLimits,
-    pub(crate) typed_allocation_bytes: usize,
-    pub(crate) output_bytes: usize,
-    pub(crate) schema: SchemaLimits,
+pub struct ReadLimits {
+    pub input_bytes: usize,
+    pub canonical_allocation_bytes: usize,
+    pub evaluation: EvalLimits,
+    pub typed_allocation_bytes: usize,
+    pub output_bytes: usize,
+    pub schema: SchemaLimits,
 }
 
 /// A bounded schema setup has its own source, output and evaluation limits.
 // Justified: the structural reader tests hold these limits until the first document family's schema setup consumes them.
 #[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct SchemaLimits {
-    pub(crate) source_bytes: usize,
-    pub(crate) output_bytes: usize,
-    pub(crate) allocation_bytes: usize,
-    pub(crate) evaluation: EvalLimits,
+pub struct SchemaLimits {
+    pub source_bytes: usize,
+    pub output_bytes: usize,
+    pub allocation_bytes: usize,
+    pub evaluation: EvalLimits,
 }
 
 /// Construction ceilings are independent of the read operation's limits.
@@ -42,7 +42,7 @@ pub(crate) struct SchemaLimits {
 #[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct ConstructLimits {
-    pub(crate) output_bytes: usize,
-    pub(crate) allocation_bytes: usize,
-    pub(crate) evaluation: EvalLimits,
+    pub output_bytes: usize,
+    pub allocation_bytes: usize,
+    pub evaluation: EvalLimits,
 }

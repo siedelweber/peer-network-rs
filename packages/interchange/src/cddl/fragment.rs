@@ -203,12 +203,7 @@ pub(crate) fn content_entries(cddl: &Cddl) -> Vec<(ContentKey, bool, &Type)> {
 /// The one reading of "which key is this entry" in the crate, so that the
 /// membership checker and the companion's rewrite cannot disagree about
 /// which entry is key 1.
-pub(crate) fn entry_key(entry: &GroupEntry) -> Option<u64> {
-    match &entry.kind {
-        GroupEntryKind::Member { key: Some(key), .. } => literal_key(key).ok(),
-        _ => None,
-    }
-}
+pub(crate) use pn_cddl_serde::ast::entry_key;
 
 /// Clauses 1 and 5: the root is one inline map with one group choice.
 fn root_entries(root: &Rule) -> Result<&[GroupEntry], TheoryError> {

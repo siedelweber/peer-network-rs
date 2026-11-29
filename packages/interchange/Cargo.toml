@@ -17,13 +17,10 @@ harness = false
 [dependencies]
 pn-cbor-serde = { workspace = true, features = ["value"] }
 pn-cddl-serde.workspace = true
+pn-document.workspace = true
 blake3 = { workspace = true, optional = true }
 secrecy.workspace = true
-serde_core.workspace = true
 tracing.workspace = true
-# Public anchored-plus-budget fork (Paligo/regexml#15), scalar aliases and local XSD count-preserving endpoint search; see README.
-# Retire when upstream releases the anchored matcher, budget and count-preserving endpoint search.
-regexml.workspace = true
 thiserror = { workspace = true }
 
 [dev-dependencies]
@@ -35,7 +32,7 @@ criterion.workspace = true
 # prop_recursive over the recursive Value model (adr/010-interchange-design.md, dependency
 # justifications).
 proptest.workspace = true
-# Test, bench and example JSON: independent vectors, evidence records and receipts; the normal serde_core edge carries no JSON codec.
+# Test, bench and example JSON: independent vectors, evidence records and receipts; the document bridge carries no JSON codec.
 serde_json = { workspace = true }
 
 [[bench]]

@@ -1,0 +1,28 @@
+[package]
+name = "pn-document"
+description = "Bounded CDDL evaluation over canonical CBOR values"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+
+[dependencies]
+pn-cbor-serde = { workspace = true, features = ["serde", "value", "alloc"] }
+pn-cddl-serde.workspace = true
+# Public anchored-plus-budget fork (Paligo/regexml#15), scalar aliases and local XSD count-preserving endpoint search; see README.
+# Retire when upstream releases the anchored matcher, budget and count-preserving endpoint search.
+regexml.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+pn-cbor-serde = { workspace = true, features = ["serde", "value", "alloc", "test-support"] }
+pn-testkit.workspace = true
+serde_core = { workspace = true, features = ["alloc"] }

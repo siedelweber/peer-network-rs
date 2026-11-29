@@ -230,8 +230,8 @@ pub(crate) fn compare(earlier: &Theory, later: &Theory) -> Inclusion {
             continue;
         };
 
-        let earlier_identity = identity(&earlier.table, ty);
-        let later_identity = identity(&later.table, later_ty);
+        let earlier_identity = identity(earlier.prepared.rules(), ty);
+        let later_identity = identity(later.prepared.rules(), later_ty);
         if earlier_identity != later_identity {
             breaches.push(InclusionBreach::TypeChanged {
                 key: *key,
@@ -265,7 +265,7 @@ pub(crate) fn compare(earlier: &Theory, later: &Theory) -> Inclusion {
 /// A theory's content entries in ascending key order, so that the breaches
 /// of two runs stand in the same order.
 fn keyed(theory: &Theory) -> Vec<(ContentKey, bool, &Type)> {
-    let mut entries = fragment::content_entries(&theory.cddl);
+    let mut entries = fragment::content_entries(theory.prepared.ast());
     entries.sort_by_key(|(key, _, _)| key.get());
     entries
 }
@@ -427,7 +427,7 @@ mod tests {
         let [(_, _, ty)] = entries.as_slice() else {
             panic!("one content key");
         };
-        let identity = identity(&theory.table, ty);
+        let identity = identity(theory.prepared.rules(), ty);
         assert_eq!(identity, "outer\ninner = tstr\nouter = [* inner]");
         assert!(!identity.contains("tstr = "));
     }
@@ -449,6 +449,6 @@ mod tests {
         let [(_, _, ty)] = entries.as_slice() else {
             panic!("one content key");
         };
-        assert_eq!(identity(&theory.table, ty), "a\na = [? b]\nb = [? a]");
+        assert_eq!(identity(theory.prepared.rules(), ty), "a\na = [? b]\nb = [? a]");
     }
 }

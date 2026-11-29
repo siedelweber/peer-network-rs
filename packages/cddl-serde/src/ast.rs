@@ -58,6 +58,34 @@ pub fn uint_text(text: &str) -> Option<u64> {
     }
 }
 
+/// An entry's literal unsigned key, when its syntax pins one.
+#[doc(hidden)]
+#[must_use]
+pub fn entry_key(entry: &GroupEntry) -> Option<u64> {
+    let GroupEntryKind::Member { key: Some(key), .. } = &entry.kind else {
+        return None;
+    };
+    let number = match &key.kind {
+        MemberKeyKind::Value(value) => match &value.kind {
+            ValueKind::Number(number) => number,
+            _ => return None,
+        },
+        MemberKeyKind::Type { key, .. } if key.operation.is_none() => match &key.target.kind {
+            Type2Kind::Value(value) => match &value.kind {
+                ValueKind::Number(number) => number,
+                _ => return None,
+            },
+            _ => return None,
+        },
+        _ => return None,
+    };
+    if number.is_float || number.text.starts_with('-') {
+        None
+    } else {
+        uint_text(&number.text)
+    }
+}
+
 /// What a text literal denotes: its characters, with the escapes resolved.
 ///
 /// The parser keeps escapes intact, because `SESC = "\" (%x20-7E /

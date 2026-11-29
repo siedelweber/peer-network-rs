@@ -7,6 +7,10 @@
 mod error;
 pub use error::DecodeError;
 
+#[cfg(feature = "serde")]
+#[doc(hidden)]
+pub use serde_core as serde;
+
 #[cfg(feature = "value")]
 #[doc(hidden)]
 pub mod decode;

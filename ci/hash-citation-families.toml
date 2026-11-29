@@ -293,13 +293,13 @@ paths = ["ci/round_fixtures.py"]
 
 [[rows]]
 family = "interchange-numeric-data"
-group = "interchange implementation and vendored engine"
+group = "interchange implementation, its CBOR and CDDL leaves, and vendored engine"
 measures = "Numeric constants, character escapes, and ABNF terminals; not identities"
 producer = "Rust, Python and RFC 8610 grammar literals"
 establishment = "defined"
 reader = "interchange-literal"
 definition = "Explicit integer constants denote their numeric value, escapes denote code units including refusal witnesses, binary literals denote bits, and ABNF ranges denote code points. Bounds are checked; bare identity-shaped strings are excluded."
-paths = ["packages/interchange/**/*.rs", "packages/interchange/tests/control_vectors.py", "packages/interchange/tests/corpus/*.json", "packages/interchange/tests/corpus/*.txt", "packages/interchange/tests/corpus/*.cddl", "vendor/regexml/**/*.rs", "vendor/regexml/**/*.snap", "docs/templates/adr/009-*.md.j2", "docs/templates/adr/010-*.md.j2", "docs/templates/adr/011-*.md.j2", "docs/templates/adr/012-*.md.j2", "adr/009-*.md", "adr/010-*.md", "adr/011-*.md", "adr/012-*.md"]
+paths = ["packages/interchange/**/*.rs", "packages/cbor-serde/**/*.rs", "packages/cbor-serde/README.md", "docs/templates/packages/cbor-serde/README.md.j2", "packages/cddl-serde/**/*.rs", "packages/document/**/*.rs", "packages/document/README.md", "docs/templates/packages/document/README.md.j2", "packages/cddl-serde/README.md", "docs/templates/packages/cddl-serde/README.md.j2", "packages/interchange/tests/control_vectors.py", "packages/interchange/tests/corpus/*.json", "packages/cddl-serde/tests/corpus/*.txt", "packages/cddl-serde/tests/corpus/*.cddl", "vendor/regexml/**/*.rs", "vendor/regexml/**/*.snap", "docs/templates/adr/009-*.md.j2", "docs/templates/adr/010-*.md.j2", "docs/templates/adr/011-*.md.j2", "docs/templates/adr/012-*.md.j2", "adr/009-*.md", "adr/010-*.md", "adr/011-*.md", "adr/012-*.md"]
 
 [[rows]]
 family = "interchange-vector-data"

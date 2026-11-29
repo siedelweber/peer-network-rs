@@ -1,15 +1,15 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use pn_cbor_serde::serde;
 use serde::Deserialize;
 use serde::de::{DeserializeSeed, SeqAccess, Visitor};
 use serde::ser::{Serialize, SerializeMap, SerializeSeq, SerializeStruct, SerializeTuple};
-use serde_core as serde;
 
 use super::{BridgeError, deserialize_validated, serialize_reserved};
-use crate::decode::{CanonicalUsage, view::validate_view};
-use crate::document::budget::{AllocationLedger, ReservedBytes, ResourceFailure};
-use crate::encode::budget_tests;
+use crate::internal::budget::{AllocationLedger, ReservedBytes, ResourceFailure};
+use pn_cbor_serde::decode::{CanonicalUsage, view::validate_view};
+use pn_cbor_serde::test_support as budget_tests;
 
 #[derive(Debug, PartialEq, Eq)]
 struct FixedWord([u8; 2]);

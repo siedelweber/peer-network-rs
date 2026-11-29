@@ -19,11 +19,10 @@
 //! | [`companion`] | open-companion derivation |
 //! | [`inclusion`] | minor inclusion, key by key |
 //! | [`restraint`] | the restraint report over an assigned theory |
-//! | [`eval`] | satisfaction: a `Value` matched against a resolved type |
-//! | [`control`] | control-operator evaluation, over the ruled subset |
-//!
+//! | [`eval`] | satisfaction over assigned, open and base theories, through pn-document |
+//! | `pn_document` | the evaluator, its controls and patterns |
+
 pub(crate) mod companion;
-pub(crate) mod control;
 pub(crate) mod eval;
 pub(crate) mod fragment;
 pub(crate) mod inclusion;
@@ -36,31 +35,21 @@ pub use eval::{Mismatch, MismatchKind, Satisfaction, satisfies, satisfies_global
 pub use inclusion::{Inclusion, InclusionBreach, check_inclusion};
 pub use restraint::{ImplicitReach, Provision, Restrained, RestraintReport};
 
-use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use ast::{Cddl, Operation, Operator, RuleBody, Type2Kind};
+#[cfg(test)]
+use ast::{Operation, Operator};
 use fragment::Fragment;
 use lex::{Span, SyntaxError};
 use pn_cddl_serde::ResolutionError;
-use resolve::RuleTable;
+#[cfg(test)]
+use pn_document::evaluation::EVALUABLE;
+#[cfg(test)]
+use pn_document::evaluation::regexp::XsdPattern;
+use pn_document::evaluation::{PrepareError, PreparedTheory, prepare_syntax};
 
 use crate::error::TheoryError;
-use crate::regexp::XsdPattern;
 use crate::{ContentKey, NamespaceLabel};
-
-/// The ten control operators the version-1 evaluator implements.
-///
-/// The four of RFC 8610 §3.8 that remain — `.cbor`, `.cborseq`, `.within`,
-/// and `.and` — refuse at [`Theory::parse`]. `.cbor` and `.cborseq` are
-/// held back for a reason of substance rather than of budget: they nest the
-/// data language inside itself, and whether the nested item must itself be
-/// canonical is a question the conventions do not answer.
-const EVALUABLE: [&str; 10] = ["size", "regexp", "gt", "ge", "lt", "le", "eq", "ne", "default", "bits"];
-
-/// How far a `.regexp` operand is followed through rule references before
-/// the search for a text literal gives up.
-const PATTERN_DEPTH: usize = 16;
 
 /// An assigned theory: a sentence of the assignable fragment, parsed,
 /// resolved, and evaluable. Immutable.
@@ -78,10 +67,8 @@ const PATTERN_DEPTH: usize = 16;
 #[derive(Clone, Debug)]
 pub struct Theory {
     source: Box<str>,
-    cddl: Cddl,
-    table: RuleTable,
+    pub(crate) prepared: PreparedTheory,
     fragment: Fragment,
-    patterns: BTreeMap<usize, XsdPattern>,
 }
 
 impl Theory {
@@ -121,16 +108,13 @@ impl Theory {
     pub fn parse(source: &str) -> Result<Theory, TheoryError> {
         let cddl = parse::parse(source).map_err(syntax)?;
         let fragment = fragment::check(&cddl)?;
-        let table = RuleTable::build(&cddl).map_err(resolution)?;
-        let patterns = compile_patterns(&table)?;
-        check_operators(&table)?;
+        let resolved = resolve::resolve(cddl).map_err(resolution)?;
+        let prepared = prepare_syntax(resolved).map_err(preparation)?;
 
         Ok(Theory {
             source: source.into(),
-            cddl,
-            table,
+            prepared,
             fragment,
-            patterns,
         })
     }
 
@@ -292,7 +276,7 @@ impl Theory {
         ret
     )]
     pub fn to_cddl(&self) -> String {
-        printer::print(&self.cddl)
+        printer::print(self.prepared.ast())
     }
 
     /// The open companion: this theory with the minor position of key 1
@@ -522,16 +506,7 @@ namespace-form = tstr .regexp "[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9
 /// fails by design.
 #[derive(Debug)]
 pub struct BaseTheory {
-    prepared: Option<Prepared>,
-}
-
-/// A parsed, resolved theory with its patterns compiled — the part
-/// [`Theory`] and [`BaseTheory`] share.
-#[derive(Clone, Debug)]
-struct Prepared {
-    cddl: Cddl,
-    table: RuleTable,
-    patterns: BTreeMap<usize, XsdPattern>,
+    prepared: Option<PreparedTheory>,
 }
 
 impl BaseTheory {
@@ -577,7 +552,7 @@ impl BaseTheory {
     )]
     pub fn to_cddl(&self) -> String {
         match &self.prepared {
-            Some(prepared) => printer::print(&prepared.cddl),
+            Some(prepared) => printer::print(prepared.ast()),
             None => GLOBAL_SOURCE.to_owned(),
         }
     }
@@ -591,11 +566,11 @@ impl BaseTheory {
     #[cfg(test)]
     pub(crate) fn pattern_of(&self, rule: &str) -> Option<&XsdPattern> {
         let prepared = self.prepared.as_ref()?;
-        let body = prepared.table.get(rule)?.body();
+        let body = prepared.rules().get(rule)?.body();
         let mut found = None;
         let _ = ast::for_each_operation::<()>(body, &mut |operation| {
             if found.is_none() && is_control(operation, "regexp") {
-                found = prepared.patterns.get(&operation.operand.span.start);
+                found = prepared.pattern_at(operation.operand.span.start);
             }
             Ok(())
         });
@@ -615,94 +590,22 @@ impl BaseTheory {
 
 /// Parse, resolve, and compile: everything `Theory::parse` does except
 /// decide fragment membership, which the base theory does not satisfy.
-fn prepare(source: &str) -> Result<Prepared, TheoryError> {
+fn prepare(source: &str) -> Result<PreparedTheory, TheoryError> {
     let cddl = parse::parse(source).map_err(syntax)?;
-    let table = RuleTable::build(&cddl).map_err(resolution)?;
-    let patterns = compile_patterns(&table)?;
-    check_operators(&table)?;
-    Ok(Prepared { cddl, table, patterns })
+    let resolved = resolve::resolve(cddl).map_err(resolution)?;
+    prepare_syntax(resolved).map_err(preparation)
 }
 
-/// Compile every `.regexp` pattern in the theory, keyed by where its
-/// operand stands.
-///
-/// A pattern is a text literal, directly or through rule references — the
-/// conventions' own `namespace-form` writes it directly, and a theory
-/// naming its pattern in a rule of its own means the same thing. An operand
-/// that is no text literal at all compiles to nothing here and is the
-/// evaluator's to refuse: RFC 8610 §3.8.3 gives `.regexp` a text-string
-/// control value, and a theory offering something else has a type error
-/// rather than a bad pattern.
-fn compile_patterns(table: &RuleTable) -> Result<BTreeMap<usize, XsdPattern>, TheoryError> {
-    let mut patterns = BTreeMap::new();
-
-    for (_, rule) in table.own_rules() {
-        ast::for_each_operation(rule.body(), &mut |operation| -> Result<(), TheoryError> {
-            if !is_control(operation, "regexp") {
-                return Ok(());
-            }
-            let Some((raw, span)) = text_literal(table, &operation.operand, PATTERN_DEPTH) else {
-                return Ok(());
-            };
-            let denoted = ast::unescape_text(&raw, span).map_err(syntax)?;
-            let compiled = XsdPattern::compile(&denoted)?;
-            patterns.insert(operation.operand.span.start, compiled);
-            Ok(())
-        })?;
-    }
-
-    Ok(patterns)
-}
-
-/// Refuse the first control operator outside the evaluable subset.
-fn check_operators(table: &RuleTable) -> Result<(), TheoryError> {
-    for (_, rule) in table.own_rules() {
-        ast::for_each_operation(rule.body(), &mut |operation| {
-            let Operator::Control(name) = &operation.operator else {
-                return Ok(());
-            };
-            if EVALUABLE.contains(&name.text.as_str()) {
-                Ok(())
-            } else {
-                Err(TheoryError::Unevaluable {
-                    operator: format!(".{}", name.text),
-                })
-            }
-        })?;
-    }
-    Ok(())
-}
-
+#[cfg(test)]
 fn is_control(operation: &Operation, name: &str) -> bool {
     matches!(&operation.operator, Operator::Control(control) if control.text == name)
 }
 
-/// The text literal an operand denotes, following rule references while a
-/// budget lasts.
-fn text_literal(table: &RuleTable, ty: &ast::Type2, depth: usize) -> Option<(String, Span)> {
-    if depth == 0 {
-        return None;
-    }
-    match &ty.kind {
-        Type2Kind::Value(value) => match &value.kind {
-            ast::ValueKind::Text(raw) => Some((raw.clone(), value.span)),
-            _ => None,
-        },
-        Type2Kind::Parenthesized(inner) => text_literal(table, single(inner)?, depth - 1),
-        Type2Kind::Typename { name, args: None } => match table.get(&name.text)?.body() {
-            RuleBody::Type(inner) => text_literal(table, single(inner)?, depth - 1),
-            RuleBody::Group(_) => None,
-        },
-        _ => None,
-    }
-}
-
-/// The one `type2` a type carries, where it is neither a choice nor an
-/// operation.
-fn single(ty: &ast::Type) -> Option<&ast::Type2> {
-    match ty.choices.as_slice() {
-        [only] if only.operation.is_none() => Some(&only.target),
-        _ => None,
+fn preparation(error: PrepareError) -> TheoryError {
+    match error {
+        PrepareError::Syntax(error) => syntax(error),
+        PrepareError::UnsupportedControl { operator } => TheoryError::Unevaluable { operator },
+        PrepareError::Regexp(error) => TheoryError::Regexp(error),
     }
 }
 
@@ -726,6 +629,19 @@ mod tests {
     use proptest::prelude::*;
 
     use super::*;
+
+    /// An incomplete pattern escape retains its located syntax refusal after preparation.
+    /// ´test:unit:regexp-escape-refusal-preserves-location´
+    #[test]
+    fn regexp_escape_refusal_preserves_location() {
+        let source = r#"e = {0 => "com.example", 1 => [0, 0, uint], 2 => tstr .regexp "\u12"}"#;
+        let error = Theory::parse(source).expect_err("incomplete escape");
+        assert!(matches!(
+            error,
+            TheoryError::Syntax { line: 1, column: 63, ref detail }
+                if detail == "text literal carries an incomplete \\u escape"
+        ));
+    }
 
     /// The label alphabet, the separator, and a selection of near misses.
     const ALPHABET: [char; 10] = ['a', 'b', '0', '9', '-', '.', 'A', '_', ' ', 'ä'];
@@ -843,7 +759,7 @@ mod tests {
             "shape = \"a+\"\n",
         ))
         .expect("an assignable theory");
-        assert_eq!(theory.patterns.len(), 1);
+        assert_eq!(theory.prepared.pattern_count(), 1);
     }
 
     /// Claim: An unclosed character class in a theory returns a `Regexp` error during parsing, preventing malformed patterns from reaching document evaluation.
