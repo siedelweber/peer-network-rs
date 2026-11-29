@@ -53,7 +53,7 @@ The table routes to statements of kind `inv` only, at their defining places. A p
 | [Environment kinds](adr/002-environment-kinds.md) | Invariants (`sec:kinds:invariants`); Attestation (`sec:kinds:attestation`) |
 | [Identity adjudication](adr/006-identity-adjudication.md) | Common document representation (`sec:identity:common-documents`) |
 | [Interchange conventions](adr/008-interchange-conventions.md) | Theories (`sec:interchange:theories`) |
-| [Interchange design](adr/010-interchange-design.md) | Data language (`sec:xchg:data-language`); sealed document structs (`sec:xchg:document-structs`) |
+| [Interchange design](adr/010-interchange-design.md) | Data language (`sec:xchg:data-language`); theories and the description language (`sec:xchg:theories`); sealed document structs (`sec:xchg:document-structs`) |
 | [Durable storage](adr/015-durable-storage.md) | Record (`sec:storage:record`) |
 | [Observability](adr/016-observability.md) | Record (`sec:observe:record`) |
 | [Public API](adr/018-public-api.md) | Record (`sec:api:record`) |
