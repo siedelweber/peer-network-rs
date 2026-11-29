@@ -10,4 +10,4 @@ missing = "Outside scope: future consumers, services and changes to the reviewed
 closing_condition = "Passing current-source evidence under the recorded premises; renew on a contract or configuration change."
 closing_step = "Foundation close, current declared configuration"
 premises = "An external public consumer distinguishes consumed prefix extent from strict whole-input decoding; generated envelopes preserve routing within the declared prefix bound."
-evidence_paragraph = "EXECWRAP::amend:foundation:evidence-dec-xchg-prefix-public"
+evidence_paragraph = "INTERCHANGE::amend:foundation:evidence-dec-xchg-prefix-public"

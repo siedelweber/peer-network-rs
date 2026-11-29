@@ -10,4 +10,4 @@ missing = "Outside scope: future consumers, services and changes to the reviewed
 closing_condition = "Passing current-source evidence under the recorded premises; renew on a contract or configuration change."
 closing_step = "Foundation close, current declared configuration"
 premises = "Registry reacquisition preserves the held theory and refuses a changed same identity. This witnesses immutable sharing at the current public registry boundary."
-evidence_paragraph = "EXECWRAP::amend:foundation:evidence-dec-xchg-theory-sharing"
+evidence_paragraph = "INTERCHANGE::amend:foundation:evidence-dec-xchg-theory-sharing"

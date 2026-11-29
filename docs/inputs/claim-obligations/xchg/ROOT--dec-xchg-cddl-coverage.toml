@@ -10,4 +10,4 @@ missing = "Outside scope: future consumers, services and changes to the reviewed
 closing_condition = "Passing current-source evidence under the recorded premises; renew on a contract or configuration change."
 closing_step = "Foundation close, current declared configuration"
 premises = "The committed grammar corpus and operator fixtures cover parsing and the documented evaluation subset. This is the current corpus witness, not a proof over every grammar derivation."
-evidence_paragraph = "EXECWRAP::amend:foundation:evidence-dec-xchg-cddl-coverage"
+evidence_paragraph = "INTERCHANGE::amend:foundation:evidence-dec-xchg-cddl-coverage"
