@@ -53,7 +53,7 @@
     {
       "allocator": "repository maintainers for the centralized test deployment",
       "category": "allocation",
-      "major": 1,
+      "major": 0,
       "minor": 0,
       "name": "epoch",
       "namespace": "org.peer-network.test.epoch",
@@ -64,7 +64,7 @@
     {
       "allocator": "repository maintainers for the centralized test deployment",
       "category": "allocation",
-      "major": 1,
+      "major": 0,
       "minor": 0,
       "name": "epoch-acts",
       "namespace": "org.peer-network.test.epoch.acts",
@@ -75,7 +75,7 @@
     {
       "allocator": "repository maintainers for the centralized test deployment",
       "category": "allocation",
-      "major": 1,
+      "major": 0,
       "minor": 0,
       "name": "epoch-root",
       "namespace": "org.peer-network.test.epoch.root",
@@ -86,7 +86,7 @@
     {
       "allocator": "repository maintainers for the centralized test deployment",
       "category": "allocation",
-      "major": 1,
+      "major": 0,
       "minor": 0,
       "name": "epoch-state",
       "namespace": "org.peer-network.test.epoch.state",
@@ -97,7 +97,7 @@
     {
       "allocator": "repository maintainers for the centralized test deployment",
       "category": "allocation",
-      "major": 1,
+      "major": 0,
       "minor": 0,
       "name": "epoch-evidence",
       "namespace": "org.peer-network.test.epoch.evidence",
