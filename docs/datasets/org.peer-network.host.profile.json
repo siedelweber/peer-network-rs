@@ -36,8 +36,19 @@
       "name": "act",
       "namespace": "org.peer-network.test.act",
       "owner": "lane/design",
-      "status": "test common-act theory published with registry assignment, within-reservation name review and independent unsigned vectors; pure name operation implemented; retained act-envelope has no namespace reservation",
+      "status": "original common-act assignment and SHA-256 name implemented with historical independent unsigned evidence; zero-stamped BLAKE3 replacement designed under rule:identity:named-document-selection and awaits its coordinated cut; retained act-envelope has no namespace reservation",
       "theory": "common-act"
+    },
+    {
+      "allocator": "repository maintainers for the centralized test deployment",
+      "category": "allocation",
+      "major": 0,
+      "minor": 0,
+      "name": "document-schema",
+      "namespace": "org.peer-network.test.schema",
+      "owner": "lane/design",
+      "status": "designed unnamed schema envelope under schema:identity:common-name-replacements; declaration, assignment evidence and bytes remain unbuilt; no schema-name recipe",
+      "theory": "document-schema"
     },
     {
       "allocator": "repository maintainers for the centralized test deployment",
@@ -47,7 +58,7 @@
       "name": "act-witness",
       "namespace": "org.peer-network.test.act.witness",
       "owner": "lane/design",
-      "status": "test theory published with registry assignment, within-reservation name review and independent unsigned vectors; pure name operation implemented",
+      "status": "original witnessed-act assignment and SHA-256 name implemented with historical independent unsigned evidence; zero-stamped BLAKE3 replacement designed under rule:identity:named-document-selection and awaits its coordinated cut",
       "theory": "witnessed-act"
     },
     {

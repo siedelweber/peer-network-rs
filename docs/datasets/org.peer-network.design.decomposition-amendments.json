@@ -147,6 +147,84 @@
       "name": "fixture-input",
       "refinements": [],
       "status": "accepted"
+    },
+    {
+      "added_crates": [
+        {
+          "dependencies": [],
+          "name": "pn-hash",
+          "optional": [
+            "blake3"
+          ],
+          "role": "Independent mirror and optional backend; designed"
+        },
+        {
+          "dependencies": [],
+          "name": "pn-cbor-serde",
+          "optional": [
+            "serde_core",
+            "tracing and thiserror (value feature)",
+            "pn-document-derive (build host)"
+          ],
+          "role": "CBOR values, modes and Ref; designed"
+        },
+        {
+          "dependencies": [
+            "serde_core",
+            "thiserror",
+            "tracing"
+          ],
+          "name": "pn-cddl-serde",
+          "optional": [],
+          "role": "General CDDL structure and text pair; designed"
+        },
+        {
+          "dependencies": [
+            "pn-cbor-serde",
+            "pn-cddl-serde",
+            "pn-hash",
+            "regexml",
+            "thiserror",
+            "tracing"
+          ],
+          "name": "pn-document",
+          "optional": [
+            "pn-document-derive (build host)",
+            "serde with derive",
+            "pn-hash/blake3"
+          ],
+          "role": "CBOR-CDDL evaluation and structural documents; designed"
+        },
+        {
+          "dependencies": [
+            "pn-document",
+            "pn-cbor-serde",
+            "pn-cddl-serde",
+            "thiserror",
+            "tracing"
+          ],
+          "name": "pn-envelope",
+          "optional": [
+            "pn-document-derive (build host)",
+            "pn-document/naming"
+          ],
+          "role": "Namespace/version and stamped selection; designed"
+        },
+        {
+          "dependencies": [
+            "syn",
+            "quote",
+            "proc-macro2"
+          ],
+          "name": "pn-document-derive",
+          "optional": [],
+          "role": "Codec, document and envelope attributes; designed"
+        }
+      ],
+      "host_dependencies": [],
+      "name": "document-crates",
+      "refinements": [],
+      "status": "accepted"
     }
   ]
 }

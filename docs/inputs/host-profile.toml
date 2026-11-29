@@ -31,7 +31,18 @@ major = 1
 minor = 0
 allocator = "repository maintainers for the centralized test deployment"
 theory = "common-act"
-status = "test common-act theory published with registry assignment, within-reservation name review and independent unsigned vectors; pure name operation implemented; retained act-envelope has no namespace reservation"
+status = "original common-act assignment and SHA-256 name implemented with historical independent unsigned evidence; zero-stamped BLAKE3 replacement designed under rule:identity:named-document-selection and awaits its coordinated cut; retained act-envelope has no namespace reservation"
+owner = "lane/design"
+
+[[rows]]
+name = "document-schema"
+category = "allocation"
+namespace = "org.peer-network.test.schema"
+major = 0
+minor = 0
+allocator = "repository maintainers for the centralized test deployment"
+theory = "document-schema"
+status = "designed unnamed schema envelope under schema:identity:common-name-replacements; declaration, assignment evidence and bytes remain unbuilt; no schema-name recipe"
 owner = "lane/design"
 
 [[rows]]
@@ -42,7 +53,7 @@ major = 1
 minor = 0
 allocator = "repository maintainers for the centralized test deployment"
 theory = "witnessed-act"
-status = "test theory published with registry assignment, within-reservation name review and independent unsigned vectors; pure name operation implemented"
+status = "original witnessed-act assignment and SHA-256 name implemented with historical independent unsigned evidence; zero-stamped BLAKE3 replacement designed under rule:identity:named-document-selection and awaits its coordinated cut"
 owner = "lane/design"
 
 [[rows]]
