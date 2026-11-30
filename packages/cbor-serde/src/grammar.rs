@@ -120,6 +120,41 @@ pub struct Head {
     pub argument: u64,
 }
 
+/// Item interpretation shared by the owned and slice readers.
+pub(crate) enum ItemHead {
+    Unsigned(u64),
+    Negative(u64),
+    Bytes(u64),
+    Text(u64),
+    Array { count: u64, indefinite: bool },
+    Map { count: u64, indefinite: bool },
+    Tag(u64),
+    Scalar { additional: u8, argument: u64 },
+}
+
+pub(crate) fn item_head(head: &Head, transport: bool, offset: usize) -> Result<ItemHead, DecodeError> {
+    Ok(match head.major {
+        0 => ItemHead::Unsigned(head.argument),
+        1 => ItemHead::Negative(head.argument),
+        2 => ItemHead::Bytes(head.argument),
+        3 => ItemHead::Text(head.argument),
+        4 => ItemHead::Array {
+            count: head.argument,
+            indefinite: head.additional == 31,
+        },
+        5 => ItemHead::Map {
+            count: head.argument,
+            indefinite: head.additional == 31,
+        },
+        6 if transport => return Err(DecodeError::TransportValue { offset }),
+        6 => ItemHead::Tag(head.argument),
+        _ => ItemHead::Scalar {
+            additional: head.additional,
+            argument: head.argument,
+        },
+    })
+}
+
 /// How many bytes the head beginning with this initial byte occupies. The
 /// forms no well-formed encoding produces are one byte, since reading that
 /// byte is what refuses them.

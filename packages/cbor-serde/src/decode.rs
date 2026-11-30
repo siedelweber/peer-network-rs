@@ -25,7 +25,7 @@ pub mod view;
 
 pub(crate) use crate::grammar::validated_item_end;
 pub use crate::grammar::{Head, head_span, read_head};
-use crate::grammar::{MajorSeven, read_head_with, read_major_seven, read_payload, remaining_bytes};
+use crate::grammar::{ItemHead, MajorSeven, item_head, read_head_with, read_major_seven, read_payload, remaining_bytes};
 
 type ArrayItem = Value;
 type MapEntry = (Value, Value);
@@ -814,17 +814,13 @@ fn read_item(input: &[u8], position: &mut usize, policy: &mut ReadPolicy<'_>, ne
     // changes to these gates, tagged, array, map or map_entry require re-review.
     let start = *position;
     let head = read_head_policy(input, position, policy)?;
-    let Head {
-        major,
-        additional,
-        argument,
-    } = head;
-
-    let item = match major {
-        0 => Item::Complete(Value::Unsigned(argument)),
-        1 => Item::Complete(Value::Negative(Negative::from_argument(argument))),
-        2 | 3 if policy.transport() => Item::Complete(read_transport_string(input, position, &head, policy, nesting, start)?),
-        2 => {
+    let item = match item_head(&head, policy.transport(), start)? {
+        ItemHead::Unsigned(argument) => Item::Complete(Value::Unsigned(argument)),
+        ItemHead::Negative(argument) => Item::Complete(Value::Negative(Negative::from_argument(argument))),
+        ItemHead::Bytes(_) | ItemHead::Text(_) if policy.transport() => {
+            Item::Complete(read_transport_string(input, position, &head, policy, nesting, start)?)
+        }
+        ItemHead::Bytes(argument) => {
             let payload = read_payload(input, position, argument)?;
             Item::Complete(if policy.validation() {
                 Value::Null
@@ -832,7 +828,7 @@ fn read_item(input: &[u8], position: &mut usize, policy: &mut ReadPolicy<'_>, ne
                 Value::Bytes(Bytes::from(payload.to_vec()))
             })
         }
-        3 => {
+        ItemHead::Text(argument) => {
             let payload_start = *position;
             let payload = read_payload(input, position, argument)?;
             match std::str::from_utf8(payload) {
@@ -848,13 +844,12 @@ fn read_item(input: &[u8], position: &mut usize, policy: &mut ReadPolicy<'_>, ne
                 }
             }
         }
-        4 => {
-            let indefinite = additional == 31;
-            policy.container(if indefinite { 0 } else { argument }, nesting + 1, start)?;
-            if !indefinite && argument > remaining_bytes(input, *position) {
+        ItemHead::Array { count, indefinite } => {
+            policy.container(if indefinite { 0 } else { count }, nesting + 1, start)?;
+            if !indefinite && count > remaining_bytes(input, *position) {
                 return Err(DecodeError::Truncated { offset: input.len() });
             }
-            match usize::try_from(argument) {
+            match usize::try_from(count) {
                 Ok(0) if !indefinite => Item::Complete(if policy.validation() {
                     Value::Null
                 } else {
@@ -875,13 +870,12 @@ fn read_item(input: &[u8], position: &mut usize, policy: &mut ReadPolicy<'_>, ne
                 }
             }
         }
-        5 => {
-            let indefinite = additional == 31;
-            policy.container(if indefinite { 0 } else { argument.saturating_mul(2) }, nesting + 1, start)?;
-            if !indefinite && argument > remaining_bytes(input, *position) / 2 {
+        ItemHead::Map { count, indefinite } => {
+            policy.container(if indefinite { 0 } else { count.saturating_mul(2) }, nesting + 1, start)?;
+            if !indefinite && count > remaining_bytes(input, *position) / 2 {
                 return Err(DecodeError::Truncated { offset: input.len() });
             }
-            match usize::try_from(argument) {
+            match usize::try_from(count) {
                 Ok(0) if !indefinite => Item::Complete(if policy.validation() {
                     Value::Null
                 } else {
@@ -904,9 +898,10 @@ fn read_item(input: &[u8], position: &mut usize, policy: &mut ReadPolicy<'_>, ne
                 }
             }
         }
-        6 if policy.transport() => return Err(DecodeError::TransportValue { offset: start }),
-        6 => Item::Container(Frame::Tag { number: argument, start }),
-        _ => Item::Complete(legacy_major_seven(additional, argument, start, policy.transport())?),
+        ItemHead::Tag(number) => Item::Container(Frame::Tag { number, start }),
+        ItemHead::Scalar { additional, argument } => {
+            Item::Complete(legacy_major_seven(additional, argument, start, policy.transport())?)
+        }
     };
     Ok(item)
 }
