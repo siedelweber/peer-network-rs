@@ -111,7 +111,7 @@ fn mac(key: &[u8], bytes: &[u8]) -> Result<SecretBox<[u8; 32]>, Refusal> {
     .map_err(|_| Refusal::ScramFormat)?;
     Ok(output)
 }
-// Caveat: The generic wire frame may hold a password message or backend key data until frames are separated; this borrow validates an authentication payload and ends with the caller's use.
+// Caveat: The generic inbound frame may hold backend key data or unclassified server diagnostics until frames are separated; this borrow validates an authentication payload and ends with the caller's use.
 // (´[ROOT-cav:observe:secret-host-scram-authentication-buffer-1]´)
 // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
 #[allow(clippy::disallowed_methods)]
