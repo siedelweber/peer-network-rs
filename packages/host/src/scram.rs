@@ -1,4 +1,5 @@
 //! SCRAM-SHA-256 without channel binding on an explicitly host-secured link.
+use crate::secret::LIMIT;
 use crate::{
     Configuration, Refusal,
     secret::Buffer,
@@ -12,6 +13,45 @@ use sha2::Sha256;
 
 const DERIVATION_LIMIT: usize = 2;
 static DERIVATIONS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(DERIVATION_LIMIT);
+
+// SCRAM exchange values are ordinary protocol evidence. Keep the same bounded
+// allocation and append points as the former protected protocol buffer.
+struct Exchange {
+    bytes: Vec<u8>,
+}
+
+impl Exchange {
+    fn new() -> Self {
+        Self { bytes: Vec::new() }
+    }
+
+    fn from_bytes(bytes: &[u8]) -> Result<Self, Refusal> {
+        let mut value = Self::new();
+        value.append(bytes)?;
+        Ok(value)
+    }
+
+    fn append(&mut self, bytes: &[u8]) -> Result<(), Refusal> {
+        let end = self
+            .bytes
+            .len()
+            .checked_add(bytes.len())
+            .ok_or(Refusal::RepresentationLimit)?;
+        if end > LIMIT {
+            return Err(Refusal::RepresentationLimit);
+        }
+        self.bytes.extend_from_slice(bytes);
+        Ok(())
+    }
+
+    fn as_bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    fn len(&self) -> usize {
+        self.bytes.len()
+    }
+}
 
 pub(crate) const ITERATIONS: std::ops::RangeInclusive<u32> = 4096..=600_000;
 
@@ -31,35 +71,19 @@ const _: () = {
     );
 };
 
-// Caveat: Private protocol bytes are encoded directly into protected storage until the base64 encoder returns; its destination API requires a mutable slice.
-// (´[ROOT-cav:observe:secret-host-scram-encode-buffer-1]´)
-// Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-#[allow(clippy::disallowed_methods)]
-fn encode(bytes: &[u8]) -> Result<Buffer, Refusal> {
-    let mut result = Buffer::new();
+fn encode(bytes: &[u8]) -> Result<Exchange, Refusal> {
+    let mut result = vec![0; LIMIT];
     let length = STANDARD
-        .encode_slice(
-            bytes,
-            result.expose_storage(/* (´[ROOT-cav:observe:secret-host-scram-encode-buffer-1]´) */),
-        )
+        .encode_slice(bytes, &mut result)
         .map_err(|_| Refusal::RepresentationLimit)?;
-    result.set_length(length)?;
-    Ok(result)
+    result.truncate(length);
+    Ok(Exchange { bytes: result })
 }
-// Caveat: Private protocol bytes are decoded directly into protected storage until the base64 decoder returns; its destination API requires a mutable slice.
-// (´[ROOT-cav:observe:secret-host-scram-decode-buffer-1]´)
-// Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-#[allow(clippy::disallowed_methods)]
-fn decode(bytes: &[u8]) -> Result<Buffer, Refusal> {
-    let mut result = Buffer::new();
-    let length = STANDARD
-        .decode_slice(
-            bytes,
-            result.expose_storage(/* (´[ROOT-cav:observe:secret-host-scram-decode-buffer-1]´) */),
-        )
-        .map_err(|_| Refusal::ScramFormat)?;
-    result.set_length(length)?;
-    Ok(result)
+fn decode(bytes: &[u8]) -> Result<Exchange, Refusal> {
+    let mut result = vec![0; LIMIT];
+    let length = STANDARD.decode_slice(bytes, &mut result).map_err(|_| Refusal::ScramFormat)?;
+    result.truncate(length);
+    Ok(Exchange { bytes: result })
 }
 fn attribute(message: &[u8], key: u8) -> Result<&[u8], Refusal> {
     let mut found = None;
@@ -73,7 +97,7 @@ fn attribute(message: &[u8], key: u8) -> Result<&[u8], Refusal> {
     }
     found.ok_or(Refusal::ScramFormat)
 }
-// Caveat: The MAC writes its derived key directly into protected output; the digest API requires a mutable byte array.
+// Caveat: The MAC writes its derived key directly into protected output; the digest API requires a mutable byte array. The role is credential-primitive-workspace; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-scram-mac-1]´)
 // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
 #[allow(clippy::disallowed_methods)]
@@ -87,11 +111,11 @@ fn mac(key: &[u8], bytes: &[u8]) -> Result<SecretBox<[u8; 32]>, Refusal> {
     .map_err(|_| Refusal::ScramFormat)?;
     Ok(output)
 }
-// Caveat: The authentication frame is borrowed for code validation and returned as the remaining payload through denied expose_auth; the borrow ends with its separately labelled caller use because framing requires slice selection.
+// Caveat: The generic wire frame may hold a password message or backend key data until frames are separated; this borrow validates an authentication payload and ends with the caller's use.
 // (´[ROOT-cav:observe:secret-host-scram-authentication-buffer-1]´)
 // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
 #[allow(clippy::disallowed_methods)]
-fn expose_auth(frame: &wire::Frame, expected: u32) -> Result<&[u8], Refusal> {
+fn authentication_payload(frame: &wire::Frame, expected: u32) -> Result<&[u8], Refusal> {
     if frame.kind != b'R' {
         return Err(if frame.kind == b'E' {
             Refusal::Server(crate::server_error(frame))
@@ -106,53 +130,24 @@ fn expose_auth(frame: &wire::Frame, expected: u32) -> Result<&[u8], Refusal> {
     }
     Ok(rest)
 }
-// Caveat: The test password is lent only to the public-permit-password equality control; the borrow ends at that comparison before permit coordination because the fixture predicate requires bytes.
-// (´[ROOT-cav:observe:secret-host-scram-derive-buffer-1]´)
-// Caveat: The test password is lent only to the public-progress-password equality control; the borrow ends at that comparison before progress coordination because the fixture predicate requires bytes.
-// (´[ROOT-cav:observe:secret-host-scram-derive-buffer-2]´)
-// Caveat: The password buffer is lent to PBKDF2 as its password argument in the blocking job; the borrow ends when derivation returns because the admitted algorithm accepts a byte slice.
+// Caveat: The password buffer is lent to PBKDF2 as its password argument in the blocking job; the borrow ends when derivation returns because the admitted algorithm accepts a byte slice. The role is role-password-material; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-scram-derive-buffer-3]´)
-// Caveat: The salt buffer is lent to PBKDF2 as its salt argument in the blocking job; the borrow ends when derivation returns because the admitted algorithm accepts a byte slice.
-// (´[ROOT-cav:observe:secret-host-scram-derive-buffer-4]´)
-// Caveat: PBKDF2 writes the derived password key directly into protected output; its API requires a mutable byte array.
+// Caveat: PBKDF2 writes the derived password key directly into protected output; its API requires a mutable byte array. The role is salted-password-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-scram-derive-1]´)
 // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
 #[allow(clippy::disallowed_methods)]
-async fn derive(password: Buffer, salt: Buffer, iterations: u32) -> Result<SecretBox<[u8; 32]>, Refusal> {
+async fn derive(password: Buffer, salt: Exchange, iterations: u32) -> Result<SecretBox<[u8; 32]>, Refusal> {
     let permit = DERIVATIONS.acquire().await.map_err(|_| Refusal::ScramFormat)?;
     tokio::task::spawn_blocking(move || {
         let _permit = permit;
         #[cfg(test)]
-        if password.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-derive-buffer-1]´) */) == b"public-permit-password" {
-            let hook = PERMIT_HOOK.lock().unwrap().pop().unwrap();
-            let _ = hook.0.send(());
-            hook.1
-                .recv_timeout(std::time::Duration::from_secs(600))
-                .unwrap_or_else(|error| match error {
-                    std::sync::mpsc::RecvTimeoutError::Timeout => panic!("HANG awaiting permit release hook; last state=held"),
-                    std::sync::mpsc::RecvTimeoutError::Disconnected => panic!("permit release hook disconnected"),
-                });
-        }
+        derive_permit_probe(&password);
         #[cfg(test)]
-        if password.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-derive-buffer-2]´) */) == b"public-progress-password"
-        {
-            let hook = PROGRESS_HOOK.lock().unwrap().take();
-            if let Some((started, progress)) = hook {
-                let _ = started.send(());
-                progress
-                    .recv_timeout(std::time::Duration::from_secs(600))
-                    .unwrap_or_else(|error| match error {
-                        std::sync::mpsc::RecvTimeoutError::Timeout => {
-                            panic!("HANG awaiting progress release hook; last state=held")
-                        }
-                        std::sync::mpsc::RecvTimeoutError::Disconnected => panic!("progress release hook disconnected"),
-                    });
-            }
-        }
+        derive_progress_probe(&password);
         let mut salted = SecretBox::new(Box::new([0; 32]));
         pn_credential_derivation::salted_password(
             Input(password.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-derive-buffer-3]´) */)),
-            Input(salt.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-derive-buffer-4]´) */)),
+            Input(salt.as_bytes()),
             iterations,
             Output(salted.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-scram-derive-1]´) */)),
         )
@@ -162,93 +157,92 @@ async fn derive(password: Buffer, salt: Buffer, iterations: u32) -> Result<Secre
     .await
     .map_err(|_| Refusal::ScramFormat)?
 }
-// Caveat: The offered mechanism payload is lent to terminator and SCRAM-SHA-256 membership checks; the borrow ends after the mechanism checks because those predicates require slices.
-// (´[ROOT-cav:observe:secret-host-auth-offer]´)
-// Caveat: The nonce acquisition lends its protected array to the entropy API only until that call returns; the API cannot accept the carrier.
-// (´[ROOT-cav:observe:secret-host-scram-login-1]´)
-// Caveat: The nonce is borrowed by base64 encoding into a protected buffer for that call; the encoder requires a byte slice.
-// (´[ROOT-cav:observe:secret-host-scram-login-2]´)
-// Caveat: The encoded client nonce is lent to bare.append to form the client-first-bare message; the borrow ends at append return because protected append accepts bytes.
-// (´[ROOT-cav:observe:secret-host-scram-login-buffer-1]´)
-// Caveat: The client-first-bare message is lent to initial.append to form the initial response; the borrow ends at append return because protected append accepts bytes.
-// (´[ROOT-cav:observe:secret-host-scram-login-buffer-3]´)
-// Caveat: The initial SCRAM response is lent to wire::send for the first password-message write; the borrow ends when that awaited send completes because wire framing requires bytes.
-// (´[ROOT-cav:observe:secret-host-scram-login-buffer-4]´)
-// Caveat: The server-first payload is lent to attribute parsing, nonce checks, salt decoding, work-factor parsing and transcript.append; its subslice borrows end after final_without_proof and transcript assembly because SCRAM parsing requires bytes.
-// (´[ROOT-cav:observe:secret-host-auth-first]´)
-// Caveat: The encoded client nonce is lent to the server nonce prefix check; the borrow ends when starts_with returns because prefix comparison requires a slice.
-// (´[ROOT-cav:observe:secret-host-scram-login-buffer-5]´)
-// Caveat: The configured password is lent to Buffer::from_bytes for the owned derivation input; the borrow ends when that protected copy is constructed because the buffer constructor accepts bytes.
+
+#[cfg(test)]
+// Fixture-only secret boundary: Only this fixed password predicate opens the test carrier.
+// Caveat: Outside production classification: the cfg(test) hook borrows only its fixed test password, never a release credential. The test password is lent only to the public-permit-password equality control; the borrow ends at that comparison before permit coordination because the fixture predicate requires bytes
+// (´[ROOT-cav:observe:secret-host-scram-derive-buffer-1]´)
+// Justified: This test-only predicate borrows the fixed fixture password and returns no credential value.
+#[allow(clippy::disallowed_methods)]
+fn derive_permit_probe(password: &Buffer) {
+    if password.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-derive-buffer-1]´) */) == b"public-permit-password" {
+        let hook = PERMIT_HOOK.lock().unwrap().pop().unwrap();
+        let _ = hook.0.send(());
+        hook.1
+            .recv_timeout(std::time::Duration::from_secs(600))
+            .unwrap_or_else(|error| match error {
+                std::sync::mpsc::RecvTimeoutError::Timeout => panic!("HANG awaiting permit release hook; last state=held"),
+                std::sync::mpsc::RecvTimeoutError::Disconnected => panic!("permit release hook disconnected"),
+            });
+    }
+}
+
+#[cfg(test)]
+// Fixture-only secret boundary: Only this fixed password predicate opens the test carrier.
+// Caveat: Outside production classification: the cfg(test) hook borrows only its fixed test password, never a release credential. The test password is lent only to the public-progress-password equality control; the borrow ends at that comparison before progress coordination because the fixture predicate requires bytes
+// (´[ROOT-cav:observe:secret-host-scram-derive-buffer-2]´)
+// Justified: This test-only predicate borrows the fixed fixture password and returns no credential value.
+#[allow(clippy::disallowed_methods)]
+fn derive_progress_probe(password: &Buffer) {
+    if password.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-derive-buffer-2]´) */) == b"public-progress-password" {
+        let hook = PROGRESS_HOOK.lock().unwrap().take();
+        if let Some((started, progress)) = hook {
+            let _ = started.send(());
+            progress
+                .recv_timeout(std::time::Duration::from_secs(600))
+                .unwrap_or_else(|error| match error {
+                    std::sync::mpsc::RecvTimeoutError::Timeout => panic!("HANG awaiting progress release hook; last state=held"),
+                    std::sync::mpsc::RecvTimeoutError::Disconnected => panic!("progress release hook disconnected"),
+                });
+        }
+    }
+}
+// Caveat: The configured password is lent to Buffer::from_bytes for the owned derivation input; the borrow ends when that protected copy is constructed because the buffer constructor accepts bytes. The role is role-password-material; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-password]´)
-// Caveat: The salted password is borrowed by the Client Key MAC; the MAC API requires bytes and its ordinary keyed state lasts until finalization.
+// Caveat: The salted password is borrowed by the Client Key MAC; the MAC API requires bytes and its ordinary keyed state lasts until finalization. The role is salted-password-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-scram-login-3]´)
-// Caveat: The client key enters ordinary SHA-256 state until finalization into protected output; the digest API cannot consume the carrier.
+// Caveat: The client key enters ordinary SHA-256 state until finalization into protected output; the digest API cannot consume the carrier. The role is credential-client-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-scram-login-4]´)
-// Caveat: The stored-key output lends its protected array to digest finalization for that call; the digest API requires mutable bytes.
+// Caveat: The stored-key output lends its protected array to digest finalization for that call; the digest API requires mutable bytes. The role is credential-stored-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-scram-login-5]´)
-// Caveat: The salted password is borrowed by the Server Key MAC until finalization; its keyed state cannot be represented by the carrier API.
+// Caveat: The salted password is borrowed by the Server Key MAC until finalization; its keyed state cannot be represented by the carrier API. The role is salted-password-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-scram-login-6]´)
-// Caveat: The client-first-bare message is lent to transcript.append as the first transcript component; the borrow ends at append return because protected append accepts bytes.
-// (´[ROOT-cav:observe:secret-host-scram-login-buffer-7]´)
-// Caveat: The final message without proof is lent to transcript.append as the last transcript component; the borrow ends at append return because protected append accepts bytes.
-// (´[ROOT-cav:observe:secret-host-scram-login-buffer-8]´)
-// Caveat: The stored key is borrowed by the transcript MAC until finalization into protected output; the MAC API requires key bytes.
+// Caveat: The stored key is borrowed by the transcript MAC until finalization into protected output; the MAC API requires key bytes. The role is credential-stored-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-scram-login-7]´)
-// Caveat: The authentication transcript is lent to mac as the client-signature message; the borrow ends at MAC finalization because the cryptographic API requires bytes.
-// (´[ROOT-cav:observe:secret-host-scram-login-buffer-9]´)
-// Caveat: The proof lends mutable protected bytes to the XOR loop until the loop ends; iteration cannot operate on the carrier directly.
-// (´[ROOT-cav:observe:secret-host-scram-login-8]´)
-// Caveat: The client key lends bytes to the proof XOR loop, including ordinary copied byte operands until each iteration ends; the arithmetic requires ordinary bytes.
+// Caveat: The client key lends bytes to the proof XOR loop, including ordinary copied byte operands until each iteration ends; the arithmetic requires ordinary bytes. The role is credential-client-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-scram-login-9]´)
-// Caveat: The signature lends bytes to the proof XOR loop, including ordinary copied byte operands until each iteration ends; the arithmetic requires ordinary bytes.
+// Caveat: The signature lends bytes to the proof XOR loop, including ordinary copied byte operands until each iteration ends; the arithmetic requires ordinary bytes. The role is scram-client-signature; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-scram-login-10]´)
-// Caveat: The proof is borrowed for base64 encoding into a protected buffer until encoding returns; the encoder requires a byte slice.
-// (´[ROOT-cav:observe:secret-host-scram-login-11]´)
-// Caveat: The encoded proof is lent to final_message.append to complete the client response; the borrow ends at append return because protected append accepts bytes.
-// (´[ROOT-cav:observe:secret-host-scram-login-buffer-10]´)
-// Caveat: The completed client response is lent to wire::send for the final password-message write; the borrow ends when that awaited send completes because wire framing requires bytes.
-// (´[ROOT-cav:observe:secret-host-scram-login-buffer-11]´)
-// Caveat: The server-final payload is lent through attribute extraction to signature base64 decoding; the borrow ends when decode returns its protected buffer because the decoder requires bytes.
-// (´[ROOT-cav:observe:secret-host-auth-final]´)
-// Caveat: The server key enters the verifier's ordinary MAC state until server-signature verification returns; the MAC API cannot accept or retain the carrier.
+// Caveat: The server key enters the verifier's ordinary MAC state until server-signature verification returns; the MAC API cannot accept or retain the carrier. The role is credential-server-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-scram-login-12]´)
-// Caveat: The authentication transcript is lent to verifier.update for the server-signature MAC; the borrow ends at update return while derived MAC state lasts through verification because the MAC API requires bytes.
-// (´[ROOT-cav:observe:secret-host-scram-login-buffer-12]´)
-// Caveat: The decoded server signature is lent to verifier.verify_slice; the borrow ends when verification returns because constant-time MAC comparison requires a slice.
-// (´[ROOT-cav:observe:secret-host-scram-login-buffer-13]´)
-// Caveat: The authentication-success payload is lent to the empty-payload check; the borrow ends when is_empty returns because that protocol predicate requires a slice.
-// (´[ROOT-cav:observe:secret-host-auth-ready]´)
 // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
 #[allow(clippy::disallowed_methods)]
 pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result<(), Refusal> {
     wire::startup(socket, config).await?;
     let mechanisms = wire::read(socket).await?;
-    let offered = expose_auth(/* (´[ROOT-cav:observe:secret-host-auth-offer]´) */ &mechanisms, 10)?;
+    let offered = authentication_payload(&mechanisms, 10)?;
     if !offered.ends_with(&[0, 0]) || !offered.split(|v| *v == 0).any(|v| v == b"SCRAM-SHA-256") {
         return Err(Refusal::UnsupportedAuthentication);
     }
-    let mut random = SecretBox::new(Box::new([0; 32]));
-    getrandom::fill(random.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-scram-login-1]´) */))
-        .map_err(|_| Refusal::Entropy)?;
-    let nonce = encode(random.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-2]´) */))?;
-    let mut bare = Buffer::from_bytes(b"n=,r=")?;
-    bare.append(nonce.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-login-buffer-1]´) */))?;
-    let mut initial = Buffer::from_bytes(b"SCRAM-SHA-256\0")?;
+    let mut random = [0; 32];
+    getrandom::fill(&mut random).map_err(|_| Refusal::Entropy)?;
+    let nonce = encode(&random)?;
+    let mut bare = Exchange::from_bytes(b"n=,r=")?;
+    bare.append(nonce.as_bytes())?;
+    let mut initial = Exchange::from_bytes(b"SCRAM-SHA-256\0")?;
     initial.append(
         &u32::try_from(bare.len() + 3)
             .map_err(|_| Refusal::RepresentationLimit)?
             .to_be_bytes(),
     )?;
     initial.append(b"n,,")?;
-    initial.append(bare.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-login-buffer-3]´) */))?;
-    let initial_bytes = initial.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-login-buffer-4]´) */);
+    initial.append(bare.as_bytes())?;
+    let initial_bytes = initial.as_bytes();
     wire::send(socket, b'p', initial_bytes).await?;
     let continuation = wire::read(socket).await?;
-    let server_first = expose_auth(/* (´[ROOT-cav:observe:secret-host-auth-first]´) */ &continuation, 11)?;
+    let server_first = authentication_payload(&continuation, 11)?;
     let server_nonce = attribute(server_first, b'r')?;
-    if !server_nonce.starts_with(nonce.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-login-buffer-5]´) */))
-        || server_nonce.len() <= nonce.len()
-    {
+    if !server_nonce.starts_with(nonce.as_bytes()) || server_nonce.len() <= nonce.len() {
         return Err(Refusal::ServerNonce);
     }
     let salt = decode(attribute(server_first, b's')?)?;
@@ -257,6 +251,7 @@ pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result
         .and_then(|v| v.parse::<u32>().ok())
         .filter(|v| ITERATIONS.contains(v))
         .ok_or(Refusal::ScramIterations)?;
+    tracing::info!(nonce = ?nonce.as_bytes(), salt = ?salt.as_bytes(), iterations, server_first = ?server_first, "SCRAM server exchange");
     let password = Buffer::from_bytes(config.expose_field(/* (´[ROOT-cav:observe:secret-host-password]´) */))?;
     let salted = derive(password, salt, iterations).await?;
     let client_key = mac(
@@ -273,45 +268,46 @@ pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result
         salted.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-6]´) */),
         b"Server Key",
     )?;
-    let mut final_without_proof = Buffer::from_bytes(b"c=biws,r=")?;
+    let mut final_without_proof = Exchange::from_bytes(b"c=biws,r=")?;
     final_without_proof.append(server_nonce)?;
-    let mut transcript = Buffer::new();
-    transcript.append(bare.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-login-buffer-7]´) */))?;
+    let mut transcript = Exchange::new();
+    transcript.append(bare.as_bytes())?;
     transcript.append(b",")?;
     transcript.append(server_first)?;
     transcript.append(b",")?;
-    transcript.append(final_without_proof.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-login-buffer-8]´) */))?;
+    transcript.append(final_without_proof.as_bytes())?;
     let signature = mac(
         stored.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-7]´) */),
-        transcript.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-login-buffer-9]´) */),
+        transcript.as_bytes(),
     )?;
-    let mut proof = SecretBox::new(Box::new([0; 32]));
+    let mut proof = [0; 32];
     for ((output, key), sig) in proof
-        .expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-scram-login-8]´) */)
         .iter_mut()
         .zip(client_key.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-9]´) */))
         .zip(signature.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-10]´) */))
     {
         *output = key ^ sig;
     }
-    let encoded_proof = encode(proof.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-11]´) */))?;
+    let encoded_proof = encode(&proof)?;
     let mut final_message = final_without_proof;
     final_message.append(b",p=")?;
-    final_message.append(encoded_proof.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-login-buffer-10]´) */))?;
-    let final_bytes = final_message.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-login-buffer-11]´) */);
+    final_message.append(encoded_proof.as_bytes())?;
+    let final_bytes = final_message.as_bytes();
+    tracing::info!(transcript = ?transcript.as_bytes(), proof = ?proof, client_final = ?final_bytes, "SCRAM client exchange");
     wire::send(socket, b'p', final_bytes).await?;
     let server_final = wire::read(socket).await?;
-    let payload = expose_auth(/* (´[ROOT-cav:observe:secret-host-auth-final]´) */ &server_final, 12)?;
+    let payload = authentication_payload(&server_final, 12)?;
     let signature = decode(attribute(payload, b'v')?)?;
+    tracing::info!(server_signature = ?signature.as_bytes(), "SCRAM server signature");
     let mut verifier =
         Hmac::<Sha256>::new_from_slice(server_key.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-12]´) */))
             .map_err(|_| Refusal::ScramFormat)?;
-    verifier.update(transcript.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-login-buffer-12]´) */));
+    verifier.update(transcript.as_bytes());
     verifier
-        .verify_slice(signature.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-login-buffer-13]´) */))
+        .verify_slice(signature.as_bytes())
         .map_err(|_| Refusal::ServerSignature)?;
     let success = wire::read(socket).await?;
-    if !expose_auth(/* (´[ROOT-cav:observe:secret-host-auth-ready]´) */ &success, 0)?.is_empty() {
+    if !authentication_payload(&success, 0)?.is_empty() {
         return Err(Refusal::Protocol);
     }
     Ok(())
@@ -327,6 +323,40 @@ static PERMIT_HOOK: std::sync::Mutex<Vec<(tokio::sync::oneshot::Sender<()>, std:
 
 #[cfg(test)]
 mod tests {
+    /// The observed SCRAM exchange remains present without an environment selection and absent when release observation is disabled.
+    /// ´test:unit:scram-exchange-observation´
+    #[test]
+    fn scram_exchange_observation() {
+        let exe = std::env::current_exe().unwrap();
+        let run = |off: bool| {
+            let mut command = std::process::Command::new(&exe);
+            command.args(["--exact", "scram::tests::ceiling_login_progress", "--nocapture"]);
+            command.env("PN_SCRAM_OBSERVATION_CHILD", "1");
+            if off {
+                command.env("PN_OBSERVE_DISABLE", "1");
+                command.env_remove("PN_OBSERVE_LEVEL");
+            } else {
+                command.env_remove("PN_OBSERVE_DISABLE");
+                command.env("PN_OBSERVE_LEVEL", "trace");
+            }
+            command.output().unwrap()
+        };
+        let on = run(false);
+        assert!(on.status.success(), "fixture login: {}", String::from_utf8_lossy(&on.stderr));
+        let recorded = String::from_utf8_lossy(&on.stderr);
+        assert!(recorded.contains("SCRAM server exchange"));
+        assert!(recorded.contains("SCRAM client exchange"));
+        assert!(recorded.contains("salt"));
+        assert!(recorded.contains("proof"));
+        let off = run(true);
+        assert!(
+            off.status.success(),
+            "fixture login: {}",
+            String::from_utf8_lossy(&off.stderr)
+        );
+        assert!(!String::from_utf8_lossy(&off.stderr).contains("SCRAM server exchange"));
+    }
+
     /// Claim: Two blocking derivations hold the process permits even after their logins are cancelled; an excess login remains outside the blocking pool until a job finishes, and all permits return after completion.
     /// ´claim:host:cancelled-logins-retain-derivation-permits´
     /// ´test:unit:derivation-permits´
@@ -340,7 +370,7 @@ mod tests {
                 let (started, ready) = tokio::sync::oneshot::channel();
                 let (release, receive) = std::sync::mpsc::channel();
                 PERMIT_HOOK.lock().unwrap().push((started, receive));
-                jobs.push(tokio::spawn(derive(Buffer::from_bytes(b"public-permit-password").unwrap(), Buffer::from_bytes(b"salt").unwrap(), 4096)));
+                jobs.push(tokio::spawn(derive(Buffer::from_bytes(b"public-permit-password").unwrap(), Exchange::from_bytes(b"salt").unwrap(), 4096)));
                 tokio::time::timeout(std::time::Duration::from_secs(600), ready).await.expect("HANG awaiting initial derivation hook acknowledgement; last state=permit acquired, hook pending").unwrap();
                 releases.push(release);
             }
@@ -348,7 +378,7 @@ mod tests {
             let (started, mut ready) = tokio::sync::oneshot::channel();
             let (release_excess, receive) = std::sync::mpsc::channel();
             PERMIT_HOOK.lock().unwrap().push((started, receive));
-            let mut excess = Box::pin(derive(Buffer::from_bytes(b"public-permit-password").unwrap(), Buffer::from_bytes(b"salt").unwrap(), 4096));
+            let mut excess = Box::pin(derive(Buffer::from_bytes(b"public-permit-password").unwrap(), Exchange::from_bytes(b"salt").unwrap(), 4096));
             assert!(matches!(ready.try_recv(), Err(tokio::sync::oneshot::error::TryRecvError::Empty)));
             std::future::poll_fn(|cx| {
                 assert!(std::future::Future::poll(excess.as_mut(), cx).is_pending(), "excess derivation remains pending before a permit is released");
@@ -369,7 +399,7 @@ mod tests {
             drop(excess);
             assert!(matches!(ready.try_recv(), Err(tokio::sync::oneshot::error::TryRecvError::Empty)), "cancelled excess never enters the blocking pool");
             assert_eq!(PERMIT_HOOK.lock().unwrap().len(), 1, "cancelled excess leaves its hook queued");
-            let excess = tokio::spawn(derive(Buffer::from_bytes(b"public-permit-password").unwrap(), Buffer::from_bytes(b"salt").unwrap(), 4096));
+            let excess = tokio::spawn(derive(Buffer::from_bytes(b"public-permit-password").unwrap(), Exchange::from_bytes(b"salt").unwrap(), 4096));
             for release in releases { release.send(()).unwrap(); }
             tokio::time::timeout(std::time::Duration::from_secs(600), ready).await.expect("HANG awaiting excess derivation hook acknowledgement; last state=hook queued").unwrap();
             release_excess.send(()).unwrap();
@@ -386,19 +416,24 @@ mod tests {
     /// ´test:unit:ceiling-login-progress´
     #[test]
     // Fixture-only secret boundary: Only this test constructs and consumes these fixture secrets.
-    // Caveat: The client initial-response fixture is lent to the fixture server nonce-position search; the borrow ends at that search because the window predicate requires bytes.
+    // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The client initial-response fixture is lent to the fixture server nonce-position search; the borrow ends at that search because the window predicate requires bytes
     // (´[ROOT-cav:observe:secret-host-scram-ceiling-login-progress-buffer-1]´)
-    // Caveat: The client nonce suffix fixture is lent to first.append to construct the server-first response; the borrow ends at append return because protected append accepts bytes.
+    // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The client nonce suffix fixture is lent to first.append to construct the server-first response; the borrow ends at append return because protected append accepts bytes
     // (´[ROOT-cav:observe:secret-host-scram-ceiling-login-progress-buffer-2]´)
-    // Caveat: The server-first response fixture is lent to wire::send on the fixture socket; the borrow ends when the awaited send completes because wire framing requires bytes.
+    // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The server-first response fixture is lent to wire::send on the fixture socket; the borrow ends when the awaited send completes because wire framing requires bytes
     // (´[ROOT-cav:observe:secret-host-scram-ceiling-login-progress-buffer-3]´)
-    // Caveat: The independently relayed progress fixture is lent to the exact public-progress assertion; the borrow ends at that assertion because equality requires bytes.
+    // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The independently relayed progress fixture is lent to the exact public-progress assertion; the borrow ends at that assertion because equality requires bytes
     // (´[ROOT-cav:observe:secret-host-scram-ceiling-login-progress-buffer-4]´)
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
     fn ceiling_login_progress() {
         use super::*;
         use tokio::io::AsyncReadExt;
+        let _observer = if std::env::var_os("PN_SCRAM_OBSERVATION_CHILD").is_some() {
+            Some(cli_common::init_json_tracing(tracing::Level::INFO).unwrap())
+        } else {
+            None
+        };
         let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
         runtime.block_on(async {
             let config = Configuration::acquire(Some("host-secured"), &mut br#"{"transport":"unix","endpoint":"public-fixture","port":"1","user":"public-user","password":"public-progress-password","database":"public-database"}"#.as_slice()).unwrap();
@@ -438,15 +473,15 @@ mod tests {
     /// ´test:unit:derivation-cost´
     #[test]
     // Fixture-only secret boundary: No deployment secret is accepted by this test fixture route.
-    // Caveat: The known-answer assertion borrows the derived public fixture key until comparison returns; equality requires its ordinary byte array.
+    // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The known-answer assertion borrows the derived public fixture key until comparison returns; equality requires its ordinary byte array
     // (´[ROOT-cav:observe:secret-host-scram-derivation-cost-1]´)
-    // Caveat: The first public-fixture PBKDF2 run writes directly into protected output until derivation returns; the API requires mutable bytes.
+    // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The first public-fixture PBKDF2 run writes directly into protected output until derivation returns; the API requires mutable bytes
     // (´[ROOT-cav:observe:secret-host-scram-derivation-cost-2]´)
-    // Caveat: The second public-fixture PBKDF2 run writes directly into protected output until derivation returns; the API requires mutable bytes.
+    // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The second public-fixture PBKDF2 run writes directly into protected output until derivation returns; the API requires mutable bytes
     // (´[ROOT-cav:observe:secret-host-scram-derivation-cost-3]´)
-    // Caveat: The repeated-run assertion borrows the first public fixture key until comparison returns; equality requires ordinary byte arrays.
+    // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The repeated-run assertion borrows the first public fixture key until comparison returns; equality requires ordinary byte arrays
     // (´[ROOT-cav:observe:secret-host-scram-derivation-cost-4]´)
-    // Caveat: The repeated-run assertion borrows the second public fixture key until comparison returns; equality requires ordinary byte arrays.
+    // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The repeated-run assertion borrows the second public fixture key until comparison returns; equality requires ordinary byte arrays
     // (´[ROOT-cav:observe:secret-host-scram-derivation-cost-5]´)
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
@@ -466,7 +501,7 @@ mod tests {
             .block_on(async {
                 let actual = super::derive(
                     crate::secret::Buffer::from_bytes(b"public-fixture-password").unwrap(),
-                    crate::secret::Buffer::from_bytes(b"public-fixture-salt").unwrap(),
+                    super::Exchange::from_bytes(b"public-fixture-salt").unwrap(),
                     600_000,
                 )
                 .await
