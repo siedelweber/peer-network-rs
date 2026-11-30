@@ -1,6 +1,65 @@
 use super::*;
 use serde_json::Value as Json;
 
+/// The v3 preimage and dependency list fit at their selected bounds and refuse past them.
+/// ´test:unit:ordinary-frame-and-dependency-boundaries´
+#[test]
+fn ordinary_frame_and_dependency_boundaries() {
+    let tag = "b";
+    let output_ceiling = PREIMAGE_LIMIT - PROPOSAL_RECIPE.len() - 1;
+    let payload = output_ceiling - 9;
+    let value = array([text(tag), array([bytes(vec![0; payload])])]);
+    let mut usage = EncodingUsage::default();
+    let encoded = value
+        .to_canonical_bytes_budgeted(output_ceiling + 65_536, &mut usage, |_| Ok(()))
+        .unwrap();
+    assert_eq!(
+        (
+            output_ceiling + 65_536,
+            encoded.len(),
+            usage.allocation_bytes - encoded.len(),
+            usage.allocation_bytes
+        ),
+        (2_162_657, 2_097_121, 24, 2_097_145)
+    );
+    assert!(frame_hash(PROPOSAL_RECIPE, tag, vec![bytes(vec![0; payload])]).is_ok());
+    assert_eq!(
+        frame_hash(PROPOSAL_RECIPE, tag, vec![bytes(vec![0; payload + 1])]),
+        Err(ProfileError::Bound)
+    );
+
+    let author = format!("pn-devnet-v1/{}/{}", "12".repeat(32), "34".repeat(32));
+    let ids = (0..1024)
+        .map(|sequence| ActId {
+            author: author.clone(),
+            sequence,
+            family: "Registration".into(),
+        })
+        .collect();
+    let selected = DependencyIds(ids);
+    let projected = dependency_projection(&selected).unwrap();
+    let mut usage = EncodingUsage::default();
+    let encoded = projected
+        .to_canonical_bytes_budgeted(DEPENDENCY_LIMIT, &mut usage, |_| Ok(()))
+        .unwrap();
+    assert_eq!(
+        (
+            DEPENDENCY_LIMIT,
+            encoded.len(),
+            usage.allocation_bytes - encoded.len(),
+            usage.allocation_bytes
+        ),
+        (262_144, 168_683, 24_584, 193_267)
+    );
+    let mut excess = selected.clone();
+    excess.0.push(ActId {
+        author,
+        sequence: 1024,
+        family: "Registration".into(),
+    });
+    assert_eq!(dependency_projection(&excess), Err(ProfileError::Dependencies));
+}
+
 fn corpus() -> Json {
     serde_json::from_str(include_str!("../../../act-authentication/tests/v3-golden.json")).unwrap()
 }

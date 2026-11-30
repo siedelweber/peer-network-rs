@@ -4,7 +4,7 @@
 
 ## Claim areas · `sec:interchange:areas`
 
-Existing public entry points and the protected route retain their signatures, bytes and refusal behaviour; the shared kernel's legacy policy preserves protected allocation sites and the existing secret-loan inventory. The protected capacity pass and traversal workspace remain unbudgeted and owed to a separate cut. (`claim:encoding:protected-encoding-retains-legacy-policy`) checks literal protected bytes and the existing output ceiling without adding a secret loan. The protected route's capacity pass and workspace remain held under (`[ROOT-open:observe:protected-encoding-budget]`); public construction controls supply no protected-budget evidence.
+The ordinary canonical entry points retain their signatures, bytes and refusal behavior. Commitment callers cease using the secrecy-only protected route under (`[ROOT-amend:observe:secret-canonical-encoding]`); the former conservative nine-byte-per-node estimate and its refusal point are not an admitted profile bound. The surviving writer charges count/write workspace and output against each caller ceiling; the ordinary-route controls witness literal bytes and admission at the profile boundaries. Removing the secrecy wrapper leaves any future credential encoder to establish its own budget and custody under (`[ROOT-open:observe:protected-encoding-budget]`).
 
 
 

@@ -8,6 +8,50 @@ fn id(sequence: u64, family: &str) -> ActId {
         family: family.into(),
     }
 }
+
+/// A maximum admitted payload fits the hash caller's ordinary encoding budget;
+/// its next byte and next reservation request refuse at their separate ceilings.
+/// ´test:unit:ordinary-hash-caller-budget-boundary´
+#[test]
+fn ordinary_hash_caller_budget_boundary() {
+    let tag = "profile-boundary";
+    let fields = vec![bytes(vec![0; 65_536])];
+    let value = array([text(tag), array(fields.clone())]);
+    let mut usage = EncodingUsage::default();
+    let encoded = value.to_canonical_bytes_budgeted(2_097_152, &mut usage, |_| Ok(())).unwrap();
+    let output = encoded.len();
+    let allocation = usage.allocation_bytes;
+    assert_eq!((output, allocation - output, allocation), (65_560, 24, 65_584));
+    assert!(hash_with_limits(PROPOSAL_RECIPE, tag, fields.clone(), output, allocation).is_ok());
+    assert_eq!(
+        hash_with_limits(PROPOSAL_RECIPE, tag, fields.clone(), output - 1, allocation),
+        Err(ProfileError::Bound)
+    );
+    assert_eq!(
+        hash_with_limits(PROPOSAL_RECIPE, tag, fields, output, allocation - 1),
+        Err(ProfileError::Bound)
+    );
+}
+
+/// A paired payload fits at its completed output bound and refuses one byte past it.
+/// ´test:unit:ordinary-payload-render-boundary´
+#[test]
+fn ordinary_payload_render_boundary() {
+    let a = vec![0; 65_531];
+    let mut usage = EncodingUsage::default();
+    let encoded = array([bytes(a.clone()), bytes(Vec::<u8>::new())])
+        .to_canonical_bytes_budgeted(131_072, &mut usage, |_| Ok(()))
+        .unwrap();
+    assert_eq!(
+        (encoded.len(), usage.allocation_bytes - encoded.len(), usage.allocation_bytes),
+        (65_536, 24, 65_560)
+    );
+    assert_eq!(render_payload("Participant", &a, Some(&[])), Ok(encoded));
+    assert_eq!(
+        render_payload("Participant", &vec![0; 65_532], Some(&[])),
+        Err(ProfileError::Bound)
+    );
+}
 fn secret(bytes: &[u8]) -> Vec<u8> {
     bytes.to_vec()
 }

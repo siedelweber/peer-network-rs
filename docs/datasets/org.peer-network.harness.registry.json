@@ -1517,6 +1517,8 @@
       },
       "cases": [
         "pn-act-profile::tests::commitment_trace_ordinary",
+        "pn-act-profile::tests::ordinary_hash_caller_budget_boundary",
+        "pn-act-profile::tests::ordinary_payload_render_boundary",
         "pn-act-profile::tests::fixed_recipes_and_controls",
         "pn-act-profile::tests::proposal_projection_vectors",
         "pn-act-profile::tests::opened_replay",
@@ -1528,6 +1530,7 @@
         "pn-act-profile::v3::tests::content_order",
         "pn-act-profile::v3::tests::dependency_values",
         "pn-act-profile::v3::tests::dependency_order",
+        "pn-act-profile::v3::tests::ordinary_frame_and_dependency_boundaries",
         "pn-act-profile::v3::courtesy::tests::payload_bound",
         "pn-act-profile::v3::tests::dependency_preimage_guard"
       ],
@@ -3120,7 +3123,7 @@
         "pn-interchange::value::budget::tests::reserved_value_disposal",
         "pn-interchange::value::budget::tests::reserved_value_transfers",
         "pn-interchange::value::text_tests::text_exact_storage",
-        "pn-interchange::encode::secret_tests::protected_encoding_retains_legacy_policy",
+        "pn-interchange::encode::canonical_tests::ordinary_canonical_bytes_and_budget",
         "pn-interchange::encode::budget_tests::canonical_encoding_differential",
         "pn-interchange::encode::budget_tests::canonical_encoding_length",
         "pn-interchange::encode::budget_tests::canonical_encoding_callback",
@@ -3131,7 +3134,6 @@
         "pn-interchange::encode::response_tests::response_vocabulary_refuses",
         "pn-interchange::decode::budget_tests::canonical_validation_obeys_shared_meter",
         "pn-interchange::decode::budget_tests::canonical_validation_reserves_before_allocation",
-        "pn-interchange::encode::secret_tests::protected_canonical_bytes",
         "pn-interchange::cddl::ast::tests::a_broken_unicode_escape_is_refused",
         "pn-interchange::cddl::ast::tests::a_doubled_backslash_denotes_one",
         "pn-interchange::cddl::ast::tests::a_surrogate_pair_denotes_one_character",

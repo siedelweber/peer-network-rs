@@ -89,9 +89,7 @@ mod value {
 }
 
 pub use decode::{CanonicalItem, CanonicalUsage, TransportLimits, TransportUsage};
-pub use encode::{
-    ResponseView, ResponseWriteError, SecretEncodingLimit, SecretValue, TransportMessage, write_transport_response,
-};
+pub use encode::{ResponseView, ResponseWriteError, TransportMessage, write_transport_response};
 pub use error::Error;
 pub use pn_cbor_serde::{DecodeError, ValueError};
 pub use pn_cbor_serde::{EncodingError, EncodingUsage};

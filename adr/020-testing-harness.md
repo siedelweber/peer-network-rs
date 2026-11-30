@@ -92,7 +92,7 @@
 | pn-act-authentication::encoding | active | public-surface | pn-act-authentication-rust | fast | 17 |
 | pn-act-authentication::public | active | public-surface | pn-act-authentication-rust | fast | 6 |
 | pn-act-authentication::signatures | active | public-surface | pn-act-authentication-rust | fast | 3 |
-| pn-act-profile | active | unit | pn-act-profile-rust | fast | 14 |
+| pn-act-profile | active | unit | pn-act-profile-rust | fast | 17 |
 | pn-credential-derivation::unit | active | unit | pn-credential-derivation-rust | fast | 2 |
 | pn-credential-generator::models | active | integration | pn-credential-generator-rust | fast | 10 |
 | pn-credential-generator::process | active | integration | pn-credential-generator-rust | fast | 1 |
@@ -168,7 +168,7 @@
 | pn-host::storage | active | unit | pn-host-memory-and-postgresql | service | 12 |
 | pn-host::storage-tree | active | integration | pn-host-postgresql | service | 32 |
 | pn-host::transport-evidence | active | unit | pn-host-postgresql | service | 1 |
-| pn-interchange | active | unit | pn-interchange-rust | fast | 251 |
+| pn-interchange | active | unit | pn-interchange-rust | fast | 250 |
 | pn-interchange-doctests | active | doctest | pn-interchange-rust | fast | 174 |
 | pn-interchange::benchmark_correctness | active | integration | pn-interchange-rust | fast | 3 |
 | pn-interchange::companion | active | integration | pn-interchange-rust | fast | 11 |
