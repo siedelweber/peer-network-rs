@@ -251,11 +251,11 @@ fn command_scope_span(command_name: &str) -> tracing::Span {
     COMMAND_SCOPE_CALLSITE.register();
     let meta = COMMAND_SCOPE_CALLSITE.metadata();
     let fields = meta.fields();
-    let execution_owner = fields.field("execution_owner").unwrap();
-    let claim_owner = fields.field("claim_owner").unwrap();
-    let claim_label = fields.field("claim_label").unwrap();
-    let source_item = fields.field("source_item").unwrap();
-    let command_field = fields.field("command_name").unwrap();
+    let execution_owner = required_scope_field(fields, "execution_owner");
+    let claim_owner = required_scope_field(fields, "claim_owner");
+    let claim_label = required_scope_field(fields, "claim_label");
+    let source_item = required_scope_field(fields, "source_item");
+    let command_field = required_scope_field(fields, "command_name");
     let pairs = [
         (&execution_owner, Some(&"CLICOMMON" as &dyn tracing::field::Value)),
         (&claim_owner, Some(&"ROOT" as &dyn tracing::field::Value)),
@@ -268,6 +268,13 @@ fn command_scope_span(command_name: &str) -> tracing::Span {
     ];
     let values = fields.value_set(&pairs);
     tracing::Span::new(meta, &values)
+}
+
+fn required_scope_field(fields: &tracing::field::FieldSet, name: &'static str) -> tracing::field::Field {
+    // The five calls in command_scope_span use the fixed COMMAND_SCOPE_META names; its scope test resolves each.
+    fields
+        .field(name)
+        .unwrap_or_else(|| unreachable!("fixed command scope field is declared"))
 }
 struct Observing;
 impl Observing {

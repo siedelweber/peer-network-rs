@@ -1246,6 +1246,8 @@ where
         Err(observation::BootstrapError::Unavailable(_)) => None,
     };
     let root = installation.as_mut().map(|handle| {
+        // This installation was created in this branch and has not lent out
+        // its root; take_root has no earlier consumer on this path.
         handle
             .take_root()
             .unwrap_or_else(|_| unreachable!("new origin installation retains its root"))

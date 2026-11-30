@@ -276,6 +276,10 @@ fn entry_origin_adoption_is_private() {
     if !isolated_span_witness("observation::tests::entry_origin_adoption_is_private") {
         return;
     }
+    let fields = COMMAND_SCOPE_META.fields();
+    for name in ["execution_owner", "claim_owner", "claim_label", "source_item", "command_name"] {
+        assert!(fields.field(name).is_some(), "missing fixed command scope field: {name}");
+    }
     for trace in [false, true] {
         let (mut observation, clock, capture) = fixture();
         observation.full_trace = trace;
