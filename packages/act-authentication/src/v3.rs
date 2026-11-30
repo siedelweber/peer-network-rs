@@ -453,10 +453,12 @@ pub fn compare_header(input: &[u8], expected: &HeaderParts) -> Result<(), Encodi
 }
 
 fn lowercase_hex(bytes: &[u8]) -> String {
-    use std::fmt::Write;
+    // A byte's two nibbles are always indices of this fixed alphabet.
+    const HEX: &[u8; 16] = b"0123456789abcdef";
     let mut result = String::with_capacity(bytes.len() * 2);
     for byte in bytes {
-        write!(&mut result, "{byte:02x}").expect("writing to String cannot fail");
+        result.push(char::from(HEX[usize::from(byte >> 4)]));
+        result.push(char::from(HEX[usize::from(byte & 0x0f)]));
     }
     result
 }
