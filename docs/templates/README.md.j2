@@ -62,7 +62,7 @@
 **Section (devperf)** · `sec:foundation:area-devperf` Stored performance measurements, budgets, calibrations and comparisons have no replacement under (`amend:foundation:verification-transition`). Computational work, capacity and executable memory limits remain product contracts; retiring timing machinery does not change their meanings.
 
 
-**Section (intranet)** · `sec:foundation:area-intranet` If host-intranet boundaries fail, private reachability leaks or an operator-provided path is mistaken for implementation-provided transport security. (`rec:intranet:decision`) separates those duties and requires an explicit public case while keeping all connection material secret-owned.
+**Section (intranet)** · `sec:foundation:area-intranet` If host-intranet boundaries fail, a credential leaks or an operator-provided path is mistaken for implementation-provided transport security. The host-intranet record (`rec:intranet:decision`) separates the operator's transport duty from implementation-provided security, and requires an explicit case. Credential custody is distinct from host-environment logging and proxy exchange under (`rule:intranet:secret-reachability`).
 
 **Section (crypto)** · `sec:foundation:area-crypto` If the cryptographic base fails, shared curve assumptions can hide incompatible implementations or secret-bearing types can bypass the observation boundary. (`rec:crypto:decision`) chooses the base while holding each dependency, recipe and secret-owning integration to its evidence.
 
