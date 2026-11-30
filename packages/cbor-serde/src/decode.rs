@@ -18,11 +18,17 @@
 
 use std::cmp::Ordering;
 
-use crate::encode::initial_byte;
 use crate::error::DecodeError;
-use crate::value::{Array, Bytes, Float, FloatWidth, Map, Negative, Simple, Tag, Text, Value, bits_to_f64};
+use crate::value::{Array, Bytes, Float, Map, Negative, Simple, Tag, Text, Value};
 
 pub mod view;
+
+pub(crate) use crate::grammar::validated_item_end;
+pub use crate::grammar::{Head, head_span, read_head};
+use crate::grammar::{MajorSeven, read_head_with, read_major_seven, read_payload, remaining_bytes};
+
+type ArrayItem = Value;
+type MapEntry = (Value, Value);
 
 /// A container whose head has been read and whose items have not.
 ///
@@ -32,13 +38,13 @@ pub mod view;
 #[derive(Debug)]
 enum Frame {
     Array {
-        items: Vec<Value>,
+        items: Vec<ArrayItem>,
         remaining: usize,
         indefinite: bool,
         start: usize,
     },
     Map {
-        entries: Vec<(Value, Value)>,
+        entries: Vec<MapEntry>,
         remaining: usize,
         indefinite: bool,
         pending_key: Option<Value>,
@@ -50,6 +56,11 @@ enum Frame {
         start: usize,
     },
 }
+
+// Array reservations keep the Value element width even if the alias changes.
+const _: () = assert!(std::mem::size_of::<ArrayItem>() == std::mem::size_of::<Value>());
+// Map reservations keep the pair element width even if the alias changes.
+const _: () = assert!(std::mem::size_of::<MapEntry>() == std::mem::size_of::<(Value, Value)>());
 
 /// The declared count of a container is attacker-controlled, so it never
 /// sizes an allocation on its own. Growth from a small capacity is
@@ -155,8 +166,8 @@ impl ReadPolicy<'_> {
 
     fn map_entry(
         &mut self,
-        entries: &mut Vec<(Value, Value)>,
-        pair: (Value, Value),
+        entries: &mut Vec<MapEntry>,
+        pair: MapEntry,
         remaining: Option<usize>,
         index: usize,
         offset: usize,
@@ -176,7 +187,7 @@ impl ReadPolicy<'_> {
 
     fn key_position(
         &mut self,
-        entries: &[(Value, Value)],
+        entries: &[MapEntry],
         value: &Value,
         start: usize,
         end: usize,
@@ -188,7 +199,7 @@ impl ReadPolicy<'_> {
         }
     }
 
-    fn array(&self, items: Vec<Value>) -> Value {
+    fn array(&self, items: Vec<ArrayItem>) -> Value {
         // Reviewed validation property: no owned finalization; re-review changes here.
         if self.validation() {
             return Value::Null;
@@ -200,7 +211,7 @@ impl ReadPolicy<'_> {
         })
     }
 
-    fn map(&self, entries: Vec<(Value, Value)>) -> Value {
+    fn map(&self, entries: Vec<MapEntry>) -> Value {
         // Reviewed validation property: no owned finalization; re-review changes here.
         if self.validation() {
             return Value::Null;
@@ -693,7 +704,7 @@ fn read_next(
 }
 
 fn transport_key_position(
-    entries: &[(Value, Value)],
+    entries: &[MapEntry],
     key: &Value,
     policy: &mut ReadPolicy<'_>,
     offset: usize,
@@ -895,185 +906,29 @@ fn read_item(input: &[u8], position: &mut usize, policy: &mut ReadPolicy<'_>, ne
         }
         6 if policy.transport() => return Err(DecodeError::TransportValue { offset: start }),
         6 => Item::Container(Frame::Tag { number: argument, start }),
-        _ => Item::Complete(read_major_seven(additional, argument, start, policy.transport())?),
+        _ => Item::Complete(legacy_major_seven(additional, argument, start, policy.transport())?),
     };
     Ok(item)
 }
 
-/// The values of major type 7: the booleans, null, the simple values, and the
-/// floats.
-///
-/// A two-byte simple value whose second byte is below 0x20 is not well-formed
-/// (RFC 8949 §3.3), the one-byte form being the only spelling of those values.
-// Justified: the simple-value branch admits only an eight-bit argument from the validated CBOR head.
-#[allow(clippy::cast_possible_truncation)]
-fn read_major_seven(additional: u8, argument: u64, start: usize, transport: bool) -> Result<Value, DecodeError> {
-    match additional {
-        20 => Ok(Value::Bool(false)),
-        21 => Ok(Value::Bool(true)),
-        22 => Ok(Value::Null),
-        24 if argument < 32 => Err(DecodeError::IllFormed { offset: start }),
-        0..=19 | 23 | 24 if transport => Err(DecodeError::TransportValue { offset: start }),
-        0..=19 | 23 => Simple::new(additional)
+fn legacy_major_seven(additional: u8, argument: u64, start: usize, transport: bool) -> Result<Value, DecodeError> {
+    let scalar = read_major_seven(additional, argument, start, transport, |number| {
+        let float = Float::from_f64(number).map_err(|_| DecodeError::NonShortestFloat { offset: start })?;
+        Ok((float, float.width(), float.bits()))
+    })?;
+    match scalar {
+        MajorSeven::Bool(value) => Ok(Value::Bool(value)),
+        MajorSeven::Null => Ok(Value::Null),
+        MajorSeven::Simple(value) => Simple::new(value)
             .map(Value::Simple)
             .map_err(|_| DecodeError::IllFormed { offset: start }),
-        24 => {
-            if argument < 32 {
-                return Err(DecodeError::IllFormed { offset: start });
-            }
-            Simple::new(argument as u8)
-                .map(Value::Simple)
-                .map_err(|_| DecodeError::IllFormed { offset: start })
-        }
-        _ => {
-            let width = match additional {
-                25 => FloatWidth::Half,
-                26 => FloatWidth::Single,
-                _ => FloatWidth::Double,
-            };
-            let number = bits_to_f64(width, argument);
-            if transport && !number.is_finite() {
-                return Err(DecodeError::TransportValue { offset: start });
-            }
-            let canonical = Float::from_f64(number).map_err(|_| DecodeError::NonShortestFloat { offset: start })?;
-            if !transport && (canonical.width() != width || canonical.bits() != argument) {
-                return Err(DecodeError::NonShortestFloat { offset: start });
-            }
-            Ok(Value::Float(canonical))
-        }
+        MajorSeven::Float(value) => Ok(Value::Float(value)),
     }
-}
-
-/// A head, read and checked. The envelope's prefix path reads heads
-/// without decoding the items under them, which is what keeps it inside
-/// its bound over a map of any size.
-#[derive(Debug)]
-pub struct Head {
-    /// CBOR major type.
-    pub major: u8,
-    /// Additional information from the head.
-    pub additional: u8,
-    /// Decoded argument.
-    pub argument: u64,
-}
-
-/// How many bytes the head beginning with this initial byte occupies. The
-/// forms no well-formed encoding produces are one byte, since reading that
-/// byte is what refuses them.
-#[must_use]
-pub const fn head_span(initial: u8) -> usize {
-    match initial & 0x1f {
-        24 => 2,
-        25 => 3,
-        26 => 5,
-        27 => 9,
-        _ => 1,
-    }
-}
-
-/// One head, read and checked against preferred serialization.
-///
-/// Additional information 31 is the indefinite-length marker for major types
-/// 2 through 5 and the break stop code under major type 7; major types 0, 1,
-/// and 6 have no indefinite form, and no definite-length item admits the
-/// break, so both of those are ill-formed rather than indefinite.
-///
-/// Preferred serialization governs the arguments of major types 0 through 6
-/// only: major type 7's additional information is not an argument magnitude,
-/// and §3.3 rules it instead.
-pub fn read_head(input: &[u8], position: &mut usize) -> Result<Head, DecodeError> {
-    read_head_policy(input, position, &mut ReadPolicy::Strict)
-}
-
-/// Find the end of one already validated item using the decoder's head grammar.
-/// The canonical walk has already checked every child and the whole root.
-pub(crate) fn validated_item_end(input: &[u8], position: &mut usize) -> Result<(), DecodeError> {
-    let mut pending = 1u64;
-    while pending != 0 {
-        pending -= 1;
-        let head = read_head(input, position)?;
-        match head.major {
-            2 | 3 => {
-                read_payload(input, position, head.argument)?;
-            }
-            4 => {
-                pending = pending
-                    .checked_add(head.argument)
-                    .ok_or(DecodeError::Truncated { offset: input.len() })?;
-            }
-            5 => {
-                let children = head
-                    .argument
-                    .checked_mul(2)
-                    .ok_or(DecodeError::Truncated { offset: input.len() })?;
-                pending = pending
-                    .checked_add(children)
-                    .ok_or(DecodeError::Truncated { offset: input.len() })?;
-            }
-            6 => pending = pending.checked_add(1).ok_or(DecodeError::Truncated { offset: input.len() })?,
-            _ => {}
-        }
-    }
-    Ok(())
 }
 
 fn read_head_policy(input: &[u8], position: &mut usize, policy: &mut ReadPolicy<'_>) -> Result<Head, DecodeError> {
-    let start = *position;
-    let &initial = input.get(start).ok_or(DecodeError::Truncated { offset: input.len() })?;
-    let major = initial >> 5;
-    let additional = initial & 0x1f;
-    policy.work(head_span(initial), start)?;
-    *position = start + 1;
-
-    let argument = match additional {
-        0..=23 => u64::from(additional),
-        24 => u64::from(read_payload(input, position, 1)?[0]),
-        25 => read_argument::<2>(input, position)?,
-        26 => read_argument::<4>(input, position)?,
-        27 => read_argument::<8>(input, position)?,
-        28..=30 => return Err(DecodeError::IllFormed { offset: start }),
-        _ if policy.transport() && (2..=5).contains(&major) => 0,
-        _ => {
-            return Err(if (2..=5).contains(&major) {
-                DecodeError::IndefiniteLength { offset: start }
-            } else {
-                DecodeError::IllFormed { offset: start }
-            });
-        }
-    };
-
-    if !policy.transport() && major != 7 && additional >= 24 && initial_byte(0, argument) & 0x1f != additional {
-        return Err(DecodeError::NonPreferredHead { offset: start });
-    }
-
-    Ok(Head {
-        major,
-        additional,
-        argument,
-    })
-}
-
-fn read_argument<const N: usize>(input: &[u8], position: &mut usize) -> Result<u64, DecodeError> {
-    let bytes = read_payload(input, position, N as u64)?;
-    let mut buffer = [0u8; 8];
-    buffer[8 - N..].copy_from_slice(bytes);
-    Ok(u64::from_be_bytes(buffer))
-}
-
-// Justified: the length is first bounded by the remaining slice length, which fits usize.
-#[allow(clippy::cast_possible_truncation)]
-fn read_payload<'a>(input: &'a [u8], position: &mut usize, len: u64) -> Result<&'a [u8], DecodeError> {
-    if len > remaining_bytes(input, *position) {
-        return Err(DecodeError::Truncated { offset: input.len() });
-    }
-    let start = *position;
-    let end = start + len as usize;
-    *position = end;
-    Ok(&input[start..end])
-}
-
-fn remaining_bytes(input: &[u8], position: usize) -> u64 {
-    (input.len() - position) as u64
+    let transport = policy.transport();
+    read_head_with(input, position, transport, |amount, offset| policy.work(amount, offset))
 }
 
 #[cfg(test)]

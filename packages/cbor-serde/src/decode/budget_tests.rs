@@ -54,6 +54,15 @@ fn accounted(usage: &CanonicalUsage, calls: &[(usize, usize, usize)]) {
     assert_eq!(usage.allocation_bytes, total, "usage retains requested bytes on refusal");
 }
 
+/// The reviewed frame layout keeps legacy reservation charges stable on this pointer width.
+/// ´test:unit:legacy-frame-layout-matches-reviewed-size´
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn legacy_frame_layout_matches_reviewed_size() {
+    // Retake this size if the compiler changes its layout; review every charge if Frame's source changes.
+    assert_eq!(std::mem::size_of::<Frame>(), 104);
+}
+
 /// Claim: Every request observed at the strict validation reservation site is charged before execution and reported exactly, including on refusal; zero-ceiling scalar and empty-container controls observe no request at that site.
 /// ´claim:encoding:canonical-validation-reserves-before-allocation´
 /// ´test:unit:canonical-validation-reserves-before-allocation´

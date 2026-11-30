@@ -14,55 +14,8 @@
 
 use crate::value::{Float, Simple, Value};
 
-/// The initial byte of a head: the major type, and the additional
-/// information the argument's magnitude selects.
-// Justified: the narrowing branch requires the argument to be below twenty-four.
-#[allow(clippy::cast_possible_truncation)]
-#[must_use]
-pub(crate) const fn initial_byte(major: u8, argument: u64) -> u8 {
-    let additional = if argument < 24 {
-        argument as u8
-    } else if argument <= u8::MAX as u64 {
-        24
-    } else if argument <= u16::MAX as u64 {
-        25
-    } else if argument <= u32::MAX as u64 {
-        26
-    } else {
-        27
-    };
-    (major << 5) | additional
-}
-
-/// How many bytes a head of this argument occupies, initial byte included.
-#[must_use]
-pub(crate) const fn head_len(argument: u64) -> usize {
-    match initial_byte(0, argument) {
-        24 => 2,
-        25 => 3,
-        26 => 5,
-        27 => 9,
-        _ => 1,
-    }
-}
-
-// Justified: initial_byte selects each argument width only after checking its numeric bound.
-#[allow(clippy::cast_possible_truncation)]
-#[doc(hidden)]
-pub fn write_head_with<E>(major: u8, argument: u64, write: impl FnOnce(&[u8]) -> Result<(), E>) -> Result<(), E> {
-    let initial = initial_byte(major, argument);
-    let mut head = [0_u8; 9];
-    head[0] = initial;
-    let length = head_len(argument);
-    match initial & 0x1f {
-        24 => head[1] = argument as u8,
-        25 => head[1..3].copy_from_slice(&(argument as u16).to_be_bytes()),
-        26 => head[1..5].copy_from_slice(&(argument as u32).to_be_bytes()),
-        27 => head[1..9].copy_from_slice(&argument.to_be_bytes()),
-        _ => {}
-    }
-    write(&head[..length])
-}
+pub use crate::grammar::write_head_with;
+pub(crate) use crate::grammar::{head_len, initial_byte};
 
 /// Write a canonical head into a caller's buffer.
 #[doc(hidden)]

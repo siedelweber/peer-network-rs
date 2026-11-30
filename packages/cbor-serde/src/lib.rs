@@ -18,7 +18,11 @@ pub mod decode;
 #[doc(hidden)]
 pub mod encode;
 #[cfg(feature = "value")]
+mod grammar;
+#[cfg(feature = "value")]
 mod observe;
+#[cfg(feature = "value")]
+mod scalar;
 #[cfg(feature = "value")]
 #[doc(hidden)]
 pub mod value;
