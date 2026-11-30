@@ -155,7 +155,7 @@ step() {
     printf ' OWN_USER_S=%s OWN_SYS_S=%s\n' "${own_user:-unavailable}" "${own_sys:-unavailable}"
 }
 
-first_party=(pn pn-credential-generator pn-interchange documents cli-common execwrap pn-testkit pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde pn-cddl-serde pn-document pn-envelope)
+first_party=(pn pn-credential-generator pn-interchange documents cli-common execwrap pn-testkit pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde pn-cddl-serde pn-document pn-envelope pn-document-derive)
 package_args=()
 for package in "${first_party[@]}"; do package_args+=(-p "$package"); done
 guard_members() {
@@ -206,8 +206,9 @@ step lint-cbor-value cargo clippy -p pn-cbor-serde --all-targets --no-default-fe
 step lint-cddl-notation cargo clippy -p pn-cddl-serde --all-targets --no-deps --offline --locked --profile gate -- -D warnings
 step lint-cbor-serde cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features serde --no-deps --offline --locked --profile gate -- -D warnings
 step lint-cbor-alloc cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features serde,alloc --no-deps --offline --locked --profile gate -- -D warnings
+step lint-cbor-derive cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features serde,derive --no-deps --offline --locked --profile gate -- -D warnings
 step test-cbor-serde-only cargo test -p pn-cbor-serde --no-default-features --features serde --test profiles --offline --locked --profile gate
-step test-cbor-profiles cargo test -p pn-cbor-serde --no-default-features --features serde,alloc,value --offline --locked --profile gate
+step test-cbor-profiles cargo test -p pn-cbor-serde --no-default-features --features serde,alloc,value,derive --offline --locked --profile gate
 step lint-document cargo clippy -p pn-document --all-targets --no-deps --offline --locked --profile gate -- -D warnings
 step lint-envelope cargo clippy -p pn-envelope --all-targets --no-deps --offline --locked --profile gate -- -D warnings
 step build-workspace cargo build --workspace --offline --locked --profile gate

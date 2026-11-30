@@ -552,6 +552,10 @@ impl<T: CodecProfile + ?Sized> CodecProfile for Box<T> {
     const PROFILE: Profile = T::PROFILE;
 }
 
+impl<T: CodecProfile + ?Sized> CodecProfile for &T {
+    const PROFILE: Profile = T::PROFILE;
+}
+
 impl CodecProfile for String {
     const PROFILE: Profile = Profile::inherited(&Layout::Scalar);
 }

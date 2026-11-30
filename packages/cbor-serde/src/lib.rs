@@ -1,6 +1,6 @@
 //! CBOR values, validation, byte encoding, and raw explicit serde profiles.
 //!
-//! Document construction and typed profile metadata remain later work.
+//! Document construction remains later work.
 
 #![warn(missing_docs, missing_debug_implementations)]
 
@@ -47,6 +47,130 @@ pub use reference::{Ref, RefValue};
 pub use ser::to_vec;
 #[cfg(feature = "serde")]
 pub use ser::{encoded_profiled_len, to_profiled_slice, to_slice};
+
+#[cfg(feature = "derive")]
+/// Generate immutable profile metadata beside serde's Serialize and Deserialize derives.
+///
+/// Settings `mode`, `repr`, and `none` are mandatory. The attribute accepts
+/// `#[field(key = N)]` or `#[field(key = "text")]` on named map members.
+/// It rejects serde customizations `rename`, `rename_all`, `skip`, `default`,
+/// `flatten`, `tag`, `with`, and every other `#[serde(...)]` setting because
+/// the metadata cannot silently disagree with serde's traversal. Generic
+/// parameters and lifetimes are accepted when their concrete child types
+/// implement [`CodecProfile`]. A declared array with omission rejects a field
+/// whose optional shape cannot be seen in its type syntax.
+/// Put `#[cbor]` last among attribute macros before serde's derives, so no
+/// later macro can change the item after its profile has been computed.
+///
+/// The generated associated constant validates its metadata during const
+/// evaluation, so its panic produces a compile error and cannot be reached
+/// by a running program. A generic implementation may be checked only when
+/// a concrete use evaluates that constant.
+///
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "map", none = "explicit")]
+/// #[derive(serde::Serialize)]
+/// struct Missing { value: u8 }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "map", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// struct Duplicate { #[field(key = 1)] a: u8, #[field(key = 1)] b: u8 }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "map", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// struct OutOfOrder { #[field(key = 2)] a: u8, #[field(key = 1)] b: u8 }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "map", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// struct Renamed { #[serde(rename = "x")] value: u8 }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "map", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// #[serde(rename_all = "camelCase")]
+/// struct RenameAll { value: u8 }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "map", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// struct Skipped { #[serde(skip)] value: u8 }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "map", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// struct Defaulted { #[serde(default)] value: u8 }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "map", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// struct Flattened { #[serde(flatten)] value: std::collections::BTreeMap<String, u8> }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "map", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// #[serde(tag = "kind")]
+/// enum Tagged { One }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// mod custom {
+///     pub fn serialize<S: serde::Serializer>(value: &u8, serializer: S) -> Result<S::Ok, S::Error> {
+///         serializer.serialize_u8(*value)
+///     }
+///     pub fn deserialize<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<u8, D::Error> {
+///         <u8 as serde::Deserialize>::deserialize(deserializer)
+///     }
+/// }
+/// #[cbor(mode = "canonical", repr = "map", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// struct With { #[serde(with = "custom")] value: u8 }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "map", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// #[serde(deny_unknown_fields)]
+/// struct Unknown { value: u8 }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "map", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// #[cfg_attr(all(), cfg_attr(all(), serde(transparent)))]
+/// struct Configured(u8);
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "array", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// struct Conditional { #[cfg(any())] field: u8 }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "array", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// enum ConditionalVariant { #[cfg(any())] Missing, Present }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// type MaybeByte = Option<u8>;
+/// #[cbor(mode = "canonical", repr = "array", none = "omit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// struct HiddenOption { value: MaybeByte }
+/// ```
+pub use pn_document_derive::cbor;
 
 #[cfg(feature = "value")]
 #[doc(hidden)]

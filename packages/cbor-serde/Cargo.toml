@@ -14,6 +14,7 @@ workspace = true
 default = []
 alloc = []
 serde = ["dep:serde_core"]
+derive = ["serde", "dep:pn-document-derive"]
 value = ["alloc", "dep:tracing", "dep:thiserror"]
 test-support = ["value"]
 
@@ -21,9 +22,11 @@ test-support = ["value"]
 serde_core = { workspace = true, optional = true }
 tracing = { workspace = true, optional = true }
 thiserror = { workspace = true, optional = true }
+pn-document-derive = { workspace = true, optional = true }
 
 [dev-dependencies]
 cli-common = { workspace = true, features = ["observation-test-hook"] }
 pn-testkit.workspace = true
 proptest.workspace = true
 serde_json.workspace = true
+serde.workspace = true

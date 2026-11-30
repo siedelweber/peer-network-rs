@@ -372,6 +372,14 @@
         {
           "owner": "INTERCHANGE",
           "target": "ENVELOPE"
+        },
+        {
+          "owner": "DOCDERIVE",
+          "target": "ROOT"
+        },
+        {
+          "owner": "CBORSERDE",
+          "target": "DOCDERIVE"
         }
       ],
       "name": "declaration",
@@ -400,7 +408,8 @@
         "CBORSERDE",
         "CDDLSERDE",
         "DOCMODEL",
-        "ENVELOPE"
+        "ENVELOPE",
+        "DOCDERIVE"
       ],
       "partitions": [
         {
@@ -547,6 +556,11 @@
           "name": "envelope-package",
           "owner": "ENVELOPE",
           "pattern": "%s\"packages/envelope/\" *VCHAR"
+        },
+        {
+          "name": "document-derive-package",
+          "owner": "DOCDERIVE",
+          "pattern": "%s\"packages/document-derive/\" *VCHAR"
         }
       ],
       "root_owner": "ROOT"

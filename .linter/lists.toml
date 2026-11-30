@@ -807,3 +807,36 @@ allowances = []
 
 [ENVELOPE."profile.tests-conform"]
 allowances = []
+
+[DOCDERIVE."labels.citations-import-form"]
+allowances = []
+
+[DOCDERIVE."labels.citations-imported-resolve"]
+allowances = []
+
+[DOCDERIVE."labels.citations-layer-conform"]
+allowances = []
+
+[DOCDERIVE."labels.citations-local-resolve"]
+allowances = []
+
+[DOCDERIVE."labels.generated-regions-conform"]
+allowances = []
+
+[DOCDERIVE."labels.heads-conform"]
+allowances = []
+
+[DOCDERIVE."labels.mints-kind-conform"]
+allowances = []
+
+[DOCDERIVE."labels.mints-unique"]
+allowances = []
+
+[DOCDERIVE."labels.mints-well-formed"]
+allowances = []
+
+[DOCDERIVE."labels.outlines-conform"]
+allowances = []
+
+[DOCDERIVE."profile.tests-conform"]
+allowances = []

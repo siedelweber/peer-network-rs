@@ -2049,8 +2049,10 @@ name = "pn-cbor-serde"
 version = "0.1.0"
 dependencies = [
  "cli-common",
+ "pn-document-derive",
  "pn-testkit",
  "proptest",
+ "serde",
  "serde_core",
  "serde_json",
  "thiserror",
@@ -2096,6 +2098,15 @@ dependencies = [
  "serde_core",
  "thiserror",
  "tracing",
+]
+
+[[package]]
+name = "pn-document-derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]

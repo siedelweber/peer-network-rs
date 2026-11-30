@@ -166,7 +166,7 @@
             "tracing and thiserror (value feature)",
             "pn-document-derive (build host)"
           ],
-          "role": "CBOR value/scalar/validation leaf, public serde profiles, omission, Ref and allocation drivers built; codec attribute designed"
+          "role": "CBOR value/scalar/validation leaf, public serde profiles, omission, Ref, allocation drivers and codec attribute built"
         },
         {
           "dependencies": [
@@ -217,7 +217,7 @@
           ],
           "name": "pn-document-derive",
           "optional": [],
-          "role": "Codec, document and envelope attributes; designed"
+          "role": "Codec attribute built; document and envelope attributes designed"
         }
       ],
       "host_dependencies": [],

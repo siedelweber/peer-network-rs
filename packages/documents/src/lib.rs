@@ -408,6 +408,7 @@ fn validate_output(document: &str, vendors: &[PathBuf]) -> Result<()> {
                 | "packages/cddl-serde/README.md"
                 | "packages/document/README.md"
                 | "packages/envelope/README.md"
+                | "packages/document-derive/README.md"
                 | "packages/cli-common/README.md"
                 | "packages/execwrap/README.md"
                 | "packages/testkit/README.md"
