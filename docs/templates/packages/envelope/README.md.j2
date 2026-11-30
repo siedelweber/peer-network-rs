@@ -1,6 +1,6 @@
 # Envelope conventions · `guide:envelope:overview`
 
-pn-envelope owns assigned theories, namespace and version rules, registry acceptance, inclusion and open-companion conventions, and the bounded staged reader under (`[ROOT-dec:decomposition:document-crates]`). Interchange re-exports the same public types and retains transport, protected adapters and API control carriers. Structural declarations and stamped selection remain designed.
+pn-envelope owns assigned theories, namespace and version rules, registry acceptance, inclusion and open-companion conventions, and the bounded staged reader under (`[ROOT-dec:decomposition:document-crates]`). Interchange re-exports the same public types and retains transport, protected adapters and API control carriers. One const-evaluable namespace scanner serves runtime parsing; structural declarations and stamped selection remain designed.
 
 ## Claim areas · `sec:envelope:areas`
 

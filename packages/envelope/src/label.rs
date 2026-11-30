@@ -2,7 +2,7 @@
 //!
 //! Namespace labels: the ABNF scanner and the tree relation it enables.
 //!
-//! The grammar is a hand-written character scanner, and deliberately so:
+//! The grammar is a hand-written byte scanner, and deliberately so:
 //! the signed exception for a regular-expression engine is scoped to the
 //! `.regexp` operator, not to this crate, so the tokenizing rule stands
 //! unamended everywhere else in it.
@@ -26,6 +26,33 @@ use crate::error::LabelError;
 /// The greatest number of bytes a namespace label occupies. Because the
 /// alphabet is ASCII, this is equally its greatest character count.
 pub(crate) const MAX_LABEL_BYTES: usize = 255;
+
+/// A located refusal from the shared namespace-label scanner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LabelScanError {
+    /// The spelling has fewer than two atoms.
+    TooFewAtoms,
+    /// An atom has no characters.
+    EmptyAtom {
+        /// Character position of the empty atom.
+        position: usize,
+    },
+    /// A byte begins a character outside the label alphabet.
+    BadCharacter {
+        /// Character position of the offending scalar.
+        position: usize,
+    },
+    /// An atom begins or ends with a hyphen.
+    HyphenAtEdge {
+        /// Character position where the atom begins.
+        position: usize,
+    },
+    /// The spelling exceeds the byte bound.
+    TooLong {
+        /// Offered length in bytes.
+        length: usize,
+    },
+}
 
 /// A namespace label: two or more dot-separated atoms over `a`–`z` and
 /// `0`–`9`, hyphens interior only, at most 255 bytes.
@@ -75,7 +102,7 @@ impl NamespaceLabel {
         ret
     )]
     pub fn parse(s: &str) -> Result<NamespaceLabel, LabelError> {
-        scan(s)?;
+        scan_label(s).map_err(|error| map_scan_error(s, error))?;
         Ok(NamespaceLabel(Box::from(s)))
     }
 
@@ -274,56 +301,148 @@ impl TryFrom<&str> for NamespaceLabel {
     }
 }
 
-/// The scanner proper: one pass over the characters, carrying only what
-/// the ABNF needs — where the current atom began, how long it is, and
-/// whether its last character was a hyphen.
-fn scan(s: &str) -> Result<(), LabelError> {
+/// Scan the namespace-label grammar with the same decision in const and runtime calls.
+///
+/// # Errors
+/// Returns the first grammar refusal, with the position of a bad character.
+pub(crate) const fn scan_label(s: &str) -> Result<(), LabelScanError> {
     if s.len() > MAX_LABEL_BYTES {
-        return Err(LabelError::TooLong { length: s.len() });
+        return Err(LabelScanError::TooLong { length: s.len() });
     }
 
     let mut atoms = 1usize;
     let mut atom_start = 0usize;
     let mut atom_len = 0usize;
     let mut last_is_hyphen = false;
+    let mut position = 0usize;
+    let mut remaining = s.as_bytes();
 
-    for (position, ch) in s.chars().enumerate() {
-        match ch {
-            '.' => {
-                close_atom(atom_start, atom_len, last_is_hyphen)?;
+    while let Some((first, rest)) = remaining.split_first() {
+        match *first {
+            b'.' => {
+                match close_atom(atom_start, atom_len, last_is_hyphen) {
+                    Ok(()) => {}
+                    Err(error) => return Err(error),
+                }
                 atoms += 1;
                 atom_start = position + 1;
                 atom_len = 0;
                 last_is_hyphen = false;
             }
-            'a'..='z' | '0'..='9' => {
+            b'a'..=b'z' | b'0'..=b'9' => {
                 atom_len += 1;
                 last_is_hyphen = false;
             }
-            '-' => {
+            b'-' => {
                 if atom_len == 0 {
-                    return Err(LabelError::HyphenAtEdge { position: atom_start });
+                    return Err(LabelScanError::HyphenAtEdge { position: atom_start });
                 }
                 atom_len += 1;
                 last_is_hyphen = true;
             }
-            found => return Err(LabelError::BadCharacter { position, found }),
+            _ => return Err(LabelScanError::BadCharacter { position }),
         }
+        position += 1;
+        remaining = rest;
     }
-    close_atom(atom_start, atom_len, last_is_hyphen)?;
+    match close_atom(atom_start, atom_len, last_is_hyphen) {
+        Ok(()) => {}
+        Err(error) => return Err(error),
+    }
 
     if atoms < 2 {
-        return Err(LabelError::TooFewAtoms);
+        return Err(LabelScanError::TooFewAtoms);
     }
     Ok(())
 }
 
-fn close_atom(start: usize, len: usize, last_is_hyphen: bool) -> Result<(), LabelError> {
+const fn close_atom(start: usize, len: usize, last_is_hyphen: bool) -> Result<(), LabelScanError> {
     if len == 0 {
-        return Err(LabelError::EmptyAtom { position: start });
+        return Err(LabelScanError::EmptyAtom { position: start });
     }
     if last_is_hyphen {
-        return Err(LabelError::HyphenAtEdge { position: start });
+        return Err(LabelScanError::HyphenAtEdge { position: start });
     }
     Ok(())
+}
+
+fn map_scan_error(s: &str, error: LabelScanError) -> LabelError {
+    match error {
+        LabelScanError::TooFewAtoms => LabelError::TooFewAtoms,
+        LabelScanError::EmptyAtom { position } => LabelError::EmptyAtom { position },
+        LabelScanError::BadCharacter { position } => {
+            // The scanner stops at its first bad byte. Every preceding byte was ASCII, so
+            // position is also the byte offset, and it starts a scalar in this valid UTF-8 str.
+            // A missing scalar is unreachable by construction
+            // (´[ROOT-req:output:release-failure-return]´).
+            let Some(found) = s.get(position..).and_then(|tail| tail.chars().next()) else {
+                unreachable!("the first bad byte of a str starts a scalar");
+            };
+            LabelError::BadCharacter { position, found }
+        }
+        LabelScanError::HyphenAtEdge { position } => LabelError::HyphenAtEdge { position },
+        LabelScanError::TooLong { length } => LabelError::TooLong { length },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{LabelError, LabelScanError, NamespaceLabel, scan_label};
+
+    /// Const evaluation and runtime parsing accept the same admitted spelling.
+    /// ´test:unit:const-label-valid´
+    #[test]
+    fn const_label_valid() {
+        const VALID: Result<(), LabelScanError> = scan_label("com.example");
+        const INVALID: Result<(), LabelScanError> = scan_label("solo");
+        assert_eq!(VALID, Ok(()));
+        assert_eq!(INVALID, Err(LabelScanError::TooFewAtoms));
+        assert_eq!(
+            NamespaceLabel::parse("com.example").expect("valid label").as_str(),
+            "com.example"
+        );
+    }
+
+    /// The const scanner locates the first bad byte and the runtime error retains its scalar.
+    /// ´test:unit:non-ascii-label-reports-found´
+    #[test]
+    fn non_ascii_label_reports_found() {
+        const SCANNED: Result<(), LabelScanError> = scan_label("com.ä");
+        assert_eq!(SCANNED, Err(LabelScanError::BadCharacter { position: 4 }));
+        assert!(matches!(
+            NamespaceLabel::parse("com.ä"),
+            Err(LabelError::BadCharacter {
+                position: 4, found: 'ä'
+            })
+        ));
+        for (spelling, found) in [("com.€", '€'), ("com.😀", '😀')] {
+            assert_eq!(scan_label(spelling), Err(LabelScanError::BadCharacter { position: 4 }));
+            assert!(matches!(
+                NamespaceLabel::parse(spelling),
+                Err(LabelError::BadCharacter { position: 4, found: actual }) if actual == found
+            ));
+        }
+    }
+
+    /// Length wins over a bad byte; an edge hyphen wins over a later bad byte.
+    /// ´test:unit:scanner-precedence´
+    #[test]
+    fn scanner_precedence() {
+        const OVER: &str = concat!(
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            ".B"
+        );
+        const OVER_RESULT: Result<(), LabelScanError> = scan_label(OVER);
+        const EDGE_RESULT: Result<(), LabelScanError> = scan_label("a-.B");
+        assert_eq!(OVER_RESULT, Err(LabelScanError::TooLong { length: OVER.len() }));
+        assert!(matches!(NamespaceLabel::parse(OVER), Err(LabelError::TooLong { length }) if length == OVER.len()));
+        assert_eq!(EDGE_RESULT, Err(LabelScanError::HyphenAtEdge { position: 0 }));
+        assert!(matches!(
+            NamespaceLabel::parse("a-.B"),
+            Err(LabelError::HyphenAtEdge { position: 0 })
+        ));
+    }
 }
