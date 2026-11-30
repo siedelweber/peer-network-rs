@@ -47,6 +47,10 @@ pub enum ExecError {
     #[error("io error: {0}")]
     Io(#[from] io::Error),
 
+    /// A child configured with captured output did not provide its pipe.
+    #[error("configured child output pipe unavailable")]
+    PipeUnavailable,
+
     /// The child process could not be spawned.
     ///
     /// The failing program path remains in the enclosing operation's full public
@@ -510,8 +514,8 @@ fn run_observed(
 
     tracing::info!(command = ?command, configuration = ?cfg, pid = child.id(), "executing child process");
 
-    let stdout = child.stdout.take().expect("stdout pipe configured above");
-    let stderr = child.stderr.take().expect("stderr pipe configured above");
+    let stdout = child.stdout.take().ok_or(ExecError::PipeUnavailable)?;
+    let stderr = child.stderr.take().ok_or(ExecError::PipeUnavailable)?;
 
     let (tx, rx) = channel::<ChannelMessage>();
 
