@@ -5,7 +5,7 @@ use serde_core::de::{self, DeserializeSeed, EnumAccess, IntoDeserializer, MapAcc
 
 use crate::frame::{Account, Frame};
 use crate::grammar::{ItemHead, MajorSeven, item_head, read_head_with, read_major_seven, read_payload};
-use crate::profile::{CodecProfile, Error, ErrorKind, Key, Layout, Limits, Mode, Profile, Repr};
+use crate::profile::{CodecProfile, Error, ErrorKind, EventKind, Key, Layout, Limits, Mode, Profile, Repr};
 
 struct Decoder<'de, 's> {
     input: &'de [u8],
@@ -13,10 +13,26 @@ struct Decoder<'de, 's> {
     frames: &'s mut [Frame],
     account: Account,
     profile: Profile,
+    kind_pending: bool,
     active: Option<usize>,
 }
 
 impl<'de, 's> Decoder<'de, 's> {
+    fn check_kind(&mut self, kind: EventKind) -> Result<(), Error> {
+        if !self.profile.layout().admits(kind) {
+            return Err(self.fail(ErrorKind::Shape));
+        }
+        self.validate_pending()
+    }
+
+    fn validate_pending(&mut self) -> Result<(), Error> {
+        if self.kind_pending {
+            self.profile.validate_local(&mut self.account, Some(self.position))?;
+            self.kind_pending = false;
+        }
+        Ok(())
+    }
+
     fn track(&mut self, error: Error) -> Error {
         self.account.failure.get_or_insert(error.kind());
         error
@@ -59,10 +75,11 @@ impl<'de, 's> Decoder<'de, 's> {
 
     fn read_one_profile<R>(&mut self, child: Profile, read: impl FnOnce(&mut Self) -> Result<R, Error>) -> Result<R, Error> {
         let next = self.profile.descend(child).map_err(|kind| self.fail(kind))?;
-        next.validate_local(&mut self.account, Some(self.position))?;
         let previous = std::mem::replace(&mut self.profile, next);
+        let pending = std::mem::replace(&mut self.kind_pending, true);
         let result = self.read_one(read);
         self.profile = previous;
+        self.kind_pending = pending;
         result
     }
 
@@ -266,6 +283,30 @@ impl<'de, 's> Decoder<'de, 's> {
         })
     }
 
+    fn sequence_body<V: Visitor<'de>>(&mut self, visitor: V) -> Result<V::Value, Error> {
+        let mut access = self.begin(4)?;
+        let value = visitor.visit_seq(&mut access)?;
+        access.finish()?;
+        Ok(value)
+    }
+
+    fn tuple_body<V: Visitor<'de>>(&mut self, len: usize, visitor: V) -> Result<V::Value, Error> {
+        let mut access = self.begin(4)?;
+        if access.remaining != Some(len) {
+            return Err(access.decoder.fail(ErrorKind::Shape));
+        }
+        let value = visitor.visit_seq(&mut access)?;
+        access.finish()?;
+        Ok(value)
+    }
+
+    fn map_body<V: Visitor<'de>>(&mut self, visitor: V) -> Result<V::Value, Error> {
+        let mut access = self.begin(5)?;
+        let value = visitor.visit_map(&mut access)?;
+        access.finish()?;
+        Ok(value)
+    }
+
     fn final_result(&mut self) -> Result<(), Error> {
         if self.position != self.input.len() {
             return Err(Error::lower(crate::DecodeError::TrailingBytes {
@@ -304,16 +345,7 @@ pub fn from_profiled_slice<'de, T: Deserialize<'de> + CodecProfile>(
     scratch: &mut [Frame],
     limits: Limits,
 ) -> Result<T, Error> {
-    let mut account = Account::new(limits);
-    T::PROFILE.validate_local(&mut account, Some(0))?;
-    from_seed_with_work(
-        bytes,
-        std::marker::PhantomData::<T>,
-        &T::PROFILE,
-        scratch,
-        limits,
-        account.work,
-    )
+    from_seed_with_work(bytes, std::marker::PhantomData::<T>, &T::PROFILE, scratch, limits, 0)
 }
 
 /// Decode into a type that owns all of its returned data.
@@ -371,6 +403,7 @@ fn from_seed_with_work<'de, S: DeserializeSeed<'de>>(
         frames: scratch,
         account,
         profile: *profile,
+        kind_pending: true,
         active: None,
     };
     let value = decoder.read_one(|decoder| seed.deserialize(decoder))?;
@@ -719,41 +752,53 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
         Err(self.fail(ErrorKind::Unsupported))
     }
     fn deserialize_bool<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_bool(self.bool_value()?)
     }
     fn deserialize_i8<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_i8(i8::try_from(self.signed()?).map_err(|_| self.fail(ErrorKind::Shape))?)
     }
     fn deserialize_i16<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_i16(i16::try_from(self.signed()?).map_err(|_| self.fail(ErrorKind::Shape))?)
     }
     fn deserialize_i32<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_i32(i32::try_from(self.signed()?).map_err(|_| self.fail(ErrorKind::Shape))?)
     }
     fn deserialize_i64<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_i64(self.signed()?)
     }
     fn deserialize_i128<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_i128(i128::from(self.signed()?))
     }
     fn deserialize_u8<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_u8(u8::try_from(self.unsigned()?).map_err(|_| self.fail(ErrorKind::Shape))?)
     }
     fn deserialize_u16<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_u16(u16::try_from(self.unsigned()?).map_err(|_| self.fail(ErrorKind::Shape))?)
     }
     fn deserialize_u32<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_u32(u32::try_from(self.unsigned()?).map_err(|_| self.fail(ErrorKind::Shape))?)
     }
     fn deserialize_u64<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_u64(self.unsigned()?)
     }
     fn deserialize_u128<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_u128(u128::from(self.unsigned()?))
     }
     // Justified: the typed f32 visitor deliberately narrows a finite decoded float.
     #[allow(clippy::cast_possible_truncation)]
     fn deserialize_f32<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         let number = self.float()?;
         let narrow = number as f32;
         if !narrow.is_finite() {
@@ -762,24 +807,30 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
         visitor.visit_f32(narrow)
     }
     fn deserialize_f64<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_f64(self.float()?)
     }
     fn deserialize_char<V: Visitor<'de>>(self, _: V) -> Result<V::Value, Error> {
         Err(self.fail(ErrorKind::Unsupported))
     }
     fn deserialize_str<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_borrowed_str(self.text()?)
     }
     fn deserialize_string<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_borrowed_str(self.text()?)
     }
     fn deserialize_bytes<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_borrowed_bytes(self.bytes()?)
     }
     fn deserialize_byte_buf<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         visitor.visit_borrowed_bytes(self.bytes()?)
     }
     fn deserialize_option<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Option)?;
         let mut access = self.begin(4)?;
         let Some(count) = access.remaining else {
             return Err(access.decoder.fail(ErrorKind::Shape));
@@ -808,13 +859,20 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
         Ok(value)
     }
     fn deserialize_unit<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Unit)?;
         self.null()?;
         visitor.visit_unit()
     }
     fn deserialize_unit_struct<V: Visitor<'de>>(self, _: &'static str, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Unit)?;
         self.deserialize_unit(visitor)
     }
-    fn deserialize_newtype_struct<V: Visitor<'de>>(self, _: &'static str, visitor: V) -> Result<V::Value, Error> {
+    fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(if name == crate::reference::REFERENCE_NAME {
+            EventKind::Reference
+        } else {
+            EventKind::Newtype
+        })?;
         if let Layout::Newtype(child) = self.profile.layout() {
             self.read_one_profile(child(), |decoder| visitor.visit_newtype_struct(decoder))
         } else {
@@ -822,28 +880,20 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
         }
     }
     fn deserialize_seq<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
-        let mut access = self.begin(4)?;
-        let value = visitor.visit_seq(&mut access)?;
-        access.finish()?;
-        Ok(value)
+        self.check_kind(EventKind::Sequence)?;
+        self.sequence_body(visitor)
     }
     fn deserialize_tuple<V: Visitor<'de>>(self, len: usize, visitor: V) -> Result<V::Value, Error> {
-        let mut access = self.begin(4)?;
-        if access.remaining != Some(len) {
-            return Err(access.decoder.fail(ErrorKind::Shape));
-        }
-        let value = visitor.visit_seq(&mut access)?;
-        access.finish()?;
-        Ok(value)
+        self.check_kind(EventKind::Tuple)?;
+        self.tuple_body(len, visitor)
     }
     fn deserialize_tuple_struct<V: Visitor<'de>>(self, _: &'static str, len: usize, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::TupleStruct)?;
         self.deserialize_tuple(len, visitor)
     }
     fn deserialize_map<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
-        let mut access = self.begin(5)?;
-        let value = visitor.visit_map(&mut access)?;
-        access.finish()?;
-        Ok(value)
+        self.check_kind(EventKind::Map)?;
+        self.map_body(visitor)
     }
     fn deserialize_struct<V: Visitor<'de>>(
         self,
@@ -851,6 +901,7 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
         fields: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Struct)?;
         if let Layout::Struct(members) = self.profile.layout() {
             if members.len() != fields.len() {
                 return Err(self.fail(ErrorKind::Shape));
@@ -863,11 +914,11 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
             }
         }
         if self.profile.repr() == Repr::Map {
-            self.deserialize_map(visitor)
+            self.map_body(visitor)
         } else if self.profile.none_policy() == crate::NonePolicy::Omit {
-            self.deserialize_seq(visitor)
+            self.sequence_body(visitor)
         } else {
-            self.deserialize_tuple(fields.len(), visitor)
+            self.tuple_body(fields.len(), visitor)
         }
     }
     fn deserialize_enum<V: Visitor<'de>>(
@@ -876,6 +927,7 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
         names: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Enum)?;
         if let Layout::Enum(variants) = self.profile.layout() {
             for variant in *variants {
                 self.account.count(1, Some(self.position))?;
@@ -917,6 +969,7 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
         Ok(value)
     }
     fn deserialize_identifier<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.check_kind(EventKind::Scalar)?;
         self.deserialize_str(visitor)
     }
     fn deserialize_ignored_any<V: Visitor<'de>>(self, _: V) -> Result<V::Value, Error> {
@@ -1014,10 +1067,11 @@ impl<'de> VariantAccess<'de> for EnumValue<'_, '_, 'de, '_> {
         let value = if let Some(layout) = self.payload {
             let profile = self.access.decoder.profile.with_effective_layout(layout);
             self.access.decoder.read_one_profile(profile, |decoder| {
+                decoder.validate_pending()?;
                 if profile.none_policy() == crate::NonePolicy::Omit {
-                    de::Deserializer::deserialize_seq(decoder, visitor)
+                    decoder.sequence_body(visitor)
                 } else {
-                    de::Deserializer::deserialize_tuple(decoder, fields.len(), visitor)
+                    decoder.tuple_body(fields.len(), visitor)
                 }
             })?
         } else {

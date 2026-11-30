@@ -69,6 +69,10 @@ fn write_float(out: &mut ScalarSink<'_>, float: Float) {
     out.octets(&float.bits().to_be_bytes()[8 - argument_len..]);
 }
 
+// A u64 variant fills eight bytes without a niche, so its discriminant needs a ninth;
+// every Value slot therefore pays for its largest canonical head.
+const _: () = assert!(std::mem::size_of::<Value>() >= 9);
+
 impl Value {
     /// The value's canonical name. Total.
     ///

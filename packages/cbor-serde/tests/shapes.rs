@@ -1,11 +1,14 @@
 #![cfg(feature = "serde")]
 
 use pn_cbor_serde::serde::de::{self, EnumAccess, MapAccess, SeqAccess, VariantAccess, Visitor};
-use pn_cbor_serde::serde::ser::{SerializeMap, SerializeSeq, SerializeStruct, SerializeStructVariant, SerializeTupleVariant};
+use pn_cbor_serde::serde::ser::{
+    SerializeMap, SerializeSeq, SerializeStruct, SerializeStructVariant, SerializeTuple, SerializeTupleStruct,
+    SerializeTupleVariant,
+};
 use pn_cbor_serde::serde::{Deserialize, Serialize};
 use pn_cbor_serde::{
-    CodecProfile, ErrorKind, Frame, Key, Layout, Limits, Member, Mode, NonePolicy, Profile, Repr, Variant, from_profiled_slice,
-    from_slice, to_profiled_slice, to_slice,
+    CodecProfile, ErrorKind, Frame, Key, Layout, Limits, Member, Mode, NonePolicy, Profile, Repr, Variant, encoded_profiled_len,
+    from_profiled_slice, from_slice, to_profiled_slice, to_slice,
 };
 
 fn limits() -> Limits {
@@ -16,6 +19,140 @@ fn limits() -> Limits {
         scratch: 4096,
         work: 2048,
     }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum WrongEvent {
+    Scalar,
+    Reference,
+    Option,
+    Sequence,
+    Tuple,
+    TupleStruct,
+    Map,
+    Struct,
+    Newtype,
+    UnitVariant,
+    NewtypeVariant,
+    TupleVariant,
+    StructVariant,
+}
+
+impl CodecProfile for WrongEvent {
+    const PROFILE: Profile = match Profile::declared(Mode::Canonical, Repr::Array, NonePolicy::Explicit, &Layout::Unit) {
+        Some(profile) => profile,
+        None => panic!("invalid unit layout"),
+    };
+}
+
+impl Serialize for WrongEvent {
+    fn serialize<S: pn_cbor_serde::serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Scalar => serializer.serialize_u8(0),
+            Self::Reference => pn_cbor_serde::Ref::from_word([0; 32]).serialize(serializer),
+            Self::Option => serializer.serialize_none(),
+            Self::Sequence => serializer.serialize_seq(Some(0))?.end(),
+            Self::Tuple => serializer.serialize_tuple(0)?.end(),
+            Self::TupleStruct => serializer.serialize_tuple_struct("T", 0)?.end(),
+            Self::Map => serializer.serialize_map(Some(0))?.end(),
+            Self::Struct => serializer.serialize_struct("S", 0)?.end(),
+            Self::Newtype => serializer.serialize_newtype_struct("N", &()),
+            Self::UnitVariant => serializer.serialize_unit_variant("E", 0, "U"),
+            Self::NewtypeVariant => serializer.serialize_newtype_variant("E", 1, "N", &0u8),
+            Self::TupleVariant => serializer.serialize_tuple_variant("E", 2, "T", 0)?.end(),
+            Self::StructVariant => serializer.serialize_struct_variant("E", 3, "S", 0)?.end(),
+        }
+    }
+}
+
+/// Each event kind is refused by a different declared layout before either writer pass emits bytes.
+/// ´test:integration:wrong-event-kinds-refuse-in-both-passes´
+#[test]
+fn wrong_event_kinds_refuse_in_both_passes() {
+    let mut out = [0xaa; 64];
+    let mut frames = [Frame::empty(); 8];
+    for event in [
+        WrongEvent::Scalar,
+        WrongEvent::Reference,
+        WrongEvent::Option,
+        WrongEvent::Sequence,
+        WrongEvent::Tuple,
+        WrongEvent::TupleStruct,
+        WrongEvent::Map,
+        WrongEvent::Struct,
+        WrongEvent::Newtype,
+        WrongEvent::UnitVariant,
+        WrongEvent::NewtypeVariant,
+        WrongEvent::TupleVariant,
+        WrongEvent::StructVariant,
+    ] {
+        assert_eq!(
+            to_slice(&event, &WrongEvent::PROFILE, &mut out, &mut frames, limits())
+                .expect_err("single-pass wrong event")
+                .kind(),
+            ErrorKind::Shape,
+            "{event:?}"
+        );
+        assert_eq!(
+            encoded_profiled_len(&event, limits())
+                .expect_err("count-pass wrong event")
+                .kind(),
+            ErrorKind::Shape,
+            "{event:?}"
+        );
+        assert_eq!(
+            to_profiled_slice(&event, &mut out, &mut frames, limits())
+                .expect_err("count-pass wrong event")
+                .kind(),
+            ErrorKind::Shape,
+            "{event:?}"
+        );
+        assert_eq!(out, [0xaa; 64], "{event:?}");
+    }
+    let scalar =
+        Profile::declared(Mode::Canonical, Repr::Array, NonePolicy::Explicit, &Layout::Scalar).expect("valid scalar layout");
+    assert_eq!(
+        to_slice(&(), &scalar, &mut out, &mut frames, limits())
+            .expect_err("unit under scalar layout")
+            .kind(),
+        ErrorKind::Shape
+    );
+    assert_eq!(out, [0xaa; 64]);
+}
+
+/// A wrong read event is refused at its start, even with no work allowance to spend.
+/// ´test:integration:wrong-reader-event-precedes-work´
+#[test]
+fn wrong_reader_event_precedes_work() {
+    let unit = Profile::declared(Mode::Canonical, Repr::Array, NonePolicy::Explicit, &Layout::Unit).expect("valid unit layout");
+    let scalar =
+        Profile::declared(Mode::Canonical, Repr::Array, NonePolicy::Explicit, &Layout::Scalar).expect("valid scalar layout");
+    let mut frames = [Frame::empty(); 8];
+    let no_work = Limits { work: 0, ..limits() };
+    assert_eq!(
+        from_slice::<u8>(&[0], &unit, &mut frames, no_work)
+            .expect_err("scalar under unit layout")
+            .kind(),
+        ErrorKind::Shape
+    );
+    assert_eq!(
+        from_slice::<()>(&[0xf6], &scalar, &mut frames, no_work)
+            .expect_err("unit under scalar layout")
+            .kind(),
+        ErrorKind::Shape
+    );
+    assert_eq!(
+        from_slice::<Vec<u8>>(&[0x80], &unit, &mut frames, no_work)
+            .expect_err("sequence under unit layout")
+            .kind(),
+        ErrorKind::Shape
+    );
+    assert_eq!(
+        from_slice::<Four>(&[0x81, 0], &unit, &mut frames, no_work)
+            .expect_err("enum under unit layout")
+            .kind(),
+        ErrorKind::Shape
+    );
 }
 
 #[derive(Debug, PartialEq)]
@@ -38,6 +175,37 @@ fn child_u8() -> Profile {
 
 fn child_bool() -> Profile {
     <bool as CodecProfile>::PROFILE
+}
+
+fn child_option_u8() -> Profile {
+    <Option<u8> as CodecProfile>::PROFILE
+}
+
+/// A struct variant's body validates omission order before reading its first member.
+/// ´test:integration:variant-body-validates-before-members´
+#[test]
+fn variant_body_validates_before_members() {
+    const PROFILE: Profile = match Profile::declared(
+        Mode::Canonical,
+        Repr::Array,
+        NonePolicy::Omit,
+        &Layout::Enum(&[Variant::new(
+            "Struct",
+            3,
+            &Layout::Struct(&[
+                Member::new("a", Key::Unsigned(0), child_option_u8),
+                Member::new("b", Key::Unsigned(1), child_bool),
+            ]),
+        )]),
+    ) {
+        Some(profile) => profile,
+        None => panic!("invalid variant metadata"),
+    };
+    let mut frames = [Frame::empty(); 8];
+    let error = from_slice::<Four>(&[0x82, 0x03, 0x82, 0x01, 0xf5], &PROFILE, &mut frames, limits())
+        .expect_err("optional member before required member");
+    assert_eq!(error.kind(), ErrorKind::Shape);
+    assert_eq!(error.offset(), Some(2));
 }
 
 impl CodecProfile for Four {

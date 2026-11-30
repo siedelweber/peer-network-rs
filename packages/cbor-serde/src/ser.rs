@@ -8,7 +8,7 @@ use serde_core::ser::{
 
 use crate::frame::{Account, Frame};
 use crate::grammar::write_head_with;
-use crate::profile::{CodecProfile, Error, ErrorKind, Layout, Limits, Mode, Profile, Repr};
+use crate::profile::{CodecProfile, Error, ErrorKind, EventKind, Layout, Limits, Mode, Profile, Repr};
 
 struct Output<'a> {
     bytes: &'a mut [u8],
@@ -29,6 +29,7 @@ struct Encoder<'a, 's> {
     frames: &'s mut [Frame],
     account: Account,
     profile: Profile,
+    kind_pending: bool,
     plans: &'s [Frame],
     next_plan: usize,
 }
@@ -73,6 +74,17 @@ impl ser::Serializer for WordOnly<'_, '_, '_> {
 }
 
 impl<'a, 's> Encoder<'a, 's> {
+    fn check_kind(&mut self, kind: EventKind) -> Result<(), Error> {
+        if !self.profile.layout().admits(kind) {
+            return Err(self.account.fail(ErrorKind::Shape, None));
+        }
+        if self.kind_pending {
+            self.profile.validate_local(&mut self.account, None)?;
+            self.kind_pending = false;
+        }
+        Ok(())
+    }
+
     fn child<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Error> {
         value.serialize(&mut *self).inspect_err(|error| {
             self.account.failure.get_or_insert(error.kind());
@@ -81,10 +93,11 @@ impl<'a, 's> Encoder<'a, 's> {
 
     fn child_profile<T: Serialize + ?Sized>(&mut self, value: &T, child: Profile) -> Result<(), Error> {
         let next = self.profile.descend(child).map_err(|kind| self.account.fail(kind, None))?;
-        next.validate_local(&mut self.account, None)?;
         let previous = std::mem::replace(&mut self.profile, next);
+        let pending = std::mem::replace(&mut self.kind_pending, true);
         let result = self.child(value);
         self.profile = previous;
+        self.kind_pending = pending;
         result
     }
 
@@ -288,10 +301,10 @@ fn write_with_plan<T: Serialize + ?Sized>(
         frames: scratch,
         account,
         profile,
+        kind_pending: true,
         plans,
         next_plan: 0,
     };
-    profile.validate_local(&mut writer.account, None)?;
     let result = value.serialize(&mut writer);
     if let Some(kind) = writer.account.failure {
         return Err(Error::new(kind, None));
@@ -462,7 +475,14 @@ impl Compound<'_, '_, '_> {
             Layout::Option(_) | Layout::Dynamic => None,
             _ => return Err(self.writer.account.fail(ErrorKind::Shape, None)),
         };
-        if let Some(child) = child {
+        // The option marker and declared variant index are internal scalar words, not
+        // events sent by the profiled value.
+        let marker = at == 0
+            && (matches!(self.layout, Layout::Option(_))
+                || (matches!(self.layout, Layout::Dynamic) && matches!(self.writer.profile.layout(), Layout::Enum(_))));
+        if marker {
+            self.writer.child_profile(value, Profile::inherited(&Layout::Scalar))?;
+        } else if let Some(child) = child {
             self.writer.child_profile(value, child)?;
         } else {
             self.writer.child(value)?;
@@ -481,6 +501,9 @@ impl Compound<'_, '_, '_> {
         let start = self.writer.output.written;
         if let Layout::Map { key, .. } = self.layout {
             self.writer.child_profile(value, key())?;
+        } else if matches!(self.layout, Layout::Struct(_)) {
+            // A declared member key is an internal scalar, not a struct event.
+            self.writer.child_profile(value, Profile::inherited(&Layout::Scalar))?;
         } else {
             self.writer.child(value)?;
         }
@@ -657,34 +680,44 @@ impl<'w, 'a, 's> ser::Serializer for &'w mut Encoder<'a, 's> {
     type SerializeStructVariant = Compound<'w, 'a, 's>;
 
     fn serialize_bool(self, value: bool) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         self.scalar(&[if value { 0xf5 } else { 0xf4 }])
     }
     fn serialize_u8(self, value: u8) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         self.unsigned(u64::from(value))
     }
     fn serialize_u16(self, value: u16) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         self.unsigned(u64::from(value))
     }
     fn serialize_u32(self, value: u32) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         self.unsigned(u64::from(value))
     }
     fn serialize_u64(self, value: u64) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         self.unsigned(value)
     }
     fn serialize_u128(self, value: u128) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         let value = u64::try_from(value).map_err(|_| self.account.fail(ErrorKind::Unsupported, None))?;
         self.unsigned(value)
     }
     fn serialize_i8(self, value: i8) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         self.serialize_i64(i64::from(value))
     }
     fn serialize_i16(self, value: i16) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         self.serialize_i64(i64::from(value))
     }
     fn serialize_i32(self, value: i32) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         self.serialize_i64(i64::from(value))
     }
     fn serialize_i64(self, value: i64) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         if self.profile.mode() == Mode::Canonical {
             return Err(self.account.fail(ErrorKind::Unsupported, None));
         }
@@ -696,13 +729,16 @@ impl<'w, 'a, 's> ser::Serializer for &'w mut Encoder<'a, 's> {
         }
     }
     fn serialize_i128(self, value: i128) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         let value = i64::try_from(value).map_err(|_| self.account.fail(ErrorKind::Unsupported, None))?;
         self.serialize_i64(value)
     }
     fn serialize_f32(self, value: f32) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         self.serialize_f64(f64::from(value))
     }
     fn serialize_f64(self, value: f64) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         if self.profile.mode() == Mode::Canonical || !value.is_finite() {
             return Err(self.account.fail(ErrorKind::Unsupported, None));
         }
@@ -727,35 +763,42 @@ impl<'w, 'a, 's> ser::Serializer for &'w mut Encoder<'a, 's> {
         Err(self.account.fail(ErrorKind::Unsupported, None))
     }
     fn serialize_str(self, value: &str) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         self.item()?;
         let len = u64::try_from(value.len()).map_err(|_| self.account.fail(ErrorKind::Overflow, None))?;
         self.head(3, len)?;
         self.write(value.as_bytes())
     }
     fn serialize_bytes(self, value: &[u8]) -> Result<(), Error> {
+        self.check_kind(EventKind::Scalar)?;
         self.item()?;
         let len = u64::try_from(value.len()).map_err(|_| self.account.fail(ErrorKind::Overflow, None))?;
         self.head(2, len)?;
         self.write(value)
     }
     fn serialize_none(self) -> Result<(), Error> {
+        self.check_kind(EventKind::Option)?;
         let mut compound = self.begin(4, Some(1), false)?;
         compound.element(&0u8)?;
         compound.end()
     }
     fn serialize_some<T: Serialize + ?Sized>(self, value: &T) -> Result<(), Error> {
+        self.check_kind(EventKind::Option)?;
         let mut compound = self.begin(4, Some(2), false)?;
         compound.element(&1u8)?;
         compound.element(value)?;
         compound.end()
     }
     fn serialize_unit(self) -> Result<(), Error> {
+        self.check_kind(EventKind::Unit)?;
         self.scalar(&[0xf6])
     }
     fn serialize_unit_struct(self, _: &'static str) -> Result<(), Error> {
+        self.check_kind(EventKind::Unit)?;
         self.serialize_unit()
     }
     fn serialize_unit_variant(self, _: &'static str, index: u32, name: &'static str) -> Result<(), Error> {
+        self.check_kind(EventKind::UnitVariant)?;
         if let Some(payload) = self.variant_layout(index, name)?
             && !matches!(payload, Layout::Unit)
         {
@@ -767,6 +810,11 @@ impl<'w, 'a, 's> ser::Serializer for &'w mut Encoder<'a, 's> {
         compound.end()
     }
     fn serialize_newtype_struct<T: Serialize + ?Sized>(self, name: &'static str, value: &T) -> Result<(), Error> {
+        self.check_kind(if name == crate::reference::REFERENCE_NAME {
+            EventKind::Reference
+        } else {
+            EventKind::Newtype
+        })?;
         if name == crate::reference::REFERENCE_NAME {
             let mut seen = false;
             value.serialize(WordOnly {
@@ -791,6 +839,7 @@ impl<'w, 'a, 's> ser::Serializer for &'w mut Encoder<'a, 's> {
         variant_name: &'static str,
         value: &T,
     ) -> Result<(), Error> {
+        self.check_kind(EventKind::NewtypeVariant)?;
         let payload = self.variant_layout(index, variant_name)?;
         if payload.is_some_and(|layout| !matches!(layout, Layout::Newtype(_))) {
             return Err(self.account.fail(ErrorKind::Shape, None));
@@ -807,12 +856,15 @@ impl<'w, 'a, 's> ser::Serializer for &'w mut Encoder<'a, 's> {
         compound.end()
     }
     fn serialize_seq(self, len: Option<usize>) -> Result<Self::SerializeSeq, Error> {
+        self.check_kind(EventKind::Sequence)?;
         self.begin(4, len, false)
     }
     fn serialize_tuple(self, len: usize) -> Result<Self::SerializeTuple, Error> {
+        self.check_kind(EventKind::Tuple)?;
         self.begin(4, Some(len), false)
     }
     fn serialize_tuple_struct(self, _: &'static str, len: usize) -> Result<Self::SerializeTupleStruct, Error> {
+        self.check_kind(EventKind::TupleStruct)?;
         self.begin(4, Some(len), false)
     }
     fn serialize_tuple_variant(
@@ -822,6 +874,7 @@ impl<'w, 'a, 's> ser::Serializer for &'w mut Encoder<'a, 's> {
         variant_name: &'static str,
         len: usize,
     ) -> Result<Self::SerializeTupleVariant, Error> {
+        self.check_kind(EventKind::TupleVariant)?;
         let payload = self.variant_layout(index, variant_name)?;
         if payload.is_some_and(|layout| !matches!(layout, Layout::Tuple(_))) {
             return Err(self.account.fail(ErrorKind::Shape, None));
@@ -837,9 +890,11 @@ impl<'w, 'a, 's> ser::Serializer for &'w mut Encoder<'a, 's> {
         Ok(inner)
     }
     fn serialize_map(self, len: Option<usize>) -> Result<Self::SerializeMap, Error> {
+        self.check_kind(EventKind::Map)?;
         self.begin(5, len, true)
     }
     fn serialize_struct(self, _: &'static str, len: usize) -> Result<Self::SerializeStruct, Error> {
+        self.check_kind(EventKind::Struct)?;
         if self.profile.repr() == Repr::Map {
             self.begin(5, Some(len), true)
         } else {
@@ -853,6 +908,7 @@ impl<'w, 'a, 's> ser::Serializer for &'w mut Encoder<'a, 's> {
         variant_name: &'static str,
         len: usize,
     ) -> Result<Self::SerializeStructVariant, Error> {
+        self.check_kind(EventKind::StructVariant)?;
         let payload = self.variant_layout(index, variant_name)?;
         if payload.is_some_and(|layout| !matches!(layout, Layout::Struct(_))) {
             return Err(self.account.fail(ErrorKind::Shape, None));

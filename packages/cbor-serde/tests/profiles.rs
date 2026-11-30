@@ -457,8 +457,48 @@ impl Serialize for GeneralChild {
 
 impl<'de> Deserialize<'de> for GeneralChild {
     fn deserialize<D: de::Deserializer<'de>>(decoder: D) -> Result<Self, D::Error> {
-        u8::deserialize(decoder).map(Self)
+        struct Newtype;
+
+        impl<'de> de::Visitor<'de> for Newtype {
+            type Value = GeneralChild;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a GeneralChild newtype")
+            }
+
+            fn visit_newtype_struct<D: de::Deserializer<'de>>(self, decoder: D) -> Result<Self::Value, D::Error> {
+                u8::deserialize(decoder).map(GeneralChild)
+            }
+        }
+
+        decoder.deserialize_newtype_struct("GeneralChild", Newtype)
     }
+}
+
+/// A hand-written reader cannot request a scalar while its profile declares a newtype.
+/// ´test:integration:mislabelled-newtype-reader-refuses´
+#[test]
+fn mislabelled_newtype_reader_refuses() {
+    #[derive(Debug)]
+    struct Mislabeled;
+
+    impl CodecProfile for Mislabeled {
+        const PROFILE: Profile = GeneralChild::PROFILE;
+    }
+
+    impl<'de> Deserialize<'de> for Mislabeled {
+        fn deserialize<D: de::Deserializer<'de>>(decoder: D) -> Result<Self, D::Error> {
+            u8::deserialize(decoder).map(|_| Self)
+        }
+    }
+
+    let mut frames = [Frame::empty(); 4];
+    assert_eq!(
+        from_profiled_slice::<Mislabeled>(&[0x09], &mut frames, limits())
+            .expect_err("scalar event under newtype layout")
+            .kind(),
+        ErrorKind::Shape
+    );
 }
 
 /// A canonical parent cannot be weakened by a declared general child.

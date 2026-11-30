@@ -151,7 +151,52 @@ pub enum Layout {
     Enum(&'static [Variant]),
 }
 
-/// Immutable metadata for a type admitted by the typed bridge.
+/// The serde event at one declared layout, before any of its children are visited.
+#[derive(Clone, Copy)]
+pub(crate) enum EventKind {
+    Scalar,
+    Reference,
+    Unit,
+    Option,
+    Sequence,
+    Tuple,
+    TupleStruct,
+    Map,
+    Struct,
+    Newtype,
+    Enum,
+    UnitVariant,
+    NewtypeVariant,
+    TupleVariant,
+    StructVariant,
+}
+
+impl Layout {
+    pub(crate) const fn admits(&self, kind: EventKind) -> bool {
+        match self {
+            Self::Dynamic => true,
+            Self::Scalar => matches!(kind, EventKind::Scalar | EventKind::Reference),
+            Self::Unit => matches!(kind, EventKind::Unit),
+            Self::Option(_) => matches!(kind, EventKind::Option),
+            Self::Sequence(_) => matches!(kind, EventKind::Sequence | EventKind::Tuple),
+            Self::Map { .. } => matches!(kind, EventKind::Map),
+            Self::Tuple(_) => matches!(kind, EventKind::Tuple | EventKind::TupleStruct),
+            Self::Struct(_) => matches!(kind, EventKind::Struct),
+            Self::Newtype(_) => matches!(kind, EventKind::Newtype),
+            Self::Enum(_) => matches!(
+                kind,
+                EventKind::Enum
+                    | EventKind::UnitVariant
+                    | EventKind::NewtypeVariant
+                    | EventKind::TupleVariant
+                    | EventKind::StructVariant
+            ),
+        }
+    }
+}
+
+/// Immutable metadata for a type admitted by the typed bridge. A hand-written profile must
+/// describe the events its value sends and its reader requests; a mismatched kind refuses.
 pub trait CodecProfile {
     /// The type's declared or inherited wire profile.
     const PROFILE: Profile;
