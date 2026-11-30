@@ -1459,22 +1459,22 @@
       "classification": "split",
       "evidence_status": "scope-only",
       "excluded": "a producer enclosure’s soundness before independent evaluation and unavailable evaluation.",
-      "included": "Completeness and binding of the static document set, required support form and recorded complete-act approval checks; no prior epoch, marker, host seal, declared authority case or redundant output copy is required.",
+      "included": "Completeness and binding of the static commitment set, required support form and recorded complete-act approval checks; no prior epoch, marker, host seal, declared authority case or redundant output copy is required.",
       "kind": "statement",
       "name": "def:deployment:published-epoch-replay-floor",
       "paper_tag": "network-v0.37.6",
-      "reason": "The supplied static document set determines completeness, support binding and complete-act approval checks separately from Actor authority. A producer’s enclosure assertion does not establish its soundness, and unavailable evaluation remains inconclusive.",
+      "reason": "The supplied static commitment set determines completeness, support binding and complete-act approval checks separately from Actor authority. A producer’s enclosure assertion does not establish its soundness, and unavailable evaluation remains inconclusive.",
       "witness_route": "rec:testing:deployment-replay-route"
     },
     {
       "classification": "claimed",
       "evidence_status": "scope-only",
       "excluded": "",
-      "included": "Static closure uses the epoch’s complete public input set; history closure, source and authority oracles and courtesy checks have separate domains, and private-opening availability does not excuse missing public inputs.",
+      "included": "Static closure uses the epoch’s static commitment set; history closure, source and authority oracles and courtesy checks have separate domains, and private-opening availability does not excuse missing public inputs.",
       "kind": "statement",
       "name": "post:deployment:replay-floor-scope",
       "paper_tag": "network-v0.37.6",
-      "reason": "The complete public input set determines static support form, binding and self-consistency. History, oracle and courtesy checks have separate input domains. An authenticated private opening is needed only by its dependent check; its absence does not excuse missing required public support.",
+      "reason": "The static commitment set determines static support form, binding and self-consistency. History, oracle and courtesy checks have separate input domains. An authenticated private opening is needed only by its dependent check; its absence does not excuse missing required public support.",
       "witness_route": "rec:testing:deployment-replay-route"
     },
     {
