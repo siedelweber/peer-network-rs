@@ -33,7 +33,7 @@
 | pn-credential-generator | Terminal protected credential generation and named delivery | pn-secret-home, cli-common, clap, tracing | None |
 | pn-credential-derivation | Shared borrowed salted-challenge primitives and verifier formatting | reviewed hmac, reviewed pbkdf2, reviewed sha2, reviewed base64, tracing | None |
 | pn | Node schema, service and lifecycle | pn-host, pn-records, pn-interchange | pn-readouts |
-| pn-wallet | Only Elements integration; chain evidence and wallet spending/recovery | reviewed Elements RPC client, pn-act-authentication | None |
+| pn-wallet | Only Elements integration; chain evidence and wallet spending/recovery | reviewed Elements RPC client, pn-act-authentication, pn-environment-context | None |
 | pn-client | GraphQL node counterpart and client workflows | pn-wallet, pn-records, pn-interchange, pn-act-profile | None |
 | pn-command | Node and client JSON command presentation | pn-client, pn, cli-common | None |
 | pn-testkit | Development-only generic runners, models and mocks; no production imports | None | None |

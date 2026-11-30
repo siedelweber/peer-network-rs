@@ -1,10 +1,11 @@
 //! Closed, secret-owning reads from the provisioned trusted Elements service.
 use crate::{rpc_cookie, rpc_http, rpc_json, rpc_secret::Buffer};
-use secrecy::{ExposeSecret as _, SecretBox, SecretString};
+use pn_environment_context::{EnvironmentSelection, EnvironmentValue};
 use std::{
     collections::VecDeque,
     fmt,
     net::{IpAddr, SocketAddr, TcpStream},
+    os::fd::AsRawFd as _,
     sync::Mutex,
     time::{Duration, Instant},
 };
@@ -132,15 +133,16 @@ impl fmt::Display for RpcRefusal {
 }
 impl std::error::Error for RpcRefusal {}
 
-/// Secret bootstrap values with role-only Debug and no Display implementation.
+/// Host-environment bootstrap settings, separate from the acquired RPC credential.
 /// (´def:wallet:rpc-config´)
 pub struct RpcConfig {
     link: RpcLink,
-    endpoint: SecretString,
-    port: SecretBox<u16>,
-    cookie: SecretString,
-    uid: SecretBox<u32>,
+    endpoint: EnvironmentValue<String>,
+    port: EnvironmentValue<u16>,
+    cookie: EnvironmentValue<String>,
+    uid: EnvironmentValue<u32>,
     root: std::fs::File,
+    selection: EnvironmentSelection,
 }
 
 /// The only admitted RPC path case; authentication of the peer belongs to deployment.
@@ -152,34 +154,44 @@ pub enum RpcLink {
 }
 
 impl RpcConfig {
-    /// Transfer already-secret acquisition carriers into the client configuration.
+    /// Transfer acquired host-environment settings into the client configuration.
     /// (´sig:wallet:rpc-config´)
-    /// Justified: Secret carrier ownership transfer has no public payload to record.
+    /// Justified: The settings are bound to their observation decision before the configuration can be captured.
     #[must_use]
     pub fn new(
         link: RpcLink,
-        endpoint: SecretString,
-        port: SecretBox<u16>,
+        endpoint: String,
+        port: u16,
         root: std::fs::File,
-        cookie: SecretString,
-        uid: SecretBox<u32>,
+        cookie: String,
+        uid: u32,
+        selection: EnvironmentSelection,
     ) -> Self {
         Self {
             link,
-            endpoint,
-            port,
-            cookie,
-            uid,
+            endpoint: selection.value(endpoint),
+            port: selection.value(port),
+            cookie: selection.value(cookie),
+            uid: selection.value(uid),
             root,
+            selection,
         }
     }
 }
 
 impl fmt::Debug for RpcConfig {
-    /// Justified: Configuration formatting exposes only its role, never secret fields or descriptors.
+    /// Justified: Environment fields and the descriptor number are projected through the bound selection; the directory capability is not formatted.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.link {
-            RpcLink::HostSecured => f.write_str("RpcConfig { role: secret-bootstrap, link: host-secured }"),
+            RpcLink::HostSecured => f
+                .debug_struct("RpcConfig")
+                .field("link", &"host-secured")
+                .field("endpoint", &self.endpoint)
+                .field("port", &self.port)
+                .field("cookie", &self.cookie)
+                .field("uid", &self.uid)
+                .field("root_fd", &self.selection.value(self.root.as_raw_fd()))
+                .finish(),
         }
     }
 }
@@ -318,7 +330,7 @@ pub struct RpcClient {
 }
 
 impl RpcClient {
-    /// Bind finite bounds and secret bootstrap before any file or socket acquisition.
+    /// Bind finite bounds and bootstrap settings before any file or socket acquisition.
     /// (´sig:wallet:rpc-client´)
     /// # Errors
     /// Refuses invalid limits, nonnumeric endpoints or a zero port.
@@ -334,16 +346,6 @@ impl RpcClient {
         ),
         ret
     )]
-    // Caveat: Endpoint text is borrowed only to check its byte length; the container has no length operation.
-    // (´[ROOT-cav:observe:secret-wallet-rpc-new-1]´)
-    // Caveat: Endpoint text is parsed into an ordinary IP address solely for validation and immediately discarded; the standard parser cannot accept the carrier.
-    // (´[ROOT-cav:observe:secret-wallet-rpc-new-2]´)
-    // Caveat: The port scalar is copied only for its nonzero validation comparison; the comparison cannot operate on the carrier.
-    // (´[ROOT-cav:observe:secret-wallet-rpc-new-3]´)
-    // Caveat: Cookie-path text is borrowed only to check its byte length; the container has no length operation.
-    // (´[ROOT-cav:observe:secret-wallet-rpc-new-4]´)
-    // Justified: Private endpoint, port and cookie path are inspected for configuration validity and the temporary parsed address is discarded; standard parsers require ordinary strings and scalars.
-    #[allow(clippy::disallowed_methods)]
     pub fn new(
         config: RpcConfig,
         limits: RpcLimits,
@@ -352,10 +354,10 @@ impl RpcClient {
         run: &str,
     ) -> Result<Self, RpcRefusal> {
         if !limits.valid()
-            || config.endpoint.expose_secret(/* (´[ROOT-cav:observe:secret-wallet-rpc-new-1]´) */).len() > 64
-            || config.endpoint.expose_secret(/* (´[ROOT-cav:observe:secret-wallet-rpc-new-2]´) */).parse::<IpAddr>().is_err()
-            || *config.port.expose_secret(/* (´[ROOT-cav:observe:secret-wallet-rpc-new-3]´) */) == 0
-            || config.cookie.expose_secret(/* (´[ROOT-cav:observe:secret-wallet-rpc-new-4]´) */).len() > 4096
+            || config.endpoint.borrow_for_use().len() > 64
+            || config.endpoint.borrow_for_use().parse::<IpAddr>().is_err()
+            || *config.port.borrow_for_use() == 0
+            || config.cookie.borrow_for_use().len() > 4096
             || !crate::decoder::valid_limits(decode)
         {
             return Err(RpcRefusal::Configuration);
@@ -424,16 +426,6 @@ impl RpcClient {
         result
     }
 
-    // Caveat: The private cookie path is borrowed by secure file acquisition until that call returns; filesystem calls require ordinary path bytes.
-    // (´[ROOT-cav:observe:secret-wallet-rpc-exchange-1]´)
-    // Caveat: The expected owner scalar is copied into cookie ownership validation for that call; filesystem metadata comparisons require an ordinary user identifier.
-    // (´[ROOT-cav:observe:secret-wallet-rpc-exchange-2]´)
-    // Caveat: The private endpoint is parsed into an ordinary IP address used by connect during this exchange; the socket API cannot accept the carrier and socket state retains private reachability until close.
-    // (´[ROOT-cav:observe:secret-wallet-rpc-exchange-3]´)
-    // Caveat: The private port is copied into the ordinary socket address for connect; the socket API cannot accept the carrier and socket state retains private reachability until close.
-    // (´[ROOT-cav:observe:secret-wallet-rpc-exchange-4]´)
-    // Justified: The cookie acquisition and connect APIs require private path bytes, owner identity and an ordinary socket address; they are used within this exchange and are never attached to diagnostics.
-    #[allow(clippy::disallowed_methods)]
     fn exchange(
         &self,
         method: &str,
@@ -451,8 +443,8 @@ impl RpcClient {
         deadline.remaining()?;
         let cookie = rpc_cookie::acquire(
             &self.config.root,
-            self.config.cookie.expose_secret(/* (´[ROOT-cav:observe:secret-wallet-rpc-exchange-1]´) */).as_bytes(),
-            *self.config.uid.expose_secret(/* (´[ROOT-cav:observe:secret-wallet-rpc-exchange-2]´) */),
+            self.config.cookie.borrow_for_use().as_bytes(),
+            *self.config.uid.borrow_for_use(),
         );
         #[cfg(test)]
         self.source.reach(rpc_http::clock::Stage::Cookie);
@@ -495,14 +487,11 @@ impl RpcClient {
         let endpoint = self
             .config
             .endpoint
-            .expose_secret(/* (´[ROOT-cav:observe:secret-wallet-rpc-exchange-3]´) */)
+            .borrow_for_use()
             .parse::<IpAddr>()
             .map_err(|_| RpcRefusal::Configuration)?;
         let stream = TcpStream::connect_timeout(
-            &SocketAddr::new(
-                endpoint,
-                *self.config.port.expose_secret(/* (´[ROOT-cav:observe:secret-wallet-rpc-exchange-4]´) */),
-            ),
+            &SocketAddr::new(endpoint, *self.config.port.borrow_for_use()),
             deadline.nested()?,
         )
         .map_err(|error| deadline.connect_error(&error))?;
@@ -614,10 +603,11 @@ mod tests {
             config: RpcConfig::new(
                 RpcLink::HostSecured,
                 "127.0.0.1".into(),
-                SecretBox::new(Box::new(1)),
+                1,
                 std::fs::File::open("/").unwrap(),
                 "absent-private-cookie".into(),
-                SecretBox::new(Box::new(0)),
+                0,
+                EnvironmentSelection::denied(),
             ),
             limits: RpcLimits::default(),
             decode: decoder_limits(),
@@ -670,10 +660,11 @@ mod tests {
                 config: RpcConfig::new(
                     RpcLink::HostSecured,
                     "127.0.0.1".into(),
-                    SecretBox::new(Box::new(self.listener.local_addr().unwrap().port())),
+                    self.listener.local_addr().unwrap().port(),
                     std::fs::File::open(&self.root).unwrap(),
                     "cookie".into(),
-                    SecretBox::new(Box::new(std::fs::metadata(&self.root).unwrap().uid())),
+                    std::fs::metadata(&self.root).unwrap().uid(),
+                    EnvironmentSelection::denied(),
                 ),
                 limits: RpcLimits::default(),
                 decode: decoder_limits(),
@@ -1115,7 +1106,7 @@ mod tests {
         );
     }
 
-    /// Claim: Basic encoding writes directly into an erasing buffer and leaves it only as a sensitive header value whose request formats a placeholder; configuration and client Debug retain only roles, and header, wire and parser refusals retain public causes without private input bytes.
+    /// Claim: Basic encoding writes directly into an erasing buffer and leaves it only as a sensitive header value whose request formats a placeholder; settings use their bound environment formatter, client Debug retains its role, and header, wire and parser refusals retain typed causes without credential bytes.
     /// ´claim:wallet:rpc-secret-carriers-do-not-format-inputs´
     /// ´test:unit:secret-carriers´
     #[test]
@@ -1136,7 +1127,7 @@ mod tests {
         assert_eq!(format!("{reader:?}"), "RpcClient { role: chain-reader }");
         assert_eq!(
             format!("{:?}", reader.config),
-            "RpcConfig { role: secret-bootstrap, link: host-secured }"
+            "RpcConfig { link: \"host-secured\", endpoint: [environment withheld], port: [environment withheld], cookie: [environment withheld], uid: [environment withheld], root_fd: [environment withheld] }"
         );
         assert_eq!(format!("{encoded:?}"), "SecretRpcBuffer");
         // The Basic exit of (´[ROOT-cav:devnet:basic-header-exposure]´): the header value is
@@ -1165,5 +1156,126 @@ mod tests {
             crate::rpc_json::parse(b"{\"private_path_sentinel\":", 16, 4096),
             Err(RpcRefusal::Json)
         );
+    }
+
+    /// Settings are bound to the caller's selection, including the directory descriptor number; credential bytes are never stored in the configuration.
+    /// ´test:unit:settings-follow-bound-selection´
+    #[test]
+    fn settings_follow_bound_selection() {
+        use std::os::fd::AsRawFd as _;
+        use std::os::unix::fs::MetadataExt as _;
+        let allowed = EnvironmentSelection::allowed_for_test();
+        let fixture = Fixture::new();
+        let root = std::fs::File::open(&fixture.root).unwrap();
+        let descriptor = root.as_raw_fd();
+        let uid = std::fs::metadata(&fixture.root).unwrap().uid();
+        let config = RpcConfig::new(
+            RpcLink::HostSecured,
+            "127.0.0.91".into(),
+            42110,
+            root,
+            "cookie".into(),
+            uid,
+            allowed,
+        );
+        let credential = rpc_cookie::acquire(
+            &config.root,
+            config.cookie.borrow_for_use().as_bytes(),
+            *config.uid.borrow_for_use(),
+        )
+        .unwrap();
+        assert_eq!(credential.len(), 75);
+        let observed = format!("{config:?}");
+        assert!(observed.contains("endpoint: \"127.0.0.91\""));
+        assert!(observed.contains("port: 42110"));
+        assert!(observed.contains("cookie: \"cookie\""));
+        assert!(observed.contains(&format!("uid: {uid}")));
+        assert!(observed.contains(&format!("root_fd: {descriptor}")));
+        let denied = RpcConfig::new(
+            RpcLink::HostSecured,
+            "127.0.0.91".into(),
+            42110,
+            std::fs::File::open(&fixture.root).unwrap(),
+            "cookie".into(),
+            uid,
+            EnvironmentSelection::denied(),
+        );
+        let hidden = format!("{denied:?}");
+        assert_eq!(hidden.matches("[environment withheld]").count(), 5);
+        assert!(!hidden.contains("127.0.0.91"));
+    }
+
+    /// Invalid settings and finite limits retain their closed configuration refusal before any acquisition.
+    /// ´test:unit:settings-preserve-validation´
+    #[test]
+    fn settings_preserve_validation() {
+        let provisioning = crate::Provisioning {
+            binary: String::new(),
+            chain: String::new(),
+            run: String::new(),
+            parameters: std::collections::BTreeMap::new(),
+            challenge: Vec::new(),
+            genesis: [0; 32],
+            header: Vec::new(),
+        };
+        let cases = [
+            (
+                "127.0.0.1".to_owned(),
+                0,
+                "cookie".to_owned(),
+                RpcLimits::default(),
+                decoder_limits(),
+            ),
+            (
+                "invalid".to_owned(),
+                1,
+                "cookie".to_owned(),
+                RpcLimits::default(),
+                decoder_limits(),
+            ),
+            ("1".repeat(65), 1, "cookie".to_owned(), RpcLimits::default(), decoder_limits()),
+            (
+                "127.0.0.1".to_owned(),
+                1,
+                "x".repeat(4097),
+                RpcLimits::default(),
+                decoder_limits(),
+            ),
+            (
+                "127.0.0.1".to_owned(),
+                1,
+                "cookie".to_owned(),
+                RpcLimits {
+                    request_bytes: 0,
+                    ..RpcLimits::default()
+                },
+                decoder_limits(),
+            ),
+            (
+                "127.0.0.1".to_owned(),
+                1,
+                "cookie".to_owned(),
+                RpcLimits::default(),
+                crate::Limits {
+                    bytes: 0,
+                    ..decoder_limits()
+                },
+            ),
+        ];
+        for (endpoint, port, cookie, limits, decode) in cases {
+            let config = RpcConfig::new(
+                RpcLink::HostSecured,
+                endpoint,
+                port,
+                std::fs::File::open("/").unwrap(),
+                cookie,
+                0,
+                EnvironmentSelection::denied(),
+            );
+            assert!(matches!(
+                RpcClient::new(config, limits, decode, &provisioning, "test"),
+                Err(RpcRefusal::Configuration)
+            ));
+        }
     }
 }

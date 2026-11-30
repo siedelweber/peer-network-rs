@@ -1,10 +1,10 @@
-//! Secret-owned configuration and fixed-capacity exchange storage.
+//! Fixed-capacity RPC credential storage.
 //!
 //! Every exit from the carrier is a consumer-specific method with its own labelled exception;
 //! no method lends the protected bytes to an arbitrary caller.
 use crate::rpc::RpcRefusal;
 use secrecy::{ExposeSecret, ExposeSecretMut, SecretBox};
-use std::{ffi::OsStr, fmt, fs::File, io::Read as _, os::unix::ffi::OsStrExt as _, path::Path};
+use std::{fmt, fs::File, io::Read as _};
 
 pub(crate) struct Buffer {
     bytes: SecretBox<[u8]>,
@@ -23,9 +23,9 @@ impl Buffer {
     pub(crate) fn len(&self) -> usize {
         self.length
     }
-    // Caveat: Ordinary path, prefix and encoding bytes are copied into the protected storage through its mutable slice; slice copying cannot accept the container.
+    // Caveat: Basic prefix and credential encoding bytes are copied into protected storage through its mutable slice; slice copying cannot accept the container.
     // (´[ROOT-cav:observe:secret-wallet-rpc-secret-append-1]´)
-    // Justified: Ordinary path, prefix and encoding bytes are copied into the protected storage through its mutable slice; slice copying cannot accept the container.
+    // Justified: Basic prefix and credential encoding bytes are copied into protected storage through its mutable slice; slice copying cannot accept the container.
     #[allow(clippy::disallowed_methods)]
     pub(crate) fn append(&mut self, bytes: &[u8]) -> Result<(), RpcRefusal> {
         if bytes.len() > self.capacity - self.length {
@@ -55,18 +55,6 @@ impl Buffer {
             self.length += count;
         }
         Ok(())
-    }
-    // Caveat: A private descriptor-relative cookie path is borrowed by the no-follow open until it returns; the filesystem API requires ordinary path bytes.
-    // (´[ROOT-cav:observe:secret-wallet-rpc-secret-open-1]´)
-    // Justified: A private descriptor-relative cookie path is borrowed by the no-follow open until it returns; the filesystem API requires ordinary path bytes.
-    #[allow(clippy::disallowed_methods)]
-    pub(crate) fn open(&self, directory: bool) -> Result<File, RpcRefusal> {
-        crate::rpc_cookie::open(
-            Path::new(OsStr::from_bytes(
-                &self.bytes.expose_secret(/* (´[ROOT-cav:observe:secret-wallet-rpc-secret-open-1]´) */)[..self.length],
-            )),
-            directory,
-        )
     }
     // Caveat: Cookie bytes are borrowed by the cookie grammar check, which returns only whether they conform; the byte-level grammar requires a slice.
     // (´[ROOT-cav:observe:secret-wallet-rpc-secret-grammar-1]´)

@@ -14,7 +14,7 @@ const METHODS: &str = "getblockcount,listunspent,getsidechaininfo,getwalletinfo,
 struct Identity(SecretString);
 struct Node {
     root: PathBuf,
-    port: SecretBox<u16>,
+    port: u16,
 }
 impl Drop for Node {
     fn drop(&mut self) {
@@ -43,15 +43,7 @@ fn identity() -> Identity {
     Identity(SecretString::from(text))
 }
 
-// Caveat: The port-only study endpoint is acquired directly into protected bytes until read returns; its descriptor API requires a mutable buffer and the file contains no producer credential.
-// (´[ROOT-cav:observe:secret-study-bootstrap-read]´)
-// Caveat: Port-only endpoint bytes are borrowed to extract the fixture port into its secret carrier; unknown fields refuse and no producer credential is acquired.
-// (´[ROOT-cav:observe:secret-study-bootstrap-parse]´)
-// Fixture-only secret boundary: This helper reaches only the isolated regtest study, never deployment credentials.
-// Justified: Only the selected test node's private bootstrap is accepted, with no deployment configuration route.
-#[allow(clippy::disallowed_methods)]
 fn node(action: &str) -> Node {
-    use secrecy::{ExposeSecret as _, ExposeSecretMut as _};
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Bootstrap {
@@ -62,17 +54,13 @@ fn node(action: &str) -> Node {
         .unwrap()
         .join(format!("wallet-signed-{action}-capability-{}", std::process::id()));
     super::require(super::harness(action, &root), "capability fixture production");
-    let mut bytes = SecretBox::new(vec![0; 4096].into_boxed_slice());
+    let mut bytes = vec![0; 4096];
     let count = std::fs::File::open(root.join("study-endpoint.json"))
         .unwrap()
-        .read(bytes.expose_secret_mut(/* (´[ROOT-cav:observe:secret-study-bootstrap-read]´) */))
+        .read(&mut bytes)
         .unwrap();
-    let value: Bootstrap =
-        serde_json::from_slice(&bytes.expose_secret(/* (´[ROOT-cav:observe:secret-study-bootstrap-parse]´) */)[..count]).unwrap();
-    Node {
-        root,
-        port: SecretBox::new(Box::new(value.port)),
-    }
+    let value: Bootstrap = serde_json::from_slice(&bytes[..count]).unwrap();
+    Node { root, port: value.port }
 }
 
 // Caveat: The protected study credential leaves its carrier only through the private stdin pipe to the external fixture configurator; that producer uses temporary ordinary bytes to derive rpcauth and writes only the verifier into the restricted daemon configuration, then exits.
@@ -131,8 +119,6 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 
-// Caveat: The fixture endpoint port is borrowed for a loopback socket connection; the networking API requires its scalar address and no original connection error is retained.
-// (´[ROOT-cav:observe:secret-study-port-connect]´)
 // Caveat: The isolated credential is borrowed to form a protected Basic-auth request; the encoding routine requires bytes and the temporary wire buffer is not observed.
 // (´[ROOT-cav:observe:secret-study-auth-encode]´)
 // Caveat: The protected authorization spelling is borrowed only to construct the secret-owned request; formatting cannot consume the secret carrier directly.
@@ -144,10 +130,7 @@ fn base64(bytes: &[u8]) -> String {
 #[allow(clippy::disallowed_methods)]
 fn rpc(node: &Node, identity: &Identity, wallet: &str, method: &str, params: Value) -> (u16, Value) {
     use secrecy::ExposeSecret as _;
-    let address = std::net::SocketAddr::from((
-        [127, 0, 0, 1],
-        *node.port.expose_secret(/* (´[ROOT-cav:observe:secret-study-port-connect]´) */),
-    ));
+    let address = std::net::SocketAddr::from(([127, 0, 0, 1], node.port));
     let mut socket = TcpStream::connect_timeout(&address, Duration::from_secs(600)).unwrap_or_else(|error| {
         if matches!(error.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock) {
             panic!("HANG awaiting study connection");

@@ -2278,6 +2278,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "pn-act-authentication",
+ "pn-environment-context",
  "pn-testkit",
  "secrecy",
  "serde",

@@ -2,8 +2,8 @@
 mod oracle;
 #[path = "rpc/recovery.rs"]
 mod recovery;
+use pn_environment_context::EnvironmentSelection;
 use pn_wallet::{Limits, Provisioning, Read, ReadResult, RpcClient, RpcConfig, RpcLimits, RpcLink, RpcRefusal};
-use secrecy::{SecretBox, SecretString};
 use std::{fs::File, io::Read as _, path::PathBuf};
 
 fn root() -> PathBuf {
@@ -28,37 +28,25 @@ fn config() -> RpcConfig {
     config_for("cookie", None)
 }
 
-// Fixture-only secret boundary: No deployment secret is accepted by this test fixture route.
-// Caveat: The isolated harness bootstrap file is read directly into protected bytes until read returns; the file API requires a mutable slice.
-// (´[ROOT-cav:observe:secret-wallet-rpc-config-for-1]´)
-// Caveat: The fixture bootstrap bytes are borrowed for JSON decoding into ordinary fixture configuration fields until they are wrapped into the client configuration; this test-only acquisition exercises an isolated node and never reads deployment credentials.
-// (´[ROOT-cav:observe:secret-wallet-rpc-config-for-2]´)
-// Justified: Only this test boundary's fixture secrets are borrowed for acquisition, comparison or fixture computation; these APIs require ordinary references to establish the carrier contract.
-#[allow(clippy::disallowed_methods)]
 fn config_for(cookie: &str, endpoint: Option<&str>) -> RpcConfig {
-    use secrecy::{ExposeSecret as _, ExposeSecretMut as _};
     #[derive(serde::Deserialize)]
     struct Bootstrap {
         endpoint: String,
         port: u16,
         uid: u32,
     }
-    // Private fixture bootstrap is acquired into an erasing carrier before parsing.
-    let mut bytes = SecretBox::new(vec![0; 4096].into_boxed_slice());
+    let mut bytes = vec![0; 4096];
     let mut file = File::open(root().join("reader.json")).unwrap();
-    let length = file
-        .read(bytes.expose_secret_mut(/* (´[ROOT-cav:observe:secret-wallet-rpc-config-for-1]´) */))
-        .unwrap();
-    let value: Bootstrap =
-        serde_json::from_slice(&bytes.expose_secret(/* (´[ROOT-cav:observe:secret-wallet-rpc-config-for-2]´) */)[..length])
-            .unwrap();
+    let length = file.read(&mut bytes).unwrap();
+    let value: Bootstrap = serde_json::from_slice(&bytes[..length]).unwrap();
     RpcConfig::new(
         RpcLink::HostSecured,
-        SecretString::from(endpoint.map_or(value.endpoint, String::from)),
-        SecretBox::new(Box::new(value.port)),
+        endpoint.map_or(value.endpoint, String::from),
+        value.port,
         File::open(root()).unwrap(),
-        SecretString::from(cookie),
-        SecretBox::new(Box::new(value.uid)),
+        cookie.into(),
+        value.uid,
+        EnvironmentSelection::denied(),
     )
 }
 
@@ -294,7 +282,7 @@ fn observations() {
     }
 }
 
-/// Claim: An unmodified standard TCP client retains the private endpoint and port in its Debug representation, demonstrating why its socket must remain behind the wallet's non-formatting bootstrap boundary.
+/// Claim: An unmodified standard TCP client retains endpoint and port in its Debug representation, so a captured socket must follow the environment decision even when configuration fields are bound.
 /// ´claim:wallet:generic-rpc-socket-retains-private-reachability´
 /// ´test:integration:generic-negative´
 #[test]

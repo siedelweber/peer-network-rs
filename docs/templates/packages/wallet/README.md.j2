@@ -58,7 +58,7 @@ The retirement-point authority construction described here, including its compon
 
 **Definition (RPC refusal)** · `def:wallet:rpc-refusal` Typed local causes contain no private error payload. Trusted service diagnostics remain public and complete. A decoder limit retains the block locator and exact limit and holds subsequent reads.
 
-**Definition (RPC configuration)** · `def:wallet:rpc-config` Secret endpoint, port, relative cookie path and UID carriers accompany an operator-supplied trusted root descriptor. The configuration has role-only Debug and no Display implementation.
+**Definition (RPC configuration)** · `def:wallet:rpc-config` Endpoint, port, relative cookie path and UID are host environment accompanying an operator-supplied directory capability. The acquired cookie and its Basic encoding are secret authentication material; the configuration spelling alone grants no RPC authority. Observation follows (`[ROOT-rule:observe:environment-context]`) and (`[ROOT-inv:observe:secret-boundary]`).
 
 **Definition (RPC link)** · `def:wallet:rpc-link` HostSecured is the only admitted path case; choosing it binds the deployment assumption before acquisition.
 
@@ -70,7 +70,7 @@ The retirement-point authority construction described here, including its compon
 
 **Definition (RPC provisioning)** · `def:wallet:rpc-provisioning` The checked declaration names exact binary, chain, expected run, public configuration overrides, signing challenge and raw genesis. The trusted harness checks startup; the client checks the supported profile and raw genesis before returning a reader.
 
-**Signature (RPC configuration)** · `sig:wallet:rpc-config` Transfer secret carriers and the trusted directory capability without formatting them.
+**Signature (RPC configuration)** · `sig:wallet:rpc-config` Transfer endpoint settings and the trusted directory capability to the node-connection owner; acquire cookie bytes into their role-owned container at the existing acquisition boundary. Environment and secret projections remain distinct.
 
 **Signature (RPC client)** · `sig:wallet:rpc-client` Validate declarations and resource bounds, then check genesis locator and raw header through the same bounded transport. The two checks consume the normal attempt budget.
 

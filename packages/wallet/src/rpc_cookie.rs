@@ -1,12 +1,16 @@
 //! Linux descriptor-relative, no-follow acquisition of the daemon cookie.
 use crate::{rpc::RpcRefusal, rpc_secret::Buffer};
 use std::{
+    ffi::OsString,
     fs::{File, Metadata, OpenOptions},
     os::{
         fd::AsRawFd as _,
-        unix::fs::{MetadataExt as _, OpenOptionsExt as _},
+        unix::{
+            ffi::OsStringExt as _,
+            fs::{MetadataExt as _, OpenOptionsExt as _},
+        },
     },
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 // Linux UAPI flags; this acquisition profile is admitted only on Linux.
@@ -104,10 +108,10 @@ pub(crate) fn acquire(root: &File, path: &[u8], uid: u32) -> Result<Buffer, RpcR
         }
         directory(&metadata(&parent)?, uid, last)?;
         let prefix = format!("/proc/self/fd/{}/", parent.as_raw_fd());
-        let mut name = Buffer::new(prefix.len() + component.len());
-        name.append(prefix.as_bytes())?;
-        name.append(component)?;
-        let file = name.open(!last)?;
+        let mut name_bytes = prefix.into_bytes();
+        name_bytes.extend_from_slice(component);
+        let name = PathBuf::from(OsString::from_vec(name_bytes));
+        let file = open(&name, !last)?;
         if last {
             leaf = Some((file, name));
         } else {
@@ -130,7 +134,7 @@ pub(crate) fn acquire(root: &File, path: &[u8], uid: u32) -> Result<Buffer, RpcR
     });
     let after = metadata(&file)?;
     regular(&after, uid)?;
-    let current = name.open(false)?;
+    let current = open(&name, false)?;
     if !same(&before, &after) || !same(&after, &metadata(&current)?) || content.len() as u64 != after.len() {
         return Err(RpcRefusal::Cookie);
     }
@@ -141,7 +145,7 @@ pub(crate) fn acquire(root: &File, path: &[u8], uid: u32) -> Result<Buffer, RpcR
         if !same(before, &metadata(directory)?) {
             return Err(RpcRefusal::Cookie);
         }
-        let current = name.open(true)?;
+        let current = open(name, true)?;
         let next = ancestors.get(index + 1).map_or(&parent, |entry| &entry.0);
         if !same(&metadata(&current)?, &metadata(next)?) {
             return Err(RpcRefusal::Cookie);

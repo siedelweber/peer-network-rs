@@ -268,12 +268,12 @@
         },
         {
           "cases": [
-            "compile-time carrier checks with reviewed data flow",
-            "endpoint, port, username, cookie path/bytes and wallet-selection sentinels",
-            "retained Debug, Display, source chains, panics and all observation streams",
-            "private acquisition and parser failures retain no secret bytes under the trusted-service boundary",
+            "compile-time credential-carrier checks with reviewed data flow",
+            "cookie bytes, Basic encoding and authorization-header sentinels",
+            "credential Debug, Display, source chains, panics and all observation streams",
+            "private credential acquisition and parser failures retain no credential bytes under the trusted-service boundary",
             "wrong credentials, unreachable peer, disconnect and timeout errors",
-            "unmodified generic client demonstrates real retention or leakage",
+            "unmodified generic client demonstrates real credential retention or leakage",
             "successful public objects and public diagnostics remain fully recorded"
           ],
           "name": "secrets",

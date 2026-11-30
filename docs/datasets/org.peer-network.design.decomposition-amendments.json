@@ -56,7 +56,8 @@
         {
           "dependencies": [
             "reviewed Elements RPC client",
-            "pn-act-authentication"
+            "pn-act-authentication",
+            "pn-environment-context"
           ],
           "name": "pn-wallet",
           "optional": [],

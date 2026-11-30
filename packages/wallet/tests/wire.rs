@@ -1,7 +1,7 @@
 //! Wire compatibility fixtures: a scripted local server answers each case with exact bytes,
 //! driven only through the public reader interface, so one case list witnesses any transport.
+use pn_environment_context::EnvironmentSelection;
 use pn_wallet::{Limits, Provisioning, Read, ReadResult, RpcClient, RpcConfig, RpcLimits, RpcLink, RpcRefusal};
-use secrecy::{SecretBox, SecretString};
 use std::{
     fmt::Write as _,
     fs::File,
@@ -102,11 +102,12 @@ impl Cookie {
     fn config(&self, port: u16) -> RpcConfig {
         RpcConfig::new(
             RpcLink::HostSecured,
-            SecretString::from("127.0.0.1"),
-            SecretBox::new(Box::new(port)),
+            "127.0.0.1".into(),
+            port,
             File::open(&self.directory).unwrap(),
-            SecretString::from("cookie"),
-            SecretBox::new(Box::new(std::fs::metadata(&self.directory).unwrap().uid())),
+            "cookie".into(),
+            std::fs::metadata(&self.directory).unwrap().uid(),
+            EnvironmentSelection::denied(),
         )
     }
 }
