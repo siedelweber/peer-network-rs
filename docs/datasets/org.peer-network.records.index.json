@@ -296,10 +296,10 @@
         "rec:testing:decision",
         "rec:devperf:decision"
       ],
-      "does_not_establish": "Independent admission of the completed migration remains held. Every evidence command is delegated; the declared census setup and both service stops deliberately execute outside delegation. Entry sequencing and final report checks use the declared graph. File accounting proves neither complete semantic dependencies nor claim truth, and no speedup, hermetic build, installation policy or universal artifact reproducibility is established.",
+      "does_not_establish": "Independent admission of the completed migration was held. The retired graph delegated evidence commands while its census setup and service stops ran outside delegation. Its entry sequencing and final report checks used the declared graph. File accounting proves neither complete semantic dependencies nor claim truth, and no speedup, hermetic build, installation policy or universal artifact reproducibility is established.",
       "label": "rec:buildgraph:decision",
       "path": "adr/024-build-graph.md",
-      "scope": "Meson composition of the existing gate, declared file coverage and verdict-preserving migration slices.",
+      "scope": "Historical Meson composition of the retired gate, declared file coverage and verdict-preserving migration slices.",
       "status": "accepted; superseded as verification by (`amend:foundation:verification-transition`) and retained as the record of retired machinery",
       "step_groups": [
         {

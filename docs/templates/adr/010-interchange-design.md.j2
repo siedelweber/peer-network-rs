@@ -1098,7 +1098,7 @@ The view schema's offered profile case owns the profile, and the view value obta
 3. the description language — `cddl/` and `regexp`, the largest slice by far;
 4. registry and acceptance, with the remaining four metatheorem properties.
 
-The slice boundaries are the commit boundaries, since each slice leaves `bash ci/gate.sh` green and none of them lands half-built. Slices 1 and 2 may be worked in parallel with slice 3, which touches no file they touch — a claim the module map (`model:xchg:module-map`) makes checkable rather than hopeful, and the pre-drawn split lines of (`rem:xchg:split-lines`) are why it holds: the description language knows the `Value` type and nothing else about the core.
+The slice boundaries are the commit boundaries, since each slice formerly left `bash ci/gate.sh` green and none of them lands half-built. Slices 1 and 2 may be worked in parallel with slice 3, which touches no file they touch — a claim the module map (`model:xchg:module-map`) makes checkable rather than hopeful, and the pre-drawn split lines of (`rem:xchg:split-lines`) are why it holds: the description language knows the `Value` type and nothing else about the core.
 
 ## Implementation gate · `sec:xchg:implementation-gate`
 
