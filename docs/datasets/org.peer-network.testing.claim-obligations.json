@@ -1506,13 +1506,13 @@
     },
     {
       "claims": [
-        "INTERCHANGE::claim:parse:the-standards-corpus-parses",
-        "INTERCHANGE::claim:cddl:every-operator-of-the-subset-is-admitted",
-        "INTERCHANGE::claim:cddl:an-unevaluable-operator-is-refused-wherever-it-stands"
+        "CDDLSERDE::claim:parse:the-standards-corpus-parses",
+        "ENVELOPE::claim:cddl:every-operator-of-the-subset-is-admitted",
+        "ENVELOPE::claim:cddl:an-unevaluable-operator-is-refused-wherever-it-stands"
       ],
       "closing_condition": "Passing current-source evidence under the recorded premises; renew on a contract or configuration change.",
       "closing_step": "Foundation close, current declared configuration",
-      "evidence_paragraph": "INTERCHANGE::amend:foundation:evidence-dec-xchg-cddl-coverage",
+      "evidence_paragraph": "ENVELOPE::amend:foundation:evidence-dec-xchg-cddl-coverage",
       "hold": "",
       "missing": "Outside scope: future consumers, services and changes to the reviewed premises.",
       "name": "ROOT::dec:xchg:cddl-coverage",
@@ -1542,12 +1542,12 @@
     },
     {
       "claims": [
-        "INTERCHANGE::claim:cddl:every-operator-of-the-subset-is-admitted",
-        "INTERCHANGE::claim:cddl:an-unevaluable-operator-is-refused-wherever-it-stands"
+        "ENVELOPE::claim:cddl:every-operator-of-the-subset-is-admitted",
+        "ENVELOPE::claim:cddl:an-unevaluable-operator-is-refused-wherever-it-stands"
       ],
       "closing_condition": "Passing current-source evidence under the recorded premises; renew on a contract or configuration change.",
       "closing_step": "Foundation close, current declared configuration",
-      "evidence_paragraph": "INTERCHANGE::amend:foundation:evidence-dec-xchg-evaluable-subset",
+      "evidence_paragraph": "ENVELOPE::amend:foundation:evidence-dec-xchg-evaluable-subset",
       "hold": "",
       "missing": "Outside scope: future consumers, services and changes to the reviewed premises.",
       "name": "ROOT::dec:xchg:evaluable-subset",
@@ -1633,11 +1633,11 @@
     },
     {
       "claims": [
-        "INTERCHANGE::claim:inclusion:identity-of-type-is-the-printers-question"
+        "ENVELOPE::claim:inclusion:identity-of-type-is-the-printers-question"
       ],
       "closing_condition": "Passing current-source evidence under the recorded premises; renew on a contract or configuration change.",
       "closing_step": "Foundation close, current declared configuration",
-      "evidence_paragraph": "INTERCHANGE::amend:foundation:evidence-dec-xchg-public-printer",
+      "evidence_paragraph": "ENVELOPE::amend:foundation:evidence-dec-xchg-public-printer",
       "hold": "",
       "missing": "Outside scope: future consumers, services and changes to the reviewed premises.",
       "name": "ROOT::dec:xchg:public-printer",
@@ -1780,12 +1780,12 @@
     },
     {
       "claims": [
-        "INTERCHANGE::claim:inclusion:identity-of-type-is-the-printers-question",
-        "INTERCHANGE::claim:inclusion:an-identity-is-the-expression-and-the-rules-it-reaches"
+        "ENVELOPE::claim:inclusion:identity-of-type-is-the-printers-question",
+        "ENVELOPE::claim:inclusion:an-identity-is-the-expression-and-the-rules-it-reaches"
       ],
       "closing_condition": "Passing current-source evidence under the recorded premises; renew on a contract or configuration change.",
       "closing_step": "Foundation close, current declared configuration",
-      "evidence_paragraph": "INTERCHANGE::amend:foundation:evidence-dec-xchg-type-identity",
+      "evidence_paragraph": "ENVELOPE::amend:foundation:evidence-dec-xchg-type-identity",
       "hold": "",
       "missing": "Outside scope: future consumers, services and changes to the reviewed premises.",
       "name": "ROOT::dec:xchg:type-identity",

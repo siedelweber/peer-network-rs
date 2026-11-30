@@ -1,0 +1,24 @@
+{
+  "section": "operations",
+  "value": {
+    "package": "pn-envelope",
+    "path": "packages/envelope/src/theory/eval.rs",
+    "item": "theory::eval::Mismatch::key",
+    "owner": "ENVELOPE",
+    "signature": "fn key (& self) -> Option < ContentKey >",
+    "claim": "ROOT::rule:observe:spans",
+    "mode": "instrumented",
+    "shape": "shape-001"
+  },
+  "review": {
+    "operation": "pn-envelope::packages/envelope/src/theory/eval.rs::theory::eval::Mismatch::key",
+    "body": "{ self . key }",
+    "class_decision": "public-interchange",
+    "item_premise": "This body inherits the public-interchange decision for cddl::eval::Mismatch::key.",
+    "assessments": {
+      "full_recording": "review-011",
+      "secret_flow": "review-002",
+      "exposure_consumers": "review-003"
+    }
+  }
+}

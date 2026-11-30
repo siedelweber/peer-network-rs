@@ -1,0 +1,24 @@
+{
+  "section": "operations",
+  "value": {
+    "package": "pn-envelope",
+    "path": "packages/envelope/src/theory/inclusion.rs",
+    "item": "theory::inclusion::Inclusion::holds",
+    "owner": "ENVELOPE",
+    "signature": "fn holds (& self) -> bool",
+    "claim": "ROOT::rule:observe:spans",
+    "mode": "instrumented",
+    "shape": "shape-001"
+  },
+  "review": {
+    "operation": "pn-envelope::packages/envelope/src/theory/inclusion.rs::theory::inclusion::Inclusion::holds",
+    "body": "{ matches ! (self , Inclusion :: Holds) }",
+    "class_decision": "public-interchange",
+    "item_premise": "This body inherits the public-interchange decision for cddl::inclusion::Inclusion::holds.",
+    "assessments": {
+      "full_recording": "review-019",
+      "secret_flow": "review-002",
+      "exposure_consumers": "review-003"
+    }
+  }
+}

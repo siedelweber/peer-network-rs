@@ -1,0 +1,24 @@
+{
+  "section": "operations",
+  "value": {
+    "package": "pn-envelope",
+    "path": "packages/envelope/src/theory/mod.rs",
+    "item": "theory::Theory::source",
+    "owner": "ENVELOPE",
+    "signature": "fn source (& self) -> & str",
+    "claim": "ROOT::rule:observe:spans",
+    "mode": "instrumented",
+    "shape": "shape-001"
+  },
+  "review": {
+    "operation": "pn-envelope::packages/envelope/src/theory/mod.rs::theory::Theory::source",
+    "body": "{ & self . source }",
+    "class_decision": "public-interchange",
+    "item_premise": "This body inherits the public-interchange decision for cddl::Theory::source.",
+    "assessments": {
+      "full_recording": "review-033",
+      "secret_flow": "review-002",
+      "exposure_consumers": "review-003"
+    }
+  }
+}

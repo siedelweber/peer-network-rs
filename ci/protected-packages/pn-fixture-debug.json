@@ -1285,6 +1285,15 @@
       "checksum": null
     },
     {
+      "name": "pn-envelope",
+      "version": "0.1.0",
+      "features": [
+        "default"
+      ],
+      "source": "workspace:packages/envelope",
+      "checksum": null
+    },
+    {
       "name": "pn-epoch",
       "version": "0.1.0",
       "features": [

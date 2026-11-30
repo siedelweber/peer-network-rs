@@ -1,4 +1,4 @@
 name = "DOCMODEL"
 position = 23
 partitions = [{ position = 27, value = { name = "document-package", owner = "DOCMODEL", pattern = '%s"packages/document/" *VCHAR' } }]
-may_cite = [{ position = 81, value = { owner = "DOCMODEL", target = "ROOT" } }, { position = 82, value = { owner = "DOCMODEL", target = "CBORSERDE" } }, { position = 83, value = { owner = "DOCMODEL", target = "CDDLSERDE" } }, { position = 84, value = { owner = "DOCMODEL", target = "VENDOR" } }, { position = 85, value = { owner = "DOCMODEL", target = "TESTKIT" } }]
+may_cite = [{ position = 80, value = { owner = "DOCMODEL", target = "ROOT" } }, { position = 81, value = { owner = "DOCMODEL", target = "CBORSERDE" } }, { position = 82, value = { owner = "DOCMODEL", target = "CDDLSERDE" } }, { position = 83, value = { owner = "DOCMODEL", target = "VENDOR" } }, { position = 84, value = { owner = "DOCMODEL", target = "TESTKIT" } }]

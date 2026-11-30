@@ -1,0 +1,24 @@
+{
+  "section": "operations",
+  "value": {
+    "package": "pn-envelope",
+    "path": "packages/envelope/src/theory/mod.rs",
+    "item": "theory::Theory::coordinate",
+    "owner": "ENVELOPE",
+    "signature": "fn coordinate (& self) -> (u64 , u64)",
+    "claim": "ROOT::rule:observe:spans",
+    "mode": "instrumented",
+    "shape": "shape-001"
+  },
+  "review": {
+    "operation": "pn-envelope::packages/envelope/src/theory/mod.rs::theory::Theory::coordinate",
+    "body": "{ self . fragment . coordinate () }",
+    "class_decision": "public-interchange",
+    "item_premise": "This body inherits the public-interchange decision for cddl::Theory::coordinate.",
+    "assessments": {
+      "full_recording": "review-035",
+      "secret_flow": "review-002",
+      "exposure_consumers": "review-003"
+    }
+  }
+}

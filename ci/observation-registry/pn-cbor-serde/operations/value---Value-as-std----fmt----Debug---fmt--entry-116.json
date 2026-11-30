@@ -13,7 +13,7 @@
       "kind": "recursion",
       "justification": "Justified: Formatting supplies the public representation to the enclosing observation boundary and must not recursively create another observation.",
       "witness": "CLICOMMON::claim:cli:metering-preserves-inclusive-time-and-owned-work",
-      "boundary": "pn-interchange::packages/interchange/src/accept.rs::accept::Verdict::is_accepted",
+      "boundary": "pn-envelope::packages/envelope/src/accept.rs::accept::Verdict::is_accepted",
       "class_decision": "public-interchange"
     },
     "shape": "shape-001"

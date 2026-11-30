@@ -1,0 +1,24 @@
+{
+  "section": "operations",
+  "value": {
+    "package": "pn-envelope",
+    "path": "packages/envelope/src/theory/mod.rs",
+    "item": "theory::KeySlot < 'a >::required",
+    "owner": "ENVELOPE",
+    "signature": "fn required (& self) -> bool",
+    "claim": "ROOT::rule:observe:spans",
+    "mode": "instrumented",
+    "shape": "shape-001"
+  },
+  "review": {
+    "operation": "pn-envelope::packages/envelope/src/theory/mod.rs::theory::KeySlot < 'a >::required",
+    "body": "{ self . required }",
+    "class_decision": "public-interchange",
+    "item_premise": "This body inherits the public-interchange decision for cddl::KeySlot < 'a >::required.",
+    "assessments": {
+      "full_recording": "review-042",
+      "secret_flow": "review-002",
+      "exposure_consumers": "review-003"
+    }
+  }
+}

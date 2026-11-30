@@ -1,0 +1,9 @@
+{
+  "section": "reviewed_types",
+  "value": {
+    "item": "theory::eval::Exhaustion",
+    "package": "pn-envelope",
+    "path": "packages/envelope/src/theory/eval.rs",
+    "syntax": "# [doc = \" A `.regexp` match that ran out of budget: what it was matching against,\"] # [doc = \" and how much it was given.\"] # [derive (Clone , Debug)] pub (crate) struct Exhaustion { pattern : String , budget : usize , }"
+  }
+}

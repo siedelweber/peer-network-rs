@@ -207,7 +207,7 @@
             "pn-document-derive (build host)",
             "pn-document/naming"
           ],
-          "role": "Namespace/version and stamped selection; designed"
+          "role": "Existing namespace/version, assigned theories, registry, acceptance and bounded driver extracted; declaration-driven stamped selection designed"
         },
         {
           "dependencies": [

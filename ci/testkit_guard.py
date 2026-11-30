@@ -23,6 +23,7 @@ FEATURE_CLASSES = {
     'pn-hash': {'default': 'production', 'blake3': 'production', 'std-adapter': 'production'},
     'pn-cbor-serde': {'default': 'production', 'alloc': 'production', 'serde': 'production', 'value': 'production', 'test-support': 'development-only'},
     'pn-document': {'default': 'production'},
+    'pn-envelope': {'default': 'production'},
     'pn-cddl-serde': {},
     'pn-records': {'test-support': 'development-only'},
     'pn-secret-home': {}, 'pn-testkit': {}, 'pn-verification': {},

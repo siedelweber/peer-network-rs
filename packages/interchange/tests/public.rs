@@ -13,6 +13,44 @@ fn facade_value_identity() {
     assert_eq!(facade_error.to_string(), "input ends inside an item at byte 1");
 }
 
+/// The facade retains the leaf's nominal carriers across the envelope boundary.
+/// ´test:integration:facade-nominal-types´
+#[test]
+fn facade_nominal_types() {
+    use std::any::TypeId;
+
+    assert_eq!(
+        TypeId::of::<pn_envelope::NamespaceLabel>(),
+        TypeId::of::<pn_interchange::NamespaceLabel>()
+    );
+    assert_eq!(TypeId::of::<pn_envelope::Version>(), TypeId::of::<pn_interchange::Version>());
+    assert_eq!(
+        TypeId::of::<pn_envelope::Coordinate>(),
+        TypeId::of::<pn_interchange::Coordinate>()
+    );
+    assert_eq!(TypeId::of::<pn_envelope::Theory>(), TypeId::of::<pn_interchange::Theory>());
+    assert_eq!(
+        TypeId::of::<pn_envelope::Registry>(),
+        TypeId::of::<pn_interchange::Registry>()
+    );
+    assert_eq!(
+        TypeId::of::<pn_envelope::Document>(),
+        TypeId::of::<pn_interchange::Document>()
+    );
+    assert_eq!(
+        TypeId::of::<pn_envelope::Envelope>(),
+        TypeId::of::<pn_interchange::Envelope>()
+    );
+    assert_eq!(
+        TypeId::of::<pn_envelope::TheoryError>(),
+        TypeId::of::<pn_interchange::TheoryError>()
+    );
+    assert_eq!(
+        TypeId::of::<pn_envelope::EnvelopeError>(),
+        TypeId::of::<pn_interchange::EnvelopeError>()
+    );
+}
+
 /// Claim: Prefix decoding exposes exactly the first value's extent while strict decoding refuses trailing bytes.
 /// ´claim:vectors:public-prefix-extent´
 /// ´test:integration:prefix-extent´

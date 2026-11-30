@@ -2099,6 +2099,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "pn-envelope"
+version = "0.1.0"
+dependencies = [
+ "pn-cbor-serde",
+ "pn-cddl-serde",
+ "pn-document",
+ "proptest",
+ "thiserror",
+ "tracing",
+]
+
+[[package]]
 name = "pn-epoch"
 version = "0.1.0"
 dependencies = [
@@ -2181,8 +2193,8 @@ dependencies = [
  "cli-common",
  "criterion",
  "pn-cbor-serde",
- "pn-cddl-serde",
  "pn-document",
+ "pn-envelope",
  "pn-testkit",
  "proptest",
  "secrecy",

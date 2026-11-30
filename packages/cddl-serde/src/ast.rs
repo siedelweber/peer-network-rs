@@ -65,6 +65,13 @@ pub fn entry_key(entry: &GroupEntry) -> Option<u64> {
     let GroupEntryKind::Member { key: Some(key), .. } = &entry.kind else {
         return None;
     };
+    member_key_uint(key)
+}
+
+/// The unsigned literal pinned by a member key, independent of assignability.
+#[doc(hidden)]
+#[must_use]
+pub fn member_key_uint(key: &MemberKey) -> Option<u64> {
     let number = match &key.kind {
         MemberKeyKind::Value(value) => match &value.kind {
             ValueKind::Number(number) => number,

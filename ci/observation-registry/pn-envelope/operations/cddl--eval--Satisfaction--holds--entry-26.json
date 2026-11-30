@@ -1,0 +1,24 @@
+{
+  "section": "operations",
+  "value": {
+    "package": "pn-envelope",
+    "path": "packages/envelope/src/theory/eval.rs",
+    "item": "theory::eval::Satisfaction::holds",
+    "owner": "ENVELOPE",
+    "signature": "fn holds (& self) -> bool",
+    "claim": "ROOT::rule:observe:spans",
+    "mode": "instrumented",
+    "shape": "shape-001"
+  },
+  "review": {
+    "operation": "pn-envelope::packages/envelope/src/theory/eval.rs::theory::eval::Satisfaction::holds",
+    "body": "{ matches ! (self , Satisfaction :: Holds) }",
+    "class_decision": "public-interchange",
+    "item_premise": "This body inherits the public-interchange decision for cddl::eval::Satisfaction::holds.",
+    "assessments": {
+      "full_recording": "review-010",
+      "secret_flow": "review-002",
+      "exposure_consumers": "review-003"
+    }
+  }
+}

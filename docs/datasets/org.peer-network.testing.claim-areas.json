@@ -474,6 +474,48 @@
       "owner": "NODE",
       "register": "NODE::def:node:scope",
       "stake": "A controller that publishes readiness early, repeats start or extends retirement can violate the supervisor’s start and stop contract."
+    },
+    {
+      "area": "cddl",
+      "contract": "ENVELOPE::sec:envelope:area-cddl",
+      "owner": "ENVELOPE",
+      "register": "ENVELOPE::sec:envelope:area-cddl",
+      "stake": "If CDDL claims fail, schema acceptance can disagree with the declared label language or evaluable subset."
+    },
+    {
+      "area": "companion",
+      "contract": "ENVELOPE::sec:envelope:area-companion",
+      "owner": "ENVELOPE",
+      "register": "ENVELOPE::sec:envelope:area-companion",
+      "stake": "If companion claims fail, an earlier reader can receive a schema with unintended edits."
+    },
+    {
+      "area": "fragment",
+      "contract": "ENVELOPE::sec:envelope:area-fragment",
+      "owner": "ENVELOPE",
+      "register": "ENVELOPE::sec:envelope:area-fragment",
+      "stake": "If fragment claims fail, unsupported schema forms can enter algorithms whose guarantees require the assignable fragment."
+    },
+    {
+      "area": "inclusion",
+      "contract": "ENVELOPE::sec:envelope:area-inclusion",
+      "owner": "ENVELOPE",
+      "register": "ENVELOPE::sec:envelope:area-inclusion",
+      "stake": "If inclusion claims fail, incompatible theories can be mistaken for additive refinements."
+    },
+    {
+      "area": "restraint",
+      "contract": "ENVELOPE::sec:envelope:area-restraint",
+      "owner": "ENVELOPE",
+      "register": "ENVELOPE::sec:envelope:area-restraint",
+      "stake": "If restraint claims fail, an implicit schema reach can admit forbidden values."
+    },
+    {
+      "area": "theories",
+      "contract": "ENVELOPE::sec:envelope:area-theories",
+      "owner": "ENVELOPE",
+      "register": "ENVELOPE::sec:envelope:area-theories",
+      "stake": "If theory claims fail, registered schema identity and validation can diverge."
     }
   ]
 }

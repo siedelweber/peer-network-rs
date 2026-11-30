@@ -330,10 +330,6 @@
           "target": "ROOT"
         },
         {
-          "owner": "INTERCHANGE",
-          "target": "CDDLSERDE"
-        },
-        {
           "owner": "DOCMODEL",
           "target": "ROOT"
         },
@@ -356,6 +352,26 @@
         {
           "owner": "INTERCHANGE",
           "target": "DOCMODEL"
+        },
+        {
+          "owner": "ENVELOPE",
+          "target": "ROOT"
+        },
+        {
+          "owner": "ENVELOPE",
+          "target": "CBORSERDE"
+        },
+        {
+          "owner": "ENVELOPE",
+          "target": "CDDLSERDE"
+        },
+        {
+          "owner": "ENVELOPE",
+          "target": "DOCMODEL"
+        },
+        {
+          "owner": "INTERCHANGE",
+          "target": "ENVELOPE"
         }
       ],
       "name": "declaration",
@@ -383,7 +399,8 @@
         "HASH",
         "CBORSERDE",
         "CDDLSERDE",
-        "DOCMODEL"
+        "DOCMODEL",
+        "ENVELOPE"
       ],
       "partitions": [
         {
@@ -525,6 +542,11 @@
           "name": "document-package",
           "owner": "DOCMODEL",
           "pattern": "%s\"packages/document/\" *VCHAR"
+        },
+        {
+          "name": "envelope-package",
+          "owner": "ENVELOPE",
+          "pattern": "%s\"packages/envelope/\" *VCHAR"
         }
       ],
       "root_owner": "ROOT"

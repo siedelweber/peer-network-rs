@@ -76,39 +76,30 @@
 
 #![warn(missing_docs, missing_debug_implementations)]
 
-mod accept;
-mod cddl;
 pub mod control_register;
 pub mod control_schema;
 mod decode {
     pub use pn_cbor_serde::decode::*;
 }
-mod document;
 mod encode;
-mod envelope;
 mod error;
-mod label;
 mod observe;
-mod registry;
 mod value {
     pub use pn_cbor_serde::value::*;
 }
-mod version;
 
-pub use accept::{Instrument, Rejection, RejectionCause, Under, Verdict, accept, dispatch, dispatch_prefix};
-pub use cddl::{
-    BaseTheory, ImplicitReach, Inclusion, InclusionBreach, KeySlot, Mismatch, MismatchKind, OpenTheory, Provision, Restrained,
-    RestraintReport, Satisfaction, Theory, check_inclusion, global, satisfies, satisfies_global, satisfies_open,
-};
 pub use decode::{CanonicalItem, CanonicalUsage, TransportLimits, TransportUsage};
 pub use encode::{
     ResponseView, ResponseWriteError, SecretEncodingLimit, SecretValue, TransportMessage, write_transport_response,
 };
-pub use envelope::{Content, ContentKey, Document, Envelope, MAX_ENVELOPE_PREFIX};
-pub use error::{AcquireError, EnvelopeError, Error, LabelError, RegexpError, TheoryError};
-pub use label::NamespaceLabel;
+pub use error::Error;
 pub use pn_cbor_serde::{DecodeError, ValueError};
 pub use pn_cbor_serde::{EncodingError, EncodingUsage};
-pub use registry::Registry;
+pub use pn_document::RegexpError;
+pub use pn_envelope::{
+    AcquireError, BaseTheory, Content, ContentKey, Coordinate, Document, Envelope, EnvelopeError, ImplicitReach, Inclusion,
+    InclusionBreach, Instrument, KeySlot, LabelError, MAX_ENVELOPE_PREFIX, Mismatch, MismatchKind, NamespaceLabel, OpenTheory,
+    Provision, Registry, Rejection, RejectionCause, Restrained, RestraintReport, Satisfaction, Theory, TheoryError, Under,
+    Verdict, Version, accept, check_inclusion, dispatch, dispatch_prefix, global, satisfies, satisfies_global, satisfies_open,
+};
 pub use value::{Array, Bytes, Float, FloatWidth, Map, Negative, Simple, Tag, Text, TransferError, Value};
-pub use version::{Coordinate, Version};

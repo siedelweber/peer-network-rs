@@ -1,0 +1,24 @@
+{
+  "section": "operations",
+  "value": {
+    "package": "pn-envelope",
+    "path": "packages/envelope/src/theory/mod.rs",
+    "item": "theory::Theory::label",
+    "owner": "ENVELOPE",
+    "signature": "fn label (& self) -> & NamespaceLabel",
+    "claim": "ROOT::rule:observe:spans",
+    "mode": "instrumented",
+    "shape": "shape-001"
+  },
+  "review": {
+    "operation": "pn-envelope::packages/envelope/src/theory/mod.rs::theory::Theory::label",
+    "body": "{ self . fragment . label () }",
+    "class_decision": "public-interchange",
+    "item_premise": "This body inherits the public-interchange decision for cddl::Theory::label.",
+    "assessments": {
+      "full_recording": "review-034",
+      "secret_flow": "review-002",
+      "exposure_consumers": "review-003"
+    }
+  }
+}

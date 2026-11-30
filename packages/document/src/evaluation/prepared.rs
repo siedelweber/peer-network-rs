@@ -47,6 +47,24 @@ pub struct PreparedTheory {
 }
 
 impl PreparedTheory {
+    /// Derive the open companion from already resolved syntax and compiled patterns.
+    ///
+    /// References in the new body must resolve in this theory's rule table;
+    /// pattern operands must retain their original source offsets.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_root_body(&self, body: RuleBody) -> Self {
+        // (´[ROOT-inv:xchg:prepared-controls]´) A derived body may use only prepared controls.
+        debug_assert!(
+            root_controls_supported(&body),
+            "inv:xchg:prepared-controls: derived root control is evaluable"
+        );
+        Self {
+            syntax: self.syntax.with_root_body(body),
+            patterns: self.patterns.clone(),
+        }
+    }
+
     /// The resolved source syntax.
     #[must_use]
     pub fn ast(&self) -> &ast::Cddl {
@@ -78,6 +96,19 @@ impl PreparedTheory {
     pub fn pattern_count(&self) -> usize {
         self.patterns.len()
     }
+}
+
+/// Whether a derived root can use the prepared evaluator's control arms.
+fn root_controls_supported(body: &RuleBody) -> bool {
+    ast::for_each_operation(body, &mut |operation| {
+        if let Operator::Control(name) = &operation.operator
+            && !EVALUABLE.contains(&name.text.as_str())
+        {
+            return Err(());
+        }
+        Ok(())
+    })
+    .is_ok()
 }
 
 /// Compile patterns, then check controls in their original order.
@@ -168,5 +199,25 @@ fn single(ty: &ast::Type) -> Option<&ast::Type2> {
     match ty.choices.as_slice() {
         [only] if only.operation.is_none() => Some(&only.target),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pn_cddl_serde::ast::RuleBody;
+
+    use super::prepare_syntax;
+
+    /// A derived root cannot bypass the prepared-control boundary.
+    /// ´test:unit:derived-root-control-assertion´
+    #[test]
+    #[should_panic(expected = "inv:xchg:prepared-controls: derived root control is evaluable")]
+    fn derived_root_control_assertion() {
+        let base = pn_cddl_serde::parse::parse("e = uint").expect("valid base syntax");
+        let base = pn_cddl_serde::resolve::resolve(base).expect("resolved base syntax");
+        let prepared = prepare_syntax(base).expect("prepared base theory");
+        let mock = pn_cddl_serde::parse::parse("e = uint .within uint").expect("valid mock syntax");
+        let body: RuleBody = mock.rules.first().expect("mock root").body.clone();
+        drop(prepared.with_root_body(body));
     }
 }

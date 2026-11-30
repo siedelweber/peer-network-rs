@@ -13,7 +13,7 @@
       "kind": "inherited",
       "justification": "Justified: Structural value traits inherit the labelled canonical coding and theory operation that consumes the value; recording them again would duplicate full payloads during hashing, comparison, cloning or teardown.",
       "witness": "CLICOMMON::claim:cli:metering-preserves-inclusive-time-and-owned-work",
-      "boundary": "pn-interchange::packages/interchange/src/accept.rs::accept::Verdict::is_accepted",
+      "boundary": "pn-envelope::packages/envelope/src/accept.rs::accept::Verdict::is_accepted",
       "class_decision": "value-traits"
     },
     "shape": "shape-001"

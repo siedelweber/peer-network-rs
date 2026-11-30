@@ -143,13 +143,9 @@ impl EvaluationMismatch {
 /// Judge the root map with the existing evaluator.
 #[must_use]
 pub fn judge_map(value: &Value, prepared: &PreparedTheory) -> Evaluation {
-    judge_map_parts(value, prepared.ast(), prepared.rules(), prepared.patterns())
-}
-
-/// Judge a derived companion using its cloned syntax, table, and patterns.
-#[doc(hidden)]
-#[must_use]
-pub fn judge_map_parts(value: &Value, cddl: &Cddl, table: &RuleTable, patterns: &BTreeMap<usize, XsdPattern>) -> Evaluation {
+    let cddl = prepared.ast();
+    let table = prepared.rules();
+    let patterns = prepared.patterns();
     let Value::Map(map) = value else {
         return Evaluation::Fails(vec![EvaluationMismatch::whole("a map".to_owned(), render(value))]);
     };

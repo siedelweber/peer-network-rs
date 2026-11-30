@@ -1,0 +1,24 @@
+{
+  "section": "operations",
+  "value": {
+    "package": "pn-envelope",
+    "path": "packages/envelope/src/theory/mod.rs",
+    "item": "theory::global",
+    "owner": "ENVELOPE",
+    "signature": "fn global () -> & 'static BaseTheory",
+    "claim": "ROOT::rule:observe:spans",
+    "mode": "instrumented",
+    "shape": "shape-001"
+  },
+  "review": {
+    "operation": "pn-envelope::packages/envelope/src/theory/mod.rs::theory::global",
+    "body": "{ static GLOBAL : OnceLock < BaseTheory > = OnceLock :: new () ; GLOBAL . get_or_init (BaseTheory :: build) }",
+    "class_decision": "public-interchange",
+    "item_premise": "This body inherits the public-interchange decision for cddl::global.",
+    "assessments": {
+      "full_recording": "review-044",
+      "secret_flow": "review-002",
+      "exposure_consumers": "review-003"
+    }
+  }
+}

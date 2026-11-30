@@ -774,3 +774,36 @@ allowances = []
 
 [DOCMODEL."profile.tests-conform"]
 allowances = []
+
+[ENVELOPE."labels.citations-import-form"]
+allowances = []
+
+[ENVELOPE."labels.citations-imported-resolve"]
+allowances = []
+
+[ENVELOPE."labels.citations-layer-conform"]
+allowances = []
+
+[ENVELOPE."labels.citations-local-resolve"]
+allowances = []
+
+[ENVELOPE."labels.generated-regions-conform"]
+allowances = []
+
+[ENVELOPE."labels.heads-conform"]
+allowances = []
+
+[ENVELOPE."labels.mints-kind-conform"]
+allowances = []
+
+[ENVELOPE."labels.mints-unique"]
+allowances = []
+
+[ENVELOPE."labels.mints-well-formed"]
+allowances = []
+
+[ENVELOPE."labels.outlines-conform"]
+allowances = []
+
+[ENVELOPE."profile.tests-conform"]
+allowances = []

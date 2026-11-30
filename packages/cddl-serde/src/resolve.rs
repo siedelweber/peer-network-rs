@@ -120,6 +120,24 @@ impl ResolvedSyntax {
     pub fn rules(&self) -> &RuleTable {
         &self.rules
     }
+
+    /// Reuse checked references after changing only the root body.
+    ///
+    /// References in the new body must resolve in this view's rule table;
+    /// pattern operands must retain their original source offsets.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_root_body(&self, body: RuleBody) -> Self {
+        let mut ast = self.ast.clone();
+        let rules = match ast.rules.first_mut() {
+            Some(root) => {
+                root.body = body.clone();
+                self.rules.with_rule_body(&root.name.text, body)
+            }
+            None => self.rules.clone(),
+        };
+        Self { ast, rules }
+    }
 }
 
 /// Check every reference and consume the parsed source into a resolved view.
