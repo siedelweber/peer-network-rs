@@ -1,6 +1,6 @@
-//! Canonical CBOR values, validation, and byte encoding.
+//! CBOR values, validation, byte encoding, and raw explicit serde profiles.
 //!
-//! General serde mapping and document construction belong to later layers.
+//! Document construction and typed profile metadata remain later work.
 
 #![warn(missing_docs, missing_debug_implementations)]
 
@@ -11,17 +11,36 @@ pub use error::DecodeError;
 #[doc(hidden)]
 pub use serde_core as serde;
 
+#[cfg(feature = "serde")]
+mod de;
+#[cfg(feature = "serde")]
+mod frame;
+#[cfg(feature = "serde")]
+mod key;
+#[cfg(feature = "serde")]
+mod profile;
+#[cfg(feature = "serde")]
+mod ser;
+#[cfg(feature = "serde")]
+pub use de::{from_seed, from_slice};
+#[cfg(feature = "serde")]
+pub use frame::Frame;
+#[cfg(feature = "serde")]
+pub use profile::{Error, ErrorKind, Limits, Mode, NonePolicy, Profile, Repr};
+#[cfg(feature = "serde")]
+pub use ser::to_slice;
+
 #[cfg(feature = "value")]
 #[doc(hidden)]
 pub mod decode;
 #[cfg(feature = "value")]
 #[doc(hidden)]
 pub mod encode;
-#[cfg(feature = "value")]
+#[cfg(any(feature = "value", feature = "serde"))]
 mod grammar;
 #[cfg(feature = "value")]
 mod observe;
-#[cfg(feature = "value")]
+#[cfg(any(feature = "value", feature = "serde"))]
 mod scalar;
 #[cfg(feature = "value")]
 #[doc(hidden)]

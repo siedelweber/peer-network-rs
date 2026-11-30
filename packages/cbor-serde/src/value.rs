@@ -1575,7 +1575,7 @@ impl Float {
         ret
     )]
     pub fn from_f64(v: f64) -> Result<Float, ValueError> {
-        let (width, bits) = reduce_f64(v).ok_or(ValueError::NonCanonicalFloat)?;
+        let (width, bits) = reduce_f64(v).ok_or(ValueError::NonCanonicalFloat)?.parts();
         Ok(Float { width, bits })
     }
 

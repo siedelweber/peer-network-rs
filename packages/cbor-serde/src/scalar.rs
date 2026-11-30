@@ -21,6 +21,7 @@ pub enum FloatWidth {
 }
 
 impl FloatWidth {
+    #[cfg(feature = "value")]
     pub(crate) const fn initial_byte(self) -> u8 {
         match self {
             FloatWidth::Half => 0xf9,
@@ -29,6 +30,7 @@ impl FloatWidth {
         }
     }
 
+    #[cfg(feature = "value")]
     pub(crate) const fn argument_len(self) -> usize {
         match self {
             FloatWidth::Half => 2,
@@ -42,21 +44,37 @@ impl FloatWidth {
 /// binary64.
 const CANONICAL_NAN_F64: u64 = 0x7ff8_0000_0000_0000;
 
+pub(crate) enum ReducedFloat {
+    Half(u16),
+    Single(u32),
+    Double(u64),
+}
+
+impl ReducedFloat {
+    pub(crate) fn parts(self) -> (FloatWidth, u64) {
+        match self {
+            Self::Half(bits) => (FloatWidth::Half, u64::from(bits)),
+            Self::Single(bits) => (FloatWidth::Single, u64::from(bits)),
+            Self::Double(bits) => (FloatWidth::Double, bits),
+        }
+    }
+}
+
 /// Return the shortest width and bits, or refuse a noncanonical NaN.
 // Justified: narrowing is a probe whose round-trip bits are checked before accepting the shorter representation.
 #[allow(clippy::cast_possible_truncation)]
-pub(crate) fn reduce_f64(v: f64) -> Option<(FloatWidth, u64)> {
+pub(crate) fn reduce_f64(v: f64) -> Option<ReducedFloat> {
     let bits = v.to_bits();
     if v.is_nan() {
-        return (bits == CANONICAL_NAN_F64).then_some((FloatWidth::Half, 0x7e00));
+        return (bits == CANONICAL_NAN_F64).then_some(ReducedFloat::Half(0x7e00));
     }
     let single = v as f32;
     if f64::from(single).to_bits() != bits {
-        return Some((FloatWidth::Double, bits));
+        return Some(ReducedFloat::Double(bits));
     }
     match half_from_single(single.to_bits()) {
-        Some(half) => Some((FloatWidth::Half, u64::from(half))),
-        None => Some((FloatWidth::Single, u64::from(single.to_bits()))),
+        Some(half) => Some(ReducedFloat::Half(half)),
+        None => Some(ReducedFloat::Single(single.to_bits())),
     }
 }
 

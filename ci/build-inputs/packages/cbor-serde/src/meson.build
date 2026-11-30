@@ -10,6 +10,11 @@ local_inputs = [
   ['packages/cbor-serde/src/value.rs', 'fmt,clippy,test-build,tests,linter,observation-syntax', ''],
   ['packages/cbor-serde/src/grammar.rs', 'fmt,clippy,test-build,tests,linter,observation-syntax', ''],
   ['packages/cbor-serde/src/scalar.rs', 'fmt,clippy,test-build,tests,linter,observation-syntax', ''],
+  ['packages/cbor-serde/src/profile.rs', 'fmt,clippy,test-build,tests,linter,observation-syntax', ''],
+  ['packages/cbor-serde/src/frame.rs', 'fmt,clippy,test-build,tests,linter,observation-syntax', ''],
+  ['packages/cbor-serde/src/key.rs', 'fmt,clippy,test-build,tests,linter,observation-syntax', ''],
+  ['packages/cbor-serde/src/ser.rs', 'fmt,clippy,test-build,tests,linter,observation-syntax', ''],
+  ['packages/cbor-serde/src/de.rs', 'fmt,clippy,test-build,tests,linter,observation-syntax', ''],
 ]
 foreach row : local_inputs
   graph_files += files(meson.project_source_root() / row[0])

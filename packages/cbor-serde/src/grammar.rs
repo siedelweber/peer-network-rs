@@ -126,10 +126,20 @@ pub(crate) enum ItemHead {
     Negative(u64),
     Bytes(u64),
     Text(u64),
-    Array { count: u64, indefinite: bool },
-    Map { count: u64, indefinite: bool },
+    Array {
+        count: u64,
+        indefinite: bool,
+    },
+    Map {
+        count: u64,
+        indefinite: bool,
+    },
+    #[cfg(feature = "value")]
     Tag(u64),
-    Scalar { additional: u8, argument: u64 },
+    Scalar {
+        additional: u8,
+        argument: u64,
+    },
 }
 
 pub(crate) fn item_head(head: &Head, transport: bool, offset: usize) -> Result<ItemHead, DecodeError> {
@@ -147,7 +157,10 @@ pub(crate) fn item_head(head: &Head, transport: bool, offset: usize) -> Result<I
             indefinite: head.additional == 31,
         },
         6 if transport => return Err(DecodeError::TransportValue { offset }),
+        #[cfg(feature = "value")]
         6 => ItemHead::Tag(head.argument),
+        #[cfg(not(feature = "value"))]
+        6 => return Err(DecodeError::TransportValue { offset }),
         _ => ItemHead::Scalar {
             additional: head.additional,
             argument: head.argument,
@@ -182,12 +195,14 @@ pub const fn head_span(initial: u8) -> usize {
 ///
 /// # Errors
 /// Refuses truncated heads, invalid additional information and nonpreferred arguments.
+#[cfg(feature = "value")]
 pub fn read_head(input: &[u8], position: &mut usize) -> Result<Head, DecodeError> {
     read_head_with(input, position, false, |_, _| Ok(()))
 }
 
 /// Find the end of one already validated item using the decoder's head grammar.
 /// The canonical walk has already checked every child and the whole root.
+#[cfg(feature = "value")]
 pub(crate) fn validated_item_end(input: &[u8], position: &mut usize) -> Result<(), DecodeError> {
     let mut pending = 1u64;
     while pending != 0 {
