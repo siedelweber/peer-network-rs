@@ -296,9 +296,9 @@
     },
     {
       "exceptions": 0,
-      "generators": 36,
+      "generators": 40,
       "helpers": 0,
-      "instrumented": 84,
+      "instrumented": 87,
       "name": "pn-act-authentication",
       "number_forms": {
         "exceptions": {
@@ -310,10 +310,10 @@
           "num_relation": "="
         },
         "generators": {
-          "exact": "36",
+          "exact": "40",
           "exact_exact": true,
           "exact_relation": "=",
-          "num": "36",
+          "num": "40",
           "num_exact": true,
           "num_relation": "="
         },
@@ -326,18 +326,18 @@
           "num_relation": "="
         },
         "instrumented": {
-          "exact": "84",
+          "exact": "87",
           "exact_exact": true,
           "exact_relation": "=",
-          "num": "84",
+          "num": "87",
           "num_exact": true,
           "num_relation": "="
         },
         "operations": {
-          "exact": "84",
+          "exact": "87",
           "exact_exact": true,
           "exact_relation": "=",
-          "num": "84",
+          "num": "87",
           "num_exact": true,
           "num_relation": "="
         }
@@ -364,7 +364,7 @@
           "exact_digits": 32
         }
       },
-      "operations": 84
+      "operations": 87
     },
     {
       "exceptions": 3,

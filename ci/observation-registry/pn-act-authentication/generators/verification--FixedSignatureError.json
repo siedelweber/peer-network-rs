@@ -1,0 +1,12 @@
+{
+  "section": "generators",
+  "value": {
+    "item": "verification::FixedSignatureError",
+    "package": "pn-act-authentication",
+    "path": "packages/act-authentication/src/verification.rs",
+    "syntax": "# [derive (Clone , Copy , Debug , PartialEq , Eq)]",
+    "kind": "derive",
+    "class_decision": "authentication-public",
+    "expansion_review": "Generated equality, cloning and Debug use public values; no secret or cryptographic operation is generated."
+  }
+}

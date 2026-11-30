@@ -1,0 +1,9 @@
+{
+  "section": "reviewed_types",
+  "value": {
+    "item": "common::ApprovalError",
+    "package": "pn-act-authentication",
+    "path": "packages/act-authentication/src/common.rs",
+    "syntax": "# [doc = \" Refusal of a typed recorded-key approval comparison.\"] # [doc = \" (´[ROOT-amend:crypto:common-approval-fixtures]´)\"] # [derive (Clone , Copy , Debug , PartialEq , Eq , thiserror :: Error)] pub enum ApprovalError { # [error (\"act message unavailable: {0}\")] Message (CommonError) , # [error (\"pair act name differs\")] PairActName , # [error (\"witness act name differs\")] WitnessActName , # [error (\"recorded verification key is invalid\")] Key , # [error (\"verification context unavailable\")] VerificationContext , # [error (\"recorded signature is invalid\")] Signature , }"
+  }
+}

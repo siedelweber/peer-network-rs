@@ -26,6 +26,19 @@ pub enum VerificationError {
     InvalidSignature,
 }
 
+/// The fixed-width key path can refuse only point validity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FixedKeyError {
+    InvalidKey,
+}
+
+/// The fixed-width signature path has no length refusal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FixedSignatureError {
+    ContextCapacity,
+    InvalidSignature,
+}
+
 impl VerificationKey {
     /// Parse exactly one x-only point before it can authorize verification or membership.
     /// (´def:authentication:verification-admission´)
@@ -44,6 +57,10 @@ impl VerificationKey {
     )]
     pub fn parse(bytes: &[u8]) -> Result<Self, VerificationError> {
         let bytes = bytes.try_into().map_err(|_| VerificationError::KeyLength)?;
+        Self::from_fixed(bytes).map_err(|FixedKeyError::InvalidKey| VerificationError::InvalidKey)
+    }
+
+    pub(crate) fn from_fixed(bytes: &[u8; 32]) -> Result<Self, FixedKeyError> {
         backend::parse(bytes).map(Self)
     }
 
@@ -69,7 +86,14 @@ impl VerificationKey {
     pub fn verify(&self, signature: &[u8], message: &[u8]) -> Result<(), VerificationError> {
         let message = message.try_into().map_err(|_| VerificationError::MessageLength)?;
         let signature = signature.try_into().map_err(|_| VerificationError::SignatureLength)?;
-        backend::verify(&self.0, signature, message)
+        self.verify_fixed(signature, message).map_err(|error| match error {
+            FixedSignatureError::ContextCapacity => VerificationError::ContextCapacity,
+            FixedSignatureError::InvalidSignature => VerificationError::InvalidSignature,
+        })
+    }
+
+    pub(crate) fn verify_fixed(&self, signature: &[u8; 64], message: &[u8; 32]) -> Result<(), FixedSignatureError> {
+        backend::verify(&self.0, signature, *message)
     }
 }
 

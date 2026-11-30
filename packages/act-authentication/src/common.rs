@@ -1,6 +1,7 @@
 //! Pure major-one common act documents. These operations do not resolve a reference or verify an approval.
 //! (´[ROOT-amend:identity:common-static-admission]´)
 
+use crate::verification::{FixedKeyError, FixedSignatureError, VerificationKey};
 use pn_interchange::{
     Array, CanonicalUsage, Coordinate, DecodeError, EncodingError, EncodingUsage, Map, NamespaceLabel, Registry, Text, Theory,
     Value,
@@ -593,6 +594,112 @@ impl WitnessedActDocument {
 )]
 pub fn act_approval_message(act: &ActDocument, limits: Limits) -> Result<[u8; 32], CommonError> {
     Ok(*act.name(limits)?.as_bytes())
+}
+
+/// Refusal of a typed recorded-key approval comparison.
+/// (´[ROOT-amend:crypto:common-approval-fixtures]´)
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum ApprovalError {
+    #[error("act message unavailable: {0}")]
+    Message(CommonError),
+    #[error("pair act name differs")]
+    PairActName,
+    #[error("witness act name differs")]
+    WitnessActName,
+    #[error("recorded verification key is invalid")]
+    Key,
+    #[error("verification context unavailable")]
+    VerificationContext,
+    #[error("recorded signature is invalid")]
+    Signature,
+}
+
+/// A successful comparison of one witness, one act and the witness's recorded key.
+/// (´[ROOT-amend:crypto:common-approval-fixtures]´)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RecordedKeyApproval {
+    act_name: ActDocumentName,
+    key: [u8; 32],
+}
+
+impl RecordedKeyApproval {
+    #[must_use]
+    #[tracing::instrument(
+        name = "amend:crypto:common-approval-fixtures",
+        fields(
+            execution_owner = "ACTAUTH",
+            claim_owner = "ROOT",
+            claim_label = "amend:crypto:common-approval-fixtures",
+            source_item = "common::RecordedKeyApproval::act_name"
+        ),
+        ret
+    )]
+    pub fn act_name(&self) -> ActDocumentName {
+        self.act_name
+    }
+
+    #[must_use]
+    #[tracing::instrument(
+        name = "amend:crypto:common-approval-fixtures",
+        fields(
+            execution_owner = "ACTAUTH",
+            claim_owner = "ROOT",
+            claim_label = "amend:crypto:common-approval-fixtures",
+            source_item = "common::RecordedKeyApproval::key"
+        ),
+        ret
+    )]
+    pub fn key(&self) -> &[u8; 32] {
+        &self.key
+    }
+}
+
+/// Compare a witness's recorded key and signature with this act's computed name.
+/// (´[ROOT-amend:crypto:common-approval-fixtures]´)
+/// Success does not identify a signer: the key is the witness's own, and a claim about who approved needs a separate comparison of `key()` with an admitted key.
+///
+/// # Errors
+/// Returns the first message, pair, witness, key, context or signature refusal.
+#[tracing::instrument(
+    name = "amend:crypto:common-approval-fixtures",
+    fields(
+        execution_owner = "ACTAUTH",
+        claim_owner = "ROOT",
+        claim_label = "amend:crypto:common-approval-fixtures",
+        source_item = "common::verify_act_approval"
+    ),
+    ret
+)]
+pub fn verify_act_approval(
+    act: &ActDocument,
+    witness: &WitnessedActDocument,
+    pair_act_name: ActDocumentName,
+    limits: Limits,
+) -> Result<RecordedKeyApproval, ApprovalError> {
+    let act_name = act.name(limits).map_err(ApprovalError::Message)?;
+    if act_name != pair_act_name {
+        return Err(ApprovalError::PairActName);
+    }
+    if act_name.as_bytes() != witness.act() {
+        return Err(ApprovalError::WitnessActName);
+    }
+    let key = VerificationKey::from_fixed(witness.key()).map_err(|FixedKeyError::InvalidKey| ApprovalError::Key)?;
+    let mut signature = [0; 64];
+    for (target, source) in signature
+        .iter_mut()
+        .zip(witness.signature_first().iter().chain(witness.signature_second()))
+    {
+        *target = *source;
+    }
+    key.verify_fixed(&signature, act_name.as_bytes())
+        .map_err(|error| match error {
+            FixedSignatureError::ContextCapacity => ApprovalError::VerificationContext,
+            FixedSignatureError::InvalidSignature => ApprovalError::Signature,
+        })?;
+    Ok(RecordedKeyApproval {
+        act_name,
+        key: *witness.key(),
+    })
 }
 
 fn encode_fixed<const N: usize>(

@@ -5,7 +5,7 @@
     "path": "packages/act-authentication/src/verification/backend.rs",
     "item": "verification::backend::verify",
     "owner": "ACTAUTH",
-    "signature": "fn verify (key : & Key , signature : & [u8 ; 64] , message : [u8 ; 32]) -> Result < () , super :: VerificationError >",
+    "signature": "fn verify (key : & Key , signature : & [u8 ; 64] , message : [u8 ; 32]) -> Result < () , super :: FixedSignatureError >",
     "claim": "ACTAUTH::def:authentication:verification-admission",
     "shape": "shape-wallet",
     "mode": "instrumented"
@@ -13,7 +13,7 @@
   "review": {
     "operation": "pn-act-authentication::packages/act-authentication/src/verification/backend.rs::verification::backend::verify",
     "class_decision": "authentication-public",
-    "body": "{ # [cfg (test)] super :: tests :: visit (super :: tests :: Stage :: Verify) ; let signature = secp256k1_zkp :: schnorr :: Signature :: from_slice (signature) . map_err (| _ | super :: VerificationError :: SignatureLength) ? ; let message = secp256k1_zkp :: Message :: from_digest (message) ; let mut storage = [secp256k1_zkp :: ffi :: types :: AlignedType :: zeroed () ; 64] ; let context = secp256k1_zkp :: Secp256k1 :: preallocated_verification_only (& mut storage) . map_err (| _ | super :: VerificationError :: ContextCapacity) ? ; context . verify_schnorr (& signature , & message , & key . 0) . map_err (| _ | super :: VerificationError :: InvalidSignature) }",
+    "body": "{ # [cfg (test)] super :: tests :: visit (super :: tests :: Stage :: Verify) ; let signature = secp256k1_zkp :: schnorr :: Signature :: from_slice (signature) . map_err (| _ | super :: FixedSignatureError :: InvalidSignature) ? ; let message = secp256k1_zkp :: Message :: from_digest (message) ; let mut storage = [secp256k1_zkp :: ffi :: types :: AlignedType :: zeroed () ; 64] ; # [cfg (test)] if super :: tests :: context_unavailable () { return Err (super :: FixedSignatureError :: ContextCapacity) ; } let context = secp256k1_zkp :: Secp256k1 :: preallocated_verification_only (& mut storage) . map_err (| _ | super :: FixedSignatureError :: ContextCapacity) ? ; context . verify_schnorr (& signature , & message , & key . 0) . map_err (| _ | super :: FixedSignatureError :: InvalidSignature) }",
     "assessments": {
       "full_recording": "authentication-public",
       "secret_flow": "authentication-public",

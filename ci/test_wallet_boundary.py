@@ -14,6 +14,40 @@ import os
 
 
 class WalletBoundary(unittest.TestCase):
+    def test_common_approval_fixture_boundary(self):
+        """The fixture signer remains private and a path module cannot import it into the library.
+        ´test:integration:test-common-approval-fixture-boundary´
+        """
+        import authentication_crypto
+        from wallet_boundary import check_fixture_inclusion
+        example = Path(authentication_crypto.EXAMPLE).read_text()
+        authentication_crypto.check_example(example)
+        for changed in (
+            example.replace('sign_schnorr_with_aux_rand', 'sign_schnorr_no_aux_rand'),
+            example.replace('fn run()', 'pub fn run()'),
+            example.replace('fn run()', 'pub async fn run()'),
+            example + '\nuse secp256k1_zkp as another_binding;\n',
+            example + '\nuse pn_act_authentication::common::act_approval_message;\n',
+            example + '\nuse pn_act_authentication as auth;\n',
+            example + '\ncrate::fixture_message();\n',
+            example.replace('Secp256k1::preallocate_signing_size()', 'Secp256k1::<()>::preallocate_signing_size()'),
+            example.replace('Secp256k1::preallocate_signing_size()', '<Secp256k1<()>>::preallocate_signing_size()'),
+            example + '\ntype S = Secp256k1<()>;\n',
+        ):
+            with self.assertRaises(ValueError):
+                authentication_crypto.check_example(changed)
+        authentication_crypto.check_example(example.replace(
+            'let signing_size = Secp256k1::preallocate_signing_size();',
+            'let f = Secp256k1::preallocate_signing_size; let signing_size = f();'))
+        declaration = '#[path="../examples/common_approval_fixtures.rs"] mod fixture_signer;'
+        with self.assertRaisesRegex(ValueError, 'fixture included'):
+            check_fixture_inclusion(Path('packages/act-authentication/src/lib.rs'), declaration, Path('.'))
+        with self.assertRaisesRegex(ValueError, 'fixture included'):
+            check_fixture_inclusion(Path('packages/act-authentication/src/common.rs'), declaration, Path('.'))
+        other_package = '#[path="../../act-authentication/examples/common_approval_fixtures.rs"] mod fixture_signer;'
+        with self.assertRaisesRegex(ValueError, 'fixture included'):
+            check_fixture_inclusion(Path('packages/interchange/src/lib.rs'), other_package, Path('.'))
+
     def test_authentication_verification_admission(self):
         """Claim: The authentication source admits only its listed binding items and path, rejecting alternatives; independent Python equations agree with every publication row. Actual artifact reproduction belongs to the codec artifact controls.
         ´claim:discipline:authentication-verification-admission-is-reproduced´

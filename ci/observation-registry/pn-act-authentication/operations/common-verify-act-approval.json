@@ -1,0 +1,24 @@
+{
+  "section": "operations",
+  "value": {
+    "package": "pn-act-authentication",
+    "path": "packages/act-authentication/src/common.rs",
+    "item": "common::verify_act_approval",
+    "signature": "fn verify_act_approval (act : & ActDocument , witness : & WitnessedActDocument , pair_act_name : ActDocumentName , limits : Limits ,) -> Result < RecordedKeyApproval , ApprovalError >",
+    "owner": "ACTAUTH",
+    "claim": "ROOT::amend:crypto:common-approval-fixtures",
+    "shape": "shape-wallet",
+    "mode": "instrumented"
+  },
+  "review": {
+    "operation": "pn-act-authentication::packages/act-authentication/src/common.rs::common::verify_act_approval",
+    "class_decision": "authentication-public",
+    "body": "{ let act_name = act . name (limits) . map_err (ApprovalError :: Message) ? ; if act_name != pair_act_name { return Err (ApprovalError :: PairActName) ; } if act_name . as_bytes () != witness . act () { return Err (ApprovalError :: WitnessActName) ; } let key = VerificationKey :: from_fixed (witness . key ()) . map_err (| FixedKeyError :: InvalidKey | ApprovalError :: Key) ? ; let mut signature = [0 ; 64] ; for (target , source) in signature . iter_mut () . zip (witness . signature_first () . iter () . chain (witness . signature_second ())) { * target = * source ; } key . verify_fixed (& signature , act_name . as_bytes ()) . map_err (| error | match error { FixedSignatureError :: ContextCapacity => ApprovalError :: VerificationContext , FixedSignatureError :: InvalidSignature => ApprovalError :: Signature , }) ? ; Ok (RecordedKeyApproval { act_name , key : * witness . key () , }) }",
+    "assessments": {
+      "full_recording": "authentication-public",
+      "secret_flow": "authentication-public",
+      "exposure_consumers": "authentication-public"
+    },
+    "item_premise": "Complete public document arguments and results are recorded. The operation compares a recorded key, a named act and one signature only; it establishes no author-to-key relation or application authority."
+  }
+}

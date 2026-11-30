@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "act_recipe": "pn-act-authentication/common-act/v1",
+      "input_case": "act-a",
+      "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+      "label": "signed-witness-a",
+      "message": "b215ac4423700730258d272dbd66358981e72594165d37e1f418de27a26adfe7",
+      "signature_first": "9d9bb2e27cbf097760c1bdbbeeeeb9c2347f43959376ec7276105f68a2b997da",
+      "signature_second": "6a432b4f9e9e9889b6944d2ef1b5c0244c3484625a16dbc4e326fd88b8403a16",
+      "witness_recipe": "pn-act-authentication/witnessed-act/v1"
+    },
+    {
+      "act_recipe": "pn-act-authentication/common-act/v1",
+      "input_case": "act-b",
+      "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+      "label": "signed-witness-b",
+      "message": "64f3d9276faa21f5ae502b817783e68dac160cb2fd5658d1b489c0dd917acbf1",
+      "signature_first": "8ce9deacbdebe0819025253abcd5ff6d8c2738b59e927ef75e5da5a668a688c1",
+      "signature_second": "c3d72d22af144b2b40baedda57acfc7b58dfa6343c0a0b6c1ba0f6d3f6b726f4",
+      "witness_recipe": "pn-act-authentication/witnessed-act/v1"
+    }
+  ],
+  "cross_roles": [
+    {
+      "historical_recipe": "pn-act-profile/act-proposal/v3",
+      "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+      "message": "9d9ca1f1ca046947672316c9e30fcf6c789fb1f3dff13cf6e41b39ee15581c5c",
+      "role": "proposal",
+      "signature_first": "446005184c138941cd4a4a0f9a3e55cc5d20c906316844ab38e03a123625bde8",
+      "signature_second": "0dd20d7fcd6feecf3623a5b97c384ded6a9af9d3c50a8cc9d1a2cdabe38e0fb2",
+      "source_case": 3
+    },
+    {
+      "historical_recipe": "pn-act-authentication/actor-approval/v1",
+      "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+      "message": "e409e44bf1b20b0e0680d6a3f89cf1e3f4cabc7709cfd21fe23194fa2a35506e",
+      "role": "approval",
+      "signature_first": "f1e0cca27a0c4ce71f9b0b35c8a638f3719e725fa1cc74136dc739353cf01cbe",
+      "signature_second": "b1af1a9e4354c300ac12e47abdd34c68c9c3f43abdab8c4b85be683a8397fd24",
+      "source_case": 3
+    }
+  ],
+  "recipe": "pn-act-authentication/complete-act-approval/v1",
+  "source": "Independent original common corpus and v3 row 0 messages; public BIP-340 scalar 3"
+}

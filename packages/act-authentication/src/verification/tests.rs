@@ -7,11 +7,18 @@ pub(crate) enum Stage {
     Verify,
 }
 thread_local! { static VISITS: std::cell::RefCell<Vec<Stage>> = const { std::cell::RefCell::new(Vec::new()) }; }
+thread_local! { static CONTEXT_UNAVAILABLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 pub(crate) fn visit(stage: Stage) {
     VISITS.with_borrow_mut(|v| v.push(stage));
 }
 fn take() -> Vec<Stage> {
     VISITS.with_borrow_mut(std::mem::take)
+}
+pub(crate) fn context_unavailable() -> bool {
+    CONTEXT_UNAVAILABLE.with(std::cell::Cell::get)
+}
+fn set_context_unavailable(value: bool) {
+    CONTEXT_UNAVAILABLE.with(|cell| cell.set(value));
 }
 fn hex(text: &str) -> Vec<u8> {
     text.as_bytes()
@@ -78,4 +85,64 @@ fn verification_length_order() {
     }
     assert_eq!(key.verify(&[0; 64], &[0; 32]), Err(VerificationError::InvalidSignature));
     assert_eq!(take(), vec![Stage::Verify]);
+}
+
+/// The typed act comparison reaches native verification only after both names and key parse.
+/// A context inability retains its own refusal after those comparisons.
+/// ´claim:authentication:common-act-approval-order´
+/// ´test:unit:complete-act-native-order´
+#[test]
+fn complete_act_native_order() {
+    use crate::common::{ActDocument, ActDocumentName, ApprovalError, Limits, WitnessedActDocument, verify_act_approval};
+    let words: [[u8; 32]; 7] = std::array::from_fn(|index| [u8::try_from(index + 1).unwrap(); 32]);
+    let act = ActDocument::new(words[0], words[1], words[2], words[3], words[4], words[5], words[6]);
+    let limits = Limits {
+        input_bytes: 1024,
+        output_bytes: 1024,
+        canonical_allocation_bytes: 8192,
+        max_pairs: 0,
+        collection_allocation_bytes: 0,
+    };
+    let name = act.name(limits).unwrap();
+    let key: [u8; 32] = valid_key().try_into().unwrap();
+    let witness = WitnessedActDocument::new(*name.as_bytes(), key, [0; 32], [0; 32]);
+    let _previous = take();
+    let other = ActDocumentName::from_bytes([9; 32]);
+    assert_eq!(
+        verify_act_approval(&act, &witness, other, limits),
+        Err(ApprovalError::PairActName)
+    );
+    assert_eq!(take(), []);
+    let wrong_reference = WitnessedActDocument::new([8; 32], key, [0; 32], [0; 32]);
+    assert_eq!(
+        verify_act_approval(&act, &wrong_reference, other, limits),
+        Err(ApprovalError::PairActName)
+    );
+    assert_eq!(take(), []);
+    assert_eq!(
+        verify_act_approval(&act, &wrong_reference, name, limits),
+        Err(ApprovalError::WitnessActName)
+    );
+    assert_eq!(take(), []);
+    let wrong_reference_and_key = WitnessedActDocument::new([8; 32], [0; 32], [0; 32], [0; 32]);
+    assert_eq!(
+        verify_act_approval(&act, &wrong_reference_and_key, name, limits),
+        Err(ApprovalError::WitnessActName)
+    );
+    assert_eq!(take(), []);
+    let wrong_key = WitnessedActDocument::new(*name.as_bytes(), [0; 32], [0; 32], [0; 32]);
+    assert_eq!(verify_act_approval(&act, &wrong_key, name, limits), Err(ApprovalError::Key));
+    assert_eq!(take(), vec![Stage::Parse]);
+    set_context_unavailable(true);
+    assert_eq!(
+        verify_act_approval(&act, &witness, name, limits),
+        Err(ApprovalError::VerificationContext)
+    );
+    set_context_unavailable(false);
+    assert_eq!(take(), vec![Stage::Parse, Stage::Verify]);
+    assert_eq!(
+        verify_act_approval(&act, &witness, name, limits),
+        Err(ApprovalError::Signature)
+    );
+    assert_eq!(take(), vec![Stage::Parse, Stage::Verify]);
 }

@@ -337,6 +337,10 @@ def establish(root, rule):
         values.add(hashlib.sha256(publication.read_bytes()).hexdigest())
         values.update(hex(number) for number in (reference.ORDER, *reference.GENERATOR))
         return lambda candidate, _line: candidate in values
+    if kind == "authentication-common-approval-fixtures" and standing == "defined":
+        import authentication_bip340 as reference
+        values = reference.check_common_approvals(root)
+        return lambda candidate, _line: candidate in values
     if kind in {"authentication-fixtures", "authentication-encoding-fixtures", "authentication-v2-fixtures", "authentication-v3-fixtures", "authentication-v3-refusals", "authentication-carrier-fixtures", "authentication-carrier-refusals", "authentication-boundary-fixtures", "publication-core-fixtures", "authentication-common-fixtures"} and standing == "defined":
         if kind == "authentication-encoding-fixtures":
             from authentication_encoding_vectors import check

@@ -1,0 +1,9 @@
+{
+  "section": "reviewed_types",
+  "value": {
+    "item": "verification::FixedKeyError",
+    "package": "pn-act-authentication",
+    "path": "packages/act-authentication/src/verification.rs",
+    "syntax": "# [doc = \" The fixed-width key path can refuse only point validity.\"] # [derive (Clone , Copy , Debug , PartialEq , Eq)] pub (crate) enum FixedKeyError { InvalidKey , }"
+  }
+}

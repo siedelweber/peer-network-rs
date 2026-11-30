@@ -13,7 +13,7 @@
   "review": {
     "operation": "pn-act-authentication::packages/act-authentication/src/verification.rs::verification::VerificationKey::parse",
     "class_decision": "authentication-public",
-    "body": "{ let bytes = bytes . try_into () . map_err (| _ | VerificationError :: KeyLength) ? ; backend :: parse (bytes) . map (Self) }",
+    "body": "{ let bytes = bytes . try_into () . map_err (| _ | VerificationError :: KeyLength) ? ; Self :: from_fixed (bytes) . map_err (| FixedKeyError :: InvalidKey | VerificationError :: InvalidKey) }",
     "assessments": {
       "full_recording": "authentication-public",
       "secret_flow": "authentication-public",

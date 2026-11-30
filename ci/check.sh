@@ -165,6 +165,11 @@ guard_members() {
     if [[ $members != "$expected" ]]; then printf 'MEMBERS-DECLARED refusal=members-or-node-features-differ\n' >&2; return 1; fi
     printf 'MEMBERS-DECLARED count=%s vendor=regexml\n' "${#first_party[@]}"
 }
+check_approval_fixtures() {
+    cargo run --offline --locked --profile gate -p pn-act-authentication --example common_approval_fixtures -- --check || return $?
+    python3 -B ci/authentication_bip340.py --common-approvals || return $?
+    PYTHONPATH=ci python3 -B -m unittest test_wallet_boundary.WalletBoundary.test_common_approval_fixture_boundary
+}
 
 step compiler-identity bash ci/check.sh --identity
 tree_failed=$failed
@@ -232,6 +237,7 @@ step feature-classification python3 -B ci/testkit_guard.py
 step observation-vocabulary python3 -B ci/observe.py --check-operation-vocabulary
 step tests-no-services cargo test --workspace --exclude pn-host --exclude pn-wallet \
     --offline --locked --profile gate --no-fail-fast
+step act-approval-fixtures check_approval_fixtures
 step tests-host-public cargo test -p pn-host --test public --offline --locked --profile gate --no-fail-fast
 step tests-wallet-direct cargo test -p pn-wallet --lib --test layout --test wire --test allocation \
     --offline --locked --profile gate --no-fail-fast

@@ -1272,6 +1272,17 @@ definition = "The independent route regenerates the exact unsigned values withou
 paths = ["packages/act-authentication/tests/common-documents.json"]
 
 [[rows]]
+family = "authentication-common-approval-fixtures"
+group = "public authentication document fixtures"
+measures = "Public complete-act and historical role signature operands and independently checked equations"
+producer = "Fixture-only pinned secp256k1 signer over externally established message bytes"
+establishment = "defined"
+reader = "authentication-common-approval-fixtures"
+source = "packages/act-authentication/tests/common-approvals.json"
+definition = "Check source message and key associations, then each signature with the existing independent Python BIP-340 equation; this establishes no production custody or author authority."
+paths = ["packages/act-authentication/tests/common-approvals.json"]
+
+[[rows]]
 family = "authentication-version-two-fixtures"
 group = "public authentication encoding fixtures"
 measures = "Independent version-two preimages, commitments, header, material and role messages"

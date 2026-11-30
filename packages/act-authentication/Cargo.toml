@@ -20,5 +20,9 @@ thiserror.workspace = true
 [dev-dependencies]
 serde_json.workspace = true
 
+[[example]]
+name = "common_approval_fixtures"
+path = "examples/common_approval_fixtures.rs"
+
 [lints]
 workspace = true

@@ -110,6 +110,39 @@ def rust_sites(path, text, package, owner, aliases=None):
     return sites
 
 
+def module_targets(parent, source, *, explicit_only=False):
+    """Resolve file modules with the same parser for source census and boundary checks."""
+    masked = rust_mask(source)
+    braces = []
+    ends = {}
+    for mark in re.finditer(r'[{}]', masked):
+        if mark[0] == '{':
+            braces.append(mark.start())
+        elif braces:
+            ends[braces.pop()] = mark.start()
+    inline = []
+    for mark in re.finditer(r'\bmod\s+(\w+)\s*\{', masked):
+        opening = mark.end()-1
+        if opening in ends:
+            inline.append((opening, ends[opening], mark[1]))
+    for mark in MODULE_DECLARATION.finditer(source):
+        if masked[mark.start('keyword'):mark.end('keyword')] != 'mod' or (explicit_only and mark['path'] is None):
+            continue
+        enclosing = [name for opening, closing, name in sorted(inline) if opening < mark.start('keyword') < closing]
+        base = (parent.parent if mark['path'] is not None and not enclosing or parent.name in {'lib.rs', 'main.rs', 'mod.rs'}
+                else parent.with_suffix(''))
+        for name in enclosing:
+            base /= name
+        if mark['path'] is not None:
+            candidates = [base/mark['path']]
+        else:
+            candidates = [base/(mark['name']+'.rs'), base/mark['name']/'mod.rs']
+        existing = [path.resolve() for path in candidates if path.is_file()]
+        if len(existing) != 1:
+            raise StructuralError(f'{parent}: unresolved module declaration {mark["name"]}: found {len(existing)} files')
+        yield existing[0]
+
+
 def module_sources(root, entry):
     """Follow the declared root's file modules without guessing a missing path."""
     source_root = (root/'src').resolve()
@@ -123,35 +156,7 @@ def module_sources(root, entry):
         if parent in reached:
             continue
         reached.add(parent)
-        source = parent.read_text()
-        masked = rust_mask(source)
-        braces = []
-        ends = {}
-        for mark in re.finditer(r'[{}]', masked):
-            if mark[0] == '{':
-                braces.append(mark.start())
-            elif braces:
-                ends[braces.pop()] = mark.start()
-        inline = []
-        for mark in re.finditer(r'\bmod\s+(\w+)\s*\{', masked):
-            opening = mark.end()-1
-            if opening in ends:
-                inline.append((opening, ends[opening], mark[1]))
-        for mark in MODULE_DECLARATION.finditer(source):
-            if masked[mark.start('keyword'):mark.end('keyword')] != 'mod':
-                continue
-            base = parent.parent if parent.name in {'lib.rs', 'main.rs', 'mod.rs'} else parent.with_suffix('')
-            for opening, closing, name in sorted(inline):
-                if opening < mark.start('keyword') < closing:
-                    base /= name
-            if mark['path'] is not None:
-                candidates = [base/mark['path']]
-            else:
-                candidates = [base/(mark['name']+'.rs'), base/mark['name']/'mod.rs']
-            existing = [path.resolve() for path in candidates if path.is_file()]
-            if len(existing) != 1:
-                raise StructuralError(f'{parent}: unresolved module declaration {mark["name"]}: found {len(existing)} files')
-            pending.extend(existing)
+        pending.extend(module_targets(parent, parent.read_text()))
     return reached
 
 

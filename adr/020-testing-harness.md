@@ -53,7 +53,7 @@
 | ci::test_observe_runtime | active | integration | ci-python | extended | 29 |
 | ci::test_observe_syntax | active | integration | ci-python | extended | 1 |
 | ci::test_testkit | active | unit | ci-python | fast | 12 |
-| ci::test_wallet_boundary | active | integration | pn-wallet-rust | service | 12 |
+| ci::test_wallet_boundary | active | integration | pn-wallet-rust | service | 13 |
 | cli-common | active | unit | cli-common-rust | fast | 119 |
 | cli-common-doctests | active | doctest | cli-common-rust | fast | 2 |
 | cli-common::integration | active | integration | cli-common-rust | fast | 7 |
@@ -95,10 +95,10 @@
 | planned-readouts | held | held | none | fast | 0 |
 | planned-replay | held | held | none | service | 0 |
 | planned-storage | held | held | none | service | 0 |
-| pn-act-authentication | active | unit | pn-act-authentication-rust | fast | 3 |
+| pn-act-authentication | active | unit | pn-act-authentication-rust | fast | 4 |
 | pn-act-authentication-doctests | active | doctest | pn-act-authentication-rust | fast | 2 |
 | pn-act-authentication::encoding | active | public-surface | pn-act-authentication-rust | fast | 17 |
-| pn-act-authentication::public | active | public-surface | pn-act-authentication-rust | fast | 3 |
+| pn-act-authentication::public | active | public-surface | pn-act-authentication-rust | fast | 6 |
 | pn-act-authentication::signatures | active | public-surface | pn-act-authentication-rust | fast | 3 |
 | pn-act-profile | active | unit | pn-act-profile-rust | fast | 14 |
 | pn-credential-derivation::unit | active | unit | pn-credential-derivation-rust | fast | 2 |

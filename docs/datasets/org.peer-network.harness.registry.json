@@ -972,7 +972,8 @@
         "ci::test_wallet_boundary.WalletBoundary.test_fixture_ports",
         "ci::test_wallet_boundary.WalletBoundary.test_case_census",
         "ci::test_wallet_boundary.WalletBoundary.test_confinement",
-        "ci::test_wallet_boundary.WalletBoundary.test_authentication_encoding_values"
+        "ci::test_wallet_boundary.WalletBoundary.test_authentication_encoding_values",
+        "ci::test_wallet_boundary.WalletBoundary.test_common_approval_fixture_boundary"
       ],
       "implementation": "pn-wallet-rust",
       "kind": "suite",
@@ -1894,6 +1895,7 @@
       "cases": [
         "pn-act-authentication::verification::tests::membership_order",
         "pn-act-authentication::verification::tests::verification_length_order",
+        "pn-act-authentication::verification::tests::complete_act_native_order",
         "pn-act-authentication::v3::tests::header_bytes_guard"
       ],
       "implementation": "pn-act-authentication-rust",
@@ -1952,7 +1954,10 @@
       "cases": [
         "pn-act-authentication::public::asset_identifiers",
         "pn-act-authentication::public::key_declarations",
-        "pn-act-authentication::public::qualification"
+        "pn-act-authentication::public::qualification",
+        "pn-act-authentication::public::complete_act_signed_cases",
+        "pn-act-authentication::public::complete_act_refusal_order",
+        "pn-act-authentication::public::complete_act_cross_role"
       ],
       "implementation": "pn-act-authentication-rust",
       "kind": "suite",
