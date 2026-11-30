@@ -247,23 +247,7 @@ def main():
         data=syntax_census(args.census_binary)
         Path('.lane/observation-syntax.json').write_text(json.dumps(data,indent=2)+'\n')
         if not args.census_only:
-            from claims import prose, site_claim
-            from source_sites import census as sites
-            labels,_=prose('.')
-            claims={site_claim(site)['claim'] for site in sites(Path('.'))}
-            registry=expand_registry(raw_registry,data)
-            result=validate(data,registry,set(labels)|claims,claims)
-            Path('.lane/observation-registry-expanded.json').write_text(json.dumps(registry,indent=2,ensure_ascii=False)+'\n')
-            summary=[]
-            for package in sorted(result['by_package']):
-                modes=Counter(row['mode'] for row in registry['operations'] if row['package']==package)
-                summary.append(dict(name=package,operations=result['by_package'][package],instrumented=modes['instrumented'],exceptions=modes['exception'],helpers=modes['reviewed-helper'],generators=sum(row['package']==package for row in registry['generators'])))
-            declared = tomllib.loads(Path('docs/inputs/observe-coverage.toml').read_text())['rows']
-            counts = [{key: value for key, value in row.items() if key != 'numeric_display'} for row in declared]
-            if counts != summary:
-                raise StructuralError('rendered operation census declaration differs')
-            Path('.lane/observation-coverage.json').write_text(json.dumps({'source':data['source'],**result},indent=2)+'\n')
-            print('OBSERVATION-COVERAGE '+json.dumps(result,sort_keys=True))
+            raise StructuralError('retired observation census unavailable')
         print(f'OBSERVATION-SYNTAX functions={len(data["functions"])} generators={len(data["generators"])} artifact=.lane/observation-syntax.json')
         return 0
     except (ValueError,KeyError,TypeError,OSError) as error:
