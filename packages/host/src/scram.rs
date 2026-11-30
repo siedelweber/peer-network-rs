@@ -257,7 +257,7 @@ pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result
         .and_then(|v| v.parse::<u32>().ok())
         .filter(|v| ITERATIONS.contains(v))
         .ok_or(Refusal::ScramIterations)?;
-    let password = Buffer::from_bytes(config.expose_field(/* (´[ROOT-cav:observe:secret-host-password]´) */ 4))?;
+    let password = Buffer::from_bytes(config.expose_field(/* (´[ROOT-cav:observe:secret-host-password]´) */))?;
     let salted = derive(password, salt, iterations).await?;
     let client_key = mac(
         salted.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-3]´) */),

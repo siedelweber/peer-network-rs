@@ -6,14 +6,14 @@ use std::fmt;
 
 pub use secrecy::{SecretBox, SecretString};
 
-/// Finite private-material roles; no role can contain a private value.
+/// Finite credential roles; no role name can contain credential bytes.
 #[derive(Clone, Copy, Debug)]
 pub enum SecretRole {
     /// Instance signing material.
     SigningKey,
     /// Authentication token or credential.
     Authentication,
-    /// The entire private connection configuration.
+    /// A credential-bearing connection aggregate; nonsecret fields have separate environment projections.
     Connection,
 }
 

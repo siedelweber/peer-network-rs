@@ -18,7 +18,7 @@ The separately selected closure-act and dependency-proof fragment codecs provide
 
 **Definition (Connection configuration)** · `def:host:connection-configuration` A store configuration acquired under the public host-secured link case.
 
-**Rule (Secret acquisition)** · `rule:host:secret-acquisition` Acquire connection-only JSON without an intermediate public allocation.
+**Rule (Secret acquisition)** · `rule:host:secret-acquisition` Acquire password-bearing connection-only JSON into its container without an ordinary intermediate holding the password; follow (`[ROOT-amend:storage:secret-configuration]`) for the nonsecret field projection.
 
 **Definition (Refusal)** · `def:host:refusal` Bounded refusal causes contain no service-supplied strings or source errors.
 

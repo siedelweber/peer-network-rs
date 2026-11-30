@@ -1,8 +1,9 @@
-//! Connection-only JSON is decoded directly into secret-owned fields.
+//! Credential-bearing connection JSON is acquired in a container, with separate environment fields.
 use crate::{
     Refusal,
     secret::{Buffer, LIMIT},
 };
+use cli_common::observation::{EnvironmentSelection, EnvironmentValue};
 use secrecy::ExposeSecretMut;
 use std::{fmt, io::Read, ops::Range};
 
@@ -19,24 +20,45 @@ use std::{fmt, io::Read, ops::Range};
 /// fn serialize(config: pn_host::Configuration) { let _ = serde_json::to_vec(&config); }
 /// ```
 pub struct Configuration {
-    data: Buffer,
-    fields: [Range<usize>; 6],
+    environment: [EnvironmentValue<Vec<u8>>; 5],
+    password: Buffer,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum EnvironmentField {
+    Transport,
+    Endpoint,
+    Port,
+    User,
+    Database,
 }
 
 impl Configuration {
-    /// Acquire connection-only JSON without an intermediate public allocation.
+    /// Acquire connection-only JSON with environment fields bound to a denied selection.
+    /// A command passes its completed selection to `acquire_with_environment`.
     /// (´rule:host:secret-acquisition´)
     /// # Errors
     /// Refuses an absent, unknown or held case before reading; malformed JSON,
     /// duplicate/unknown fields, unsupported endpoint forms and excessive input.
     pub fn acquire(case: Option<&str>, reader: &mut impl Read) -> Result<Self, Refusal> {
+        Self::acquire_with_environment(case, reader, EnvironmentSelection::denied())
+    }
+
+    /// Acquire with the command's completed environment observation decision.
+    /// # Errors
+    /// Returns the same closed configuration refusals as `acquire`.
+    pub fn acquire_with_environment(
+        case: Option<&str>,
+        reader: &mut impl Read,
+        selection: EnvironmentSelection,
+    ) -> Result<Self, Refusal> {
         let operation = cli_common::observation::scope(
             "HOST",
             "sig:design:storage",
             "config::Configuration::acquire",
-            &"secret connection input",
+            &"credential-bearing connection input",
         );
-        let result = Self::read(case, reader);
+        let result = Self::read(case, reader, selection);
         if let Err(cause) = &result {
             tracing::warn!(outcome = "refusal", cause = ?cause, "store configuration refused");
         } else {
@@ -49,27 +71,17 @@ impl Configuration {
     // (´[ROOT-cav:observe:secret-host-config-read-buffer-1]´)
     // Caveat: The acquired connection JSON is lent to the Json cursor for field parsing; the borrow ends after the final cursor check before input is dropped because the parser requires a byte slice.
     // (´[ROOT-cav:observe:secret-host-config-read-buffer-2]´)
-    // Caveat: The parsed configuration key is lent to the field-name match for this iteration; the borrow ends with that match because byte-pattern selection cannot inspect a carrier.
-    // (´[ROOT-cav:observe:secret-host-config-read-buffer-3]´)
-    // Caveat: The parsed configuration value is lent to the NUL-byte predicate; the borrow ends when contains returns because slice validation cannot inspect a carrier.
+    // Caveat: The parsed password value is lent to the NUL-byte predicate; the borrow ends when contains returns because slice validation cannot inspect a carrier.
     // (´[ROOT-cav:observe:secret-host-config-read-buffer-4]´)
-    // Caveat: The parsed field value is lent to data.append for copying into protected configuration storage; the borrow ends when append returns because bounded append accepts a byte slice.
+    // Caveat: The parsed password value is lent to data.append for copying into protected configuration storage; the borrow ends when append returns because bounded append accepts a byte slice.
     // (´[ROOT-cav:observe:secret-host-config-read-buffer-6]´)
-    // Caveat: The configured transport discriminant is lent to its acquisition validity predicate; the borrow ends when that predicate completes because byte validation requires a slice.
-    // (´[ROOT-cav:observe:secret-host-config-read-field-0]´)
-    // Caveat: The configured endpoint is lent to its acquisition validity predicate; the borrow ends when that predicate completes because byte validation requires a slice.
-    // (´[ROOT-cav:observe:secret-host-config-read-field-1]´)
-    // Caveat: The configured user is lent to its acquisition validity predicate; the borrow ends when that predicate completes because byte validation requires a slice.
-    // (´[ROOT-cav:observe:secret-host-config-read-field-3]´)
-    // Caveat: The configured database is lent to its acquisition validity predicate; the borrow ends when that predicate completes because byte validation requires a slice.
-    // (´[ROOT-cav:observe:secret-host-config-read-field-5]´)
-    // Caveat: The configured password is lent to its acquisition validity predicate; the borrow ends when that predicate completes because byte validation requires a slice.
+
+    // Caveat: The password-bearing parsed aggregate is lent for final validation and separation; its borrow ends before the aggregate is dropped.
     // (´[ROOT-cav:observe:secret-host-config-read-field-4]´)
-    // Caveat: The parsed private port scalar is returned only for acquisition validation and immediately discarded; a nonzero u16 check requires an ordinary integer.
-    // (´[ROOT-cav:observe:secret-host-config-read-port-1]´)
+
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
-    fn read(case: Option<&str>, reader: &mut impl Read) -> Result<Self, Refusal> {
+    fn read(case: Option<&str>, reader: &mut impl Read, selection: EnvironmentSelection) -> Result<Self, Refusal> {
         match case {
             Some("host-secured") => (),
             None => return Err(Refusal::MissingCase),
@@ -99,8 +111,8 @@ impl Configuration {
         let mut fields: [Option<Range<usize>>; 6] = std::array::from_fn(|_| None);
         cursor.token(b'{')?;
         loop {
-            let key = cursor.string()?;
-            let index = match key.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-read-buffer-3]´) */) {
+            let (key, key_length) = cursor.key()?;
+            let index = match &key[..key_length] {
                 b"transport" => 0,
                 b"endpoint" => 1,
                 b"port" => 2,
@@ -113,12 +125,20 @@ impl Configuration {
                 return Err(Refusal::ConfigurationSyntax);
             }
             cursor.token(b':')?;
-            let value = cursor.string()?;
-            if value.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-read-buffer-4]´) */).contains(&0) {
-                return Err(Refusal::ConfigurationSyntax);
-            }
             let start = data.len();
-            data.append(value.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-read-buffer-6]´) */))?;
+            if index == 4 {
+                let value = cursor.string()?;
+                if value.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-read-buffer-4]´) */).contains(&0) {
+                    return Err(Refusal::ConfigurationSyntax);
+                }
+                data.append(value.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-read-buffer-6]´) */))?;
+            } else {
+                let value = cursor.ordinary_string()?;
+                if value.contains(&0) {
+                    return Err(Refusal::ConfigurationSyntax);
+                }
+                data.append(&value)?;
+            }
             fields[index] = Some(start..data.len());
             cursor.space();
             if cursor.bytes.get(cursor.at) == Some(&b'}') {
@@ -132,50 +152,47 @@ impl Configuration {
             return Err(Refusal::ConfigurationSyntax);
         }
         let fields = fields.map(Option::unwrap);
-        let result = Self { data, fields };
-        if !matches!(
-            result.expose_field(/* (´[ROOT-cav:observe:secret-host-config-read-field-0]´) */ 0),
-            b"unix" | b"tcp"
-        ) || result
-            .expose_field(/* (´[ROOT-cav:observe:secret-host-config-read-field-1]´) */ 1)
-            .is_empty()
-            || result
-                .expose_field(/* (´[ROOT-cav:observe:secret-host-config-read-field-3]´) */ 3)
-                .is_empty()
-            || result
-                .expose_field(/* (´[ROOT-cav:observe:secret-host-config-read-field-5]´) */ 5)
-                .is_empty()
-            || !result
-                .expose_field(/* (´[ROOT-cav:observe:secret-host-config-read-field-4]´) */ 4)
-                .iter()
-                .all(|value| (0x20..=0x7e).contains(value))
+        let parsed = data.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-read-field-4]´) */);
+        let field = |index: usize| &parsed[fields[index].clone()];
+        if !matches!(field(0), b"unix" | b"tcp")
+            || field(1).is_empty()
+            || field(3).is_empty()
+            || field(5).is_empty()
+            || !field(4).iter().all(|value| (0x20..=0x7e).contains(value))
         {
             return Err(Refusal::ConfigurationSyntax);
         }
-        result.expose_port(/* (´[ROOT-cav:observe:secret-host-config-read-port-1]´) */)?;
-        Ok(result)
+        let port = std::str::from_utf8(field(2)).map_err(|_| Refusal::ConfigurationSyntax)?;
+        port.parse::<u16>()
+            .ok()
+            .filter(|port| *port != 0)
+            .ok_or(Refusal::ConfigurationSyntax)?;
+        let password = Buffer::from_bytes(field(4))?;
+        let environment = [0, 1, 2, 3, 5].map(|index| selection.value(field(index).to_vec()));
+        Ok(Self { environment, password })
     }
-    // Caveat: The selected private configuration range is borrowed from its protected backing buffer and returned only through the denied expose_field accessor; the borrow ends with its separately labelled caller use because indexed selection requires a slice.
+    // Caveat: The password is borrowed from its protected buffer only for authentication; the borrow ends with the caller's use.
     // (´[ROOT-cav:observe:secret-host-config-field-buffer-1]´)
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
-    pub(crate) fn expose_field(&self, index: usize) -> &[u8] {
-        &self.data.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-field-buffer-1]´) */)[self.fields[index].clone()]
+    pub(crate) fn expose_field(&self) -> &[u8] {
+        self.password.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-field-buffer-1]´) */)
     }
-    // Caveat: The selected configuration bytes are lent to UTF-8 validation and returned through denied expose_text; the borrow ends with its separately labelled caller use because from_utf8 requires a slice.
-    // (´[ROOT-cav:observe:secret-host-config-text-field-1]´)
-    // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-    #[allow(clippy::disallowed_methods)]
-    pub(crate) fn expose_text(&self, index: usize) -> Result<&str, Refusal> {
-        std::str::from_utf8(self.expose_field(/* (´[ROOT-cav:observe:secret-host-config-text-field-1]´) */ index))
-            .map_err(|_| Refusal::ConfigurationSyntax)
+    pub(crate) fn environment_field(&self, field: EnvironmentField) -> &[u8] {
+        let slot = match field {
+            EnvironmentField::Transport => 0,
+            EnvironmentField::Endpoint => 1,
+            EnvironmentField::Port => 2,
+            EnvironmentField::User => 3,
+            EnvironmentField::Database => 4,
+        };
+        self.environment[slot].borrow_for_use()
     }
-    // Caveat: The configured port text is lent to u16 parsing; its borrow ends at parse return and the ordinary scalar leaves only through denied expose_port because numeric parsing requires text.
-    // (´[ROOT-cav:observe:secret-host-config-port-text-1]´)
-    // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-    #[allow(clippy::disallowed_methods)]
-    pub(crate) fn expose_port(&self) -> Result<u16, Refusal> {
-        self.expose_text(/* (´[ROOT-cav:observe:secret-host-config-port-text-1]´) */ 2)?
+    pub(crate) fn environment_text(&self, field: EnvironmentField) -> Result<&str, Refusal> {
+        std::str::from_utf8(self.environment_field(field)).map_err(|_| Refusal::ConfigurationSyntax)
+    }
+    pub(crate) fn environment_port(&self) -> Result<u16, Refusal> {
+        self.environment_text(EnvironmentField::Port)?
             .parse::<u16>()
             .ok()
             .filter(|port| *port != 0)
@@ -185,7 +202,14 @@ impl Configuration {
 impl fmt::Debug for Configuration {
     /// Justified: Protocol and secret-carrier trait plumbing inherits the enclosing host operation; re-observation would duplicate content or format secret state.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Configuration { role: store-connection, value: [REDACTED] }")
+        f.debug_struct("Configuration")
+            .field("transport", &self.environment[0])
+            .field("endpoint", &self.environment[1])
+            .field("port", &self.environment[2])
+            .field("user", &self.environment[3])
+            .field("password", &"[REDACTED]")
+            .field("database", &self.environment[4])
+            .finish()
     }
 }
 
@@ -216,23 +240,61 @@ impl Json<'_> {
         }
         Ok(value)
     }
-    // Caveat: Private configuration text is borrowed only for UTF-8 validation before returning its carrier; the validator requires a slice.
+    // Caveat: Decoded password text is borrowed only for UTF-8 validation before returning its carrier; the validator requires a slice.
     // (´[ROOT-cav:observe:secret-host-config-string-buffer-1]´)
-    // Caveat: The Unicode encoder writes private configuration text into protected storage; its API requires a mutable byte array.
-    // (´[ROOT-cav:observe:secret-host-config-string-1]´)
-    // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
+    // Justified: The validator accepts bytes, not a protected carrier.
     #[allow(clippy::disallowed_methods)]
     fn string(&mut self) -> Result<Buffer, Refusal> {
-        self.token(b'"')?;
         let mut value = Buffer::new();
+        self.string_into(|bytes| value.append(bytes), true)?;
+        std::str::from_utf8(value.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-string-buffer-1]´) */))
+            .map_err(|_| Refusal::ConfigurationSyntax)?;
+        Ok(value)
+    }
+    fn key(&mut self) -> Result<([u8; 9], usize), Refusal> {
+        let mut value = [0; 9];
+        let mut length: usize = 0;
+        self.string_into(
+            |bytes| {
+                let end = length.checked_add(bytes.len()).ok_or(Refusal::ConfigurationSyntax)?;
+                let slot = value.get_mut(length..end).ok_or(Refusal::ConfigurationSyntax)?;
+                slot.copy_from_slice(bytes);
+                length = end;
+                Ok(())
+            },
+            false,
+        )?;
+        std::str::from_utf8(&value[..length]).map_err(|_| Refusal::ConfigurationSyntax)?;
+        Ok((value, length))
+    }
+    fn ordinary_string(&mut self) -> Result<Vec<u8>, Refusal> {
+        let mut value = Vec::new();
+        self.string_into(
+            |bytes| {
+                let end = value.len().checked_add(bytes.len()).ok_or(Refusal::RepresentationLimit)?;
+                if end > LIMIT {
+                    return Err(Refusal::RepresentationLimit);
+                }
+                value.extend_from_slice(bytes);
+                Ok(())
+            },
+            false,
+        )?;
+        std::str::from_utf8(&value).map_err(|_| Refusal::ConfigurationSyntax)?;
+        Ok(value)
+    }
+    // Caveat: The Unicode encoder writes password-bearing configuration text into protected storage; its API requires a mutable byte array.
+    // (´[ROOT-cav:observe:secret-host-config-string-1]´)
+    // Justified: The password-bearing decoder's Unicode buffer must remain protected until append completes.
+    #[allow(clippy::disallowed_methods)]
+    fn string_into(&mut self, mut append: impl FnMut(&[u8]) -> Result<(), Refusal>, secret: bool) -> Result<(), Refusal> {
+        self.token(b'"')?;
         loop {
             let byte = *self.bytes.get(self.at).ok_or(Refusal::ConfigurationSyntax)?;
             self.at += 1;
             match byte {
                 b'"' => {
-                    std::str::from_utf8(value.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-string-buffer-1]´) */))
-                        .map_err(|_| Refusal::ConfigurationSyntax)?;
-                    return Ok(value);
+                    return Ok(());
                 }
                 b'\\' => {
                     let escaped = *self.bytes.get(self.at).ok_or(Refusal::ConfigurationSyntax)?;
@@ -258,22 +320,27 @@ impl Json<'_> {
                                 code = 0x10000 + ((code - 0xd800) << 10) + low - 0xdc00;
                             }
                             let scalar = char::from_u32(code).ok_or(Refusal::ConfigurationSyntax)?;
-                            let mut encoded = secrecy::SecretBox::new(Box::new([0_u8; 4]));
-                            value.append(
-                                scalar
-                                    .encode_utf8(
-                                        encoded.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-config-string-1]´) */),
-                                    )
-                                    .as_bytes(),
-                            )?;
+                            if secret {
+                                let mut encoded = secrecy::SecretBox::new(Box::new([0_u8; 4]));
+                                append(
+                                    scalar
+                                        .encode_utf8(
+                                            encoded.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-config-string-1]´) */),
+                                        )
+                                        .as_bytes(),
+                                )?;
+                            } else {
+                                let mut encoded = [0_u8; 4];
+                                append(scalar.encode_utf8(&mut encoded).as_bytes())?;
+                            }
                             continue;
                         }
                         _ => return Err(Refusal::ConfigurationSyntax),
                     };
-                    value.append(&[decoded])?;
+                    append(&[decoded])?;
                 }
                 0..=31 => return Err(Refusal::ConfigurationSyntax),
-                _ => value.append(&[byte])?,
+                _ => append(&[byte])?,
             }
         }
     }
@@ -287,22 +354,22 @@ mod tests {
     /// ´claim:host:secret-json-has-one-field-interpretation´
     /// ´test:unit:secret-json-grammar´
     #[test]
-    // Fixture-only secret boundary: This test creates its own isolated configuration.
-    // Caveat: The fixture user bytes go only to the Unicode-decoding equality assertion until that comparison ends; the assertion requires a byte slice and accepts no deployment configuration.
-    // (´[ROOT-cav:observe:secret-host-config-grammar-field-1]´)
-    // Justified: The fixture assertion requires a borrowed byte slice for its exact decoding comparison.
-    #[allow(clippy::disallowed_methods)]
     fn secret_json_grammar() {
         let input = br#"{"transport":"unix","endpoint":"/socket","port":"42100","user":"a\u0062\uD83D\uDE00","password":"safe","database":"db"}"#;
         let config = Configuration::acquire(Some("host-secured"), &mut input.as_slice()).unwrap();
-        assert_eq!(
-            config.expose_field(/* (´[ROOT-cav:observe:secret-host-config-grammar-field-1]´) */ 3),
-            "ab😀".as_bytes()
-        );
+        let debug = format!("{config:?}");
+        assert!(debug.contains("[environment withheld]"));
+        assert!(!debug.contains("/socket"));
+        assert!(!debug.contains("safe"));
+        let escaped_key =
+            br#"{"tran\u0073port":"unix","endpoint":"/socket","port":"42100","user":"a","password":"safe","database":"db"}"#;
+        assert!(Configuration::acquire(Some("host-secured"), &mut escaped_key.as_slice()).is_ok());
+        assert_eq!(config.environment_field(super::EnvironmentField::User), "ab😀".as_bytes());
         for invalid in [
             br#"{"transport":"unix","endpoint":"/socket","port":"42100","user":"\uD800","password":"safe","database":"db"}"#.as_slice(),
             br#"{"transport":"unix","endpoint":"/socket","port":"42100","user":"a","user":"b","password":"safe","database":"db"}"#,
             br#"{"transport":"unix","endpoint":"/socket","port":"42100","user":"a","password":"safe","database":"db"} true"#,
+            br#"{"transportx":"unix","endpoint":"/socket","port":"42100","user":"a","password":"safe","database":"db"}"#,
         ] {
             assert_eq!(Configuration::acquire(Some("host-secured"), &mut &*invalid).unwrap_err(), Refusal::ConfigurationSyntax);
         }

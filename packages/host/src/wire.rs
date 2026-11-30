@@ -31,19 +31,9 @@ impl fmt::Debug for Socket {
     }
 }
 impl Socket {
-    // Caveat: The transport discriminant is lent to the Unix-or-TCP match; its borrow ends at selection because byte-pattern matching requires a slice.
-    // (´[ROOT-cav:observe:secret-host-wire-open-field-1]´)
-    // Caveat: The Unix socket endpoint is lent to UnixStream::connect; the borrow and its ordinary OS socket-address representation last through the awaited connect because the socket API cannot consume a carrier.
-    // (´[ROOT-cav:observe:secret-host-wire-open-text-1]´)
-    // Caveat: The numeric TCP endpoint text is lent to IpAddr parsing; the text borrow ends at parse return and the ordinary address lasts through the awaited connect because the network API requires an address value.
-    // (´[ROOT-cav:observe:secret-host-wire-open-text-2]´)
-    // Caveat: The private port leaves as an ordinary u16 in the TCP connect tuple until the awaited connect completes; the socket API cannot accept a protected port.
-    // (´[ROOT-cav:observe:secret-host-wire-open-port-1]´)
-    // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-    #[allow(clippy::disallowed_methods)]
     pub(crate) async fn open(config: &Configuration) -> Result<Self, Refusal> {
-        match config.expose_field(/* (´[ROOT-cav:observe:secret-host-wire-open-field-1]´) */ 0) {
-            b"unix" => UnixStream::connect(config.expose_text(/* (´[ROOT-cav:observe:secret-host-wire-open-text-1]´) */ 1)?)
+        match config.environment_field(crate::config::EnvironmentField::Transport) {
+            b"unix" => UnixStream::connect(config.environment_text(crate::config::EnvironmentField::Endpoint)?)
                 .await
                 .map(|s| Self(Transport::Unix(s)))
                 .map_err(|_| Refusal::Transport),
@@ -51,15 +41,12 @@ impl Socket {
                 // Name resolution would copy the private hostname into Tokio's
                 // blocking resolver. This first route accepts numeric endpoints.
                 let address = config
-                    .expose_text(/* (´[ROOT-cav:observe:secret-host-wire-open-text-2]´) */ 1)?
+                    .environment_text(crate::config::EnvironmentField::Endpoint)?
                     .parse::<IpAddr>()
                     .map_err(|_| Refusal::NumericEndpointRequired)?;
-                let socket = TcpStream::connect((
-                    address,
-                    config.expose_port(/* (´[ROOT-cav:observe:secret-host-wire-open-port-1]´) */)?,
-                ))
-                .await
-                .map_err(|_| Refusal::Transport)?;
+                let socket = TcpStream::connect((address, config.environment_port()?))
+                    .await
+                    .map_err(|_| Refusal::Transport)?;
                 socket.set_nodelay(true).map_err(|_| Refusal::Transport)?;
                 Ok(Self(Transport::Tcp(socket)))
             }
@@ -142,10 +129,6 @@ pub(crate) async fn send(stream: &mut (impl AsyncWrite + Unpin), kind: u8, paylo
         .map_err(|_| Refusal::Transport)?;
     stream.flush().await.map_err(|_| Refusal::Transport)
 }
-// Caveat: The configured user is lent to the startup field loop and copied by payload.append into protected packet storage; the borrow ends with that loop because byte framing requires slices.
-// (´[ROOT-cav:observe:secret-host-wire-startup-field-3]´)
-// Caveat: The configured database is lent to the startup field loop and copied by payload.append into protected packet storage; the borrow ends with that loop because byte framing requires slices.
-// (´[ROOT-cav:observe:secret-host-wire-startup-field-5]´)
 // Caveat: The private startup packet is lent to Socket::write_all; the borrow ends when the awaited write completes because the socket API requires a byte slice.
 // (´[ROOT-cav:observe:secret-host-wire-startup-buffer-2]´)
 // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
@@ -156,11 +139,11 @@ pub(crate) async fn startup(stream: &mut Socket, config: &Configuration) -> Resu
     for (name, value) in [
         (
             b"user".as_slice(),
-            config.expose_field(/* (´[ROOT-cav:observe:secret-host-wire-startup-field-3]´) */ 3),
+            config.environment_field(crate::config::EnvironmentField::User),
         ),
         (
             b"database",
-            config.expose_field(/* (´[ROOT-cav:observe:secret-host-wire-startup-field-5]´) */ 5),
+            config.environment_field(crate::config::EnvironmentField::Database),
         ),
         (b"client_encoding", b"UTF8"),
         (b"TimeZone", b"UTC"),
