@@ -249,7 +249,7 @@
           "optional": [
             "pn-envelope/naming"
           ],
-          "role": "Separate oracle read-domain definitions and association; designed, family schema and recipe admission owed separately"
+          "role": "Origin/Entry Docs, prefix names, display-order asset values and one-edge association; designed, implementation admission remains held"
         },
         {
           "dependencies": [
