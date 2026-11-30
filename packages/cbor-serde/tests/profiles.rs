@@ -189,7 +189,7 @@ impl<'de> Deserialize<'de> for Maybe {
                     }
                 }
                 Ok(Maybe {
-                    a: a.ok_or_else(|| de::Error::custom("missing a"))?,
+                    a: a.unwrap_or_default(),
                     b: b.unwrap_or(None),
                 })
             }
@@ -264,7 +264,7 @@ fn declared_map_requires_members() {
                     }
                     Ok(Middle {
                         b: b.unwrap_or(None),
-                        a: a.ok_or_else(|| de::Error::custom("missing a"))?,
+                        a: a.unwrap_or_default(),
                     })
                 }
             }
@@ -283,6 +283,23 @@ fn declared_map_requires_members() {
     for mode in [Mode::Canonical, Mode::General] {
         for none in [NonePolicy::Explicit, NonePolicy::Omit] {
             let profile = Profile::declared(mode, Repr::Map, none, &LAYOUT).expect("valid layout");
+            if mode == Mode::Canonical && none == NonePolicy::Omit {
+                let order_profile = Profile::declared(mode, Repr::Map, none, &MIDDLE).expect("valid layout");
+                for (bytes, cause) in [
+                    (&[0xa2, 0x02, 0x09, 0x02, 0x08][..], true),
+                    (&[0xa2, 0x02, 0x09, 0x01, 0x07][..], false),
+                ] {
+                    let error = from_slice::<Middle>(bytes, &order_profile, &mut frames, limits()).expect_err("key order");
+                    assert!(
+                        matches!(
+                            (cause, error.decode_cause()),
+                            (true, Some(DecodeError::DuplicateMapKey { .. }))
+                                | (false, Some(DecodeError::UnsortedMapKeys { .. }))
+                        ),
+                        "mode={mode:?} none={none:?} cause={cause} error={error:?}"
+                    );
+                }
+            }
             let result = from_slice::<Maybe>(&[0xa1, 0x01, 0x07], &profile, &mut frames, limits());
             if none == NonePolicy::Omit {
                 assert_eq!(result.expect("omitted option"), Maybe { a: 7, b: None });
@@ -572,10 +589,11 @@ fn child_accessor_unwind_publishes_nothing() {
     let mut out = [0xaa; 16];
     let mut frames = [Frame::empty(); 8];
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let _ = to_profiled_slice(&PanickingChild, &mut out, &mut frames, limits());
+        let _ = to_slice(&PanickingChild, &PanickingChild::PROFILE, &mut out, &mut frames, limits());
     }));
     assert!(result.is_err());
-    assert!(out.iter().all(|byte| *byte == 0xaa));
+    assert_eq!(&out[..2], &[0, 0]);
+    assert!(out[2..].iter().all(|byte| *byte == 0xaa));
 }
 
 struct OptionalOnce(std::cell::Cell<usize>);

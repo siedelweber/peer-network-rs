@@ -59,7 +59,7 @@ impl<'de, 's> Decoder<'de, 's> {
 
     fn read_one_profile<R>(&mut self, child: Profile, read: impl FnOnce(&mut Self) -> Result<R, Error>) -> Result<R, Error> {
         let next = self.profile.descend(child).map_err(|kind| self.fail(kind))?;
-        next.validate_local().map_err(|kind| self.fail(kind))?;
+        next.validate_local(&mut self.account)?;
         let previous = std::mem::replace(&mut self.profile, next);
         let result = self.read_one(read);
         self.profile = previous;
@@ -68,21 +68,25 @@ impl<'de, 's> Decoder<'de, 's> {
 
     fn declared_key(&mut self, members: &'static [crate::Member]) -> Result<usize, Error> {
         let head = self.next()?;
-        match head {
-            ItemHead::Unsigned(value) => members
-                .iter()
-                .position(|member| member.key() == Key::Unsigned(value))
-                .ok_or_else(|| self.fail(ErrorKind::Shape)),
+        let (number, text) = match head {
+            ItemHead::Unsigned(value) => (Some(value), None),
             ItemHead::Text(count) => {
                 let bytes = self.payload(count)?;
                 let text = std::str::from_utf8(bytes).map_err(|_| self.fail(ErrorKind::Canonical))?;
-                members
-                    .iter()
-                    .position(|member| matches!(member.key(), Key::Text(name) if name == text))
-                    .ok_or_else(|| self.fail(ErrorKind::Shape))
+                (None, Some(text))
             }
-            _ => Err(self.fail(ErrorKind::Shape)),
+            _ => return Err(self.fail(ErrorKind::Shape)),
+        };
+        for (index, member) in members.iter().enumerate() {
+            self.account.count(1, Some(self.position))?;
+            if match member.key() {
+                Key::Unsigned(value) => number == Some(value),
+                Key::Text(value) => text == Some(value),
+            } {
+                return Ok(index);
+            }
         }
+        Err(self.fail(ErrorKind::Shape))
     }
 
     fn next(&mut self) -> Result<ItemHead, Error> {
@@ -300,8 +304,16 @@ pub fn from_profiled_slice<'de, T: Deserialize<'de> + CodecProfile>(
     scratch: &mut [Frame],
     limits: Limits,
 ) -> Result<T, Error> {
-    T::PROFILE.validate_local().map_err(|kind| Error::new(kind, None))?;
-    from_slice(bytes, &T::PROFILE, scratch, limits)
+    let mut account = Account::new(limits);
+    T::PROFILE.validate_local(&mut account)?;
+    from_seed_with_work(
+        bytes,
+        std::marker::PhantomData::<T>,
+        &T::PROFILE,
+        scratch,
+        limits,
+        account.work,
+    )
 }
 
 /// Decode into a type that owns all of its returned data.
@@ -337,14 +349,27 @@ pub fn from_seed<'de, S: DeserializeSeed<'de>>(
     scratch: &mut [Frame],
     limits: Limits,
 ) -> Result<S::Value, Error> {
+    from_seed_with_work(bytes, seed, profile, scratch, limits, 0)
+}
+
+fn from_seed_with_work<'de, S: DeserializeSeed<'de>>(
+    bytes: &'de [u8],
+    seed: S,
+    profile: &Profile,
+    scratch: &mut [Frame],
+    limits: Limits,
+    initial_work: usize,
+) -> Result<S::Value, Error> {
     if bytes.len() > limits.bytes {
         return Err(Error::new(ErrorKind::Limit, Some(0)));
     }
+    let mut account = Account::new(limits);
+    account.work = initial_work;
     let mut decoder = Decoder {
         input: bytes,
         position: 0,
         frames: scratch,
-        account: Account::new(limits),
+        account,
         profile: *profile,
         active: None,
     };
@@ -467,11 +492,19 @@ impl Access<'_, '_, '_> {
                     }
                 } else {
                     for (member_index, member) in members.iter().enumerate() {
-                        if !matches!(member.child()().layout(), Layout::Option(_))
-                            && !(self.index + 1..self.decoder.account.used)
-                                .any(|slot| self.decoder.frames[slot].direct == member_index)
-                        {
-                            return Err(self.decoder.fail(ErrorKind::Shape));
+                        self.decoder.account.count(1, Some(self.decoder.position))?;
+                        if !matches!(member.child()().layout(), Layout::Option(_)) {
+                            let mut found = false;
+                            for slot in self.index + 1..self.decoder.account.used {
+                                self.decoder.account.count(1, Some(self.decoder.position))?;
+                                if self.decoder.frames[slot].direct == member_index {
+                                    found = true;
+                                    break;
+                                }
+                            }
+                            if !found {
+                                return Err(self.decoder.fail(ErrorKind::Shape));
+                            }
                         }
                     }
                 }
@@ -484,6 +517,7 @@ impl Access<'_, '_, '_> {
 
     fn check_missing(&mut self, members: &[crate::Member], until: usize) -> Result<(), Error> {
         for member in &members[self.logical..until] {
+            self.decoder.account.count(1, Some(self.decoder.position))?;
             if self.decoder.profile.none_policy() != crate::NonePolicy::Omit
                 || !matches!(member.child()().layout(), Layout::Option(_))
             {
@@ -580,6 +614,15 @@ impl<'de> MapAccess<'de> for Access<'_, 'de, '_> {
             let member = self.decoder.read_one(|decoder| decoder.declared_key(members))?;
             if self.decoder.profile.mode() == Mode::Canonical {
                 if member < self.logical {
+                    let end = self.decoder.position;
+                    if let Some((from, to)) = self.decoder.frames[self.index].prior {
+                        let cause = if self.decoder.input[from..to] == self.decoder.input[start..end] {
+                            crate::DecodeError::DuplicateMapKey { offset: start }
+                        } else {
+                            crate::DecodeError::UnsortedMapKeys { offset: start }
+                        };
+                        return Err(self.decoder.lower(cause));
+                    }
                     return Err(self.decoder.fail(ErrorKind::Shape));
                 }
                 self.check_missing(members, member)?;
@@ -827,16 +870,18 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
         names: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Error> {
-        if let Layout::Enum(variants) = self.profile.layout()
-            && variants.iter().any(|variant| {
-                usize::try_from(variant.index())
+        if let Layout::Enum(variants) = self.profile.layout() {
+            for variant in *variants {
+                self.account.count(1, Some(self.position))?;
+                if usize::try_from(variant.index())
                     .ok()
                     .and_then(|index| names.get(index))
                     .copied()
                     != Some(variant.serde_name())
-            })
-        {
-            return Err(self.fail(ErrorKind::Shape));
+                {
+                    return Err(self.fail(ErrorKind::Shape));
+                }
+            }
         }
         let mut access = self.begin(4)?;
         let Some(count) = access.remaining else {

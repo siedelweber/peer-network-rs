@@ -352,16 +352,17 @@ impl Profile {
         Ok(child)
     }
 
-    pub(crate) fn validate_local(&self) -> Result<(), ErrorKind> {
+    pub(crate) fn validate_local(&self, account: &mut crate::frame::Account) -> Result<(), Error> {
         if self.none == NonePolicy::Omit
             && self.repr == Repr::Array
             && let Layout::Struct(members) = self.layout
         {
             let mut omitted_tail = false;
             for member in *members {
+                account.count(1, None)?;
                 let optional = matches!(member.child()().layout(), Layout::Option(_));
                 if omitted_tail && !optional {
-                    return Err(ErrorKind::Shape);
+                    return Err(account.fail(ErrorKind::Shape, None));
                 }
                 omitted_tail |= optional;
             }
@@ -399,7 +400,8 @@ pub struct Limits {
     pub depth: usize,
     /// Maximum caller-provided frame slots used at once.
     pub scratch: usize,
-    /// Maximum deterministic inspection and emission work units.
+    /// Maximum deterministic inspection and emission work units, including
+    /// declaration validation, member and variant searches in both passes.
     pub work: usize,
 }
 
@@ -554,6 +556,8 @@ impl CodecProfile for String {
     const PROFILE: Profile = Profile::inherited(&Layout::Scalar);
 }
 
+/// Canonical encoding requires iteration already to follow encoded-key order;
+/// `Ord` alone does not ensure this for text keys of different lengths.
 impl<K: CodecProfile + Ord, V: CodecProfile> CodecProfile for std::collections::BTreeMap<K, V> {
     const PROFILE: Profile = Profile::inherited(&Layout::Map {
         key: child::<K>,

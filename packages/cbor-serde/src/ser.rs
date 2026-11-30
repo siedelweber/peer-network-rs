@@ -81,7 +81,7 @@ impl<'a, 's> Encoder<'a, 's> {
 
     fn child_profile<T: Serialize + ?Sized>(&mut self, value: &T, child: Profile) -> Result<(), Error> {
         let next = self.profile.descend(child).map_err(|kind| self.account.fail(kind, None))?;
-        next.validate_local().map_err(|kind| self.account.fail(kind, None))?;
+        next.validate_local(&mut self.account)?;
         let previous = std::mem::replace(&mut self.profile, next);
         let result = self.child(value);
         self.profile = previous;
@@ -229,11 +229,13 @@ impl<'a, 's> Encoder<'a, 's> {
 
     fn variant_layout(&mut self, index: u32, name: &'static str) -> Result<Option<&'static Layout>, Error> {
         if let Layout::Enum(variants) = self.profile.layout() {
-            let variant = variants
-                .iter()
-                .find(|variant| variant.index() == index && variant.serde_name() == name)
-                .ok_or_else(|| self.account.fail(ErrorKind::Shape, None))?;
-            Ok(Some(variant.payload()))
+            for variant in *variants {
+                self.account.count(1, None)?;
+                if variant.index() == index && variant.serde_name() == name {
+                    return Ok(Some(variant.payload()));
+                }
+            }
+            Err(self.account.fail(ErrorKind::Shape, None))
         } else {
             Ok(None)
         }
@@ -244,8 +246,8 @@ impl<'a, 's> Encoder<'a, 's> {
 ///
 /// On refusal or unwinding, the prefix written by this call is cleared. Bytes after
 /// that prefix are never touched. The caller supplies every bound and frame slot.
-/// A declared struct with omitted members needs a count pass and is refused
-/// before writing; use `to_profiled_slice` or `to_vec` for that profile.
+/// A declared struct with omitted members needs a count pass and is refused,
+/// with any written prefix cleared; use `to_profiled_slice` or `to_vec`.
 ///
 /// # Errors
 /// Refuses unsupported events, inconsistent counts, exhausted ceilings or output,
@@ -289,6 +291,7 @@ fn write_with_plan<T: Serialize + ?Sized>(
         plans,
         next_plan: 0,
     };
+    profile.validate_local(&mut writer.account)?;
     let result = value.serialize(&mut writer);
     if let Some(kind) = writer.account.failure {
         return Err(Error::new(kind, None));
@@ -321,7 +324,6 @@ pub fn to_profiled_slice<T: Serialize + CodecProfile + ?Sized>(
     scratch: &mut [Frame],
     limits: Limits,
 ) -> Result<usize, Error> {
-    T::PROFILE.validate_local().map_err(|kind| Error::new(kind, None))?;
     let plan = crate::count::count(value, T::PROFILE, scratch, limits)?;
     if plan.frame_slots() > scratch.len() {
         return Err(Error::new(ErrorKind::Scratch, None));

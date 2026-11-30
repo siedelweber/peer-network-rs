@@ -129,7 +129,7 @@ impl<'a> Counter<'a> {
 
     fn child_profile<T: Serialize + ?Sized>(&mut self, value: &T, profile: Profile) -> Result<(), Error> {
         let next = self.profile.descend(profile).map_err(|kind| self.fail(kind))?;
-        next.validate_local().map_err(|kind| self.fail(kind))?;
+        next.validate_local(&mut self.account)?;
         let old = std::mem::replace(&mut self.profile, next);
         let result = self.child(value);
         self.profile = old;
@@ -176,17 +176,19 @@ impl<'a> Counter<'a> {
             key_slots: 0,
             layout,
             plan_index,
-            outer: None,
+            outer: 0,
         })
     }
 
     fn variant_layout(&mut self, index: u32, name: &'static str) -> Result<Option<&'static Layout>, Error> {
         if let Layout::Enum(variants) = self.profile.layout() {
-            let found = variants
-                .iter()
-                .find(|v| v.index() == index && v.serde_name() == name)
-                .ok_or_else(|| self.fail(ErrorKind::Shape))?;
-            Ok(Some(found.payload()))
+            for variant in *variants {
+                self.account.count(1, None)?;
+                if variant.index() == index && variant.serde_name() == name {
+                    return Ok(Some(variant.payload()));
+                }
+            }
+            Err(self.fail(ErrorKind::Shape))
         } else {
             Ok(None)
         }
@@ -231,6 +233,7 @@ fn count_with<T: Serialize + ?Sized>(
         active: 0,
         peak: 0,
     };
+    profile.validate_local(&mut counter.account)?;
     let result = value.serialize(&mut counter);
     if let Some(kind) = counter.account.failure {
         return Err(Error::new(kind, None));
@@ -246,13 +249,11 @@ pub(crate) fn count<T: Serialize + ?Sized>(
     frames: &mut [Frame],
     limits: Limits,
 ) -> Result<LengthPlan, Error> {
-    profile.validate_local().map_err(|kind| Error::new(kind, None))?;
     count_with(value, profile, PlanStorage::Borrowed(frames), limits)
 }
 
 /// Count with fallible, bounded internal plan storage.
 pub(crate) fn length<T: Serialize + ?Sized>(value: &T, profile: Profile, limits: Limits) -> Result<LengthPlan, Error> {
-    profile.validate_local().map_err(|kind| Error::new(kind, None))?;
     count_with(value, profile, PlanStorage::Counting, limits)
 }
 
@@ -263,7 +264,6 @@ pub(crate) fn owned<T: Serialize + ?Sized>(
     profile: Profile,
     limits: Limits,
 ) -> Result<(LengthPlan, Vec<Frame>), Error> {
-    profile.validate_local().map_err(|kind| Error::new(kind, None))?;
     let mut counter = Counter {
         storage: PlanStorage::Owned(Vec::new(), limits.scratch),
         plans: 0,
@@ -273,6 +273,7 @@ pub(crate) fn owned<T: Serialize + ?Sized>(
         active: 0,
         peak: 0,
     };
+    profile.validate_local(&mut counter.account)?;
     let result = value.serialize(&mut counter);
     if let Some(kind) = counter.account.failure {
         return Err(Error::new(kind, None));
@@ -298,7 +299,7 @@ struct Compound<'w, 'a> {
     key_slots: usize,
     layout: Layout,
     plan_index: Option<usize>,
-    outer: Option<()>,
+    outer: usize,
 }
 
 struct CountOptional<'c, 'w, 'a> {
@@ -473,8 +474,8 @@ impl Compound<'_, '_> {
             self.counter.write(2)?;
         }
         self.counter.close(1 + self.key_slots)?;
-        if self.outer.is_some() {
-            self.counter.close(1)?;
+        if self.outer != 0 {
+            self.counter.close(self.outer)?;
         }
         Ok(())
     }
@@ -730,7 +731,7 @@ impl<'a, 'w> ser::Serializer for &'w mut Counter<'a> {
         self.serialize_u32(index)?;
         let inner_layout = payload.copied().unwrap_or(Layout::Dynamic);
         let mut inner = self.begin_layout(4, Some(len), false, inner_layout)?;
-        inner.outer = Some(());
+        inner.outer = 1;
         Ok(inner)
     }
     fn serialize_map(self, len: Option<usize>) -> Result<Self::SerializeMap, Error> {
@@ -760,7 +761,7 @@ impl<'a, 'w> ser::Serializer for &'w mut Counter<'a> {
         self.serialize_u32(index)?;
         let inner_layout = payload.copied().unwrap_or(Layout::Dynamic);
         let mut inner = self.begin_layout(4, Some(len), false, inner_layout)?;
-        inner.outer = Some(());
+        inner.outer = 1;
         Ok(inner)
     }
     fn collect_str<T: std::fmt::Display + ?Sized>(self, _: &T) -> Result<(), Error> {
