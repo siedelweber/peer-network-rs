@@ -114,7 +114,7 @@ recovery = "Lost response is unknown effect; replacements retain the intersectio
 [[rows]]
 name = "settlement"
 category = "recovery"
-action = "Verify actual signed destruction, permanent target, amount and shared settled marker."
+action = "Verify the burn output, its asset and amount, and its lineage transaction at the required depth; its mapped effect is defined by (`spec:oracle:contract`)."
 recovery = "Read the current chain at the required depth; a reorg may change the selected attempt, and incomplete scans remain unavailable."
 
 [[rows]]

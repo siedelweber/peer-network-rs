@@ -317,7 +317,7 @@ fn marker_policy_boundary() {
     );
 }
 
-/// Claim: Supported major one fixes the successor standard coordinate across minor and patch neighbours.
+/// Claim: Supported major one fixes the passive standard coordinate across minor and patch neighbours.
 /// ´claim:identity:marker-standard-coordinate´
 /// ´test:integration:marker-standard-coordinate´
 #[test]

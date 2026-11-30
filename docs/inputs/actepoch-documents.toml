@@ -4,7 +4,7 @@ version = [1, 0, 0]
 [[rows]]
 document = "Actor — subject, outside the set"
 members = "Asset identifier and 32-byte blinder, namespace and version"
-references = "Hash names the Actor; oracle opens it, checks prefix and one accepted document per token at a time"
+references = "Hash names the Actor; oracle opens supplied names against the model and checks uniqueness within the epoch catalogue and acts; receipt establishes no association"
 
 [[rows]]
 document = "Act — common"
@@ -47,14 +47,14 @@ members = "Cumulative facts for touched subjects, including undated branch, sett
 references = "Derive outgoing values; no stored epoch number"
 
 [[rows]]
-document = "Epoch root — common"
+document = "Epoch root document — common"
 members = "Epoch, entering state, selected inputs/evidence"
 references = "Three references; complete static set, no computed-copy branch"
 
 [[rows]]
 document = "Static and history closure"
 members = "Internal validity / declared-run accounting and structural consistency"
-references = "History receives validated epochs and their computed states; no parent link"
+references = "History receives supplied epochs and their computed states; no static verdict; no parent link"
 
 [[rows]]
 document = "Oracle and optional displays"
