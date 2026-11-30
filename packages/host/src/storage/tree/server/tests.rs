@@ -373,7 +373,7 @@ pub(in crate::storage::tree) async fn complete_snapshot(store: &mut ServerTree) 
         "pn_epoch_result_debits",
     ] {
         let sql = format!("SELECT row_to_json(t)::text FROM {relation} t ORDER BY row_to_json(t)::text");
-        for row in transaction.raw.as_ref().unwrap().query(&sql, &[]).await.unwrap() {
+        for row in transaction.raw.query(&sql, &[]).await.unwrap() {
             let value: &str = row.get(0);
             writeln!(snapshot, "{relation} {value}").unwrap();
         }

@@ -948,9 +948,8 @@ impl StatementClient {
     async fn transaction(&mut self, state: RequestState) -> Result<StatementTransaction<'_>, StorageError> {
         let transaction = state.request(RequestContext::Other, self.raw.transaction()).await?;
         Ok(StatementTransaction {
-            raw: Some(transaction),
-            state,
-            ended: false,
+            raw: transaction,
+            retirement: Retirement { state, ended: false },
             context: RequestContext::Writer,
         })
     }
@@ -966,20 +965,23 @@ impl StatementClient {
             )
             .await?;
         Ok(StatementTransaction {
-            raw: Some(transaction),
-            state,
-            ended: false,
+            raw: transaction,
+            retirement: Retirement { state, ended: false },
             context: RequestContext::Other,
         })
     }
 }
 struct StatementTransaction<'a> {
-    raw: Option<tokio_postgres::Transaction<'a>>,
-    state: RequestState,
-    ended: bool,
+    // Field order is drop order: an unended transaction retires its session before the driver's transaction drop queues rollback.
+    retirement: Retirement,
+    raw: tokio_postgres::Transaction<'a>,
     context: RequestContext,
 }
-impl Drop for StatementTransaction<'_> {
+struct Retirement {
+    state: RequestState,
+    ended: bool,
+}
+impl Drop for Retirement {
     /// Justified: Unended transaction retirement inherits its caller's storage operation and emits no content.
     fn drop(&mut self) {
         if !self.ended {
@@ -993,8 +995,9 @@ impl StatementTransaction<'_> {
         statement: Statement,
         params: &[&(dyn tokio_postgres::types::ToSql + Sync)],
     ) -> Result<Vec<tokio_postgres::Row>, StorageError> {
-        self.state
-            .request(self.context, self.raw.as_ref().unwrap().query(statement.sql(), params))
+        self.retirement
+            .state
+            .request(self.context, self.raw.query(statement.sql(), params))
             .await
     }
     async fn query_one(
@@ -1002,8 +1005,9 @@ impl StatementTransaction<'_> {
         statement: Statement,
         params: &[&(dyn tokio_postgres::types::ToSql + Sync)],
     ) -> Result<tokio_postgres::Row, StorageError> {
-        self.state
-            .request(self.context, self.raw.as_ref().unwrap().query_one(statement.sql(), params))
+        self.retirement
+            .state
+            .request(self.context, self.raw.query_one(statement.sql(), params))
             .await
     }
     async fn execute(
@@ -1011,28 +1015,29 @@ impl StatementTransaction<'_> {
         statement: Statement,
         params: &[&(dyn tokio_postgres::types::ToSql + Sync)],
     ) -> Result<u64, StorageError> {
-        self.state
-            .request(self.context, self.raw.as_ref().unwrap().execute(statement.sql(), params))
+        self.retirement
+            .state
+            .request(self.context, self.raw.execute(statement.sql(), params))
             .await
     }
     async fn batch_execute(&self, statement: Statement) -> Result<(), StorageError> {
-        self.state
-            .request(self.context, self.raw.as_ref().unwrap().batch_execute(statement.sql()))
+        self.retirement
+            .state
+            .request(self.context, self.raw.batch_execute(statement.sql()))
             .await
     }
-    async fn commit(mut self) -> Result<(), StorageError> {
-        let result = self
-            .state
-            .request(RequestContext::Commit, self.raw.take().unwrap().commit())
-            .await;
+    async fn commit(self) -> Result<(), StorageError> {
+        let Self { raw, mut retirement, .. } = self;
+        let result = retirement.state.request(RequestContext::Commit, raw.commit()).await;
         if result.is_ok() {
-            self.ended = true;
+            retirement.ended = true;
         }
         result
     }
-    async fn refuse<P>(mut self, error: P) -> P {
-        let (error, success) = self.state.cleanup(error, self.raw.take().unwrap().rollback()).await;
-        self.ended = success;
+    async fn refuse<P>(self, error: P) -> P {
+        let Self { raw, mut retirement, .. } = self;
+        let (error, success) = retirement.state.cleanup(error, raw.rollback()).await;
+        retirement.ended = success;
         error
     }
 }
@@ -1356,7 +1361,7 @@ mod declaration_census;
 
 #[cfg(test)]
 mod store_error_tests {
-    use super::{RequestContext, RequestState, StatementTransaction, StorageError, completion};
+    use super::{RequestContext, RequestState, Retirement, StorageError, completion};
     use crate::{Cause, ServerError};
     use std::sync::{Arc, Mutex};
 
@@ -1610,11 +1615,9 @@ mod store_error_tests {
                 Ok(())
             );
             let unended = state();
-            drop(StatementTransaction {
-                raw: None,
+            drop(Retirement {
                 state: unended.clone(),
                 ended: false,
-                context: RequestContext::Other,
             });
             assert_eq!(
                 unended.request(RequestContext::Other, async { Ok::<(), ()>(()) }).await,

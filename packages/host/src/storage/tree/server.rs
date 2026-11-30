@@ -317,7 +317,7 @@ impl ServerReader<'_> {
     fn record<T>(&mut self, result: &Result<T, Error>) {
         if let Err(error) = result
             && self.first_refusal.is_none()
-            && !self.transaction.state.retired()
+            && !self.transaction.retirement.state.retired()
         {
             self.first_refusal = Some(*error);
         }
