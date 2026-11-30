@@ -7,6 +7,13 @@ fn receive<T>(receiver: &mpsc::Receiver<T>, event: &str) -> T {
 }
 
 use super::*;
+use std::ffi::OsString;
+
+fn stored_artifact(root: &std::path::Path, artifact: &Value) -> std::path::PathBuf {
+    let relative = std::path::Path::new(artifact["path"].as_str().unwrap());
+    assert!(!relative.is_absolute());
+    root.join(relative)
+}
 
 /// Runs `test` as the only test of a child process and returns whether the caller is that child.
 /// A span callsite first registered by a thread without a subscriber, while another thread's scoped subscriber is the only dispatcher, caches no interest for the whole process, so a sibling test can hide a shared product span from this witness.
@@ -26,6 +33,147 @@ pub(crate) fn isolated_span_witness(test: &str) -> bool {
         "isolated test was not selected: {child:?}"
     );
     false
+}
+
+#[derive(clap::Parser)]
+#[command(name = "environment-fixture")]
+struct EnvironmentFixtureArgs {
+    #[command(flatten)]
+    environment: crate::EnvironmentArgs,
+}
+
+impl crate::EnvironmentOption for EnvironmentFixtureArgs {
+    fn environment_args(&self) -> &crate::EnvironmentArgs {
+        &self.environment
+    }
+}
+
+/// A successful shared parse fixes one process selection; a later completion returns that same decision.
+/// ´test:unit:environment-selection-lifecycle´
+#[test]
+fn environment_selection_lifecycle() {
+    if !isolated_span_witness("observation::tests::environment_selection_lifecycle") {
+        let child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "observation::tests::environment_selection_lifecycle",
+                "--nocapture",
+            ])
+            .env("PN_CLI_SPAN_WITNESS_CHILD", "1")
+            .env("PN_CLI_ENV_DENIED_CHILD", "1")
+            .output()
+            .unwrap();
+        assert!(child.status.success(), "denied selection witness: {child:?}");
+        return;
+    }
+    if std::env::var_os("PN_CLI_ENV_DENIED_CHILD").is_some() {
+        let shared = [OsString::from("environment-fixture")];
+        let token = crate::EnvironmentParse { _private: () };
+        let (_, selected, arguments) = token
+            .parse::<EnvironmentFixtureArgs>(
+                EnvironmentSelection::denied().value(shared.to_vec()),
+                &EnvironmentSelection::denied().value(shared.to_vec()),
+            )
+            .unwrap();
+        assert_eq!(serde_json::to_value(arguments).unwrap(), ENVIRONMENT_WITHHELD);
+        assert_eq!(
+            serde_json::to_value(selected.value("host-path")).unwrap(),
+            ENVIRONMENT_WITHHELD
+        );
+        return;
+    }
+    let (observation, _, capture) = fixture();
+    observation.emit(json!({"kind":"fixture", "environment":process_environment_selection().value("host-path")}));
+    let token = crate::EnvironmentParse { _private: () };
+    let shared = ["environment-fixture", "--log-environment-context"]
+        .into_iter()
+        .map(OsString::from)
+        .collect::<Vec<_>>();
+    let (_, selected, arguments) = token
+        .parse::<EnvironmentFixtureArgs>(
+            EnvironmentSelection::denied().value(shared.clone()),
+            &EnvironmentSelection::denied().value(shared),
+        )
+        .unwrap();
+    assert_eq!(
+        serde_json::to_value(arguments).unwrap(),
+        json!([b"environment-fixture".to_vec(), b"--log-environment-context".to_vec()])
+    );
+    let second = complete_environment_selection(false);
+    observation.emit(json!({"kind":"fixture", "environment":selected.value("host-path")}));
+    let rows = records(&observation, &capture);
+    let emitted: Vec<_> = rows.iter().filter(|row| row["kind"] == "fixture").collect();
+    assert_eq!(emitted.len(), 2);
+    assert_eq!(emitted[0]["environment"], ENVIRONMENT_WITHHELD);
+    assert_eq!(emitted[0]["process_id"], ENVIRONMENT_WITHHELD);
+    assert_eq!(emitted[1]["environment"], "host-path");
+    assert_eq!(emitted[1]["process_id"], std::process::id());
+    assert_eq!(serde_json::to_value(second.value("host-path")).unwrap(), "host-path");
+}
+
+#[tracing::instrument(
+    name = "rule:observe:spans",
+    ret,
+    fields(
+        execution_owner = "CLICOMMON",
+        claim_owner = "ROOT",
+        claim_label = "rule:observe:spans",
+        source_item = "environment_capture_fixture"
+    )
+)]
+fn environment_capture_fixture(value: EnvironmentValue<&'static str>) -> EnvironmentValue<&'static str> {
+    tracing::info!(field = ?value, "environment carrier capture");
+    value
+}
+
+/// Claim: Generic span arguments, returns and events use the carrier's guarded Debug, while JSON follows the same decision and unrelated public fields remain whole.
+/// ´claim:cli:environment-carrier-generic-capture´
+/// ´test:unit:environment-generic-capture´
+#[test]
+fn environment_generic_capture() {
+    if !isolated_span_witness("observation::tests::environment_generic_capture") {
+        return;
+    }
+    let (observation, _, capture) = fixture();
+    with_fixture_subscriber(&observation, || {
+        let denied = environment_capture_fixture(EnvironmentSelection::denied().value("planted-environment"));
+        observation.emit(json!({"kind":"fixture", "field":denied, "domain":"public-domain", "exchange":17}));
+        let selected = complete_environment_selection(true);
+        observation.emit(json!({"kind":"selection-complete"}));
+        let allowed = environment_capture_fixture(selected.value("planted-environment"));
+        observation.emit(json!({"kind":"fixture", "field":allowed}));
+    });
+    let rows = records(&observation, &capture);
+    let fixture_rows: Vec<_> = rows.iter().filter(|row| row["kind"] == "fixture").collect();
+    assert_eq!(fixture_rows.len(), 2);
+    assert_eq!(fixture_rows[0]["field"], ENVIRONMENT_WITHHELD);
+    assert_eq!(fixture_rows[0]["domain"], "public-domain");
+    assert_eq!(fixture_rows[0]["exchange"], 17);
+    assert_eq!(fixture_rows[1]["field"], "planted-environment");
+    let allowed_at = rows.iter().position(|row| row["kind"] == "selection-complete").unwrap();
+    let denied_rows: Vec<_> = rows[..allowed_at].iter().filter(|row| row["kind"] == "trace").collect();
+    assert!(denied_rows.len() >= 2, "denied argument and return must be captured");
+    assert!(denied_rows.iter().all(|row| !row.to_string().contains("planted-environment")));
+    assert!(
+        denied_rows
+            .iter()
+            .any(|row| row["spans"][0]["fields"]["value"]["content"]["data"] == ENVIRONMENT_WITHHELD)
+    );
+    assert!(
+        denied_rows
+            .iter()
+            .any(|row| row["fields"]["field"]["content"]["data"] == ENVIRONMENT_WITHHELD)
+    );
+    assert!(
+        denied_rows
+            .iter()
+            .any(|row| row["fields"]["return"]["content"]["data"] == ENVIRONMENT_WITHHELD)
+    );
+    assert!(
+        rows[allowed_at..]
+            .iter()
+            .any(|row| row.to_string().contains("planted-environment"))
+    );
 }
 
 /// Claim: Both kinds check disable spelling first; valid debug disable is refused, while only release retains the silent level conflict.
@@ -598,7 +746,7 @@ fn explicit_refusal_precedence() {
         let mut instruments = summary["metrics"]["instruments"].clone();
         if instruments["encoding"] == "json" {
             let artifact = &instruments["artifact"];
-            let payload = std::fs::read(artifact["path"].as_str().unwrap()).unwrap();
+            let payload = std::fs::read(stored_artifact(&content::root().unwrap(), artifact)).unwrap();
             assert_eq!(artifact["length_bytes"], payload.len());
             assert_eq!(artifact["digest"], digest_hex(&payload));
             instruments = serde_json::from_slice(&payload).unwrap();
@@ -666,8 +814,8 @@ fn content_artifact_publication() {
     let mut first = original.clone();
     content::compact(&mut first, directory.path()).unwrap();
     let artifact = &first["payload"]["artifact"];
-    let path = std::path::Path::new(artifact["path"].as_str().unwrap());
-    let bytes = std::fs::read(path).unwrap();
+    let path = stored_artifact(directory.path(), artifact);
+    let bytes = std::fs::read(&path).unwrap();
     assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap(), original["payload"]);
     assert_eq!(artifact["length_bytes"], bytes.len());
     assert_eq!(artifact["digest"], digest_hex(&bytes));
@@ -682,9 +830,9 @@ fn content_artifact_publication() {
     content::compact(&mut another, directory.path()).unwrap();
     assert_eq!(another["detail"]["result"], first["payload"]);
     assert_eq!(std::fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
-    std::fs::write(path, b"wrong").unwrap();
+    std::fs::write(&path, b"wrong").unwrap();
     content::compact(&mut original.clone(), directory.path()).unwrap();
-    assert_eq!(std::fs::read(path).unwrap(), bytes);
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
     assert!(content::root().unwrap().is_absolute());
     let mut small = json!({"payload":"small"});
     content::compact(&mut small, directory.path()).unwrap();
@@ -696,7 +844,7 @@ fn content_artifact_publication() {
     let mut compacted = mixed.clone();
     content::compact(&mut compacted, directory.path()).unwrap();
     let reference = &compacted["payload"][0]["quoted\"key"]["artifact"];
-    let stored = std::fs::read(reference["path"].as_str().unwrap()).unwrap();
+    let stored = std::fs::read(stored_artifact(directory.path(), reference)).unwrap();
     assert_eq!(reference["length_bytes"], stored.len());
     compacted["payload"][0]["quoted\"key"] = serde_json::from_slice(&stored).unwrap();
     assert_eq!(compacted, mixed);
@@ -719,8 +867,7 @@ fn artifact_root_survives_directory_change() {
         observation.sender.try_send(Message::Wake).unwrap();
         receive(&drained, "drained");
         let rows = records(&observation, &capture);
-        let path = std::path::Path::new(rows[0]["payload"]["artifact"]["path"].as_str().unwrap());
-        assert!(path.is_absolute());
+        let path = stored_artifact(&initial.join("relative-observations"), &rows[0]["payload"]["artifact"]);
         assert!(path.starts_with(initial.join("relative-observations")));
         assert!(path.is_file());
         assert!(!changed.join("relative-observations").exists());
@@ -1885,7 +2032,7 @@ fn deep_payload_delivery() {
     let mut depth = 0;
     loop {
         if let Some(path) = current["artifact"]["path"].as_str() {
-            current = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+            current = serde_json::from_slice(&std::fs::read(content::root().unwrap().join(path)).unwrap()).unwrap();
         } else if let Some(values) = current.as_array() {
             assert_eq!(values.len(), 1);
             current = values[0].clone();
@@ -2239,7 +2386,7 @@ fn metric_registry() {
     .unwrap();
     assert!(serde_json::to_vec(&encoded).unwrap().len() < RECORD_LIMIT);
     if let Some(path) = encoded["instruments"]["artifact"]["path"].as_str() {
-        let bytes = std::fs::read(path).unwrap();
+        let bytes = std::fs::read(directory.path().join(path)).unwrap();
         encoded["instruments"] = serde_json::from_slice(&bytes).unwrap();
     }
     assert_eq!(encoded, snapshot);
@@ -2384,7 +2531,7 @@ fn compaction_branching() {
     .unwrap();
     assert_eq!(artifacts, 1);
     let object = record["payload"]["artifact"]["path"].as_str().unwrap();
-    let _object: Value = serde_json::from_slice(&std::fs::read(object).unwrap()).unwrap();
+    let _object: Value = serde_json::from_slice(&std::fs::read(directory.path().join(object)).unwrap()).unwrap();
     let encoded = serde_json::to_vec(&record).unwrap();
     assert_eq!(serde_json::from_slice::<Value>(&encoded).unwrap(), record);
 }
@@ -2569,7 +2716,7 @@ fn host_owner_accounting() {
         let rows = records(&observation, &capture);
         let mut instruments = rows.iter().find(|row| row["kind"] == "metric_summary").unwrap()["metrics"]["instruments"].clone();
         if let Some(path) = instruments["artifact"]["path"].as_str() {
-            let bytes = std::fs::read(path).unwrap();
+            let bytes = std::fs::read(content::root().unwrap().join(path)).unwrap();
             assert_eq!(instruments["artifact"]["length_bytes"], bytes.len());
             assert_eq!(instruments["artifact"]["digest"], digest_hex(&bytes));
             instruments = serde_json::from_slice(&bytes).unwrap();
@@ -2663,7 +2810,7 @@ fn artifact_digest_vector() {
     content::compact(&mut value, directory.path()).unwrap();
     let artifact = &value["payload"]["artifact"];
     assert_eq!(artifact["digest"], expected);
-    let path = std::path::Path::new(artifact["path"].as_str().unwrap());
+    let path = stored_artifact(directory.path(), artifact);
     assert_eq!(path, directory.path().join("objects").join("sha256").join(expected));
     assert_eq!(std::fs::read(path).unwrap(), encoded);
 }
@@ -2689,7 +2836,7 @@ fn wallet_owner_accounting() {
         let rows = records(&observation, &capture);
         let mut instruments = rows.iter().find(|row| row["kind"] == "metric_summary").unwrap()["metrics"]["instruments"].clone();
         if let Some(path) = instruments["artifact"]["path"].as_str() {
-            let bytes = std::fs::read(path).unwrap();
+            let bytes = std::fs::read(content::root().unwrap().join(path)).unwrap();
             assert_eq!(instruments["artifact"]["length_bytes"], bytes.len());
             assert_eq!(instruments["artifact"]["digest"], digest_hex(&bytes));
             instruments = serde_json::from_slice(&bytes).unwrap();
@@ -2737,7 +2884,7 @@ fn graph_owner_accounting() {
         let rows = records(&observation, &capture);
         let mut instruments = rows.iter().find(|row| row["kind"] == "metric_summary").unwrap()["metrics"]["instruments"].clone();
         if let Some(path) = instruments["artifact"]["path"].as_str() {
-            let bytes = std::fs::read(path).unwrap();
+            let bytes = std::fs::read(content::root().unwrap().join(path)).unwrap();
             assert_eq!(instruments["artifact"]["length_bytes"], bytes.len());
             assert_eq!(instruments["artifact"]["digest"], digest_hex(&bytes));
             instruments = serde_json::from_slice(&bytes).unwrap();
@@ -2786,7 +2933,7 @@ fn fixture_owner_accounting() {
         let rows = records(&observation, &capture);
         let mut instruments = rows.iter().find(|row| row["kind"] == "metric_summary").unwrap()["metrics"]["instruments"].clone();
         if let Some(path) = instruments["artifact"]["path"].as_str() {
-            let bytes = std::fs::read(path).unwrap();
+            let bytes = std::fs::read(content::root().unwrap().join(path)).unwrap();
             assert_eq!(instruments["artifact"]["length_bytes"], bytes.len());
             assert_eq!(instruments["artifact"]["digest"], digest_hex(&bytes));
             instruments = serde_json::from_slice(&bytes).unwrap();
@@ -2840,7 +2987,7 @@ fn epoch_owner_accounting() {
         let rows = records(&observation, &capture);
         let mut instruments = rows.iter().find(|row| row["kind"] == "metric_summary").unwrap()["metrics"]["instruments"].clone();
         if let Some(path) = instruments["artifact"]["path"].as_str() {
-            let bytes = std::fs::read(path).unwrap();
+            let bytes = std::fs::read(content::root().unwrap().join(path)).unwrap();
             assert_eq!(instruments["artifact"]["length_bytes"], bytes.len());
             assert_eq!(instruments["artifact"]["digest"], digest_hex(&bytes));
             instruments = serde_json::from_slice(&bytes).unwrap();

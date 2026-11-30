@@ -1,0 +1,9 @@
+{
+  "section": "reviewed_types",
+  "value": {
+    "item": "observation::EnvironmentSelection",
+    "package": "cli-common",
+    "path": "packages/cli-common/src/observation.rs",
+    "syntax": "# [doc = \" The environment decision of one successfully parsed command.\"] # [derive (Clone , Copy , Debug)] pub struct EnvironmentSelection { allowed : bool , }"
+  }
+}

@@ -868,6 +868,7 @@
       },
       "cases": [
         "ci::test_observe_runtime.BuildKinds.test_compiled_kind_admission",
+        "ci::test_observe_runtime.BuildKinds.test_environment_off_with_option",
         "ci::test_observe_runtime.BuildKinds.test_debug_error_level_terminal_failure",
         "ci::test_observe_runtime.BuildKinds.test_debug_load_warning_levels",
         "ci::test_observe_runtime.BuildKinds.test_debug_version_switch_values",
@@ -1014,6 +1015,8 @@
         "cli-common::observation::tests::entry_origin_is_inert",
         "cli-common::observation::tests::entry_origin_root_once",
         "cli-common::observation::tests::entry_origin_spans_prefix",
+        "cli-common::observation::tests::environment_generic_capture",
+        "cli-common::observation::tests::environment_selection_lifecycle",
         "cli-common::observation::tests::epoch_owner_accounting",
         "cli-common::observation::tests::error_emission_is_terminal_only",
         "cli-common::observation::tests::event_wait_caller",
@@ -1110,7 +1113,7 @@
         "cli-common::tests::tracing_filter_uses_default_level",
         "cli-common::tests::tty_refusal_record_carries_fields",
         "cli-common::tests::usage_error_record_carries_fields",
-        "cli-common::tests::usage_errors_retain_public_arguments"
+        "cli-common::tests::usage_errors_withhold_arguments"
       ],
       "implementation": "cli-common-rust",
       "kind": "suite",
@@ -5085,6 +5088,8 @@
     {
       "budget": "pure-suite",
       "cases": [
+        "pn::bin/pn::tests::environment_node_capture",
+        "pn::bin/pn::tests::environment_off_with_option",
         "pn::bin/pn::tests::fixture_arguments_select_only_named_input",
         "pn::bin/pn::tests::fixture_entry_terminal_precedence",
         "pn::executor::tests::served_scaffold_query_refuses",
@@ -5145,6 +5150,7 @@
       ],
       "configurations": {
         "pn/gate/debug": [
+          "pn::bin/pn::tests::environment_node_capture",
           "pn::bin/pn::tests::fixture_arguments_select_only_named_input",
           "pn::bin/pn::tests::fixture_entry_terminal_precedence",
           "pn::executor::tests::served_scaffold_query_refuses",
@@ -5204,6 +5210,8 @@
           "pn::executor::tests::response_nothing_fits"
         ],
         "pn/gate/default": [
+          "pn::bin/pn::tests::environment_node_capture",
+          "pn::bin/pn::tests::environment_off_with_option",
           "pn::bin/pn::tests::fixture_arguments_select_only_named_input",
           "pn::bin/pn::tests::fixture_entry_terminal_precedence",
           "pn::executor::tests::served_scaffold_query_refuses",
@@ -5263,6 +5271,8 @@
           "pn::executor::tests::response_nothing_fits"
         ],
         "pn/gate/fixture": [
+          "pn::bin/pn::tests::environment_node_capture",
+          "pn::bin/pn::tests::environment_off_with_option",
           "pn::bin/pn::tests::fixture_arguments_select_only_named_input",
           "pn::bin/pn::tests::fixture_entry_terminal_precedence",
           "pn::bin/pn::tests::fixture_unbound_start_never_runs",
@@ -5323,6 +5333,7 @@
           "pn::executor::tests::response_nothing_fits"
         ],
         "pn/gate/fixture-debug": [
+          "pn::bin/pn::tests::environment_node_capture",
           "pn::bin/pn::tests::fixture_arguments_select_only_named_input",
           "pn::bin/pn::tests::fixture_entry_terminal_precedence",
           "pn::bin/pn::tests::fixture_unbound_start_never_runs",
@@ -5383,6 +5394,8 @@
           "pn::executor::tests::response_nothing_fits"
         ],
         "pn/gate/no-default": [
+          "pn::bin/pn::tests::environment_node_capture",
+          "pn::bin/pn::tests::environment_off_with_option",
           "pn::bin/pn::tests::fixture_arguments_select_only_named_input",
           "pn::bin/pn::tests::fixture_entry_terminal_precedence",
           "pn::executor::tests::served_scaffold_query_refuses",

@@ -20,7 +20,7 @@
   },
   "review": {
     "operation": "cli-common::packages/cli-common/src/lib.rs::run_stdout_json_command_from_origin",
-    "body": "{ run_stdout_json_command_from_origin_with_load (origin , command_name , debug , default_level , prepare , | | { } , run) }",
+    "body": "{ run_stdout_json_command_from_origin_with_load (origin , command_name , debug , default_level , | _ | prepare () , | | { } , run) }",
     "class_decision": "public-cli",
     "item_premise": "The outer runner delegates result-write classification to the inner account, so the root completion and returned exit agree.",
     "assessments": {

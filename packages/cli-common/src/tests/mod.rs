@@ -518,7 +518,7 @@ fn entry_origin_installation_failure() {
 fn entry_origin_existing_paths() {
     let actual = crate::observation::tests::existing_path_records();
     let timestamp = "2026-10-23T00:00:00Z";
-    let process_id = std::process::id();
+    let process_id = crate::observation::ENVIRONMENT_WITHHELD;
     let unavailable = json!({"value":null,"accuracy":"unavailable","unit":"bytes"});
     let completion = |duration: f64, result: serde_json::Value, outcome: &str| {
         json!({
@@ -1037,7 +1037,8 @@ fn parse_args_from_returns_usage_record() {
     assert_eq!(exit.exit, CommandExit::Usage);
     assert_eq!(exit.record.command, "fixture-helper");
     assert_eq!(exit.record.kind, ControlPlaneRecordKind::UsageError);
-    assert!(exit.record.message.contains("--no-such-flag"));
+    assert_eq!(exit.record.message, "invalid command-line arguments");
+    assert!(exit.record.arguments.is_none());
 
     let Some(ControlPlaneFields::UsageError {
         exit_code,
@@ -1106,17 +1107,27 @@ fn public_error_content_is_complete() {
     }
 }
 
-/// Claim: An unknown public flag returns usage failure with the complete clap diagnostic and argument value, preserving the reason for refusal without changing its exit class.
-/// ´claim:cli:usage-errors-retain-public-arguments´
-/// ´test:crate:usage-errors-retain-public-arguments´
+/// Claim: A refused argument retains the closed usage class and exit while withholding the supplied argument and its value.
+/// ´claim:cli:usage-errors-withhold-arguments´
+/// ´test:crate:usage-errors-withhold-arguments´
 #[test]
-fn usage_errors_retain_public_arguments() {
+fn usage_errors_withhold_arguments() {
     let Err(exit) = parse_args_from::<FixtureCli, _, _>(["fixture-helper", "--public-value=OBSERVED"]) else {
         panic!("unknown argument must fail parsing");
     };
     assert_eq!(exit.exit, CommandExit::Usage);
-    assert!(exit.record.message.contains("--public-value"));
-    assert_eq!(exit.record.arguments.unwrap()[1], b"--public-value=OBSERVED");
+    assert_eq!(exit.record.message, "invalid command-line arguments");
+    assert!(exit.record.arguments.is_none());
+    let Err(missing) = parse_args_from::<FixtureCli, _, _>(["fixture-helper", "--name"]) else {
+        panic!("a missing option value must be refused");
+    };
+    assert_eq!(missing.record.message, "invalid --name option");
+    assert!(missing.record.arguments.is_none());
+    let Err(unrelated) = parse_args_from::<FixtureCli, _, _>(["fixture-helper", "--name=valid", "--bogus=OBSERVED"]) else {
+        panic!("an unknown option must be refused");
+    };
+    assert_eq!(unrelated.record.message, "invalid command-line arguments");
+    assert!(unrelated.record.arguments.is_none());
 }
 
 /// Claim: Creating and then touching an empty success stamp preserves zero length and advances its modification time, making renewed success observable.

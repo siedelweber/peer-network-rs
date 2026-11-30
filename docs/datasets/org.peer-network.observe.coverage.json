@@ -7,25 +7,25 @@
   ],
   "rows": [
     {
-      "exceptions": 108,
-      "generators": 47,
+      "exceptions": 114,
+      "generators": 49,
       "helpers": 3,
       "instrumented": 31,
       "name": "cli-common",
       "number_forms": {
         "exceptions": {
-          "exact": "108",
+          "exact": "114",
           "exact_exact": true,
           "exact_relation": "=",
-          "num": "108",
+          "num": "114",
           "num_exact": true,
           "num_relation": "="
         },
         "generators": {
-          "exact": "47",
+          "exact": "49",
           "exact_exact": true,
           "exact_relation": "=",
-          "num": "47",
+          "num": "49",
           "num_exact": true,
           "num_relation": "="
         },
@@ -46,10 +46,10 @@
           "num_relation": "="
         },
         "operations": {
-          "exact": "142",
+          "exact": "148",
           "exact_exact": true,
           "exact_relation": "=",
-          "num": "142",
+          "num": "148",
           "num_exact": true,
           "num_relation": "="
         }
@@ -76,7 +76,7 @@
           "exact_digits": 32
         }
       },
-      "operations": 142
+      "operations": 148
     },
     {
       "exceptions": 10,
@@ -223,17 +223,17 @@
       "operations": 12
     },
     {
-      "exceptions": 10,
+      "exceptions": 11,
       "generators": 29,
       "helpers": 0,
       "instrumented": 24,
       "name": "pn",
       "number_forms": {
         "exceptions": {
-          "exact": "10",
+          "exact": "11",
           "exact_exact": true,
           "exact_relation": "=",
-          "num": "10",
+          "num": "11",
           "num_exact": true,
           "num_relation": "="
         },
@@ -262,10 +262,10 @@
           "num_relation": "="
         },
         "operations": {
-          "exact": "34",
+          "exact": "35",
           "exact_exact": true,
           "exact_relation": "=",
-          "num": "34",
+          "num": "35",
           "num_exact": true,
           "num_relation": "="
         }
@@ -292,7 +292,7 @@
           "exact_digits": 32
         }
       },
-      "operations": 34
+      "operations": 35
     },
     {
       "exceptions": 0,

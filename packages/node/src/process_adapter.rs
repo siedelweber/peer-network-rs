@@ -18,6 +18,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use cli_common::observation::{EnvironmentSelection, EnvironmentValue};
 use cli_common::{CliExit, CommandExit, ControlPlaneRecord, OriginPreparation};
 use pn::lifecycle::{
     Action, Cause, CheckedBootstrap, Controller, EditionInspection, EditionSource, Event, PreparationFacts, PreparationRefusal,
@@ -33,9 +34,15 @@ const MAX_EDITION_BYTES: usize = "schema=org.peer-network.test.api-control-schem
     + 6 * 20
     + 4;
 
+type BoundArguments = EnvironmentValue<Vec<OsString>>;
+type BoundObservedArguments = EnvironmentValue<Vec<Vec<u8>>>;
+
 struct NotificationAddress {
     bytes: SecretBox<[u8]>,
+    environment: EnvironmentSelection,
 }
+
+type NotificationMetadata = Result<(bool, bool), (io::ErrorKind, EnvironmentValue<Option<i32>>)>;
 
 impl fmt::Debug for NotificationAddress {
     /// Justified: This formatter emits a fixed role marker and no protected bytes; the binary entry remains the observed command root.
@@ -53,7 +60,7 @@ struct NotificationValidity {
     is_socket: bool,
     reason: &'static str,
     error_kind: Option<io::ErrorKind>,
-    os_code: Option<i32>,
+    os_code: EnvironmentValue<Option<i32>>,
 }
 
 impl NotificationValidity {
@@ -67,9 +74,10 @@ impl NotificationValidity {
 }
 
 impl NotificationAddress {
-    fn acquire() -> Option<Self> {
+    fn acquire(environment: EnvironmentSelection) -> Option<Self> {
         std::env::var_os("NOTIFY_SOCKET").map(|owned| Self {
             bytes: SecretBox::new(owned.into_encoded_bytes().into_boxed_slice()),
+            environment,
         })
     }
 
@@ -96,12 +104,12 @@ impl NotificationAddress {
     // (´[ROOT-cav:observe:secret-node-notify-metadata-1]´)
     // Justified: The protected notification address is borrowed only across one metadata call; the filesystem API cannot accept its carrier.
     #[allow(clippy::disallowed_methods)]
-    fn metadata_validity(&self) -> Result<(bool, bool), (io::ErrorKind, Option<i32>)> {
+    fn metadata_validity(&self) -> NotificationMetadata {
         let bytes = self.bytes.expose_secret(/* (´[ROOT-cav:observe:secret-node-notify-metadata-1]´) */);
         let path = Path::new(OsStr::from_bytes(bytes));
         match fs::symlink_metadata(path) {
             Ok(metadata) => Ok((metadata.file_type().is_symlink(), metadata.file_type().is_socket())),
-            Err(error) => Err((error.kind(), error.raw_os_error())),
+            Err(error) => Err((error.kind(), self.environment.value(error.raw_os_error()))),
         }
     }
 
@@ -109,13 +117,13 @@ impl NotificationAddress {
         let form_valid = self.form_valid();
         let (final_symlink, is_socket, reason, error_kind, os_code) = if form_valid {
             match self.metadata_validity() {
-                Ok((true, _)) => (true, false, "final_symlink", None, None),
-                Ok((false, true)) => (false, true, "valid_socket", None, None),
-                Ok((false, false)) => (false, false, "not_socket", None, None),
+                Ok((true, _)) => (true, false, "final_symlink", None, self.environment.value(None)),
+                Ok((false, true)) => (false, true, "valid_socket", None, self.environment.value(None)),
+                Ok((false, false)) => (false, false, "not_socket", None, self.environment.value(None)),
                 Err((kind, code)) => (false, false, "metadata_failed", Some(kind), code),
             }
         } else {
-            (false, false, "form_refused", None, None)
+            (false, false, "form_refused", None, self.environment.value(None))
         };
         NotificationValidity {
             present: true,
@@ -136,10 +144,10 @@ impl NotificationAddress {
         &self,
         bytes: &[u8],
         send: impl FnOnce(&Path, &[u8]) -> io::Result<usize>,
-    ) -> Result<usize, (io::ErrorKind, Option<i32>)> {
+    ) -> Result<usize, (io::ErrorKind, EnvironmentValue<Option<i32>>)> {
         let address = self.bytes.expose_secret(/* (´[ROOT-cav:observe:secret-node-notify-send-1]´) */);
         let path = Path::new(OsStr::from_bytes(address));
-        send(path, bytes).map_err(|error| (error.kind(), error.raw_os_error()))
+        send(path, bytes).map_err(|error| (error.kind(), self.environment.value(error.raw_os_error())))
     }
 
     #[tracing::instrument(
@@ -152,7 +160,12 @@ impl NotificationAddress {
             source_item = "process_adapter::NotificationAddress::send_once"
         )
     )]
-    fn send_once(&self, endpoint: &UnixDatagram, bytes: &[u8]) -> Result<usize, (io::ErrorKind, Option<i32>)> {
+    fn send_once(
+        &self,
+        endpoint: EnvironmentValue<&UnixDatagram>,
+        bytes: &[u8],
+    ) -> Result<usize, (io::ErrorKind, EnvironmentValue<Option<i32>>)> {
+        let endpoint = *endpoint.borrow_for_use();
         self.send_once_with(bytes, |path, payload| endpoint.send_to(payload, path))
     }
 }
@@ -162,6 +175,7 @@ pub(super) struct Prepared {
     clock: Instant,
     stop: Option<Arc<AtomicBool>>,
     address: Option<NotificationAddress>,
+    environment: cli_common::observation::EnvironmentSelection,
 }
 
 impl fmt::Debug for Prepared {
@@ -173,6 +187,7 @@ impl fmt::Debug for Prepared {
             .field("clock", &"[monotonic origin]")
             .field("stop", &self.stop.is_some())
             .field("address", &self.address.is_some())
+            .field("environment", &self.environment)
             .finish()
     }
 }
@@ -243,7 +258,7 @@ fn no_notification() -> NotificationValidity {
         is_socket: false,
         reason: "absent",
         error_kind: None,
-        os_code: None,
+        os_code: EnvironmentSelection::denied().value(None),
     }
 }
 
@@ -251,19 +266,20 @@ fn no_notification() -> NotificationValidity {
 /// (´[ROOT-amend:api:health-lifecycle]´)
 pub(super) fn prepare(
     command: &Command,
-    arguments: &[OsString],
-    shared: &[OsString],
+    arguments: &BoundObservedArguments,
+    shared: &EnvironmentValue<Vec<OsString>>,
     clock: Instant,
     fixture: &FixtureRequest,
+    environment: cli_common::observation::EnvironmentSelection,
 ) -> OriginPreparation<Prepared> {
     prepare_with(
         command,
-        (arguments, shared),
+        (arguments, shared, environment),
         clock,
         fixture,
-        acquire_actual_public_inputs,
+        || acquire_actual_public_inputs(environment),
         || {
-            let address = NotificationAddress::acquire();
+            let address = NotificationAddress::acquire(environment);
             let validity = address.as_ref().map_or_else(no_notification, NotificationAddress::validity);
             (address, validity)
         },
@@ -273,17 +289,15 @@ pub(super) fn prepare(
 
 fn prepare_with(
     command: &Command,
-    argument_views: (&[OsString], &[OsString]),
+    argument_views: (&BoundObservedArguments, &BoundArguments, EnvironmentSelection),
     clock: Instant,
     fixture: &FixtureRequest,
     acquire_public: impl FnOnce() -> PublicInputs,
     notification: impl FnOnce() -> (Option<NotificationAddress>, NotificationValidity),
     register_stop: impl FnOnce(Arc<AtomicBool>) -> io::Result<()>,
 ) -> OriginPreparation<Prepared> {
-    let (arguments, shared) = argument_views;
-    let mut initial_arguments = json!({
-        "arguments": arguments.iter().map(|value| value.as_encoded_bytes().to_vec()).collect::<Vec<_>>()
-    });
+    let (arguments, shared, environment) = argument_views;
+    let mut initial_arguments = observed_command_arguments(arguments, environment);
     let mut controller = Controller::new();
     if controller.advance(Event::Prepare { at: 0 }).is_err() {
         return terminal(runtime_terminal("Configuration"), initial_arguments);
@@ -301,7 +315,7 @@ fn prepare_with(
             initial_arguments["failure"] = json!({
                 "reason": "signal_registration_failed",
                 "kind": format!("{:?}", error.kind()),
-                "os_code": error.raw_os_error(),
+                "os_code": environment.value(error.raw_os_error()),
             });
             return terminal(runtime_terminal("Configuration"), initial_arguments);
         }
@@ -310,8 +324,8 @@ fn prepare_with(
         None
     };
     let public = acquire_public();
-    let mut observed = public.observed(arguments);
-    let Some(argument_text) = shared.iter().map(|argument| argument.to_str()).collect::<Option<Vec<_>>>() else {
+    let mut observed = public.observed(arguments, environment);
+    let Some(argument_text) = checked_argument_text(shared) else {
         return terminal(usage(PreparationRefusal::Arguments), observed);
     };
     match command {
@@ -333,6 +347,7 @@ fn prepare_with(
                     clock,
                     stop: None,
                     address: None,
+                    environment,
                 },
                 arguments: observed,
             }
@@ -375,6 +390,7 @@ fn prepare_with(
                     clock,
                     stop,
                     address,
+                    environment,
                 },
                 arguments: observed,
             }
@@ -382,28 +398,42 @@ fn prepare_with(
     }
 }
 
+/// Justified: This bounded borrow only prepares the enclosing command's argument view and emits no record.
+fn checked_argument_text(arguments: &BoundArguments) -> Option<Vec<&str>> {
+    arguments.borrow_for_use().iter().map(|argument| argument.to_str()).collect()
+}
+
+fn observed_command_arguments(
+    arguments: &BoundObservedArguments,
+    environment: cli_common::observation::EnvironmentSelection,
+) -> Value {
+    json!({
+        "arguments": environment.value(arguments.borrow_for_use())
+    })
+}
+
 #[derive(Debug)]
 struct PublicInputs {
-    edition: Option<OsString>,
-    edition_file: Option<OsString>,
+    edition: EnvironmentValue<Option<Vec<u8>>>,
+    edition_file: EnvironmentValue<Option<Vec<u8>>>,
     file_bytes: Option<Vec<u8>>,
     file_refused: bool,
-    listen_pid: Option<OsString>,
-    listen_fds: Option<OsString>,
-    listen_fdnames: Option<OsString>,
-    listen_pidfdid: bool,
-    connection_input: bool,
+    listen_pid: EnvironmentValue<Option<Vec<u8>>>,
+    listen_fds: EnvironmentValue<Option<Vec<u8>>>,
+    listen_fdnames: EnvironmentValue<Option<Vec<u8>>>,
+    listen_pidfdid: EnvironmentValue<bool>,
+    connection_input: EnvironmentValue<bool>,
 }
 
 impl PublicInputs {
-    fn observed(&self, arguments: &[OsString]) -> Value {
+    fn observed(&self, arguments: &BoundObservedArguments, environment: EnvironmentSelection) -> Value {
         json!({
-            "arguments": arguments.iter().map(|value| value.as_encoded_bytes().to_vec()).collect::<Vec<_>>(),
-            "PN_EDITION": self.edition.as_ref().map(|value| value.as_encoded_bytes()),
-            "PN_EDITION_FILE": self.edition_file.as_ref().map(|value| value.as_encoded_bytes()),
-            "LISTEN_PID": self.listen_pid.as_ref().map(|value| value.as_encoded_bytes()),
-            "LISTEN_FDS": self.listen_fds.as_ref().map(|value| value.as_encoded_bytes()),
-            "LISTEN_FDNAMES": self.listen_fdnames.as_ref().map(|value| value.as_encoded_bytes()),
+            "arguments": environment.value(arguments.borrow_for_use()),
+            "PN_EDITION": self.edition,
+            "PN_EDITION_FILE": self.edition_file,
+            "LISTEN_PID": self.listen_pid,
+            "LISTEN_FDS": self.listen_fds,
+            "LISTEN_FDNAMES": self.listen_fdnames,
             "LISTEN_PIDFDID": self.listen_pidfdid,
             "PN_CONNECTION_INPUT": self.connection_input,
         })
@@ -419,29 +449,39 @@ impl PublicInputs {
         }
         let edition = self
             .edition
+            .borrow_for_use()
             .as_deref()
-            .map(OsStr::to_str)
-            .transpose_option(PreparationRefusal::EditionForm)?;
+            .map(str::from_utf8)
+            .transpose()
+            .map_err(|_| PreparationRefusal::EditionForm)?;
         let edition_file = self
             .edition_file
+            .borrow_for_use()
             .as_deref()
-            .map(OsStr::to_str)
-            .transpose_option(PreparationRefusal::EditionForm)?;
+            .map(str::from_utf8)
+            .transpose()
+            .map_err(|_| PreparationRefusal::EditionForm)?;
         let listen_pid = self
             .listen_pid
+            .borrow_for_use()
             .as_deref()
-            .map(OsStr::to_str)
-            .transpose_option(PreparationRefusal::ReservedInput)?;
+            .map(str::from_utf8)
+            .transpose()
+            .map_err(|_| PreparationRefusal::ReservedInput)?;
         let listen_fds = self
             .listen_fds
+            .borrow_for_use()
             .as_deref()
-            .map(OsStr::to_str)
-            .transpose_option(PreparationRefusal::ReservedInput)?;
+            .map(str::from_utf8)
+            .transpose()
+            .map_err(|_| PreparationRefusal::ReservedInput)?;
         let listen_fdnames = self
             .listen_fdnames
+            .borrow_for_use()
             .as_deref()
-            .map(OsStr::to_str)
-            .transpose_option(PreparationRefusal::ReservedInput)?;
+            .map(str::from_utf8)
+            .transpose()
+            .map_err(|_| PreparationRefusal::ReservedInput)?;
         Ok(PreparationFacts {
             arguments,
             edition,
@@ -450,8 +490,8 @@ impl PublicInputs {
             listen_pid,
             listen_fds,
             listen_fdnames,
-            listen_pidfdid: self.listen_pidfdid,
-            connection_input: self.connection_input,
+            listen_pidfdid: *self.listen_pidfdid.borrow_for_use(),
+            connection_input: *self.connection_input.borrow_for_use(),
             process_id: std::process::id(),
             notification_present: notification.present,
             notification_form_valid: notification.form_valid,
@@ -461,35 +501,23 @@ impl PublicInputs {
     }
 }
 
-trait TransposeOption<T> {
-    fn transpose_option(self, refusal: PreparationRefusal) -> Result<Option<T>, PreparationRefusal>;
-}
-
-impl<T> TransposeOption<T> for Option<Option<T>> {
-    /// Justified: This pure conversion only carries an optional public preparation fact into the observed binary command.
-    fn transpose_option(self, refusal: PreparationRefusal) -> Result<Option<T>, PreparationRefusal> {
-        match self {
-            None => Ok(None),
-            Some(Some(value)) => Ok(Some(value)),
-            Some(None) => Err(refusal),
-        }
-    }
-}
-
-fn read_bounded(source: impl Read) -> Result<Vec<u8>, PreparationRefusal> {
+fn read_bounded(
+    source: impl Read,
+    environment: cli_common::observation::EnvironmentSelection,
+) -> Result<Vec<u8>, PreparationRefusal> {
     let mut bytes = Vec::new();
     source
         .take(u64::try_from(MAX_EDITION_BYTES + 2).map_err(|_| PreparationRefusal::EditionForm)?)
         .read_to_end(&mut bytes)
-        .map_err(|error| edition_io_refusal(&error))?;
+        .map_err(|error| edition_io_refusal(&error, environment))?;
     if bytes.len() > MAX_EDITION_BYTES + 1 {
         return Err(PreparationRefusal::EditionForm);
     }
     Ok(bytes)
 }
 
-fn edition_io_refusal(error: &std::io::Error) -> PreparationRefusal {
-    tracing::error!(kind = ?error.kind(), os_code = ?error.raw_os_error(), "public edition file I/O refused");
+fn edition_io_refusal(error: &std::io::Error, environment: cli_common::observation::EnvironmentSelection) -> PreparationRefusal {
+    tracing::error!(kind = ?error.kind(), os_code = ?environment.value(error.raw_os_error()), "public edition file I/O refused");
     PreparationRefusal::EditionForm
 }
 
@@ -503,17 +531,21 @@ fn edition_io_refusal(error: &std::io::Error) -> PreparationRefusal {
         source_item = "process_adapter::read_public_file"
     )
 )]
-fn read_public_file(path: &OsStr) -> Result<Vec<u8>, PreparationRefusal> {
+fn read_public_file(
+    path: cli_common::observation::EnvironmentValue<&OsStr>,
+    environment: cli_common::observation::EnvironmentSelection,
+) -> Result<Vec<u8>, PreparationRefusal> {
+    let path = *path.borrow_for_use();
     let text = path.to_str().ok_or(PreparationRefusal::EditionForm)?;
     if !text.starts_with('/') || text.as_bytes().contains(&0) {
         return Err(PreparationRefusal::EditionForm);
     }
-    let file = File::open(Path::new(path)).map_err(|error| edition_io_refusal(&error))?;
-    let metadata = file.metadata().map_err(|error| edition_io_refusal(&error))?;
+    let file = File::open(Path::new(path)).map_err(|error| edition_io_refusal(&error, environment))?;
+    let metadata = file.metadata().map_err(|error| edition_io_refusal(&error, environment))?;
     if !metadata.is_file() {
         return Err(PreparationRefusal::EditionForm);
     }
-    read_bounded(file)
+    read_bounded(file, environment)
 }
 
 fn render_output(output: PublicOutput) -> Value {
@@ -652,7 +684,7 @@ fn stop_latched(flag: &AtomicBool) -> bool {
     flag.load(Ordering::SeqCst)
 }
 
-fn notification_sent(result: Result<usize, (io::ErrorKind, Option<i32>)>) -> bool {
+fn notification_sent<E>(result: &Result<usize, E>) -> bool {
     matches!(result, Ok(7))
 }
 
@@ -663,15 +695,16 @@ fn subscribe_and_check<S, E>(flag: &AtomicBool, subscribe: impl FnOnce() -> Resu
 
 fn setup_endpoint_with(
     at: u64,
+    environment: cli_common::observation::EnvironmentSelection,
     create: impl FnOnce() -> io::Result<UnixDatagram>,
     mode: impl FnOnce(&UnixDatagram) -> io::Result<()>,
 ) -> Result<UnixDatagram, Event> {
     let endpoint = create().map_err(|error| {
-        tracing::error!(reason = "endpoint_create_failed", kind = ?error.kind(), os_code = ?error.raw_os_error());
+        tracing::error!(reason = "endpoint_create_failed", kind = ?error.kind(), os_code = ?environment.value(error.raw_os_error()));
         Event::EndpointSetupFailed { at }
     })?;
     mode(&endpoint).map_err(|error| {
-        tracing::error!(reason = "endpoint_mode_failed", kind = ?error.kind(), os_code = ?error.raw_os_error());
+        tracing::error!(reason = "endpoint_mode_failed", kind = ?error.kind(), os_code = ?environment.value(error.raw_os_error()));
         Event::EndpointSetupFailed { at }
     })?;
     Ok(endpoint)
@@ -853,7 +886,7 @@ async fn drive_entry(
                 return Err(AdapterFailure::Configuration);
             };
             let address = prepared.address.as_ref().ok_or(AdapterFailure::Configuration)?;
-            let sent = notification_sent(address.send_once(endpoint, payload));
+            let sent = notification_sent(&address.send_once(address.environment.value(endpoint), payload));
             let settled = prepared
                 .controller
                 .advance(Event::NotificationCompleted {
@@ -910,7 +943,7 @@ fn run_served(mut prepared: Prepared, context: pn::ExecutionContext) -> Result<V
     let runtime = match runtime {
         Ok(runtime) => runtime,
         Err(error) => {
-            tracing::error!(reason = "runtime_build_failed", kind = ?error.kind(), os_code = ?error.raw_os_error());
+            tracing::error!(reason = "runtime_build_failed", kind = ?error.kind(), os_code = ?prepared.environment.value(error.raw_os_error()));
             let at = elapsed_ns(prepared.clock);
             return fail_served(prepared, context, Event::RuntimeFailure { at });
         }
@@ -925,7 +958,7 @@ fn run_served(mut prepared: Prepared, context: pn::ExecutionContext) -> Result<V
     let (mut signal, stop_after_subscription) = match subscribed {
         Ok(result) => result,
         Err(error) => {
-            tracing::error!(reason = "signal_subscription_failed", kind = ?error.kind(), os_code = ?error.raw_os_error());
+            tracing::error!(reason = "signal_subscription_failed", kind = ?error.kind(), os_code = ?prepared.environment.value(error.raw_os_error()));
             let at = elapsed_ns(prepared.clock);
             return fail_served(prepared, context, Event::RuntimeFailure { at });
         }
@@ -941,9 +974,12 @@ fn run_served(mut prepared: Prepared, context: pn::ExecutionContext) -> Result<V
     if deadline_reached(at, prepared.controller.active_deadlines().0) {
         return fail_served(prepared, context, Event::Constructed { result: Ok(()), at });
     }
-    let endpoint = match setup_endpoint_with(elapsed_ns(prepared.clock), UnixDatagram::unbound, |endpoint| {
-        endpoint.set_nonblocking(true)
-    }) {
+    let endpoint = match setup_endpoint_with(
+        elapsed_ns(prepared.clock),
+        prepared.environment,
+        UnixDatagram::unbound,
+        |endpoint| endpoint.set_nonblocking(true),
+    ) {
         Ok(endpoint) => endpoint,
         Err(event) => return fail_served(prepared, context, event),
     };
@@ -999,49 +1035,56 @@ fn run_served(mut prepared: Prepared, context: pn::ExecutionContext) -> Result<V
         source_item = "process_adapter::acquire_actual_public_inputs"
     )
 )]
-fn acquire_actual_public_inputs() -> PublicInputs {
-    acquire_public_inputs(std::env::var_os, read_public_file)
+fn acquire_actual_public_inputs(environment: cli_common::observation::EnvironmentSelection) -> PublicInputs {
+    acquire_public_inputs(environment, std::env::var_os, |path| {
+        read_public_file(environment.value(path), environment)
+    })
 }
 
 fn acquire_public_inputs(
+    environment: EnvironmentSelection,
     mut lookup: impl FnMut(&'static str) -> Option<OsString>,
     mut read_file: impl FnMut(&OsStr) -> Result<Vec<u8>, PreparationRefusal>,
 ) -> PublicInputs {
     let edition = lookup("PN_EDITION");
     let edition_file = lookup("PN_EDITION_FILE");
     let mut inputs = PublicInputs {
-        edition,
-        edition_file,
+        edition: environment.value(edition.map(OsString::into_encoded_bytes)),
+        edition_file: environment.value(edition_file.map(OsString::into_encoded_bytes)),
         file_bytes: None,
         file_refused: false,
-        listen_pid: None,
-        listen_fds: None,
-        listen_fdnames: None,
-        listen_pidfdid: false,
-        connection_input: false,
+        listen_pid: environment.value(None),
+        listen_fds: environment.value(None),
+        listen_fdnames: environment.value(None),
+        listen_pidfdid: environment.value(false),
+        connection_input: environment.value(false),
     };
-    if inputs.edition.is_some() == inputs.edition_file.is_some() {
+    if inputs.edition.borrow_for_use().is_some() == inputs.edition_file.borrow_for_use().is_some() {
         return inputs;
     }
-    if let Some(path) = inputs.edition_file.as_deref() {
-        let Ok(bytes) = read_file(path) else {
+    if let Some(path) = inputs.edition_file.borrow_for_use().as_deref() {
+        let Ok(bytes) = read_file(OsStr::from_bytes(path)) else {
             inputs.file_refused = true;
             return inputs;
         };
         inputs.file_bytes = Some(bytes);
     }
-    inputs.listen_pid = lookup("LISTEN_PID");
-    inputs.listen_fds = lookup("LISTEN_FDS");
-    inputs.listen_fdnames = lookup("LISTEN_FDNAMES");
-    inputs.listen_pidfdid = lookup("LISTEN_PIDFDID").is_some();
-    inputs.connection_input = lookup("PN_CONNECTION_INPUT").is_some();
+    inputs.listen_pid = environment.value(lookup("LISTEN_PID").map(OsString::into_encoded_bytes));
+    inputs.listen_fds = environment.value(lookup("LISTEN_FDS").map(OsString::into_encoded_bytes));
+    inputs.listen_fdnames = environment.value(lookup("LISTEN_FDNAMES").map(OsString::into_encoded_bytes));
+    inputs.listen_pidfdid = environment.value(lookup("LISTEN_PIDFDID").is_some());
+    inputs.connection_input = environment.value(lookup("PN_CONNECTION_INPUT").is_some());
     inputs
 }
 
 #[cfg(test)]
 pub(super) fn tested_prepare(
     command: &Command,
-    argument_views: (&[OsString], &[OsString]),
+    argument_views: (
+        &BoundObservedArguments,
+        &EnvironmentValue<Vec<OsString>>,
+        cli_common::observation::EnvironmentSelection,
+    ),
     clock: Instant,
     fixture: &FixtureRequest,
     edition: Option<&str>,
@@ -1056,15 +1099,15 @@ pub(super) fn tested_prepare(
         || {
             calls.borrow_mut().push("public_inputs");
             PublicInputs {
-                edition: edition.map(OsString::from),
-                edition_file: None,
+                edition: argument_views.2.value(edition.map(|value| value.as_bytes().to_vec())),
+                edition_file: argument_views.2.value(None),
                 file_bytes: None,
                 file_refused: false,
-                listen_pid: None,
-                listen_fds: None,
-                listen_fdnames: None,
-                listen_pidfdid: false,
-                connection_input: false,
+                listen_pid: argument_views.2.value(None),
+                listen_fds: argument_views.2.value(None),
+                listen_fdnames: argument_views.2.value(None),
+                listen_pidfdid: argument_views.2.value(false),
+                connection_input: argument_views.2.value(false),
             }
         },
         || {
@@ -1078,7 +1121,7 @@ pub(super) fn tested_prepare(
                     is_socket: valid_notification,
                     reason: if valid_notification { "valid_socket" } else { "form_refused" },
                     error_kind: None,
-                    os_code: None,
+                    os_code: argument_views.2.value(None),
                 },
             )
         },
@@ -1107,6 +1150,7 @@ mod tests {
         let looked = Rc::clone(&calls);
         let opened = Rc::clone(&calls);
         let read = acquire_public_inputs(
+            EnvironmentSelection::denied(),
             move |name| {
                 looked.borrow_mut().push(name.to_owned());
                 (name == "PN_EDITION_FILE").then(|| OsString::from("/tmp/public-edition"))
@@ -1116,15 +1160,18 @@ mod tests {
                 Ok(b"public\n".to_vec())
             },
         );
-        assert!(read.edition.is_none());
-        assert_eq!(read.edition_file.as_deref(), Some(OsStr::new("/tmp/public-edition")));
+        assert!(read.edition.borrow_for_use().is_none());
+        assert_eq!(
+            read.edition_file.borrow_for_use().as_deref(),
+            Some(b"/tmp/public-edition".as_slice())
+        );
         assert_eq!(read.file_bytes.as_deref(), Some(b"public\n".as_slice()));
         assert!(!read.file_refused);
-        assert!(read.listen_pid.is_none());
-        assert!(read.listen_fds.is_none());
-        assert!(read.listen_fdnames.is_none());
-        assert!(!read.listen_pidfdid);
-        assert!(!read.connection_input);
+        assert!(read.listen_pid.borrow_for_use().is_none());
+        assert!(read.listen_fds.borrow_for_use().is_none());
+        assert!(read.listen_fdnames.borrow_for_use().is_none());
+        assert!(!*read.listen_pidfdid.borrow_for_use());
+        assert!(!*read.connection_input.borrow_for_use());
         assert_eq!(
             calls.borrow().as_slice(),
             [
@@ -1143,6 +1190,7 @@ mod tests {
             let looked = Rc::clone(&calls);
             let opened = Rc::clone(&calls);
             let result = acquire_public_inputs(
+                EnvironmentSelection::denied(),
                 move |name| {
                     looked.borrow_mut().push(name.to_owned());
                     present.then(|| OsString::from("selection"))
@@ -1160,6 +1208,7 @@ mod tests {
         let looked = Rc::clone(&calls);
         let opened = Rc::clone(&calls);
         let failed = acquire_public_inputs(
+            EnvironmentSelection::denied(),
             move |name| {
                 looked.borrow_mut().push(name.to_owned());
                 (name == "PN_EDITION_FILE").then(|| OsString::from("/tmp/missing"))
@@ -1190,15 +1239,28 @@ mod tests {
         let coordinate =
             b"schema=org.peer-network.test.api-control-schema@1.0.0;register=org.peer-network.test.api-control-register@1.0.0\n";
         fs::write(&file, coordinate).expect("test-written public file");
-        assert_eq!(read_public_file(file.as_os_str()), Ok(coordinate.to_vec()));
-        fs::write(&file, vec![b'x'; MAX_EDITION_BYTES + 2]).expect("test-written excess");
-        assert_eq!(read_public_file(file.as_os_str()), Err(PreparationRefusal::EditionForm));
-        assert_eq!(read_public_file(directory.as_os_str()), Err(PreparationRefusal::EditionForm));
+        let environment = cli_common::observation::EnvironmentSelection::denied();
         assert_eq!(
-            read_public_file(directory.join("missing").as_os_str()),
+            read_public_file(environment.value(file.as_os_str()), environment),
+            Ok(coordinate.to_vec())
+        );
+        fs::write(&file, vec![b'x'; MAX_EDITION_BYTES + 2]).expect("test-written excess");
+        assert_eq!(
+            read_public_file(environment.value(file.as_os_str()), environment),
             Err(PreparationRefusal::EditionForm)
         );
-        assert_eq!(read_bounded(FailedRead), Err(PreparationRefusal::EditionForm));
+        assert_eq!(
+            read_public_file(environment.value(directory.as_os_str()), environment),
+            Err(PreparationRefusal::EditionForm)
+        );
+        assert_eq!(
+            read_public_file(environment.value(directory.join("missing").as_os_str()), environment),
+            Err(PreparationRefusal::EditionForm)
+        );
+        assert_eq!(
+            read_bounded(FailedRead, cli_common::observation::EnvironmentSelection::denied()),
+            Err(PreparationRefusal::EditionForm)
+        );
         fs::remove_file(&file).expect("remove test file");
         fs::remove_dir(&directory).expect("remove test directory");
     }
@@ -1282,10 +1344,13 @@ mod tests {
         sender.set_nonblocking(true).expect("nonblocking sender");
         let address = NotificationAddress {
             bytes: SecretBox::new(path.clone().into_os_string().into_encoded_bytes().into_boxed_slice()),
+            environment: EnvironmentSelection::denied(),
         };
         let validity = address.validity();
         assert!(validity.form_valid && validity.is_socket && !validity.final_symlink);
-        assert!(notification_sent(address.send_once(&sender, b"READY=1")));
+        assert!(notification_sent(
+            &address.send_once(address.environment.value(&sender), b"READY=1")
+        ));
         let mut datagram = [0_u8; 16];
         let count = receiver.recv(&mut datagram).expect("queued datagram");
         assert_eq!(&datagram[..count], b"READY=1");
@@ -1299,12 +1364,13 @@ mod tests {
                 calls.set(calls.get() + 1);
                 outcome
             });
-            assert!(!notification_sent(result));
+            assert!(!notification_sent(&result));
         }
         assert_eq!(calls.get(), 3);
         let setup_calls = Cell::new(0);
         let failed_setup = setup_endpoint_with(
             7,
+            cli_common::observation::EnvironmentSelection::denied(),
             || {
                 setup_calls.set(setup_calls.get() + 1);
                 UnixDatagram::unbound()
@@ -1401,6 +1467,7 @@ mod tests {
         let private = b"/tmp/private-notification-sentinel";
         let address = NotificationAddress {
             bytes: SecretBox::new(private.to_vec().into_boxed_slice()),
+            environment: EnvironmentSelection::denied(),
         };
         let debug = format!("{address:?}");
         assert!(debug.contains("role: notification"));
@@ -1408,7 +1475,7 @@ mod tests {
         let missing = address.validity();
         assert_eq!(missing.reason, "metadata_failed");
         assert_eq!(missing.error_kind, Some(io::ErrorKind::NotFound));
-        assert!(missing.os_code.is_some());
+        assert!(missing.os_code.borrow_for_use().is_some());
         let detail = missing.public_detail().to_string();
         assert!(detail.contains("metadata_failed"));
         assert!(!detail.contains("private-notification-sentinel"));
@@ -1416,26 +1483,30 @@ mod tests {
         fs::write(&regular_file, b"fixture").expect("test-owned regular file");
         let file_address = NotificationAddress {
             bytes: SecretBox::new(regular_file.clone().into_os_string().into_encoded_bytes().into_boxed_slice()),
+            environment: EnvironmentSelection::denied(),
         };
         let file_validity = file_address.validity();
         assert_eq!(file_validity.reason, "not_socket");
         assert_eq!(file_validity.error_kind, None);
         fs::remove_file(&regular_file).expect("remove test-owned regular file");
         let public = PublicInputs {
-            edition: Some(OsString::from("public-selection")),
-            edition_file: None,
+            edition: EnvironmentSelection::denied().value(Some(b"public-selection".to_vec())),
+            edition_file: EnvironmentSelection::denied().value(None),
             file_bytes: None,
             file_refused: false,
-            listen_pid: Some(OsString::from("42")),
-            listen_fds: Some(OsString::from("0")),
-            listen_fdnames: Some(OsString::from("")),
-            listen_pidfdid: false,
-            connection_input: true,
+            listen_pid: EnvironmentSelection::denied().value(Some(b"42".to_vec())),
+            listen_fds: EnvironmentSelection::denied().value(Some(b"0".to_vec())),
+            listen_fdnames: EnvironmentSelection::denied().value(Some(Vec::new())),
+            listen_pidfdid: EnvironmentSelection::denied().value(false),
+            connection_input: EnvironmentSelection::denied().value(true),
         };
-        let observed = public.observed(&[OsString::from("pn"), OsString::from("start")]);
+        let observed = public.observed(
+            &EnvironmentSelection::denied().value(vec![b"pn".to_vec(), b"start".to_vec()]),
+            cli_common::observation::EnvironmentSelection::denied(),
+        );
         let rendered = observed.to_string();
-        assert_eq!(observed["PN_EDITION"], json!(b"public-selection"));
-        assert_eq!(observed["LISTEN_PID"], json!(b"42"));
+        assert_eq!(observed["PN_EDITION"], json!(cli_common::observation::ENVIRONMENT_WITHHELD));
+        assert_eq!(observed["LISTEN_PID"], json!(cli_common::observation::ENVIRONMENT_WITHHELD));
         assert!(rendered.contains("PN_CONNECTION_INPUT"));
         assert!(!rendered.contains("private-notification-sentinel"));
         assert_eq!(AdapterFailure::Configuration.to_string(), "Configuration");

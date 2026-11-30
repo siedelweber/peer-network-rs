@@ -581,10 +581,10 @@ fn canonical_substrate_controls() {
     }
 }
 
-fn expand_artifacts(value: &mut serde_json::Value) {
+fn expand_artifacts(value: &mut serde_json::Value, root: &std::path::Path) {
     if value["encoding"] == "json" && value.get("artifact").is_some() {
         let artifact = &value["artifact"];
-        let bytes = std::fs::read(artifact["path"].as_str().unwrap()).unwrap();
+        let bytes = std::fs::read(root.join(artifact["path"].as_str().unwrap())).unwrap();
         assert_eq!(
             u64::try_from(bytes.len()).unwrap(),
             artifact["length_bytes"].as_u64().unwrap()
@@ -593,8 +593,8 @@ fn expand_artifacts(value: &mut serde_json::Value) {
         *value = serde_json::from_slice(&bytes).unwrap();
     }
     match value {
-        serde_json::Value::Object(fields) => fields.values_mut().for_each(expand_artifacts),
-        serde_json::Value::Array(elements) => elements.iter_mut().for_each(expand_artifacts),
+        serde_json::Value::Object(fields) => fields.values_mut().for_each(|value| expand_artifacts(value, root)),
+        serde_json::Value::Array(elements) => elements.iter_mut().for_each(|value| expand_artifacts(value, root)),
         _ => {}
     }
 }
@@ -718,7 +718,9 @@ fn verify_capture(level: &str, recipe: &str, sink: &std::path::Path, output: &st
         .lines()
         .map(|line| serde_json::from_str(line).unwrap())
         .collect();
-    records.iter_mut().for_each(expand_artifacts);
+    for value in &mut records {
+        expand_artifacts(value, sink.parent().unwrap());
+    }
     let status: Vec<_> = records.iter().filter(|row| row["kind"] == "observation_status").collect();
     assert_eq!(
         status.len(),

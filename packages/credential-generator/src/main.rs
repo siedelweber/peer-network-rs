@@ -61,7 +61,8 @@ fn entry(
     receivers: Result<(PasswordReceiver, VerifierReceiver), AcquisitionError>,
     protection: Option<Result<Protection, pn_secret_home::Error>>,
 ) -> Result<BTreeMap<&'static str, usize>, Failure> {
-    tracing::info!(address = ?std::env::var_os("LISTEN_PID"), count = ?std::env::var_os("LISTEN_FDS"), names = ?std::env::var_os("LISTEN_FDNAMES"), identity = ?std::env::var_os("LISTEN_PIDFDID"), "public receiver convention");
+    let environment = cli_common::observation::EnvironmentSelection::denied();
+    tracing::info!(address = ?environment.value(std::env::var_os("LISTEN_PID")), count = ?environment.value(std::env::var_os("LISTEN_FDS")), names = ?environment.value(std::env::var_os("LISTEN_FDNAMES")), identity = ?environment.value(std::env::var_os("LISTEN_PIDFDID")), "public receiver convention");
     let (password, verifier) = receivers.map_err(Failure::Acquisition)?;
     let protection = protection
         .ok_or(Failure::Protection(pn_secret_home::Error::Protection))?

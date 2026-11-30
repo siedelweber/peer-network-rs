@@ -1,0 +1,9 @@
+{
+  "section": "reviewed_types",
+  "value": {
+    "item": "EnvironmentArgs",
+    "package": "cli-common",
+    "path": "packages/cli-common/src/lib.rs",
+    "syntax": "# [doc = \" The only accepted environment option; its value is read after the full command grammar succeeds.\"] # [derive (clap :: Args)] pub struct EnvironmentArgs { # [doc = \" Include host environment in operations observation for this invocation.\"] # [arg (long , global = true)] log_environment_context : bool , }"
+  }
+}

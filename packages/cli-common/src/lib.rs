@@ -149,7 +149,7 @@ pub struct ControlPlaneRecord {
     pub kind: ControlPlaneRecordKind,
     /// Short human-readable message, still carried inside JSON.
     pub message: String,
-    /// Complete public argv bytes on usage failure, including values clap may abbreviate.
+    /// Optional argument bytes for callers that admit them; cli-common parsers never set this field.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub arguments: Option<Vec<Vec<u8>>>,
     /// Kind-specific structured fields.
@@ -226,10 +226,9 @@ impl ControlPlaneRecord {
         )
     }
 
-    /// Build an argv usage-error record.
+    /// Build a usage-error record without argument bytes.
     ///
-    /// The constructor supplies a generic message; parser callers replace it
-    /// with the complete public diagnostic under (´[ROOT-rule:observe:privacy]´).
+    /// Parser callers may replace the generic message with the name of a declared option.
     #[must_use]
     #[tracing::instrument(
         name = "rule:observe:spans",
@@ -549,19 +548,7 @@ where
     );
     let result = {
         let arguments: Vec<OsString> = args.into_iter().map(Into::into).collect();
-        tracing::info!(arguments=?arguments);
-        T::try_parse_from(&arguments).map_err(|clap_error| {
-            let mut exit = cli_exit_from_clap_error::<T>(&clap_error);
-            if exit.exit == CommandExit::Usage {
-                exit.record.arguments = Some(
-                    arguments
-                        .iter()
-                        .map(|argument| argument.as_encoded_bytes().to_vec())
-                        .collect(),
-                );
-            }
-            exit
-        })
+        T::try_parse_from(&arguments).map_err(|clap_error| cli_exit_from_clap_error::<T>(&clap_error))
     };
     scope.finish(
         &result
@@ -569,6 +556,52 @@ where
             .map(|_| "parsed value has a Parser-only representation contract"),
     );
     result
+}
+
+/// The only accepted environment option; its value is read after the full command grammar succeeds.
+#[derive(clap::Args)]
+pub struct EnvironmentArgs {
+    /// Include host environment in operations observation for this invocation.
+    #[arg(long, global = true)]
+    log_environment_context: bool,
+}
+
+/// A command that offers the shared environment option through its own parser.
+pub trait EnvironmentOption {
+    /// Return the successfully parsed shared option.
+    fn environment_args(&self) -> &EnvironmentArgs;
+}
+
+/// A single preparation ticket supplied only by the shared origin runner.
+pub struct EnvironmentParse {
+    _private: (),
+}
+
+/// A parsed command, its completed environment decision and its guarded original arguments.
+pub type ParsedEnvironment<T> = (
+    T,
+    observation::EnvironmentSelection,
+    observation::EnvironmentValue<Vec<Vec<u8>>>,
+);
+
+impl EnvironmentParse {
+    /// Parse the command and bind its original arguments to the completed decision.
+    /// Justified: The parse ticket runs before observation installation and cannot record unparsed arguments.
+    ///
+    /// # Errors
+    /// Returns a closed terminal record without completing the environment selection.
+    pub fn parse<T>(
+        self,
+        arguments: observation::EnvironmentValue<Vec<OsString>>,
+        shared: &observation::EnvironmentValue<Vec<OsString>>,
+    ) -> Result<ParsedEnvironment<T>, Box<CliExit>>
+    where
+        T: Parser + EnvironmentOption,
+    {
+        let parsed = parse_args_from::<T, _, _>(shared.borrow_for_use().iter().cloned()).map_err(Box::new)?;
+        let selection = observation::complete_environment_selection(parsed.environment_args().log_environment_context);
+        Ok((parsed, selection, arguments.bind_completed(selection)))
+    }
 }
 
 /// Parse process argv with `clap`, emitting JSON control-plane records and
@@ -618,10 +651,34 @@ where
         }
         _ => {
             let mut record = ControlPlaneRecord::usage_error(&command_name, &clap_error_kind_name(clap_error.kind()));
-            record.message = text;
+            record.message = closed_usage_message::<T>(clap_error);
             CliExit::new(record, CommandExit::Usage)
         }
     }
+}
+
+fn closed_usage_message<T: CommandFactory>(error: &clap::Error) -> String {
+    use clap::error::{ContextKind, ContextValue};
+    let command = T::command();
+    let name = error.context().find_map(|(kind, value)| {
+        if kind != ContextKind::InvalidArg {
+            return None;
+        }
+        let raw = match value {
+            ContextValue::String(raw) => raw.clone(),
+            ContextValue::StyledStr(raw) => raw.to_string(),
+            _ => return None,
+        };
+        let candidate = raw.split(['=', ' ']).next().unwrap_or(&raw);
+        command
+            .get_arguments()
+            .filter_map(clap::Arg::get_long)
+            .find(|declared| candidate.strip_prefix("--") == Some(*declared))
+    });
+    name.map_or_else(
+        || "invalid command-line arguments".to_owned(),
+        |name| format!("invalid --{name} option"),
+    )
 }
 
 fn clap_error_kind_name(kind: clap::error::ErrorKind) -> String {
@@ -1107,7 +1164,7 @@ where
     Prepare: FnOnce() -> OriginPreparation<Context>,
     Run: FnOnce(Context) -> Result<Output, CommandError>,
 {
-    run_stdout_json_command_from_origin_with_load(origin, command_name, debug, default_level, prepare, || {}, run)
+    run_stdout_json_command_from_origin_with_load(origin, command_name, debug, default_level, |_| prepare(), || {}, run)
 }
 
 /// Run an origin command with one load callback after observer installation.
@@ -1125,14 +1182,14 @@ pub fn run_stdout_json_command_from_origin_with_load<Context, Output, CommandErr
 where
     Output: serde::Serialize,
     CommandError: std::fmt::Display,
-    Prepare: FnOnce() -> OriginPreparation<Context>,
+    Prepare: FnOnce(EnvironmentParse) -> OriginPreparation<Context>,
     Load: FnOnce(),
     Run: FnOnce(Context) -> Result<Output, CommandError>,
 {
     run_stdout_json_command_from_origin_inner(
         command_name,
         || install_json_panic_hook(command_name),
-        prepare,
+        || prepare(EnvironmentParse { _private: () }),
         || stdout_tty_refusal_record(command_name),
         |arguments| observation::install_from_origin(origin, debug, default_level, arguments).map(Some),
         load,

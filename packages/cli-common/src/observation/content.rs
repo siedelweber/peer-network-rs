@@ -330,7 +330,8 @@ fn artifact(encoded: &[u8], root: &Path) -> io::Result<Value> {
     if std::fs::read(&path)? != encoded {
         return Err(io::Error::other("observation artifact content mismatch"));
     }
-    Ok(json!({"encoding":"json","artifact":{"algorithm":"sha256","digest":digest,"length_bytes":encoded.len(),"path":path}}))
+    let name = Path::new("objects").join("sha256").join(&digest);
+    Ok(json!({"encoding":"json","artifact":{"algorithm":"sha256","digest":digest,"length_bytes":encoded.len(),"path":name}}))
 }
 
 /// Resolve the caller-owned artifact root without creating it before work.

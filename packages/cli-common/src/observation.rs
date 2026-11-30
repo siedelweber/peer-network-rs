@@ -4,7 +4,7 @@
 //! envelopes identify (´[ROOT-rule:observe:spans]´) without claiming their work.
 //! Explicit operation contexts account independently of filtered tracing spans.
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::io::{self, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -46,6 +46,89 @@ pub const DRAIN_BASE_SECONDS: u64 = 1;
 pub const DRAIN_SECONDS_PER_MIB: u64 = 1;
 static GLOBAL: OnceLock<Observation> = OnceLock::new();
 static PROCESS_POLICY: OnceLock<EmissionPolicy> = OnceLock::new();
+static PROCESS_ENVIRONMENT: OnceLock<EnvironmentSelection> = OnceLock::new();
+
+/// A fixed marker for environment content that was not admitted to observation.
+pub const ENVIRONMENT_WITHHELD: &str = "[environment withheld]";
+
+/// The environment decision of one successfully parsed command.
+#[derive(Clone, Copy, Debug)]
+pub struct EnvironmentSelection {
+    allowed: bool,
+}
+
+/// Fix the process decision after a successful parse and return the installed value on every call.
+pub(crate) fn complete_environment_selection(requested: bool) -> EnvironmentSelection {
+    *PROCESS_ENVIRONMENT.get_or_init(|| EnvironmentSelection { allowed: requested })
+}
+
+impl EnvironmentSelection {
+    /// A tool with no environment option always uses a denied selection.
+    /// Justified: This compile-time denial is available before observation exists and cannot record its own construction.
+    #[must_use]
+    pub const fn denied() -> Self {
+        Self { allowed: false }
+    }
+
+    /// Bind an environment value to this command's immutable decision.
+    /// Justified: Binding precedes observation representation and must not format the value it receives.
+    #[must_use]
+    pub fn value<T>(self, value: T) -> EnvironmentValue<T> {
+        EnvironmentValue {
+            value,
+            allowed: self.allowed,
+        }
+    }
+}
+
+/// A host-environment value whose observation representation follows its bound selection.
+pub struct EnvironmentValue<T> {
+    value: T,
+    allowed: bool,
+}
+
+impl<T> EnvironmentValue<T> {
+    /// Borrow the value for its operational use; callers must not copy it into an ordinary observation field.
+    /// Justified: This borrow serves the enclosing operation and cannot observe or format the value itself.
+    #[must_use]
+    pub fn borrow_for_use(&self) -> &T {
+        &self.value
+    }
+}
+
+impl EnvironmentValue<Vec<OsString>> {
+    /// Replace provisional denial after parsing and retain argv in its encoded byte form.
+    /// Justified: This conversion is owned by the parse ticket before observer installation and cannot record its input.
+    pub(crate) fn bind_completed(self, selection: EnvironmentSelection) -> EnvironmentValue<Vec<Vec<u8>>> {
+        selection.value(self.value.into_iter().map(OsString::into_encoded_bytes).collect())
+    }
+}
+
+impl<T: fmt::Debug> fmt::Debug for EnvironmentValue<T> {
+    /// Justified: The guarded formatter can run inside observation delivery and cannot recursively instrument itself.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.allowed {
+            self.value.fmt(formatter)
+        } else {
+            formatter.write_str(ENVIRONMENT_WITHHELD)
+        }
+    }
+}
+
+impl<T: Serialize> Serialize for EnvironmentValue<T> {
+    /// Justified: The guarded serializer can run inside observation delivery and cannot recursively instrument itself.
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        if self.allowed {
+            self.value.serialize(serializer)
+        } else {
+            serializer.serialize_str(ENVIRONMENT_WITHHELD)
+        }
+    }
+}
+
+fn process_environment_selection() -> EnvironmentSelection {
+    PROCESS_ENVIRONMENT.get().copied().unwrap_or(EnvironmentSelection::denied())
+}
 
 /// The observation kind fixed by the executable's production feature.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -922,7 +1005,7 @@ impl Observation {
         if record["kind"] != "observation_status" {
             self.attempted.fetch_add(1, Ordering::Relaxed);
         }
-        record["process_id"] = json!(std::process::id());
+        record["process_id"] = json!(process_environment_selection().value(std::process::id()));
         record["timestamp"] = json!(self.clock.utc());
         record["timestamp_accuracy"] = json!(if record["timestamp"].is_null() {
             "unavailable"
@@ -1074,7 +1157,7 @@ impl Observation {
             "attempted_records":attempted,"loss_causes":self.loss_causes.snapshot(),
             "drain_timeouts":self.drain_timeouts.load(Ordering::Relaxed),
             "drain_unavailable":self.drain_unavailable.load(Ordering::Relaxed),
-            "drain_deadline_milliseconds":millis,"process_id":std::process::id(),"timestamp":self.clock.utc(),
+            "drain_deadline_milliseconds":millis,"process_id":process_environment_selection().value(std::process::id()),"timestamp":self.clock.utc(),
             "claim_owner":"ROOT","claim_label":"dec:observe:sinks","execution_owner":"CLICOMMON"});
         #[cfg(feature = "observation-test-hook")]
         let record = {

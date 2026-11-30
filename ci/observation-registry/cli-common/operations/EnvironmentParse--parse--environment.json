@@ -1,0 +1,32 @@
+{
+  "section": "operations",
+  "value": {
+    "package": "cli-common",
+    "path": "packages/cli-common/src/lib.rs",
+    "item": "EnvironmentParse::parse",
+    "owner": "CLICOMMON",
+    "signature": "fn parse < T , I , A > (self , args : I) -> Result < (T , observation :: EnvironmentSelection) , Box < CliExit > > where T : Parser + EnvironmentOption , I : IntoIterator < Item = A > , A : Into < OsString > + Clone ,",
+    "claim": "ROOT::rule:observe:spans",
+    "mode": "exception",
+    "exception": {
+      "rule": "ROOT::rule:observe:spans",
+      "kind": "bootstrap",
+      "justification": "Justified: The parse ticket runs before observation installation and cannot record unparsed arguments.",
+      "witness": "CLICOMMON::claim:cli:environment-carrier-generic-capture",
+      "boundary": "cli-common::packages/cli-common/src/observation.rs::observation::Observation::operation",
+      "class_decision": "delivery"
+    },
+    "shape": "shape-003"
+  },
+  "review": {
+    "operation": "cli-common::packages/cli-common/src/lib.rs::EnvironmentParse::parse",
+    "body": "{ let parsed = parse_args_from :: < T , _ , _ > (args) . map_err (Box :: new) ? ; let selection = observation :: complete_environment_selection (parsed . environment_args () . log_environment_context) ; Ok ((parsed , selection)) }",
+    "class_decision": "delivery",
+    "item_premise": "This operation binds or formats an environment value before or inside delivery and cannot independently instrument its own record.",
+    "assessments": {
+      "full_recording": "environment-full-recording",
+      "secret_flow": "environment-secret-flow",
+      "exposure_consumers": "environment-exposure-consumers"
+    }
+  }
+}

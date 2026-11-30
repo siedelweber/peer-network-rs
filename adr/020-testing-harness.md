@@ -50,11 +50,11 @@
 | ci::test_host_runtime | active | integration | pn-host-postgresql | service | 17 |
 | ci::test_linter_entry | active | integration | ci-composition-services | service | 25 |
 | ci::test_observe | active | unit | ci-python | fast | 13 |
-| ci::test_observe_runtime | active | integration | ci-python | extended | 29 |
+| ci::test_observe_runtime | active | integration | ci-python | extended | 30 |
 | ci::test_observe_syntax | active | integration | ci-python | extended | 1 |
 | ci::test_testkit | active | unit | ci-python | fast | 12 |
 | ci::test_wallet_boundary | active | integration | pn-wallet-rust | service | 13 |
-| cli-common | active | unit | cli-common-rust | fast | 119 |
+| cli-common | active | unit | cli-common-rust | fast | 121 |
 | cli-common-doctests | active | doctest | cli-common-rust | fast | 2 |
 | cli-common::integration | active | integration | cli-common-rust | fast | 7 |
 | cli-common::public | active | public-surface | cli-common-rust | fast | 1 |
@@ -221,7 +221,7 @@
 | pn-wallet::layout | active | integration | pn-wallet-rust | fast | 5 |
 | pn-wallet::rpc | active | integration | pn-wallet-elements | service | 11 |
 | pn-wallet::wire | active | integration | pn-wallet-rust | extended | 1 |
-| pn::unit | active | unit | pn-rust | fast | 57 |
+| pn::unit | active | unit | pn-rust | fast | 59 |
 | records-records | active | integration | pn-records-rust | fast | 20 |
 | records-verification | active | integration | pn-records-rust | fast | 20 |
 | records-workload-benchmarks | active | integration | pn-records-rust | fast | 1 |

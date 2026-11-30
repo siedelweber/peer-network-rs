@@ -2,7 +2,7 @@
   "section": "assessments",
   "value": {
     "status": "reviewer-confirmed",
-    "premises": "The binary supplies complete public argument bytes and selected public preparation facts to the origin runner. The runner records the command root, closed terminal outcome and actual output; the controller selects lifecycle causes and actions.",
+    "premises": "The binary supplies a fixed marker for command-line bytes and binds selected environment fields at acquisition. The runner records the command root, closed terminal outcome and actual output; the controller selects lifecycle causes and actions. Ordinary domain and exchange fields remain whole.",
     "negative_probe": "CLICOMMON::claim:cli:entry-origin-runner-order"
   },
   "name": "node-binary-full-recording"

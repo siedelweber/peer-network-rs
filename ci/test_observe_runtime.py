@@ -306,19 +306,23 @@ def complete_capture(stderr):
     return rows
 
 
-def expanded(value):
+def expanded(value, artifact_root=None):
     """Read and verify lossless JSON object references before judging measurements."""
+    if artifact_root is None:
+        artifact_root = Path(os.environ.get('PN_OBSERVE_ARTIFACT_DIR', '.lane/observations'))
     if isinstance(value, dict):
         if value.get('encoding') == 'json' and 'artifact' in value:
             artifact = value['artifact']
-            payload = Path(artifact['path']).read_bytes()
+            relative = Path(artifact['path'])
+            assert not relative.is_absolute()
+            payload = (artifact_root / relative).read_bytes()
             assert artifact['algorithm'] == 'sha256'
             assert len(payload) == artifact['length_bytes']
             assert hashlib.sha256(payload).hexdigest() == artifact['digest']
-            return expanded(json.loads(payload))
-        return {key: expanded(child) for key, child in value.items()}
+            return expanded(json.loads(payload), artifact_root)
+        return {key: expanded(child, artifact_root) for key, child in value.items()}
     if isinstance(value, list):
-        return [expanded(child) for child in value]
+        return [expanded(child, artifact_root) for child in value]
     return value
 
 
@@ -358,6 +362,24 @@ class BuildKinds(unittest.TestCase):
         if not path.is_file():
             raise AssertionError(f'undeclared or absent recipe artifact: {path}')
         return str(path.resolve())
+
+    def test_environment_off_with_option(self):
+        """The optional environment selection leaves a release result and silent Off mode intact.
+        ´claim:discipline:environment-off-selection-is-silent´
+        ´test:integration:test-environment-off-with-option´
+        """
+        env = {key: value for key, value in os.environ.items()
+               if key not in ('PN_OBSERVE_LEVEL', 'PN_OBSERVE_DISABLE')}
+        env['PN_OBSERVE_DISABLE'] = '1'
+        env['PN_EDITION'] = 'schema=org.peer-network.test.api-control-schema@1.0.0;register=org.peer-network.test.api-control-register@1.0.0'
+        binary = self.binary('pn', 'release')
+        plain = subprocess.run([binary, 'edition'], env=env, capture_output=True, timeout=30, check=False)
+        selected = subprocess.run([binary, '--log-environment-context', 'edition'],
+                                  env=env, capture_output=True, timeout=30, check=False)
+        self.assertEqual(selected.returncode, plain.returncode)
+        self.assertEqual(selected.stdout, plain.stdout)
+        self.assertEqual(selected.stderr, b'')
+        self.assertEqual(plain.stderr, b'')
 
     @staticmethod
     def invoke(package, kind, argument, mode):
@@ -1166,7 +1188,7 @@ class Processes(unittest.TestCase):
             (artifact/(mode+'.stdout')).write_bytes(result.stdout)
             rows=[json.loads(line) for line in result.stderr.splitlines()]
             if mode=='disabled':continue
-            summary=expanded(next(row['metrics'] for row in rows if row.get('kind')=='metric_summary'))
+            summary=expanded(next(row['metrics'] for row in rows if row.get('kind')=='metric_summary'), Path(env['PN_OBSERVE_ARTIFACT_DIR']))
             accounting[mode]={key:value for key,value in distribution(summary).items() if key[0].startswith('records__')}
             stem='records__root__sig__design__records__'
             self.assertEqual(accounting[mode],{(stem+'started_operations',''):11,(stem+'completed_operations','success'):7,(stem+'completed_operations','refusal'):4})
@@ -1468,7 +1490,7 @@ class Processes(unittest.TestCase):
                 (artifact/(mode+'.jsonl')).write_bytes(result.stderr)
                 rows=[json.loads(line) for line in result.stderr.splitlines()]
                 if mode!='disabled':
-                    summary=expanded(next(row['metrics'] for row in rows if row.get('kind')=='metric_summary'))
+                    summary=expanded(next(row['metrics'] for row in rows if row.get('kind')=='metric_summary'), Path(selected['PN_OBSERVE_ARTIFACT_DIR']))
                     accounting[mode]=distribution(summary)
                     for owner in ('documents','interchange','execwrap','clicommon'):
                         self.assertTrue(any(name[0].startswith(owner+'__') and count>0 for name,count in accounting[mode].items()))

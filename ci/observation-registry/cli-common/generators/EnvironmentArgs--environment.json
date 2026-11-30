@@ -1,0 +1,12 @@
+{
+  "section": "generators",
+  "value": {
+    "item": "EnvironmentArgs",
+    "kind": "derive",
+    "package": "cli-common",
+    "path": "packages/cli-common/src/lib.rs",
+    "syntax": "# [derive (clap :: Args)]",
+    "expansion_review": "The exact derive syntax and complete containing struct are bound to this admission. The parser derives an option argument with its value retained for the runner's one decision; the derive does not observe the requested value.",
+    "class_decision": "public-cli"
+  }
+}
