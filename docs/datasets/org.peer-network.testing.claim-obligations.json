@@ -2577,11 +2577,11 @@
       "closing_step": "The adopted verification entry",
       "evidence_paragraph": "DOCUMENTS::amend:render:numeric-registry-evidence",
       "hold": "",
-      "missing": "The adopted entry runs tests-no-services with the documents package tests, then documents-generate and documents-render. Those checks cover the retained numeric projections and fixed point; the manual hash-citation audit is separate and supplies no entry support.",
+      "missing": "The adopted entry runs tests-no-services with the documents package tests, then documents-generate and documents-render. Those checks cover the retained numeric projections and fixed point.",
       "name": "ROOT::gate:render:numeric-correspondence",
       "owner": "Documents implementer and repository reviewer",
       "path": "adr/003-templated-documentation.md",
-      "premises": "The adopted entry runs tests-no-services with the documents package tests, then documents-generate and documents-render. Those checks cover the retained numeric projections and fixed point; the manual hash-citation audit is separate and supplies no entry support.",
+      "premises": "The adopted entry runs tests-no-services with the documents package tests, then documents-generate and documents-render. Those checks cover the retained numeric projections and fixed point.",
       "realizers": [],
       "status": "scoped-supported",
       "witnessed_labels": []

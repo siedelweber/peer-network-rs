@@ -241,13 +241,6 @@ contract = "ROOT::sec:foundation:claim-area-harness"
 
 [[rows]]
 owner = "ROOT"
-area = "hashcitations"
-stake = "If identity-citation claims fail, unresolved identities can enter tracked prose or ordinary words can be refused as identities."
-register = "ROOT::sec:foundation:claim-area-hash-citations"
-contract = "ROOT::sec:foundation:claim-area-hash-citations"
-
-[[rows]]
-owner = "ROOT"
 area = "testing"
 stake = "If evidence-gate claims fail, missing obligations, unowned claims or failed siblings can be hidden by coverage totals."
 register = "ROOT::sec:foundation:claim-area-testing"

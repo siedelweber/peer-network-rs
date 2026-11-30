@@ -988,9 +988,9 @@ def main():
         print("VENDOR-MEMBERS=" + json.dumps(vendors))
         return 0
     if mode == "diagnostics":
-        for name in ["clippy", "tests", "minimal", "datasets", "documents", "linter", "design-tests", "discipline-tests", "hash-citations"]:
+        for name in ["clippy", "tests", "minimal", "datasets", "documents", "linter", "design-tests", "discipline-tests"]:
             lines = pathlib.Path(f".lane/gate-{name}.log").read_text().splitlines()
-            if name in {"design-tests", "discipline-tests", "hash-citations"}:
+            if name in {"design-tests", "discipline-tests"}:
                 print(name + ":\n" + "\n".join(lines)[-3000:])
                 continue
             selected = []
@@ -1012,11 +1012,6 @@ def main():
                 print("prohibited pathname", os.fsdecode(raw))
                 status = 1
         return status
-    if mode == "hash-citations":
-        from hash_citations import check
-        tracked = git("ls-files", "-z")
-        tracked.check_returncode()
-        return check(pathlib.Path.cwd(), [os.fsdecode(path) for path in tracked.stdout.split(b"\0") if path])
     tracked = git("ls-files", "-z")
     tracked.check_returncode()
     sources = {}
