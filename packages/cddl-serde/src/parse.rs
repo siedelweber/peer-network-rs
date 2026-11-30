@@ -68,6 +68,9 @@ static END: TokenKind = TokenKind::Eof;
 ///
 /// `cddl = S 1*(rule S)`: at least one rule, so an empty source is a
 /// located refusal rather than an empty document.
+///
+/// # Errors
+/// Refuses malformed CDDL or a source too long for one-based locations.
 pub fn parse(source: &str) -> Result<Cddl, SyntaxError> {
     let tokens = tokenize(source)?;
     parse_tokens(tokens, MAX_PARSE_DEPTH, usize::MAX, 0)

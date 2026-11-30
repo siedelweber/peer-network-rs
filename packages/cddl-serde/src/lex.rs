@@ -337,6 +337,7 @@ pub(crate) struct CommentToken {
 
 /// Read the same token stream, optionally retaining comments for a schema draft.
 pub(crate) fn tokenize_with_comments(source: &str, retain: bool) -> Result<(Vec<Token>, Vec<CommentToken>), SyntaxError> {
+    check_source_length(source.len())?;
     let mut lexer = Lexer::new(source);
     let mut tokens = Vec::new();
     let mut comments = Vec::new();
@@ -360,6 +361,14 @@ pub(crate) fn tokenize_with_comments(source: &str, retain: bool) -> Result<(Vec<
             }
         }
     }
+}
+
+fn check_source_length(len: usize) -> Result<(), SyntaxError> {
+    // Locations begin at one, so even an all-ASCII source needs one more column than bytes.
+    if len >= u32::MAX as usize {
+        return Err(SyntaxError::new(1, 1, "CDDL source exceeds the representable location range"));
+    }
+    Ok(())
 }
 
 /// A saved scanner position, for the productions that need a second look.
@@ -972,6 +981,16 @@ mod tests {
     #[test]
     fn empty_source_is_only_eof() {
         assert_eq!(kinds(""), []);
+    }
+
+    /// The one entrance guard preserves one-based locations without allocating a huge source.
+    /// ´test:unit:source-location-bound-refuses-before-scanning´
+    #[test]
+    fn source_location_bound_refuses_before_scanning() {
+        assert!(check_source_length(u32::MAX as usize - 1).is_ok());
+        let error = check_source_length(u32::MAX as usize).expect_err("unrepresentable source location");
+        assert_eq!((error.line, error.column), (1, 1));
+        assert!(error.detail.contains("representable location range"));
     }
 
     /// Claim: Each punctuation token is the longest one that fits, so a compound form wins over its own prefix.
