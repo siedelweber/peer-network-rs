@@ -236,9 +236,10 @@ pub(super) enum AuditSite<'a> {
 }
 
 impl<'a> AuditSite<'a> {
-    fn row(relation: &'static str, parts: &[SitePart<'a>]) -> Self {
+    fn row<const N: usize>(relation: &'static str, parts: &[SitePart<'a>; N]) -> Self {
+        const { assert!(N <= 6) };
         let mut slots = [SitePart::Empty; 6];
-        slots[..parts.len()].copy_from_slice(parts);
+        slots[..N].copy_from_slice(parts);
         Self::Row { relation, slots }
     }
 }
@@ -350,12 +351,10 @@ impl AuditMeter {
     // Justified: One publication path checks every key bound before copying into the initial reservation.
     #[allow(clippy::too_many_lines)]
     fn publish(&mut self, site: AuditSite<'_>) -> AuditLocation {
-        let AuditSite::Row { relation, slots } = site else {
-            return AuditLocation::unavailable(match site {
-                AuditSite::NotRead => LocationState::NotRead,
-                AuditSite::OverBound => LocationState::OverBound,
-                AuditSite::Row { .. } => unreachable!(),
-            });
+        let (relation, slots) = match site {
+            AuditSite::Row { relation, slots } => (relation, slots),
+            AuditSite::NotRead => return AuditLocation::unavailable(LocationState::NotRead),
+            AuditSite::OverBound => return AuditLocation::unavailable(LocationState::OverBound),
         };
         let used = slots.iter().position(|part| matches!(part, SitePart::Empty)).unwrap_or(6);
         let mut length = relation.len();
@@ -441,7 +440,8 @@ impl AuditMeter {
                     append_decimal(&mut self.diagnostic, 4);
                     self.diagnostic.push(b':');
                     for field in super::fields(scope) {
-                        append_decimal(&mut self.diagnostic, u64::try_from(field.len()).expect("bounded scope field"));
+                        const { assert!(usize::BITS <= u64::BITS) };
+                        append_decimal(&mut self.diagnostic, field.len() as u64);
                         self.diagnostic.push(b':');
                         self.diagnostic.extend_from_slice(field.as_bytes());
                     }
@@ -479,18 +479,22 @@ impl AuditMeter {
                 SitePart::Empty => LocationKind::Empty,
             };
             if matches!(kinds[at], LocationKind::Text | LocationKind::Bytes) {
-                let start = u64::try_from(start).expect("bounded diagnostic offset");
-                let end = u64::try_from(self.diagnostic.len()).expect("bounded diagnostic offset");
+                const { assert!(usize::BITS <= u64::BITS) };
+                let start = start as u64;
+                let end = self.diagnostic.len() as u64;
                 directory[at] = (start << 32) | end;
             }
         }
+        // Every caller supplies a static relation name shorter than 256 bytes; slots is [SitePart; 6].
+        let relation_len = u8::try_from(relation.len()).unwrap_or_else(|_| unreachable!("fixed audit relation name fits u8"));
+        let used = u8::try_from(used).unwrap_or_else(|_| unreachable!("fixed audit site has at most six slots"));
         AuditLocation {
             state: LocationState::Row,
             backing: std::mem::take(&mut self.diagnostic),
-            relation_len: u8::try_from(relation.len()).expect("fixed relation tag length"),
+            relation_len,
             kinds,
             slots: directory,
-            used: u8::try_from(used).expect("fixed diagnostic slot count"),
+            used,
         }
     }
 
@@ -688,7 +692,7 @@ fn append_decimal(target: &mut Vec<u8>, mut number: u64) {
     let mut start = digits.len();
     loop {
         start -= 1;
-        digits[start] = b'0' + u8::try_from(number % 10).expect("decimal digit");
+        digits[start] = b'0' + (number % 10) as u8;
         number /= 10;
         if number == 0 {
             break;
@@ -891,6 +895,8 @@ pub(super) struct RawResult<'a> {
 }
 
 impl<'a> RawResult<'a> {
+    // Justified: Every checked row receives content before semantic inspection; the owned-row type transition is still pending.
+    #[expect(clippy::expect_used)]
     fn content(&self) -> &RawContent<'a> {
         self.content.get().expect("content prepared before semantic inspection")
     }

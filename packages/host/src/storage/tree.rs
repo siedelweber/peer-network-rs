@@ -120,7 +120,7 @@ fn framed_length(mut length: usize) -> ([u8; 21], usize) {
     let mut start = 20;
     loop {
         start -= 1;
-        bytes[start] = b'0' + u8::try_from(length % 10).expect("decimal digit fits u8");
+        bytes[start] = b'0' + u8::try_from(length % 10).unwrap_or_else(|_| unreachable!("remainder by ten fits in a byte"));
         length /= 10;
         if length == 0 {
             break;
@@ -637,10 +637,12 @@ impl<'a> MemoryTree<'a> {
             self.introductions.publish(slot, *identity);
         }
         self.results.publish(slots.result, stage);
+        // Publication::prepare made slots.result from this input event's (scope, identity).
+        // Index::publish inserts that key or replaces its value before this lookup.
         let row = self
             .results
             .get(&(scope, *identity))
-            .expect("published result slot has its value");
+            .unwrap_or_else(|| unreachable!("published result key remains present"));
         Judgement {
             label: row.label,
             generation: row.generation,

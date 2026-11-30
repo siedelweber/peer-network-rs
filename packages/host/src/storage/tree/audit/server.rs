@@ -41,16 +41,16 @@ const fn optional_integer(minimum: i64) -> Field {
 
 #[derive(Clone, Copy)]
 enum Scan {
-    Page {
-        statement: Statement,
-        multiplicity: Statement,
-    },
-    Cursor {
-        open: Statement,
-        one: Statement,
-        sixty_four: Statement,
-        close: Statement,
-    },
+    Page { statement: Statement, multiplicity: Statement },
+    Cursor(CursorScan),
+}
+
+#[derive(Clone, Copy)]
+struct CursorScan {
+    open: Statement,
+    one: Statement,
+    sixty_four: Statement,
+    close: Statement,
 }
 
 struct Spec {
@@ -164,24 +164,24 @@ const SPECS: &[Spec] = &[
         ],
         key: &[0, 1, 2],
         maximum: 264_399,
-        scan: Scan::Cursor {
+        scan: Scan::Cursor(CursorScan {
             open: Statement::AuditVersionsOpen,
             one: Statement::AuditVersionsFetchOne,
             sixty_four: Statement::AuditVersionsFetchSixtyFour,
             close: Statement::AuditVersionsClose,
-        },
+        }),
     },
     Spec {
         relation: "pn_closures",
         fields: &[text(21), text(1024), text(1024), integer(0)],
         key: &[0, 1, 2],
         maximum: 2131,
-        scan: Scan::Cursor {
+        scan: Scan::Cursor(CursorScan {
             open: Statement::AuditClosuresOpen,
             one: Statement::AuditClosuresFetchOne,
             sixty_four: Statement::AuditClosuresFetchSixtyFour,
             close: Statement::AuditClosuresClose,
-        },
+        }),
     },
     Spec {
         relation: "pn_epoch_package_chunks",
@@ -300,7 +300,10 @@ impl RawRow {
                 _ => return AuditSite::NotRead,
             };
         }
-        AuditSite::row(spec.relation, &parts[..spec.key.len()])
+        AuditSite::Row {
+            relation: spec.relation,
+            slots: parts,
+        }
     }
 }
 
@@ -531,7 +534,10 @@ fn projected_site<'a>(row: &'a StatementRow, spec: &'static Spec) -> AuditSite<'
             },
         };
     }
-    AuditSite::row(spec.relation, &parts[..spec.key.len()])
+    AuditSite::Row {
+        relation: spec.relation,
+        slots: parts,
+    }
 }
 
 fn inspect_joint_debit(
@@ -814,7 +820,7 @@ async fn keyset(
             return Err(meter.refused(StorageError::CorruptHistory, site));
         }
         meter.release_delivery(chosen - rows.len(), spec.maximum);
-        let empty = rows.is_empty();
+        let before = out.len();
         for row in &rows {
             let next = copy_row(row, spec, meter)?;
             let site = next.site(spec);
@@ -827,17 +833,10 @@ async fn keyset(
             meter.reserve(out, 1, site)?;
             out.push(next);
         }
-        if empty {
+        let Some(last) = out.get(before..).and_then(|page| page.last()) else {
             break;
-        }
-        multiplicity(
-            transaction,
-            meter,
-            spec,
-            count_statement,
-            out.last().expect("nonempty page has a last key"),
-        )
-        .await?;
+        };
+        multiplicity(transaction, meter, spec, count_statement, last).await?;
     }
     Ok(())
 }
@@ -847,18 +846,15 @@ async fn cursor(
     meter: &mut AuditMeter,
     spec: &'static Spec,
     page_rows: usize,
-    scan: Scan,
+    scan: CursorScan,
     out: &mut Vec<RawRow>,
 ) -> Result<(), AuditFailure> {
-    let Scan::Cursor {
+    let CursorScan {
         open,
         one,
         sixty_four,
         close,
-    } = scan
-    else {
-        unreachable!("cursor is only called for a cursor scan")
-    };
+    } = scan;
     observed(transaction.batch_execute(open))
         .await
         .map_err(|error| meter.refused(error, AuditSite::NotRead))?;
@@ -923,8 +919,8 @@ async fn scan(transaction: &StatementTransaction<'_>, meter: &mut AuditMeter, pa
                 )
                 .await?;
             }
-            Scan::Cursor { .. } => {
-                cursor(transaction, meter, spec, page_rows, spec.scan, &mut arena.domains[at]).await?;
+            Scan::Cursor(scan) => {
+                cursor(transaction, meter, spec, page_rows, scan, &mut arena.domains[at]).await?;
             }
         }
     }
@@ -1196,62 +1192,59 @@ impl ServerSource {
         let header = &self.arena.domains[10][at];
         let site = header.site(&SPECS[10]);
         let owned = &self.vintages[at];
-        if owned.bytes.get().is_none() {
-            let domain = &self.arena.domains[11];
-            let key = (
-                header.text(0),
-                header.bytes(1),
-                header.text(2),
-                header.text(3),
-                header.text(4),
-            );
-            meter.visit(site)?;
-            let first = domain.partition_point(|row| (row.text(0), row.bytes(1), row.text(2), row.text(3), row.text(4)) < key);
-            meter.visit(site)?;
-            let last = domain.partition_point(|row| (row.text(0), row.bytes(1), row.text(2), row.text(3), row.text(4)) <= key);
-            let chunks = &domain[first..last];
-            let expected_count = usize::try_from(unsigned_cell(header, 7, site, meter)?)
-                .map_err(|_| meter.refused(StorageError::CorruptHistory, site))?;
-            let expected_bytes = usize::try_from(unsigned_cell(header, 6, site, meter)?)
-                .map_err(|_| meter.refused(StorageError::CorruptHistory, site))?;
-            if chunks.len() != expected_count {
-                return Err(meter.refused(StorageError::CorruptHistory, site));
-            }
-            let mut total = 0usize;
-            for (slot, chunk) in chunks.iter().enumerate() {
-                let chunk_site = chunk.site(&SPECS[11]);
-                meter.visit(chunk_site)?;
-                if chunk.integer(5).and_then(|value| usize::try_from(value).ok()) != Some(slot) {
-                    return Err(meter.refused(StorageError::CorruptHistory, chunk_site));
-                }
-                let bytes = chunk
-                    .bytes(6)
-                    .ok_or_else(|| meter.refused(StorageError::CorruptHistory, chunk_site))?;
-                total = total
-                    .checked_add(bytes.len())
-                    .ok_or_else(|| meter.refused(StorageError::ReadLimit, chunk_site))?;
-            }
-            if total != expected_bytes {
-                return Err(meter.refused(StorageError::CorruptHistory, site));
-            }
-            let mut output = Vec::new();
-            meter.reserve(&mut output, total, site)?;
-            for chunk in chunks {
-                let chunk_site = chunk.site(&SPECS[11]);
-                meter.visit(chunk_site)?;
-                output.extend_from_slice(
-                    chunk
-                        .bytes(6)
-                        .ok_or_else(|| meter.refused(StorageError::CorruptHistory, chunk_site))?,
-                );
-            }
-            drop(crate::storage::tree::server::spans::Validated::audit(&output, meter, site)?);
-            owned
-                .bytes
-                .set(output)
-                .map_err(|_| meter.refused(StorageError::CorruptHistory, site))?;
+        if let Some(bytes) = owned.bytes.get() {
+            return Ok(bytes);
         }
-        Ok(owned.bytes.get().expect("vintage assembled before borrow"))
+        let domain = &self.arena.domains[11];
+        let key = (
+            header.text(0),
+            header.bytes(1),
+            header.text(2),
+            header.text(3),
+            header.text(4),
+        );
+        meter.visit(site)?;
+        let first = domain.partition_point(|row| (row.text(0), row.bytes(1), row.text(2), row.text(3), row.text(4)) < key);
+        meter.visit(site)?;
+        let last = domain.partition_point(|row| (row.text(0), row.bytes(1), row.text(2), row.text(3), row.text(4)) <= key);
+        let chunks = &domain[first..last];
+        let expected_count = usize::try_from(unsigned_cell(header, 7, site, meter)?)
+            .map_err(|_| meter.refused(StorageError::CorruptHistory, site))?;
+        let expected_bytes = usize::try_from(unsigned_cell(header, 6, site, meter)?)
+            .map_err(|_| meter.refused(StorageError::CorruptHistory, site))?;
+        if chunks.len() != expected_count {
+            return Err(meter.refused(StorageError::CorruptHistory, site));
+        }
+        let mut total = 0usize;
+        for (slot, chunk) in chunks.iter().enumerate() {
+            let chunk_site = chunk.site(&SPECS[11]);
+            meter.visit(chunk_site)?;
+            if chunk.integer(5).and_then(|value| usize::try_from(value).ok()) != Some(slot) {
+                return Err(meter.refused(StorageError::CorruptHistory, chunk_site));
+            }
+            let bytes = chunk
+                .bytes(6)
+                .ok_or_else(|| meter.refused(StorageError::CorruptHistory, chunk_site))?;
+            total = total
+                .checked_add(bytes.len())
+                .ok_or_else(|| meter.refused(StorageError::ReadLimit, chunk_site))?;
+        }
+        if total != expected_bytes {
+            return Err(meter.refused(StorageError::CorruptHistory, site));
+        }
+        let mut output = Vec::new();
+        meter.reserve(&mut output, total, site)?;
+        for chunk in chunks {
+            let chunk_site = chunk.site(&SPECS[11]);
+            meter.visit(chunk_site)?;
+            output.extend_from_slice(
+                chunk
+                    .bytes(6)
+                    .ok_or_else(|| meter.refused(StorageError::CorruptHistory, chunk_site))?,
+            );
+        }
+        drop(crate::storage::tree::server::spans::Validated::audit(&output, meter, site)?);
+        Ok(owned.bytes.get_or_init(|| output))
     }
 
     fn local<'a>(
