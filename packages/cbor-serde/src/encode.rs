@@ -18,8 +18,7 @@ pub use crate::grammar::write_head_with;
 pub(crate) use crate::grammar::{head_len, initial_byte};
 
 /// Write a canonical head into a caller's buffer.
-#[doc(hidden)]
-pub fn write_head(out: &mut Vec<u8>, major: u8, argument: u64) {
+pub(crate) fn write_head(out: &mut Vec<u8>, major: u8, argument: u64) {
     let result = write_head_with(major, argument, |head| {
         out.extend_from_slice(head);
         Ok::<(), std::convert::Infallible>(())
@@ -190,9 +189,8 @@ impl Value {
     }
 }
 
-/// Append a public subtree inside an enclosing protected writer without observing its buffer.
-#[doc(hidden)]
-pub fn write_public_unobserved(value: &Value, out: &mut Vec<u8>) {
+/// Append a public value inside the observed writer's existing span without opening another.
+pub(crate) fn write_public_unobserved(value: &Value, out: &mut Vec<u8>) {
     write_nodes(Node::Public(value), out);
 }
 

@@ -2,7 +2,7 @@
 //! (´def:profile:version-two´)
 use super::{
     ContentRequest, DependencyIds, DependencyOpening, DependencyRequest, ProfileError, array, author_blinding_value_format,
-    bytes, dependencies, hash, host_blinding_value_format, identifier, payload_length, public, publish, valid_id,
+    bytes, dependencies, hash, host_blinding_value_format, identifier, payload_length, publish, valid_id,
 };
 use pn_interchange::{Bytes, Value};
 use pn_records::ActId;
@@ -141,7 +141,7 @@ fn anchor(p: &ProposalCommitment) -> Result<Value, ProfileError> {
     if p.recipe != PROPOSAL_RECIPE {
         return Err(ProfileError::Recipe);
     }
-    Ok(public(Value::Bytes(Bytes::from(p.bytes.to_vec()))))
+    Ok(Value::Bytes(Bytes::from(p.bytes.to_vec())))
 }
 
 fn received(id: &ActId, content: &ContentPreDigest) -> Result<Value, ProfileError> {
@@ -215,7 +215,7 @@ pub fn content_pre_digest(id: &ActId, pair: &ContentPair) -> Result<ContentPreDi
             PROPOSAL_RECIPE,
             "PN-content-pre-v2",
             vec![
-                public(identifier(id)),
+                identifier(id),
                 bytes(pair.author_content_blinding_value.clone()),
                 bytes(pair.payload.clone()),
             ],
@@ -256,12 +256,12 @@ pub fn proposal_commitment(
     let dependency = hash(
         PROPOSAL_RECIPE,
         "PN-dependency-pre-v2",
-        vec![public(identifier(id)), bytes(author_dependency_blinding_value), dependencies],
+        vec![identifier(id), bytes(author_dependency_blinding_value), dependencies],
     )?;
     let digest = hash(
         PROPOSAL_RECIPE,
         "PN-act-proposal-v2",
-        vec![public(projected), content, bytes(dependency)],
+        vec![projected, content, bytes(dependency)],
     )?;
     Ok(ProposalCommitment {
         recipe: PROPOSAL_RECIPE.into(),
@@ -324,7 +324,7 @@ pub fn content_commitment(
         CONTENT_RECIPE,
         "PN-content-v2",
         vec![
-            public(identifier(id)),
+            identifier(id),
             anchor(proposal)?,
             bytes(host_content_blinding_value),
             received(id, content)?,
@@ -396,12 +396,7 @@ pub fn dependency_commitment(
     let digest = hash(
         DEPENDENCY_RECIPE,
         "PN-dependency-v2",
-        vec![
-            public(identifier(id)),
-            anchor(proposal)?,
-            bytes(host_dependency_blinding_value),
-            list,
-        ],
+        vec![identifier(id), anchor(proposal)?, bytes(host_dependency_blinding_value), list],
     )?;
     Ok(DependencyCommitment {
         recipe: DEPENDENCY_RECIPE.into(),

@@ -81,9 +81,6 @@ fn array(v: impl IntoIterator<Item = Value>) -> Value {
 fn identifier(id: &ActId) -> Value {
     array([text("act"), text(&id.author), Value::Unsigned(id.sequence), text(&id.family)])
 }
-fn public(v: Value) -> Value {
-    v
-}
 fn bytes(v: impl Into<Vec<u8>>) -> Value {
     Value::Bytes(Bytes::from(v.into()))
 }
@@ -217,7 +214,7 @@ fn proposal_anchor(p: &ProposalCommitment) -> Result<Value, ProfileError> {
     if p.recipe != PROPOSAL_RECIPE {
         return Err(ProfileError::Recipe);
     }
-    Ok(public(Value::Bytes(Bytes::from(p.bytes.to_vec()))))
+    Ok(Value::Bytes(Bytes::from(p.bytes.to_vec())))
 }
 
 // Every i64 is a CBOR integer: the negative argument is -1 minus the value.
@@ -455,21 +452,17 @@ pub fn proposal_commitment(
     let content = hash(
         PROPOSAL_RECIPE,
         "PN-content-pre-v1",
-        vec![
-            public(identifier(&body.id)),
-            bytes(author_proposal_blinding_value),
-            bytes(payload),
-        ],
+        vec![identifier(&body.id), bytes(author_proposal_blinding_value), bytes(payload)],
     )?;
     let dependency = hash(
         PROPOSAL_RECIPE,
         "PN-dependency-pre-v1",
-        vec![public(identifier(&body.id)), bytes(author_proposal_blinding_value), d],
+        vec![identifier(&body.id), bytes(author_proposal_blinding_value), d],
     )?;
     let result = hash(
         PROPOSAL_RECIPE,
         "PN-act-proposal-v1",
-        vec![public(projected), bytes(content), bytes(dependency)],
+        vec![projected, bytes(content), bytes(dependency)],
     )?;
     Ok(ProposalCommitment {
         recipe: PROPOSAL_RECIPE.into(),
@@ -556,7 +549,7 @@ pub fn content_commitment(
         CONTENT_RECIPE,
         "PN-content-v1",
         vec![
-            public(identifier(id)),
+            identifier(id),
             proposal_anchor(p)?,
             bytes(host_content_blinding_value),
             bytes(payload),
@@ -598,7 +591,7 @@ pub fn dependency_commitment(
         DEPENDENCY_RECIPE,
         "PN-dependency-v1",
         vec![
-            public(identifier(id)),
+            identifier(id),
             proposal_anchor(p)?,
             bytes(host_dependency_blinding_value),
             list,

@@ -2,7 +2,7 @@
 //! (´def:profile:version-three´)
 use super::{
     DependencyIds, array, author_blinding_value_format, bytes, hash_with_limits, identifier, license_projection, projection,
-    public, publish, quantities_projection, role, schema, signed_i64, text, valid_id,
+    publish, quantities_projection, role, schema, signed_i64, text, valid_id,
 };
 use pn_interchange::{Bytes, EncodingUsage, Value};
 use pn_records::commitments::{ContentCommitment, DependencyCommitment, ProposalCommitment};
@@ -526,7 +526,7 @@ pub fn content_pre_digest(id: &ActId, pair: &ContentPair) -> Result<ContentPreDi
         PROPOSAL_RECIPE,
         "PN-content-pre-v3",
         vec![
-            public(identifier(id)),
+            identifier(id),
             bytes(pair.author_content_blinding_value.clone()),
             bytes(pair.payload.clone()),
         ],
@@ -547,17 +547,9 @@ fn proposal_from_checked(
     let h_d = frame_hash(
         PROPOSAL_RECIPE,
         "PN-dependency-pre-v3",
-        vec![
-            public(identifier(&body.id)),
-            bytes(author_dependency_blinding_value),
-            dependency,
-        ],
+        vec![identifier(&body.id), bytes(author_dependency_blinding_value), dependency],
     )?;
-    let digest = frame_hash(
-        PROPOSAL_RECIPE,
-        "PN-act-proposal-v3",
-        vec![public(projected), content, bytes(h_d)],
-    )?;
+    let digest = frame_hash(PROPOSAL_RECIPE, "PN-act-proposal-v3", vec![projected, content, bytes(h_d)])?;
     Ok(ProposalCommitment {
         recipe: PROPOSAL_RECIPE.into(),
         bytes: publish(&digest).map_err(|_| ProfileError::Proposal)?,
@@ -694,8 +686,8 @@ fn content_from_checked(
         CONTENT_RECIPE,
         "PN-content-v3",
         vec![
-            public(identifier(id)),
-            public(Value::Bytes(Bytes::from(proposal.bytes.to_vec()))),
+            identifier(id),
+            Value::Bytes(Bytes::from(proposal.bytes.to_vec())),
             bytes(host_content_blinding_value),
             content,
         ],
@@ -805,8 +797,8 @@ pub fn dependency_commitment(
         DEPENDENCY_RECIPE,
         "PN-dependency-v3",
         vec![
-            public(identifier(id)),
-            public(Value::Bytes(Bytes::from(proposal.bytes.to_vec()))),
+            identifier(id),
+            Value::Bytes(Bytes::from(proposal.bytes.to_vec())),
             bytes(host_dependency_blinding_value),
             dependencies,
         ],

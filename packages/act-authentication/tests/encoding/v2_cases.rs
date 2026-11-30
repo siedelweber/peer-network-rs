@@ -86,7 +86,7 @@ fn golden_values() {
             Err(pn_act_profile::ProfileError::Mismatch)
         );
         assert_eq!(
-            profile::proposal_commitment(body, &opaque, &field(row, "nd"), &Box::new(dependencies(row))).unwrap(),
+            profile::proposal_commitment(body, &opaque, &field(row, "nd"), &dependencies(row)).unwrap(),
             *computed.as_recorded()
         );
         assert_eq!(

@@ -52,7 +52,7 @@ fn ordinary_payload_render_boundary() {
         Err(ProfileError::Bound)
     );
 }
-fn secret(bytes: &[u8]) -> Vec<u8> {
+fn ordinary_bytes(bytes: &[u8]) -> Vec<u8> {
     bytes.to_vec()
 }
 fn list(ids: Vec<ActId>) -> DependencyIds {
@@ -61,12 +61,12 @@ fn list(ids: Vec<ActId>) -> DependencyIds {
 fn author_blinding_value(sequence: u64) -> Vec<u8> {
     let mut bytes = sequence.to_be_bytes().to_vec();
     bytes.extend(0..32);
-    secret(&bytes)
+    ordinary_bytes(&bytes)
 }
 fn host_blinding_value(counter: u128, start: u8) -> Vec<u8> {
     let mut bytes = counter.to_be_bytes().to_vec();
     bytes.extend(start..start + 32);
-    secret(&bytes)
+    ordinary_bytes(&bytes)
 }
 fn named(namespace: &str, name: &str) -> PublicReference {
     PublicReference::Named {
@@ -162,13 +162,13 @@ fn fixed_recipes_and_controls() {
     };
     let proposal_body = body("Registration");
     let author_proposal_blinding_value = author_blinding_value(2);
-    let payload = secret(b"fixture private aggregate");
+    let payload = ordinary_bytes(b"fixture private aggregate");
     let dependency_ids = list(vec![id(1, "Registration")]);
     let hy = hash(
         PROPOSAL_RECIPE,
         "PN-content-pre-v1",
         vec![
-            public(identifier(&proposal_body.id)),
+            identifier(&proposal_body.id),
             bytes(author_proposal_blinding_value.clone()),
             bytes(payload.clone()),
         ],
@@ -178,7 +178,7 @@ fn fixed_recipes_and_controls() {
         PROPOSAL_RECIPE,
         "PN-dependency-pre-v1",
         vec![
-            public(identifier(&proposal_body.id)),
+            identifier(&proposal_body.id),
             bytes(author_proposal_blinding_value.clone()),
             dependencies(&dependency_ids, None).unwrap().0,
         ],
@@ -239,7 +239,7 @@ fn fixed_recipe_refusals(
     host_dependency_blinding_value: &[u8],
     dependency_ids: &DependencyIds,
 ) {
-    let payload = secret(b"fixture private aggregate");
+    let payload = ordinary_bytes(b"fixture private aggregate");
     assert!(
         content_matches_supplied_commitment(&proposal_body.id, proposal, cy, host_dependency_blinding_value, &payload).is_err()
     );
@@ -249,7 +249,7 @@ fn fixed_recipe_refusals(
             proposal,
             cy,
             host_content_blinding_value,
-            &secret(b"other")
+            &ordinary_bytes(b"other")
         )
         .is_err()
     );
@@ -308,7 +308,7 @@ fn fixed_recipe_refusals(
 fn representation_controls() {
     let proposal_body = body("Registration");
     let author_proposal_blinding_value = author_blinding_value(2);
-    let payload = secret(b"fixture private aggregate");
+    let payload = ordinary_bytes(b"fixture private aggregate");
     let dependency_ids = list(vec![id(1, "Registration")]);
     let proposal = proposal_commitment(&proposal_body, &author_proposal_blinding_value, &payload, &dependency_ids).unwrap();
     let host_dependency_blinding_value = host_blinding_value(2, 64);
@@ -317,9 +317,9 @@ fn representation_controls() {
     wrong.recipe.push_str("-other");
     assert!(dependency_commitment(&proposal_body.id, &wrong, &host_dependency_blinding_value, &dependency_ids).is_err());
     assert!(proposal_commitment(&proposal_body, &author_blinding_value(3), &payload, &dependency_ids).is_err());
-    assert!(proposal_commitment(&proposal_body, &secret(&[0; 39]), &payload, &dependency_ids).is_err());
-    assert!(content_commitment(&proposal_body.id, &proposal, &secret(&[0; 47]), &payload).is_err());
-    assert!(content_commitment(&proposal_body.id, &proposal, &secret(&[0; 49]), &payload).is_err());
+    assert!(proposal_commitment(&proposal_body, &ordinary_bytes(&[0; 39]), &payload, &dependency_ids).is_err());
+    assert!(content_commitment(&proposal_body.id, &proposal, &ordinary_bytes(&[0; 47]), &payload).is_err());
+    assert!(content_commitment(&proposal_body.id, &proposal, &ordinary_bytes(&[0; 49]), &payload).is_err());
     assert!(
         proposal_commitment(
             &proposal_body,
@@ -365,7 +365,15 @@ fn representation_controls() {
     let mut empty = proposal_body.clone();
     empty.content = ContentRequest::FullEmpty;
     empty.dependency = DependencyRequest::FullEmpty;
-    assert!(proposal_commitment(&empty, &author_proposal_blinding_value, &secret(b""), &list(Vec::new())).is_ok());
+    assert!(
+        proposal_commitment(
+            &empty,
+            &author_proposal_blinding_value,
+            &ordinary_bytes(b""),
+            &list(Vec::new())
+        )
+        .is_ok()
+    );
     assert!(proposal_commitment(&empty, &author_proposal_blinding_value, &payload, &dependency_ids).is_err());
     family_controls();
 }
@@ -404,7 +412,7 @@ fn representation_bounds(
             &proposal_body.id,
             proposal,
             host_content_blinding_value,
-            &secret(&vec![42; 65_536])
+            &ordinary_bytes(&vec![42; 65_536])
         )
         .is_ok()
     );
@@ -413,7 +421,7 @@ fn representation_bounds(
             &proposal_body.id,
             proposal,
             host_content_blinding_value,
-            &secret(&vec![42; 65_537])
+            &ordinary_bytes(&vec![42; 65_537])
         )
         .is_err()
     );
@@ -439,7 +447,7 @@ fn representation_bounds(
 
 fn family_controls() {
     let author_proposal_blinding_value = author_blinding_value(2);
-    let payload = secret(b"fixture private aggregate");
+    let payload = ordinary_bytes(b"fixture private aggregate");
     let dependency_ids = list(vec![id(1, "Registration")]);
     for family in [
         "Registration",
@@ -470,7 +478,7 @@ fn family_controls() {
         let mut changed = candidate.clone();
         changed.legs[0].id.role = Role::T;
         assert!(proposal_commitment(&changed, &author_proposal_blinding_value, &payload, &dependency_ids).is_err());
-        let t = (candidate.body.layout == Layout::Paired).then(|| secret(b""));
+        let t = (candidate.body.layout == Layout::Paired).then(|| ordinary_bytes(b""));
         assert!(render_payload(family, &payload, t.as_deref()).is_ok());
         if !candidate.body.quantities.is_empty() {
             let original = proposal_commitment(&candidate, &author_proposal_blinding_value, &payload, &dependency_ids).unwrap();
@@ -487,15 +495,15 @@ fn family_controls() {
     for family in ["Invitation", "De-invite", "Tag", "Reference"] {
         assert!(render_payload(family, &payload, Some(&payload)).is_err());
     }
-    assert!(render_payload("Review", &secret(b""), Some(&secret(b""))).is_ok());
-    assert!(render_payload("Review", &secret(&vec![7; 65_531]), Some(&secret(b""))).is_ok());
-    assert!(render_payload("Review", &secret(&vec![7; 65_532]), Some(&secret(b""))).is_err());
+    assert!(render_payload("Review", &ordinary_bytes(b""), Some(&ordinary_bytes(b""))).is_ok());
+    assert!(render_payload("Review", &ordinary_bytes(&vec![7; 65_531]), Some(&ordinary_bytes(b""))).is_ok());
+    assert!(render_payload("Review", &ordinary_bytes(&vec![7; 65_532]), Some(&ordinary_bytes(b""))).is_err());
 }
 
 fn retained_field_controls() {
     let proposal_body = body("Registration");
     let author_proposal_blinding_value = author_blinding_value(2);
-    let payload = secret(b"fixture private aggregate");
+    let payload = ordinary_bytes(b"fixture private aggregate");
     let dependency_ids = list(vec![id(1, "Registration")]);
     let proposal = proposal_commitment(&proposal_body, &author_proposal_blinding_value, &payload, &dependency_ids).unwrap();
     let host_content_blinding_value = host_blinding_value(1, 32);
@@ -649,7 +657,7 @@ fn captured_recipe(recipe: &str) {
     let total_started = std::time::Instant::now();
     let proposal_body = body("Registration");
     let author_proposal_blinding_value = author_blinding_value(2);
-    let payload = secret(b"fixture private aggregate");
+    let payload = ordinary_bytes(b"fixture private aggregate");
     let dependency_ids = list(vec![id(1, "Registration")]);
     let host_content_blinding_value = host_blinding_value(1, 32);
     let host_dependency_blinding_value = host_blinding_value(2, 64);
@@ -940,7 +948,7 @@ fn attach_anchor(act: &mut pn_records::CandidateAct, ids: Vec<ActId>) {
         recipe: PROPOSAL_RECIPE.into(),
         bytes: [29; 32],
     };
-    let content = content_commitment(&act.id, &proposal, &host_blinding_value(1, 32), &secret(b"")).unwrap();
+    let content = content_commitment(&act.id, &proposal, &host_blinding_value(1, 32), &ordinary_bytes(b"")).unwrap();
     let dependency = dependency_commitment(&act.id, &proposal, &host_blinding_value(2, 64), &list(ids)).unwrap();
     act.commitments = Some(pn_records::commitments::ActCommitments {
         proposal,
@@ -992,7 +1000,7 @@ fn opened_replay() {
             &retained,
             &DependencyOpenings(vec![DependencyOpening {
                 act: target.clone(),
-                host_dependency_blinding_value: secret(&[0; 47]),
+                host_dependency_blinding_value: ordinary_bytes(&[0; 47]),
                 dependencies: list(vec![dependency.clone()])
             }])
         )
@@ -1112,13 +1120,16 @@ fn proposal_projection_vectors() {
         let (payload, dependencies) = if name == "empty" {
             candidate.content = ContentRequest::FullEmpty;
             candidate.dependency = DependencyRequest::FullEmpty;
-            (secret(b""), list(Vec::new()))
+            (ordinary_bytes(b""), list(Vec::new()))
         } else {
             if name == "reduced" {
                 candidate.content = ContentRequest::Reduced;
                 candidate.dependency = DependencyRequest::Tombstoned;
             }
-            (secret(b"fixture private aggregate"), list(vec![id(1, "Registration")]))
+            (
+                ordinary_bytes(b"fixture private aggregate"),
+                list(vec![id(1, "Registration")]),
+            )
         };
         let result = proposal_commitment(&candidate, &author_blinding_value(2), &payload, &dependencies).unwrap();
         let vector_name = format!("proposal-{name}");

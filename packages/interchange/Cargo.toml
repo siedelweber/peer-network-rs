@@ -19,7 +19,6 @@ pn-cbor-serde = { workspace = true, features = ["value"] }
 pn-document.workspace = true
 pn-envelope.workspace = true
 blake3 = { workspace = true, optional = true }
-secrecy.workspace = true
 tracing.workspace = true
 thiserror = { workspace = true }
 
