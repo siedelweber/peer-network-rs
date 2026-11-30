@@ -20,26 +20,26 @@ struct LocalDebit {
 }
 
 impl LocalDebit {
-    fn new(index: usize, vintage: &DebitVintage) -> Self {
+    fn new(index: usize, vintage: &DebitVintage) -> Result<Self, Error> {
         let mut sequence = [0; 20];
         let mut number = vintage.key.act.sequence;
         let mut start = sequence.len();
         loop {
             start -= 1;
-            sequence[start] = b'0' + u8::try_from(number % 10).unwrap();
+            sequence[start] = b'0' + (number % 10) as u8;
             number /= 10;
             if number == 0 {
                 break;
             }
         }
-        Self {
+        Ok(Self {
             index,
             sequence,
             sequence_start: start,
-            bytes: i64::try_from(vintage.bytes.len()).unwrap(),
-            chunks: i64::try_from(vintage.bytes.len().div_ceil(CHUNK)).unwrap(),
+            bytes: i64::try_from(vintage.bytes.len()).map_err(|_| StorageError::Representation)?,
+            chunks: chunk_count(vintage.bytes.len())?,
             boundary: vintage.disclosure.boundary.cast_signed(),
-        }
+        })
     }
     fn sequence(&self) -> &str {
         std::str::from_utf8(&self.sequence[self.sequence_start..]).unwrap_or("0")
@@ -486,7 +486,7 @@ impl Writer<'_, '_> {
         let mut local = Vec::new();
         self.meter.reserve(&mut local, local_indices.len())?;
         for index in local_indices {
-            local.push(LocalDebit::new(index, &input.debits()[index]));
+            local.push(LocalDebit::new(index, &input.debits()[index])?);
         }
         local.sort_unstable_by(|a, b| input.debits()[a.index].key.act.cmp(&input.debits()[b.index].key.act));
         let plan = Plan {

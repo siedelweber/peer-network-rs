@@ -4,7 +4,24 @@
 use super::{DISCLOSURE_RECIPE, Error, Family, Meter, PAYLOAD_RECIPE, StorageError, digest};
 use crate::storage::tree::audit::{AuditFailure, AuditMeter, AuditSite};
 use pn_interchange::{CanonicalUsage, DecodeError, Value};
-use std::cell::RefCell;
+use std::cell::Cell;
+
+struct Visitor<'a, M> {
+    meter: Cell<Option<&'a mut M>>,
+}
+
+impl<M> Visitor<'_, M> {
+    fn use_meter<R>(&self, visit: impl FnOnce(&mut M) -> R) -> R {
+        // Canonical validation invokes one callback to completion before the next.
+        let meter = self
+            .meter
+            .take()
+            .unwrap_or_else(|| unreachable!("canonical meter callback is not reentrant"));
+        let result = visit(&mut *meter);
+        self.meter.set(Some(meter));
+        result
+    }
+}
 
 #[derive(Clone, Copy)]
 struct Span {
@@ -36,12 +53,14 @@ impl<'a> Validated<'a> {
 
     pub(super) fn new(bytes: &'a [u8], meter: &mut Meter) -> Result<Self, Error> {
         let allowance = meter.limit.bytes.saturating_sub(meter.used.allocation_bytes);
-        let meter = RefCell::new(meter);
+        let visitor = Visitor {
+            meter: Cell::new(Some(meter)),
+        };
         Self::with_reservations(
             bytes,
             allowance,
-            |amount| meter.borrow_mut().allocation(amount),
-            |spans, growth| meter.borrow_mut().reserve(spans, growth),
+            |amount| visitor.use_meter(|meter| meter.allocation(amount)),
+            |spans, growth| visitor.use_meter(|meter| meter.reserve(spans, growth)),
             |error| match error {
                 DecodeError::CanonicalLimit { .. }
                 | DecodeError::CanonicalAllocation { .. }
@@ -57,18 +76,20 @@ impl<'a> Validated<'a> {
         site: AuditSite<'_>,
     ) -> Result<Self, AuditFailure> {
         let allowance = meter.remaining_allocation();
-        let meter = RefCell::new(meter);
+        let visitor = Visitor {
+            meter: Cell::new(Some(meter)),
+        };
         Self::with_reservations(
             bytes,
             allowance,
-            |amount| meter.borrow_mut().allocation(amount, site).map(|_| ()),
-            |spans, growth| meter.borrow_mut().reserve(spans, growth, site),
+            |amount| visitor.use_meter(|meter| meter.allocation(amount, site).map(|_| ())),
+            |spans, growth| visitor.use_meter(|meter| meter.reserve(spans, growth, site)),
             |error| match error {
-                DecodeError::CanonicalAllocation { .. } => meter.borrow_mut().allocated(site),
+                DecodeError::CanonicalAllocation { .. } => visitor.use_meter(|meter| meter.allocated(site)),
                 DecodeError::CanonicalLimit { .. } | DecodeError::CanonicalReservation { .. } => {
-                    meter.borrow_mut().refused(StorageError::ReadLimit, site)
+                    visitor.use_meter(|meter| meter.refused(StorageError::ReadLimit, site))
                 }
-                _ => meter.borrow_mut().refused(StorageError::CorruptHistory, site),
+                _ => visitor.use_meter(|meter| meter.refused(StorageError::CorruptHistory, site)),
             },
         )
     }
@@ -80,7 +101,8 @@ impl<'a> Validated<'a> {
         mut reserve_spans: impl FnMut(&mut Vec<Span>, usize) -> Result<(), E>,
         decode: impl FnOnce(DecodeError) -> E,
     ) -> Result<Self, E> {
-        let failure = RefCell::new(None);
+        let failure = Cell::new(None);
+        let failed = Cell::new(false);
         let mut spans = Vec::new();
         let result = Value::validate_canonical_bytes(
             bytes,
@@ -88,20 +110,22 @@ impl<'a> Validated<'a> {
             &mut CanonicalUsage::default(),
             |amount| {
                 allocation(amount).map_err(|error| {
-                    *failure.borrow_mut() = Some(error);
+                    failed.set(true);
+                    failure.set(Some(error));
                 })
             },
             |item| {
                 #[cfg(test)]
                 super::tests::validated_event();
-                if failure.borrow().is_some() {
+                if failed.get() {
                     return;
                 }
                 let growth = spans.capacity().max(1);
                 if spans.len() == spans.capacity()
                     && let Err(error) = reserve_spans(&mut spans, growth)
                 {
-                    *failure.borrow_mut() = Some(error);
+                    failed.set(true);
+                    failure.set(Some(error));
                     return;
                 }
                 spans.push(Span {
@@ -114,7 +138,7 @@ impl<'a> Validated<'a> {
                 });
             },
         );
-        if let Some(error) = failure.into_inner() {
+        if let Some(error) = failure.take() {
             return Err(error);
         }
         result.map_err(decode)?;
