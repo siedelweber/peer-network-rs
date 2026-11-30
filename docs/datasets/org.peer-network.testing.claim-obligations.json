@@ -4524,7 +4524,7 @@
       "closing_step": "CD1 and CD2 pure common-document implementation, CD3 supplied-key verification and CD4 measured static integration; CD5 application enablement remains separately held",
       "evidence_paragraph": "ACTAUTH::rec:authentication:common-first-cut-evidence",
       "hold": "ROOT::open:identity:common-document-admission",
-      "missing": "CD1 act and witnessed-act theory publication, unsigned vectors, canonical controls, registry correspondence and restricted-API source review are built. CD2 epoch/root/acts vectors and controls, CD2's dated registry-edge admission and list measurements, the CD3 signature-evidence admission, CD4 measured static integration, the CD5 signer, production allowances and coordinated application enablement remain owed.",
+      "missing": "CD1 act and witnessed-act theory publication, unsigned vectors, canonical controls, registry correspondence and restricted-API source review are built. CD2 epoch/root/acts vectors and controls, CD2's dated registry-edge admission and list measurements, CD4 measured static integration, the CD5 signer, production allowances and coordinated application enablement remain owed.",
       "name": "ROOT::verif:identity:common-document-controls",
       "owner": "Identity, authentication, epoch and successor static-check implementers",
       "path": "adr/006-identity-adjudication.md",
