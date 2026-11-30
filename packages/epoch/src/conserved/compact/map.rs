@@ -91,36 +91,32 @@ impl Checks<'_> {
     }
 }
 
-fn powers(checks: &mut Checks<'_>, values: &[Interval], exponents: &[String]) -> Result<Vec<Vec<Interval>>, Error> {
-    let mut result = Vec::new();
-    for exponent in exponents {
-        let mut row = Vec::new();
-        for value in values {
-            if value.lower().is_zero() || value.lower().is_negative() {
-                return Err(Error::Map);
-            }
-            let mut endpoints = Vec::new();
-            for endpoint in [value.lower(), value.upper()] {
-                let query = Query {
-                    coordinates: vec![Range {
-                        lower: endpoint.exact_string(&mut checks.budget)?,
-                        upper: endpoint.exact_string(&mut checks.budget)?,
-                    }],
-                    nodes: vec![Node::Coordinate(0), Node::PositivePower(0, exponent.clone())],
-                    target: 1,
-                    goal: Goal::Width,
-                };
-                endpoints.push(checks.retain(query)?);
-            }
-            row.push(Interval::new(
-                endpoints[0].lower().clone(),
-                endpoints[1].upper().clone(),
-                &mut checks.budget,
-            )?);
+fn power(checks: &mut Checks<'_>, values: &[Interval], exponent: &str) -> Result<Vec<Interval>, Error> {
+    let mut row = Vec::new();
+    for value in values {
+        if value.lower().is_zero() || value.lower().is_negative() {
+            return Err(Error::Map);
         }
-        result.push(row);
+        let mut endpoints = Vec::new();
+        for endpoint in [value.lower(), value.upper()] {
+            let query = Query {
+                coordinates: vec![Range {
+                    lower: endpoint.exact_string(&mut checks.budget)?,
+                    upper: endpoint.exact_string(&mut checks.budget)?,
+                }],
+                nodes: vec![Node::Coordinate(0), Node::PositivePower(0, exponent.to_owned())],
+                target: 1,
+                goal: Goal::Width,
+            };
+            endpoints.push(checks.retain(query)?);
+        }
+        row.push(Interval::new(
+            endpoints[0].lower().clone(),
+            endpoints[1].upper().clone(),
+            &mut checks.budget,
+        )?);
     }
-    Ok(result)
+    Ok(row)
 }
 
 fn activations(
@@ -560,7 +556,7 @@ impl pn_graph::transport::applied::HopFactors for Factors<'_, '_> {
         let result = if self.zero {
             Ok(self.values.to_vec())
         } else {
-            powers(self.checks, self.values, &self.exponents[depth..=depth]).map(|mut v| v.remove(0))
+            power(self.checks, self.values, &self.exponents[depth])
         };
         match result {
             Ok(values) => {
