@@ -3,4 +3,4 @@ name = "service"
 steps = ["host-postgresql-start", "wallet-elements-start", "service-tests", "host-observation-build", "host-observation-runtime", "wallet-conformance", "wallet-elements-stop", "host-postgresql-stop", "linter-entry-tests"]
 invocation_budget = "service-gate"
 status = "active"
-reason = "The gate owns PostgreSQL 19 RC 1 for transport and library storage evidence and Elements 29.4.1 RC 1 for wallet read evidence; executable activation, admitted epoch transactions and other service integrations remain held."
+reason = "The gate owns PostgreSQL 19 RC 1 for transport and library storage evidence and Elements release-branch commit 21e8aea70d62a3ec1d48cd84e837d175985aec93 for wallet read evidence; executable activation, admitted epoch transactions and other service integrations remain held."

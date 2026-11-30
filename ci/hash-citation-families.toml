@@ -2,6 +2,30 @@ namespace = "org.peer-network.ci.hash-citations"
 version = [1, 0, 0]
 
 [[rows]]
+family = "elements-release-branch-commit"
+group = "development daemon provenance"
+measures = "Public commit selected for the Elements release branch"
+producer = "Elements public source history"
+establishment = "resolvable"
+reader = "public-git"
+locator = "https://github.com/ElementsProject/elements/commit/21e8aea70d62a3ec1d48cd84e837d175985aec93"
+commit = "21e8aea70d62a3ec1d48cd84e837d175985aec93"
+definition = "The public commit locates the selected source revision; build identity remains in the deployment record."
+paths = ["ci/hash-citation-families.toml", "adr/006-identity-adjudication.md", "adr/019-development-network.md", "docs/datasets/org.peer-network.devnet.profile.json", "docs/datasets/org.peer-network.harness.registry.json", "docs/inputs/devnet-profile.toml", "docs/inputs/harness-registry/common/tiers/service.toml", "docs/inputs/harness-registry/pn-wallet-elements/pn-wallet-elements.toml", "docs/templates/adr/006-identity-adjudication.md.j2", "docs/templates/adr/019-development-network.md.j2"]
+
+[[rows]]
+family = "elements-preceding-release-tag-commit"
+group = "development daemon provenance"
+measures = "Public commit named by the preceding Elements release tag"
+producer = "Elements public source history"
+establishment = "resolvable"
+reader = "public-git"
+locator = "https://github.com/ElementsProject/elements/commit/a4d4c96ac7a7a9171b6f777e287ee4df18d779e1"
+commit = "a4d4c96ac7a7a9171b6f777e287ee4df18d779e1"
+definition = "The public commit locates the preceding tag in the selected branch's ancestry."
+paths = ["ci/hash-citation-families.toml", "adr/019-development-network.md", "docs/datasets/org.peer-network.devnet.profile.json", "docs/inputs/devnet-profile.toml"]
+
+[[rows]]
 family = "protected-credential-independent-vectors"
 group = "public credential fixtures"
 measures = "Public fixture operands, independently reconstructed derived keys and verifier text, and the same fixed verifier work factor in its implementation and description"

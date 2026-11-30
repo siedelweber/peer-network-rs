@@ -167,8 +167,8 @@
       "name": "pn-testkit-rust"
     },
     {
-      "contract": "Elements 29.4.1 RC 1 daemon reads: genesis provisioning, cookie rotation, node-signed fixture blocks and settlement forks; recognition held",
-      "edition": "29.4.1rc1",
+      "contract": "Elements release branch elements-29.x at 21e8aea70d62a3ec1d48cd84e837d175985aec93: genesis provisioning, cookie rotation, node-signed fixture blocks and settlement forks; recognition held",
+      "edition": "21e8aea70d62a3ec1d48cd84e837d175985aec93",
       "evidence": "real",
       "kind": "implementation",
       "name": "pn-wallet-elements"
@@ -344,7 +344,7 @@
       "invocation_budget": "service-gate",
       "kind": "tier",
       "name": "service",
-      "reason": "The gate owns PostgreSQL 19 RC 1 for transport and library storage evidence and Elements 29.4.1 RC 1 for wallet read evidence; executable activation, admitted epoch transactions and other service integrations remain held.",
+      "reason": "The gate owns PostgreSQL 19 RC 1 for transport and library storage evidence and Elements release-branch commit 21e8aea70d62a3ec1d48cd84e837d175985aec93 for wallet read evidence; executable activation, admitted epoch transactions and other service integrations remain held.",
       "status": "active",
       "steps": [
         "host-postgresql-start",

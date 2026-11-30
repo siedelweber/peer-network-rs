@@ -1,5 +1,5 @@
 {
-  "binary": "Elements Core daemon version elements-29.4.1rc1",
+  "binary": "Elements Core daemon version v29.4.1rc1",
   "chain": "elementsregtest",
   "run": "wallet-genesis-1",
   "parameters": {

@@ -4,8 +4,13 @@ version = [1, 0, 0]
 [[rows]]
 name = "testnet-signet"
 repository = "https://github.com/ElementsProject/elements"
-release_line = "29.4"
+release_branch = "elements-29.x"
+source_commit = "21e8aea70d62a3ec1d48cd84e837d175985aec93"
 initial_tag = "elements-29.4.1rc1"
+preceding_tag = "elements-29.4.1rc1"
+preceding_tag_commit = "a4d4c96ac7a7a9171b6f777e287ee4df18d779e1"
+observed_banner = "Elements Core daemon version v29.4.1rc1"
+confidential_proof_limit = "At the pinned commit, src/script/sigcache.cpp keys the range-proof cache by proof and value commitment, omitting the asset generator and output script; this daemon is not evidence of confidential-transaction validity until a reviewed pin keys all four operands."
 units_per_token = 100000000
 initial_units = 1000000000000
 unit_cost_test_units = 1

@@ -8,6 +8,7 @@ import hmac
 import http.client
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import shutil
@@ -21,6 +22,25 @@ import tomllib
 import traceback
 
 PROFILE = Path('packages/wallet/provisioning.json')
+SOURCE_PROFILE = Path('docs/inputs/devnet-profile.toml')
+
+
+def checked_source(profile):
+    source = tomllib.loads(SOURCE_PROFILE.read_text())['rows'][0]
+    if not isinstance(source.get('release_branch'), str) or not source['release_branch']:
+        raise RuntimeError('Elements source declaration lacks release branch')
+    if not isinstance(source.get('source_commit'), str) or not re.fullmatch(r'[0-9a-f]{40}', source['source_commit']):
+        raise RuntimeError('Elements source declaration has invalid commit')
+    if source['observed_banner'] != profile['binary']:
+        raise RuntimeError('Elements source declaration differs from provisioning banner')
+    digest = hashlib.sha256(binary().read_bytes()).hexdigest()
+    return source, digest
+
+
+def source_receipt(profile):
+    source, digest = checked_source(profile)
+    return (f"banner={profile['binary']} declared_branch={source['release_branch']} "
+            f"declared_commit={source['source_commit']} binary_sha256={digest}")
 # Event containment under rule:devperf:comparison, not a service latency claim.
 HANG_SECONDS = 600
 
@@ -281,6 +301,7 @@ def start(root):
     profile = json.loads(PROFILE.read_text())
     if installed_version(root) != profile['binary']:
         raise RuntimeError('Elements binary differs from provisioning declaration')
+    checked_source(profile)
     password, salt = secrets.token_hex(32), secrets.token_hex(16)
     producer = '__fixture_producer__:' + password
     auth = '__fixture_producer__:' + salt + '$' + hmac.new(salt.encode(), password.encode(), hashlib.sha256).hexdigest()
@@ -345,7 +366,7 @@ def start(root):
     (root/'provisioning.json').write_text(json.dumps(declaration))
     (root/'genesis-block.hex').write_text(block)
     (root/'credential-separation.json').write_text(json.dumps(dict(separate=True, producer_cookie=False, reader_cookie=True, chain=info['chain'])))
-    print('WALLET-ELEMENTS version=elements-29.4.1rc1 scope=genesis signed-fixtures=separate-route credentials=separate')
+    print('WALLET-ELEMENTS ' + source_receipt(profile) + ' scope=genesis signed-fixtures=separate-route credentials=separate')
 
 
 def signed(root):
@@ -481,10 +502,14 @@ def signed(root):
                     parent_blockhash=parent_chain, other_asset=other_asset,
                     genesis=genesis_json, producer_descriptors=False)
     (root/'signed.json').write_text(json.dumps(evidence))
-    print('WALLET-ELEMENTS version=elements-29.4.1rc1 scope=signed-fixtures blocks=5 credentials=separate')
+    print('WALLET-ELEMENTS ' + source_receipt(profile) + ' scope=signed-fixtures blocks=5 credentials=separate')
 
 
 def restart(root):
+    profile = json.loads(PROFILE.read_text())
+    if installed_version(root) != profile['binary']:
+        raise RuntimeError('Elements binary differs from provisioning declaration')
+    checked_source(profile)
     with allocation_lock():
         stop(root)
         with (root/'private.log').open('ab') as log:
