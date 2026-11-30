@@ -50,7 +50,7 @@ use super::ast::{
     Assign, Cddl, GenericArgs, GenericParams, Group, GroupChoice, GroupEntry, GroupEntryKind, MemberKey, MemberKeyKind, Name,
     Occur, OccurKind, Operation, Operator, Rule, RuleBody, Type, Type1, Type2, Type2Kind, Uint, Value, ValueKind,
 };
-use super::lex::{NumberToken, Span, SyntaxError, Token, TokenKind, tokenize};
+use super::lex::{CommentToken, NumberToken, Span, SyntaxError, Token, TokenKind, tokenize, tokenize_with_comments};
 
 /// The location a fabricated span points at. Unreachable in practice: the
 /// token vector always holds at least the end-of-input token.
@@ -70,16 +70,66 @@ static END: TokenKind = TokenKind::Eof;
 /// located refusal rather than an empty document.
 pub fn parse(source: &str) -> Result<Cddl, SyntaxError> {
     let tokens = tokenize(source)?;
+    parse_tokens(tokens, MAX_PARSE_DEPTH, usize::MAX, 0)
+        .map(|(syntax, _)| syntax)
+        .map_err(|(error, _)| error)
+}
+
+/// Which bound stopped a schema parse before a recursive descent.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum ParseLimit {
+    Depth,
+    Work,
+}
+
+type ParseRefusal = (SyntaxError, Option<ParseLimit>);
+type ParsedComments = (Cddl, Vec<CommentToken>, usize);
+
+/// Parse with the scanner's retained comments for schema authoring.
+pub(crate) fn parse_with_comments(
+    source: &str,
+    depth: usize,
+    work: usize,
+    initial_work: usize,
+) -> Result<ParsedComments, ParseRefusal> {
+    let (tokens, comments) = tokenize_with_comments(source, true).map_err(|error| (error, None))?;
+    let (syntax, visits) = parse_tokens(tokens, depth.min(MAX_PARSE_DEPTH), work, initial_work)?;
+    Ok((syntax, comments, visits))
+}
+
+fn parse_tokens(
+    tokens: Vec<Token>,
+    max_depth: usize,
+    max_work: usize,
+    initial_work: usize,
+) -> Result<(Cddl, usize), ParseRefusal> {
     let mut parser = Parser {
         tokens,
         pos: 0,
         depth: 0,
+        max_depth,
+        depth_exceeded: false,
+        max_work,
+        work_used: initial_work,
+        work_exceeded: false,
         #[cfg(test)]
         type1_visits: 0,
         #[cfg(test)]
         resumed_type1_visits: 0,
     };
-    parser.cddl()
+    let result = parser.cddl();
+    result
+        .map(|syntax| (syntax, parser.work_used - initial_work))
+        .map_err(|error| {
+            let limit = if parser.depth_exceeded {
+                Some(ParseLimit::Depth)
+            } else if parser.work_exceeded {
+                Some(ParseLimit::Work)
+            } else {
+                None
+            };
+            (error, limit)
+        })
 }
 
 struct Parser {
@@ -93,6 +143,11 @@ struct Parser {
     /// against a theory nested deeply enough to overflow the recursive
     /// descent.
     depth: usize,
+    max_depth: usize,
+    depth_exceeded: bool,
+    max_work: usize,
+    work_used: usize,
+    work_exceeded: bool,
 }
 
 /// The greatest `type2` nesting the parser descends before it refuses the
@@ -102,9 +157,22 @@ struct Parser {
 /// one `type2`, so this bounds the recursion. Recursive-descent parsers
 /// standardly bound their depth (`serde_json`'s `RECURSION_LIMIT` is 128);
 /// this matches it, and real theories nest fewer than ten deep.
-const MAX_PARSE_DEPTH: usize = 128;
+pub(crate) const MAX_PARSE_DEPTH: usize = 128;
 
 impl Parser {
+    fn charge(&mut self) -> Result<(), SyntaxError> {
+        let Some(next) = self.work_used.checked_add(1) else {
+            self.work_exceeded = true;
+            return Err(SyntaxError::at(self.span(), "schema parse work limit reached"));
+        };
+        if next > self.max_work {
+            self.work_exceeded = true;
+            return Err(SyntaxError::at(self.span(), "schema parse work limit reached"));
+        }
+        self.work_used = next;
+        Ok(())
+    }
+
     fn kind(&self) -> &TokenKind {
         self.kind_at(self.pos)
     }
@@ -373,6 +441,7 @@ impl Parser {
     ///
     /// At most one operation: ranges and control operators do not chain.
     fn type1(&mut self) -> Result<Type1, SyntaxError> {
+        self.charge()?;
         #[cfg(test)]
         {
             self.type1_visits += 1;
@@ -414,12 +483,14 @@ impl Parser {
     /// parser's speculative rewinds — which abandon a `type2` mid-parse and
     /// try another reading — leave no descent counted twice.
     fn type2(&mut self) -> Result<Type2, SyntaxError> {
+        self.charge()?;
         self.depth += 1;
-        if self.depth > MAX_PARSE_DEPTH {
+        if self.depth > self.max_depth {
+            self.depth_exceeded = true;
             self.depth -= 1;
             return Err(SyntaxError::at(
                 self.span(),
-                format!("type nested deeper than {MAX_PARSE_DEPTH} levels"),
+                format!("type nested deeper than {} levels", self.max_depth),
             ));
         }
         let result = self.type2_body();
@@ -1518,6 +1589,11 @@ mod tests {
                     tokens,
                     pos: 0,
                     depth: 0,
+                    max_depth: MAX_PARSE_DEPTH,
+                    depth_exceeded: false,
+                    max_work: usize::MAX,
+                    work_used: 0,
+                    work_exceeded: false,
                     type1_visits: 0,
                     resumed_type1_visits: 0,
                 };

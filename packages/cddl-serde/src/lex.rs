@@ -325,10 +325,23 @@ impl TokenKind {
 /// never has to check for exhaustion separately from checking for the
 /// wrong token.
 pub(crate) fn tokenize(source: &str) -> Result<Vec<Token>, SyntaxError> {
+    tokenize_with_comments(source, false).map(|(tokens, _)| tokens)
+}
+
+/// A comment retained while the semantic token stream is scanned.
+#[derive(Clone, Debug)]
+pub(crate) struct CommentToken {
+    pub(crate) span: Span,
+    pub(crate) text: String,
+}
+
+/// Read the same token stream, optionally retaining comments for a schema draft.
+pub(crate) fn tokenize_with_comments(source: &str, retain: bool) -> Result<(Vec<Token>, Vec<CommentToken>), SyntaxError> {
     let mut lexer = Lexer::new(source);
     let mut tokens = Vec::new();
+    let mut comments = Vec::new();
     loop {
-        lexer.skip_trivia()?;
+        lexer.skip_trivia_with(if retain { Some(&mut comments) } else { None })?;
         let start = lexer.mark();
         match lexer.peek() {
             None => {
@@ -336,7 +349,7 @@ pub(crate) fn tokenize(source: &str) -> Result<Vec<Token>, SyntaxError> {
                     kind: TokenKind::Eof,
                     span: lexer.span_from(start),
                 });
-                return Ok(tokens);
+                return Ok((tokens, comments));
             }
             Some(c) => {
                 let kind = lexer.scan_token(c)?;
@@ -448,7 +461,7 @@ impl<'a> Lexer<'a> {
     ///
     /// `CRLF = %x0A / %x0D.0A`, so a carriage return is a line ending only in
     /// front of a line feed, and alone it is an error.
-    fn skip_trivia(&mut self) -> Result<(), SyntaxError> {
+    fn skip_trivia_with(&mut self, mut comments: Option<&mut Vec<CommentToken>>) -> Result<(), SyntaxError> {
         loop {
             match self.peek() {
                 Some(' ' | '\n') => {
@@ -465,7 +478,18 @@ impl<'a> Lexer<'a> {
                         ));
                     }
                 }
-                Some(';') => self.skip_comment()?,
+                Some(';') => {
+                    let start = self.mark();
+                    self.skip_comment()?;
+                    if let Some(comments) = comments.as_mut() {
+                        let end = self.pos;
+                        let text = self.src[start.pos + 1..end].trim_end_matches(['\r', '\n']).to_owned();
+                        comments.push(CommentToken {
+                            span: self.span_from(start),
+                            text,
+                        });
+                    }
+                }
                 _ => return Ok(()),
             }
         }

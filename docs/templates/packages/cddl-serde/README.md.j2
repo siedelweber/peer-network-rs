@@ -4,4 +4,4 @@ pn-cddl-serde owns the CDDL syntax tree, lexer, parser, normalized printer and r
 
 The leaf has no tracing dependency. Its invoking theory operation owns observation under (`[ROOT-amend:observe:foundation-leaves]`).
 
-The syntax modules are doc-hidden draft structures for the higher layers. They have no CBOR value, document, assigned theory, checked Schema builder or serde projection. The last two services remain designed.
+The syntax modules are doc-hidden draft structures for the higher layers. The checked Schema builder and comment-preserving text pair are built; the format-neutral serde projection remains designed over that syntax under (`[ROOT-rule:xchg:document-schema]`). They provide no CBOR value, document, assigned theory or production schema name. A draft is unheld until checked construction succeeds.

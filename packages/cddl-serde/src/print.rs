@@ -56,43 +56,193 @@ use super::ast::{
     Operator, Rule, RuleBody, Type, Type1, Type2, Type2Kind, Uint, Value, ValueKind,
 };
 
+/// A bounded print refusal, kept separate from syntax failures.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PrintFailure {
+    Output,
+    Work,
+    Depth,
+    Overflow,
+    Allocation,
+}
+
+struct PrintBounds {
+    output: usize,
+    work: usize,
+    depth: usize,
+}
+
+struct Output<'a> {
+    text: &'a mut String,
+    bounds: Option<PrintBounds>,
+    work: usize,
+    depth: usize,
+    failure: Option<PrintFailure>,
+    frozen: bool,
+}
+
+impl<'a> Output<'a> {
+    fn new(text: &'a mut String, bounds: Option<PrintBounds>) -> Self {
+        Self {
+            text,
+            bounds,
+            work: 0,
+            depth: 0,
+            failure: None,
+            frozen: false,
+        }
+    }
+
+    fn visit(&mut self) {
+        if self.failure.is_some() {
+            return;
+        }
+        let Some(work) = self.work.checked_add(1) else {
+            self.failure = Some(PrintFailure::Overflow);
+            return;
+        };
+        self.work = work;
+        if self.bounds.as_ref().is_some_and(|bounds| self.work > bounds.work) {
+            self.failure = Some(PrintFailure::Work);
+        }
+    }
+
+    fn enter(&mut self) -> bool {
+        self.visit();
+        if self.failure.is_some() {
+            return false;
+        }
+        let Some(depth) = self.depth.checked_add(1) else {
+            self.failure = Some(PrintFailure::Overflow);
+            return false;
+        };
+        self.depth = depth;
+        if self.bounds.as_ref().is_some_and(|bounds| self.depth > bounds.depth) {
+            self.depth -= 1;
+            self.failure = Some(PrintFailure::Depth);
+            return false;
+        }
+        true
+    }
+
+    fn leave(&mut self) {
+        self.depth -= 1;
+    }
+
+    fn push(&mut self, value: char) {
+        let mut buf = [0; 4];
+        self.push_str(value.encode_utf8(&mut buf));
+    }
+
+    fn push_str(&mut self, value: &str) {
+        if self.failure.is_some() {
+            return;
+        }
+        if self.bounds.is_none() {
+            self.text.push_str(value);
+            return;
+        }
+        let Some(length) = self.text.len().checked_add(value.len()) else {
+            self.failure = Some(PrintFailure::Overflow);
+            return;
+        };
+        if self.bounds.as_ref().is_some_and(|bounds| length > bounds.output) {
+            self.failure = Some(PrintFailure::Output);
+            return;
+        }
+        if self.text.try_reserve(value.len()).is_err() {
+            self.failure = Some(PrintFailure::Allocation);
+            return;
+        }
+        self.text.push_str(value);
+    }
+}
+
+/// Print the same syntax through the existing printer under caller bounds.
+pub(crate) fn print_bounded(cddl: &Cddl, output: usize, work: usize, depth: usize) -> Result<(String, usize), PrintFailure> {
+    let mut text = String::new();
+    let (failure, used) = {
+        let mut out = Output::new(
+            &mut text,
+            Some(PrintBounds {
+                output,
+                work,
+                depth: depth.min(crate::parse::MAX_PARSE_DEPTH),
+            }),
+        );
+        out.frozen = true;
+        for (index, rule) in cddl.rules.iter().enumerate() {
+            if index > 0 {
+                out.push('\n');
+            }
+            out.visit();
+            print_rule_inner(rule, &mut out);
+            out.push('\n');
+            if out.failure.is_some() {
+                break;
+            }
+        }
+        (out.failure, out.work)
+    };
+    match failure {
+        Some(failure) => Err(failure),
+        None => Ok((text, used)),
+    }
+}
+
+/// A type, for a diagnostic that names one.
+pub fn print_type(ty: &Type, text: &mut String) {
+    print_type_inner(ty, &mut Output::new(text, None));
+}
+
+/// One `type2`, for a diagnostic naming the form at a position.
+pub fn print_type2(ty: &Type2, text: &mut String) {
+    print_type2_inner(ty, &mut Output::new(text, None));
+}
+
+/// One group entry, for the companion display and for diagnostics.
+pub fn print_group_entry(entry: &GroupEntry, text: &mut String) {
+    print_group_entry_inner(entry, &mut Output::new(text, None));
+}
+
 /// A whole document in normal form, one rule per line.
 #[must_use]
 pub fn print(cddl: &Cddl) -> String {
-    let mut out = String::new();
+    let mut text = String::new();
+    let mut out = Output::new(&mut text, None);
     for rule in &cddl.rules {
-        print_rule(rule, &mut out);
+        print_rule_inner(rule, &mut out);
         out.push('\n');
     }
-    out
+    text
 }
 
 /// One rule, without its line feed.
-pub(crate) fn print_rule(rule: &Rule, out: &mut String) {
+fn print_rule_inner(rule: &Rule, out: &mut Output<'_>) {
     out.push_str(&rule.name.text);
     if let Some(params) = &rule.params {
-        print_generic_params(params, out);
+        print_generic_params_inner(params, out);
     }
     out.push(' ');
     out.push_str(rule.assign.as_str());
     out.push(' ');
     match &rule.body {
-        RuleBody::Type(ty) => print_type(ty, out),
-        RuleBody::Group(entry) => print_group_entry(entry, out),
+        RuleBody::Type(ty) => print_type_inner(ty, out),
+        RuleBody::Group(entry) => print_group_entry_inner(entry, out),
     }
 }
 
 /// A type, for a diagnostic that names one.
-pub fn print_type(ty: &Type, out: &mut String) {
+fn print_type_inner(ty: &Type, out: &mut Output<'_>) {
     for (index, choice) in ty.choices.iter().enumerate() {
         if index > 0 {
             out.push_str(" / ");
         }
-        print_type1(choice, out);
+        print_type1_inner(choice, out);
     }
 }
 
-fn print_generic_params(params: &GenericParams, out: &mut String) {
+fn print_generic_params_inner(params: &GenericParams, out: &mut Output<'_>) {
     out.push('<');
     for (index, name) in params.names.iter().enumerate() {
         if index > 0 {
@@ -104,29 +254,48 @@ fn print_generic_params(params: &GenericParams, out: &mut String) {
 }
 
 /// Generic arguments, which must touch the name in front of them.
-fn print_generic_args(args: &GenericArgs, out: &mut String) {
+fn print_generic_args_inner(args: &GenericArgs, out: &mut Output<'_>) {
     out.push('<');
     for (index, arg) in args.args.iter().enumerate() {
         if index > 0 {
             out.push_str(", ");
         }
-        print_type1(arg, out);
+        print_type1_inner(arg, out);
     }
     out.push('>');
 }
 
-fn print_generic_args_opt(args: Option<&GenericArgs>, out: &mut String) {
+fn print_generic_args_opt_inner(args: Option<&GenericArgs>, out: &mut Output<'_>) {
     if let Some(args) = args {
-        print_generic_args(args, out);
+        print_generic_args_inner(args, out);
     }
 }
 
 /// One `type1`. The spaces printed around an operator are the load-bearing
 /// ones of the normal form, never cosmetic.
-fn print_type1(type1: &Type1, out: &mut String) {
-    print_type2(&type1.target, out);
+fn print_type1_inner(type1: &Type1, out: &mut Output<'_>) {
+    print_type2_inner(&type1.target, out);
     if let Some(operation) = &type1.operation {
+        // Numeric endpoints need no separating spaces; keep the published
+        // conventions' range spelling in frozen text. Names still need spaces.
+        let frozen_numeric_range = out.frozen
+            && matches!(
+                &type1.target.kind,
+                Type2Kind::Value(Value {
+                    kind: ValueKind::Number(_),
+                    ..
+                })
+            )
+            && matches!(
+                &operation.operand.kind,
+                Type2Kind::Value(Value {
+                    kind: ValueKind::Number(_),
+                    ..
+                })
+            );
         match &operation.operator {
+            Operator::RangeInclusive if frozen_numeric_range => out.push_str(".."),
+            Operator::RangeExclusive if frozen_numeric_range => out.push_str("..."),
             Operator::RangeInclusive => out.push_str(" .. "),
             Operator::RangeExclusive => out.push_str(" ... "),
             Operator::Control(name) => {
@@ -135,7 +304,7 @@ fn print_type1(type1: &Type1, out: &mut String) {
                 out.push(' ');
             }
         }
-        print_type2(&operation.operand, out);
+        print_type2_inner(&operation.operand, out);
     }
 }
 
@@ -143,81 +312,102 @@ fn print_type1(type1: &Type1, out: &mut String) {
 ///
 /// A tag's head touches its parenthesis, and generic arguments touch their
 /// name: the ABNF admits no `S` in either place.
-pub fn print_type2(type2: &Type2, out: &mut String) {
+fn print_type2_inner(type2: &Type2, out: &mut Output<'_>) {
+    if !out.enter() {
+        return;
+    }
     match &type2.kind {
-        Type2Kind::Value(value) => print_value(value, out),
+        Type2Kind::Value(value) => print_value_inner(value, out),
         Type2Kind::Typename { name, args } => {
             out.push_str(&name.text);
-            print_generic_args_opt(args.as_ref(), out);
+            print_generic_args_opt_inner(args.as_ref(), out);
         }
         Type2Kind::Parenthesized(inner) => {
             out.push('(');
-            print_type(inner, out);
+            print_type_inner(inner, out);
             out.push(')');
         }
         Type2Kind::Map(group) => {
             out.push('{');
-            print_group(group, out);
+            if out.frozen && out.depth == 1 {
+                out.push('\n');
+                for (choice_index, choice) in group.choices.iter().enumerate() {
+                    if choice_index > 0 {
+                        out.push_str("  //\n");
+                    }
+                    for (index, entry) in choice.entries.iter().enumerate() {
+                        out.push_str("  ");
+                        print_group_entry_inner(entry, out);
+                        if index + 1 < choice.entries.len() {
+                            out.push(',');
+                        }
+                        out.push('\n');
+                    }
+                }
+            } else {
+                print_group_inner(group, out);
+            }
             out.push('}');
         }
         Type2Kind::Array(group) => {
             out.push('[');
-            print_group(group, out);
+            print_group_inner(group, out);
             out.push(']');
         }
         Type2Kind::Unwrap { name, args } => {
             out.push('~');
             out.push_str(&name.text);
-            print_generic_args_opt(args.as_ref(), out);
+            print_generic_args_opt_inner(args.as_ref(), out);
         }
         Type2Kind::EnumInline(group) => {
             out.push_str("&(");
-            print_group(group, out);
+            print_group_inner(group, out);
             out.push(')');
         }
         Type2Kind::EnumGroup { name, args } => {
             out.push('&');
             out.push_str(&name.text);
-            print_generic_args_opt(args.as_ref(), out);
+            print_generic_args_opt_inner(args.as_ref(), out);
         }
         Type2Kind::Tagged { number, inner } => {
             out.push_str("#6");
-            print_ai(number.as_ref(), out);
+            print_ai_inner(number.as_ref(), out);
             out.push('(');
-            print_type(inner, out);
+            print_type_inner(inner, out);
             out.push(')');
         }
         Type2Kind::Representation { major, ai } => {
             out.push('#');
             out.push_str(&major.to_string());
-            print_ai(ai.as_ref(), out);
+            print_ai_inner(ai.as_ref(), out);
         }
         Type2Kind::Any => out.push('#'),
     }
+    out.leave();
 }
 
-fn print_ai(ai: Option<&Uint>, out: &mut String) {
+fn print_ai_inner(ai: Option<&Uint>, out: &mut Output<'_>) {
     if let Some(ai) = ai {
         out.push('.');
         out.push_str(&ai.text);
     }
 }
 
-fn print_group(group: &Group, out: &mut String) {
+fn print_group_inner(group: &Group, out: &mut Output<'_>) {
     for (index, choice) in group.choices.iter().enumerate() {
         if index > 0 {
             out.push_str(" // ");
         }
-        print_group_choice(choice, out);
+        print_group_choice_inner(choice, out);
     }
 }
 
-fn print_group_choice(choice: &GroupChoice, out: &mut String) {
+fn print_group_choice_inner(choice: &GroupChoice, out: &mut Output<'_>) {
     for (index, entry) in choice.entries.iter().enumerate() {
         if index > 0 {
             out.push_str(", ");
         }
-        print_group_entry(entry, out);
+        print_group_entry_inner(entry, out);
     }
 }
 
@@ -225,29 +415,33 @@ fn print_group_choice(choice: &GroupChoice, out: &mut String) {
 ///
 /// The space after an occurrence indicator is load bearing, not layout: it is
 /// what keeps the entry from reading back as the indicator's bound.
-pub fn print_group_entry(entry: &GroupEntry, out: &mut String) {
+fn print_group_entry_inner(entry: &GroupEntry, out: &mut Output<'_>) {
+    if !out.enter() {
+        return;
+    }
     if let Some(occur) = &entry.occur {
-        print_occur(occur, out);
+        print_occur_inner(occur, out);
         out.push(' ');
     }
     match &entry.kind {
         GroupEntryKind::Member { key, value } => {
             if let Some(key) = key {
-                print_member_key(key, out);
+                print_member_key_inner(key, out);
             }
-            print_type(value, out);
+            print_type_inner(value, out);
         }
         GroupEntryKind::Inline(group) => {
             out.push('(');
-            print_group(group, out);
+            print_group_inner(group, out);
             out.push(')');
         }
     }
+    out.leave();
 }
 
 /// An occurrence indicator, whose bounds touch the star: `occur` admits no
 /// `S` inside it.
-fn print_occur(occur: &Occur, out: &mut String) {
+fn print_occur_inner(occur: &Occur, out: &mut Output<'_>) {
     match &occur.kind {
         OccurKind::Bounded { min, max } => {
             if let Some(min) = min {
@@ -263,10 +457,10 @@ fn print_occur(occur: &Occur, out: &mut String) {
     }
 }
 
-fn print_member_key(key: &MemberKey, out: &mut String) {
+fn print_member_key_inner(key: &MemberKey, out: &mut Output<'_>) {
     match &key.kind {
         MemberKeyKind::Type { key, cut } => {
-            print_type1(key, out);
+            print_type1_inner(key, out);
             if *cut {
                 out.push_str(" ^");
             }
@@ -277,13 +471,13 @@ fn print_member_key(key: &MemberKey, out: &mut String) {
             out.push_str(": ");
         }
         MemberKeyKind::Value(value) => {
-            print_value(value, out);
+            print_value_inner(value, out);
             out.push_str(": ");
         }
     }
 }
 
-fn print_value(value: &Value, out: &mut String) {
+fn print_value_inner(value: &Value, out: &mut Output<'_>) {
     match &value.kind {
         ValueKind::Number(number) => out.push_str(&number.text),
         ValueKind::Text(text) => {
