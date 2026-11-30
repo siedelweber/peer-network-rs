@@ -254,7 +254,7 @@ fn prepare_with(
             uses,
         },
     };
-    let mut numeric = super::preparation_numeric();
+    let mut numeric = super::preparation_numeric().unwrap();
     let mut encoding_usage = EncodingUsage::default();
     let mut reserved = 0usize;
     let mut reserve = |requested: usize| {
@@ -284,9 +284,9 @@ fn prepare_with(
 /// ´test:unit:fixture-root-correspondence´
 #[test]
 fn fixture_root_correspondence() {
-    let fixture = select("root").unwrap();
-    let again = select("root").unwrap();
-    assert!(select("other").is_none());
+    let fixture = select("root").unwrap().unwrap();
+    let again = select("root").unwrap().unwrap();
+    assert!(select("other").unwrap().is_none());
     assert_eq!(fixture.bytes(), again.bytes());
     assert_eq!(fixture.disclosure().frames.len(), 1);
     assert_nested_ceilings(&fixture);
@@ -296,7 +296,7 @@ fn fixture_root_correspondence() {
     assert!(satisfies(&document, &theory).holds());
     let decoded = pn_host::publication::decode(
         fixture.bytes(),
-        &mut super::preparation_numeric(),
+        &mut super::preparation_numeric().unwrap(),
         super::preparation_limits(),
     )
     .unwrap();
@@ -408,19 +408,20 @@ fn assert_nested_ceilings(fixture: &Fixture) {
 
 fn assert_independence_neighbors(fixture: &Fixture) {
     // A candidate-only constant change cannot alter the separately authored selected use.
-    let (changed_closed, changed_carrier, changed_verifier) = crate::root::altered_constant_fixture();
+    let (changed_closed, changed_carrier, changed_verifier) = crate::root::altered_constant_fixture().unwrap();
     let changed_admitted = pn_epoch::publication::assemble(&changed_closed, changed_carrier, &changed_verifier).unwrap();
     let changed_disclosure = changed_admitted.disclosures();
-    let mut numeric = super::encoding_numeric();
+    let mut numeric = super::encoding_numeric().unwrap();
     let changed_bytes = pn_host::publication::encode(&changed_disclosure, &mut numeric, super::encoding_limits()).unwrap();
     assert_ne!(changed_bytes, fixture.bytes());
-    let changed_uses = crate::expected::uses();
+    let changed_uses = crate::expected::uses().unwrap();
     let changed_fixture = Fixture {
         disclosure: changed_disclosure,
         bytes: changed_bytes,
         verifier: changed_verifier,
         generation: crate::expected::generation(&changed_uses),
         uses: changed_uses,
+        preparation_context: super::ValidatedPreparationContext::new().unwrap(),
     };
     let changed = prepare_with(&changed_fixture, crate::expected::IDENTITY, &changed_fixture.uses)
         .err()
@@ -430,19 +431,19 @@ fn assert_independence_neighbors(fixture: &Fixture) {
     assert!(prepare_with(fixture, crate::expected::IDENTITY, &fixture.uses).is_ok());
 
     // The fixed verifier premise refuses candidate policy and arithmetic changes.
-    let (closed, mut carrier, check) = crate::root::fixture();
+    let (closed, mut carrier, check) = crate::root::fixture().unwrap();
     carrier.numeric.comparison_work += 1;
     assert!(matches!(
         pn_epoch::publication::assemble(&closed, carrier, &check),
         Err(pn_epoch::publication::Error::Structure("publication profile"))
     ));
-    let (closed, mut carrier, check) = crate::root::fixture();
+    let (closed, mut carrier, check) = crate::root::fixture().unwrap();
     carrier.frames[0].procedure.arithmetic.work += 1;
     assert!(matches!(
         pn_epoch::publication::assemble(&closed, carrier, &check),
         Err(pn_epoch::publication::Error::Structure("publication profile"))
     ));
-    assert!(select("root").is_some());
+    assert!(select("root").unwrap().is_some());
 }
 
 /// Claim: Changed identity and selected-version-coordinate assertions refuse with distinct pre-write causes under fixed candidate bytes and premises.
@@ -450,7 +451,7 @@ fn assert_independence_neighbors(fixture: &Fixture) {
 /// ´test:unit:fixture-root-independent-assertions´
 #[test]
 fn fixture_root_independent_assertions() {
-    let fixture = select("root").unwrap();
+    let fixture = select("root").unwrap().unwrap();
     let mut wrong_identity = crate::expected::IDENTITY;
     wrong_identity[0] ^= 1;
     let refused = prepare_with(&fixture, wrong_identity, &fixture.uses).err().unwrap();
@@ -485,6 +486,6 @@ fn fixture_name_membership_matches_selection() {
         ("rooté", false),
     ] {
         assert_eq!(crate::recognizes_name(name), expected, "membership: {name:?}");
-        assert_eq!(select(name).is_some(), expected, "selection: {name:?}");
+        assert_eq!(select(name).unwrap().is_some(), expected, "selection: {name:?}");
     }
 }

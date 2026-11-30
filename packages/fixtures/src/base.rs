@@ -1,9 +1,10 @@
+use crate::{FixtureError, defective};
 pub(super) use d::Limits;
 pub(super) use pn_epoch::publication::{
     self, Carrier, Frame, NumericPolicy, OpeningKind, RegistrationVerifier, disclosures as d,
 };
 pub(super) use pn_epoch::{
-    admission::{self, FinalProcedure, FinalRefusal},
+    admission::{self, FinalProcedure},
     closure::{self, ClosedBoundary, ClosureInput},
     package, schedules,
     solve::{ProcedureVerifier, bind_procedure},
@@ -69,9 +70,11 @@ impl ProcedureVerifier for Published {
         &self.0 == p
     }
 }
-pub(crate) fn numeric() -> pn_records::numerics::NumericContext {
-    pn_records::numerics::NumericContext::new(construction_limits(), pn_records::numerics::ComparisonLimits::new(1000, 1000))
-        .unwrap()
+pub(crate) fn numeric() -> Result<pn_records::numerics::NumericContext, FixtureError> {
+    defective(pn_records::numerics::NumericContext::new(
+        construction_limits(),
+        pn_records::numerics::ComparisonLimits::new(1000, 1000),
+    ))
 }
 pub(super) fn named(namespace: &str, name: &str) -> PublicReference {
     PublicReference::Named {
@@ -179,11 +182,13 @@ pub(super) fn act(family: &str, author: &str, sequence: u64, epoch: u64) -> Cand
 pub(super) use pn_epoch::{FamilyProfile, ParameterInput};
 pub(super) use pn_records::constants::{ConstantDefinition, EditionInput};
 pub(super) use pn_records::numerics::ComparisonLimits;
-pub(super) fn constants_fixture_with_negative(negative: &str) -> (Declaration, EditionInput, ParameterInput) {
-    let mut c = NumericContext::new(construction_limits(), ComparisonLimits::new(100, 100)).unwrap();
-    let one = c.literal("1").unwrap();
-    let unit = c.burn_per_action(&one, "burn").unwrap();
-    let numeraire = c.numeraire("nu", &unit).unwrap();
+pub(super) fn constants_fixture_with_negative(
+    negative: &str,
+) -> Result<(Declaration, EditionInput, ParameterInput), FixtureError> {
+    let mut c = defective(NumericContext::new(construction_limits(), ComparisonLimits::new(100, 100)))?;
+    let one = defective(c.literal("1"))?;
+    let unit = defective(c.burn_per_action(&one, "burn"))?;
+    let numeraire = defective(c.numeraire("nu", &unit))?;
     let id = DeclarationId {
         namespace: "numeric".into(),
         name: "constants".into(),
@@ -205,11 +210,13 @@ pub(super) fn constants_fixture_with_negative(negative: &str) -> (Declaration, E
         ("bleed", "1/400"),
     ]
     .into_iter()
-    .map(|(name, value)| ConstantDefinition::Literal {
-        name: name.into(),
-        value: c.literal(value).unwrap(),
+    .map(|(name, value)| {
+        Ok(ConstantDefinition::Literal {
+            name: name.into(),
+            value: defective(c.literal(value))?,
+        })
     })
-    .collect();
+    .collect::<Result<Vec<_>, FixtureError>>()?;
     let edition = EditionInput {
         id: id.clone(),
         floor: Floor::RationalThreeThirtySevenths,
@@ -266,7 +273,7 @@ pub(super) fn constants_fixture_with_negative(negative: &str) -> (Declaration, E
         self_base: "one".into(),
         depth_mass: vec!["third".into(), "rest".into()],
     };
-    (declaration, edition, input)
+    Ok((declaration, edition, input))
 }
 #[derive(Debug)]
 pub(super) struct Causes(pub(super) package::CandidateInput);
@@ -306,25 +313,34 @@ impl package::ClosureVerifier for Causes {
     }
 }
 
-pub(super) fn compiled(context: &package::CandidateContext) -> pn_epoch::compiler::CompiledState {
-    pn_epoch::compiler::compile_candidate(context, &RawVerifier, &mut numeric(), construction_limits(), 10_000_u64).unwrap()
+pub(super) fn compiled(context: &package::CandidateContext) -> Result<pn_epoch::compiler::CompiledState, FixtureError> {
+    defective(pn_epoch::compiler::compile_candidate(
+        context,
+        &RawVerifier,
+        &mut numeric()?,
+        construction_limits(),
+        10_000_u64,
+    ))
 }
-pub(super) fn procedure(context: &package::CandidateContext) -> FinalProcedure {
-    let state = compiled(context);
-    assert!(matches!(state.package(), pn_epoch::compiler::CompiledSource::Candidate(_)));
-    let bits = u32::try_from(4_u64).unwrap();
-    let mut plan = fence_procedure(&state);
+pub(super) fn procedure(context: &package::CandidateContext) -> Result<FinalProcedure, FixtureError> {
+    let state = compiled(context)?;
+    debug_assert!(matches!(state.package(), pn_epoch::compiler::CompiledSource::Candidate(_)));
+    if !matches!(state.package(), pn_epoch::compiler::CompiledSource::Candidate(_)) {
+        return Err(FixtureError::Defective);
+    }
+    let bits = 4_u32;
+    let mut plan = fence_procedure(&state)?;
     plan.precision = Precision::AbsoluteWidthBits(vec![bits]);
-    plan.enclosure.as_mut().unwrap().refinement.precision = bits;
+    plan.enclosure.as_mut().ok_or(FixtureError::Defective)?.refinement.precision = bits;
     plan.endpoint_grid = "1/16".into();
-    FinalProcedure {
+    Ok(FinalProcedure {
         solve: plan,
         arithmetic: declared_limits(),
         maximum_products: 10_000_u64,
-    }
+    })
 }
-pub(super) fn schedule(context: &package::CandidateContext, policy: &str) -> schedules::CheckedSchedule {
-    let binding = context.input().causes.bindings.last().unwrap();
+pub(super) fn schedule(context: &package::CandidateContext, policy: &str) -> Result<schedules::CheckedSchedule, FixtureError> {
+    let binding = context.input().causes.bindings.last().ok_or(FixtureError::Defective)?;
     let d = admission::declare_schedule(
         admission::ScheduleInput {
             controller: "canonical-interim-v1".into(),
@@ -344,39 +360,39 @@ pub(super) fn schedule(context: &package::CandidateContext, policy: &str) -> sch
             numeraire: binding.price.numeraire().clone(),
             delivery: admission::Delivery::ExactRational,
             refinement: admission::Refinement {
-                precision_bits: vec![u32::try_from(4_u64).unwrap()],
+                precision_bits: vec![4_u32],
                 maximum_work: 100_000_000_u64,
                 maximum_replay_work: 100_000_000_u64,
             },
         },
         construction_limits(),
     )
-    .unwrap();
-    let r = schedules::evaluate(&d, &[], None, construction_limits()).unwrap();
-    schedules::replay(&d, &[], None, construction_limits(), &r).unwrap()
+    .map_err(|_| FixtureError::Defective)?;
+    let r = defective(schedules::evaluate(&d, &[], None, construction_limits()))?;
+    defective(schedules::replay(&d, &[], None, construction_limits(), &r))
 }
 pub(super) fn run(
     context: &package::CandidateContext,
     plan: &FinalProcedure,
     led_schedule: &schedules::CheckedSchedule,
-) -> Result<package::AdmittedBoundary, FinalRefusal> {
-    admission::admit(
+) -> Result<package::AdmittedBoundary, FixtureError> {
+    defective(admission::admit(
         context,
         led_schedule,
         plan,
         &RawVerifier,
         &Published(plan.solve.clone()),
-        numeric(),
-    )
+        numeric()?,
+    ))
 }
 pub(super) fn self_acts() -> Vec<pn_records::CandidateAct> {
     let mut opinion = act("Opinion", "a", 2, 1);
     opinion.legs[0].target = named("prof", "a");
     vec![opinion, act("Registration", "a", 1, 1)]
 }
-pub(super) fn declaration(state: &pn_epoch::compiler::CompiledState) -> Procedure {
-    let inputs = state.package().input().inputs.last().unwrap();
-    Procedure {
+pub(super) fn declaration(state: &pn_epoch::compiler::CompiledState) -> Result<Procedure, FixtureError> {
+    let inputs = state.package().input().inputs.last().ok_or(FixtureError::Defective)?;
+    Ok(Procedure {
         edition: inputs.parameters().edition.clone(),
         boundary: inputs.parameters().boundary,
         name: inputs.constants().content().numerical_procedure.clone(),
@@ -399,10 +415,10 @@ pub(super) fn declaration(state: &pn_epoch::compiler::CompiledState) -> Procedur
         endpoint_grid: "1/1000".into(),
         fence: None,
         enclosure: None,
-    }
+    })
 }
-pub(super) fn base_procedure(state: &pn_epoch::compiler::CompiledState) -> Procedure {
-    let mut input = declaration(state);
+pub(super) fn base_procedure(state: &pn_epoch::compiler::CompiledState) -> Result<Procedure, FixtureError> {
+    let mut input = declaration(state)?;
     input.backend = "nrz-cas".into();
     input.precision = Precision::AbsoluteWidthBits(vec![4]);
     input.maximum_work = 10_000_000;
@@ -423,10 +439,10 @@ pub(super) fn base_procedure(state: &pn_epoch::compiler::CompiledState) -> Proce
             checking_work: 1_000_000,
         },
     });
-    input
+    Ok(input)
 }
-pub(super) fn fence_procedure(state: &pn_epoch::compiler::CompiledState) -> Procedure {
-    let mut p = base_procedure(state);
+pub(super) fn fence_procedure(state: &pn_epoch::compiler::CompiledState) -> Result<Procedure, FixtureError> {
+    let mut p = base_procedure(state)?;
     p.maximum_work = 100_000_000_u64;
     p.maximum_solve_work = 100_000_000_u64;
     p.maximum_replay_work = 100_000_000_u64;
@@ -437,7 +453,7 @@ pub(super) fn fence_procedure(state: &pn_epoch::compiler::CompiledState) -> Proc
         Primitive::ClampGeneralized,
     ]);
     p.precision = Precision::AbsoluteWidthBits(vec![4, 8]);
-    let policy = p.enclosure.as_mut().unwrap();
+    let policy = p.enclosure.as_mut().ok_or(FixtureError::Defective)?;
     policy.store.work = p.maximum_work;
     policy.store.output_bytes = 32 * 1024 * 1024;
     policy.store.arithmetic_steps = 5_000_000;
@@ -450,7 +466,7 @@ pub(super) fn fence_procedure(state: &pn_epoch::compiler::CompiledState) -> Proc
         shape: vec!["one".into(), "rest".into(), "third".into(), "zero".into()],
         inverse_wall: false,
     });
-    p
+    Ok(p)
 }
 
 // Explicit finite CAS policy for this code-built root. Every field is supplied here.

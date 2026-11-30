@@ -13,7 +13,7 @@ use pn_records::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{base, root};
+use crate::{FixtureError, base, defective, root};
 
 pub(super) const IDENTITY: [u8; 32] = [
     122, 32, 174, 140, 225, 137, 173, 94, 183, 132, 246, 26, 177, 189, 73, 169, 52, 110, 6, 92, 128, 204, 219, 4, 38, 15, 92,
@@ -58,9 +58,9 @@ fn declaration_value(declaration: &Declaration) -> Value {
     ])
 }
 
-fn rule_payload(declaration: &Declaration) -> Payload {
+fn rule_payload(declaration: &Declaration) -> Result<Payload, FixtureError> {
     let encoded = declaration_value(declaration).to_canonical_bytes();
-    Payload::rule(&Value::Bytes(encoded.into())).unwrap()
+    defective(Payload::rule(&Value::Bytes(encoded.into())))
 }
 
 fn declaration(namespace: &str, name: &str, content: DeclarationContent, effective_at: u64) -> Declaration {
@@ -77,11 +77,11 @@ fn declaration(namespace: &str, name: &str, content: DeclarationContent, effecti
 }
 
 // These are expectation inputs, authored apart from the selected constructor.
-fn expected_constants() -> (Declaration, EditionInput) {
-    let mut context = NumericContext::new(base::premise_limits(), ComparisonLimits::new(100, 100)).unwrap();
-    let one = context.literal("1").unwrap();
-    let unit = context.burn_per_action(&one, "burn").unwrap();
-    let numeraire = context.numeraire("nu", &unit).unwrap();
+fn expected_constants() -> Result<(Declaration, EditionInput), FixtureError> {
+    let mut context = defective(NumericContext::new(base::premise_limits(), ComparisonLimits::new(100, 100)))?;
+    let one = defective(context.literal("1"))?;
+    let unit = defective(context.burn_per_action(&one, "burn"))?;
+    let numeraire = defective(context.numeraire("nu", &unit))?;
     let id = DeclarationId {
         namespace: "numeric".into(),
         name: "constants".into(),
@@ -103,11 +103,13 @@ fn expected_constants() -> (Declaration, EditionInput) {
         ("bleed", "1/400"),
     ]
     .into_iter()
-    .map(|(name, value)| ConstantDefinition::Literal {
-        name: name.into(),
-        value: context.literal(value).unwrap(),
+    .map(|(name, value)| {
+        Ok(ConstantDefinition::Literal {
+            name: name.into(),
+            value: defective(context.literal(value))?,
+        })
     })
-    .collect();
+    .collect::<Result<Vec<_>, FixtureError>>()?;
     let edition = EditionInput {
         id,
         floor: Floor::RationalThreeThirtySevenths,
@@ -121,7 +123,7 @@ fn expected_constants() -> (Declaration, EditionInput) {
         authentication_realization: "declared".into(),
         publication_profile: "internal".into(),
     };
-    (declaration, edition)
+    Ok((declaration, edition))
 }
 
 fn expected_destruction(record: &burn::BurnRecord) -> Vec<u8> {
@@ -135,14 +137,17 @@ fn expected_destruction(record: &burn::BurnRecord) -> Vec<u8> {
     .into_bytes()
 }
 
-fn expected_burn() -> root::BurnCase {
-    let mut context = NumericContext::new(base::premise_limits(), ComparisonLimits::new(1_000, 1_000)).unwrap();
-    let amount = context.literal("30").unwrap();
-    let amount = context.burn(&amount, "burn").unwrap();
-    let zero = context.literal("0").unwrap();
-    let bootstrap = context.burn(&zero, "burn").unwrap();
-    let quarter = context.literal("1/4").unwrap();
-    let cost = context.unit_cost(&quarter, "fixture-unit", "burn", "fixture-terms").unwrap();
+fn expected_burn() -> Result<root::BurnCase, FixtureError> {
+    let mut context = defective(NumericContext::new(
+        base::premise_limits(),
+        ComparisonLimits::new(1_000, 1_000),
+    ))?;
+    let amount = defective(context.literal("30"))?;
+    let amount = defective(context.burn(&amount, "burn"))?;
+    let zero = defective(context.literal("0"))?;
+    let bootstrap = defective(context.burn(&zero, "burn"))?;
+    let quarter = defective(context.literal("1/4"))?;
+    let cost = defective(context.unit_cost(&quarter, "fixture-unit", "burn", "fixture-terms"))?;
     let address = burn::Address("a".into());
     let mut record = burn::BurnRecord {
         identity: "r0".into(),
@@ -199,7 +204,7 @@ fn expected_burn() -> root::BurnCase {
             None,
         ),
     ];
-    root::BurnCase {
+    Ok(root::BurnCase {
         burn: burn::BurnInput {
             address_space: "opaque-fixture".into(),
             edition: "edition-1".into(),
@@ -231,7 +236,7 @@ fn expected_burn() -> root::BurnCase {
             records: vec![record],
             markers,
         },
-    }
+    })
 }
 
 fn version(family: Family, key: &str, selected_at: u64, announced_at: u64, opens_at: u64, payload: Payload) -> AssertedUse {
@@ -257,9 +262,9 @@ fn version(family: Family, key: &str, selected_at: u64, announced_at: u64, opens
 
 // Justified: The independently authored version table remains together for review.
 #[expect(clippy::too_many_lines)]
-pub(super) fn uses() -> Vec<AssertedUse> {
-    let raw = expected_burn();
-    let verified_burn = burn::validate_burn(raw.burn.clone()).unwrap();
+pub(super) fn uses() -> Result<Vec<AssertedUse>, FixtureError> {
+    let raw = expected_burn()?;
+    let verified_burn = defective(burn::validate_burn(raw.burn.clone()))?;
     let marker_declaration = declaration(
         "marker",
         "policy",
@@ -270,19 +275,23 @@ pub(super) fn uses() -> Vec<AssertedUse> {
         0,
     );
     let deployment_declaration = declaration("deployment", "genesis", DeclarationContent::Deployment { genesis_at: 1 }, 0);
-    let (numeric_declaration, edition) = expected_constants();
+    let (numeric_declaration, edition) = expected_constants()?;
     let mut declarations = vec![
         marker_declaration.clone(),
         deployment_declaration.clone(),
         numeric_declaration.clone(),
     ];
     declarations.sort_by_key(|d| (d.id.namespace.len(), d.id.namespace.clone()));
-    let empty = pn_records::validate_history(&[], &[]).unwrap();
-    let validated = pn_records::validate_record(&[], &empty, &declarations).unwrap();
-    let constants = pn_records::constants::bind_constants(&validated, vec![edition]).unwrap();
-    let constants = constants.resolve("numeric", "constants", 1).unwrap();
-    let policy = pn_records::constants::bind_marker_policy(&validated, raw.policy.clone(), &verified_burn).unwrap();
-    let history = burn::validate_marker_history(raw.history, &policy, &root::Check::fixed()).unwrap();
+    let empty = defective(pn_records::validate_history(&[], &[]))?;
+    let validated = defective(pn_records::validate_record(&[], &empty, &declarations))?;
+    let constants = defective(pn_records::constants::bind_constants(&validated, vec![edition]))?;
+    let constants = defective(constants.resolve("numeric", "constants", 1))?;
+    let policy = defective(pn_records::constants::bind_marker_policy(
+        &validated,
+        raw.policy.clone(),
+        &verified_burn,
+    ))?;
+    let history = defective(burn::validate_marker_history(raw.history, &policy, &root::Check::fixed()))?;
 
     let mut result = vec![
         version(
@@ -291,7 +300,7 @@ pub(super) fn uses() -> Vec<AssertedUse> {
             1,
             0,
             1,
-            Payload::constants(constants).unwrap(),
+            defective(Payload::constants(constants))?,
         ),
         version(
             Family::Rule,
@@ -299,7 +308,7 @@ pub(super) fn uses() -> Vec<AssertedUse> {
             1,
             0,
             0,
-            rule_payload(&deployment_declaration),
+            rule_payload(&deployment_declaration)?,
         ),
         version(
             Family::Rule,
@@ -307,7 +316,7 @@ pub(super) fn uses() -> Vec<AssertedUse> {
             1,
             0,
             0,
-            rule_payload(&marker_declaration),
+            rule_payload(&marker_declaration)?,
         ),
         version(
             Family::Rule,
@@ -315,7 +324,7 @@ pub(super) fn uses() -> Vec<AssertedUse> {
             1,
             0,
             1,
-            rule_payload(&numeric_declaration),
+            rule_payload(&numeric_declaration)?,
         ),
         version(
             Family::MarkerPolicy,
@@ -328,7 +337,7 @@ pub(super) fn uses() -> Vec<AssertedUse> {
             1,
             1,
             1,
-            Payload::marker_policy(&policy).unwrap(),
+            defective(Payload::marker_policy(&policy))?,
         ),
         version(
             Family::Lineage,
@@ -341,7 +350,7 @@ pub(super) fn uses() -> Vec<AssertedUse> {
             1,
             1,
             1,
-            Payload::lineage(&history).unwrap(),
+            defective(Payload::lineage(&history))?,
         ),
         version(
             Family::BurnPublication,
@@ -354,7 +363,7 @@ pub(super) fn uses() -> Vec<AssertedUse> {
             1,
             1,
             1,
-            Payload::burn_publication(&verified_burn).unwrap(),
+            defective(Payload::burn_publication(&verified_burn))?,
         ),
         version(
             Family::UnsettledRecognition,
@@ -367,7 +376,7 @@ pub(super) fn uses() -> Vec<AssertedUse> {
             1,
             1,
             1,
-            Payload::recognition(&history).unwrap(),
+            defective(Payload::recognition(&history))?,
         ),
     ];
     result.sort_by(|a, b| {
@@ -384,7 +393,7 @@ pub(super) fn uses() -> Vec<AssertedUse> {
                 b.declaration.selected_at,
             ))
     });
-    result
+    Ok(result)
 }
 
 pub(super) fn generation(uses: &[AssertedUse]) -> Generation {

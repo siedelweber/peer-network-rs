@@ -4,6 +4,7 @@ use super::base::{
     ValidatedAct, admission, bind_procedure, burn, closure, constants_fixture_with_negative, construction_limits,
     declared_limits, numeric, package, positions, premise_limits, procedure, publication, run, schedule, schedules, self_acts,
 };
+use crate::{FixtureError, defective};
 
 #[derive(Clone)]
 pub(super) struct BurnCase {
@@ -23,9 +24,9 @@ fn destruction_bytes(record: &burn::BurnRecord) -> Vec<u8> {
     .into_bytes()
 }
 
-fn recognized(case: &BurnCase, verifier: &impl burn::PublicVerifier) -> burn::RecognizedMarkers {
-    let validated_burn = burn::validate_burn(case.burn.clone()).unwrap();
-    let empty = pn_records::validate_history(&[], &[]).unwrap();
+fn recognized(case: &BurnCase, verifier: &impl burn::PublicVerifier) -> Result<burn::RecognizedMarkers, FixtureError> {
+    let validated_burn = defective(burn::validate_burn(case.burn.clone()))?;
+    let empty = defective(pn_records::validate_history(&[], &[]))?;
     let declarations = [
         Declaration {
             id: DeclarationId {
@@ -51,10 +52,14 @@ fn recognized(case: &BurnCase, verifier: &impl burn::PublicVerifier) -> burn::Re
             content: DeclarationContent::Deployment { genesis_at: 1 },
         },
     ];
-    let records = pn_records::validate_record(&[], &empty, &declarations).unwrap();
-    let policy = pn_records::constants::bind_marker_policy(&records, case.policy.clone(), &validated_burn).unwrap();
-    let history = burn::validate_marker_history(case.history.clone(), &policy, verifier).unwrap();
-    burn::recognize_markers(&history)
+    let records = defective(pn_records::validate_record(&[], &empty, &declarations))?;
+    let policy = defective(pn_records::constants::bind_marker_policy(
+        &records,
+        case.policy.clone(),
+        &validated_burn,
+    ))?;
+    let history = defective(burn::validate_marker_history(case.history.clone(), &policy, verifier))?;
+    Ok(burn::recognize_markers(&history))
 }
 
 #[derive(Debug)]
@@ -298,14 +303,14 @@ fn realization() -> publication::RealizationEvidence {
         },
     }
 }
-pub(super) fn raw_burn() -> BurnCase {
-    let mut n = numeric();
-    let amount = n.literal("30").unwrap();
-    let amount = n.burn(&amount, "burn").unwrap();
-    let zero = n.literal("0").unwrap();
-    let bootstrap = n.burn(&zero, "burn").unwrap();
-    let quarter = n.literal("1/4").unwrap();
-    let cost = n.unit_cost(&quarter, "fixture-unit", "burn", "fixture-terms").unwrap();
+pub(super) fn raw_burn() -> Result<BurnCase, FixtureError> {
+    let mut n = numeric()?;
+    let amount = defective(n.literal("30"))?;
+    let amount = defective(n.burn(&amount, "burn"))?;
+    let zero = defective(n.literal("0"))?;
+    let bootstrap = defective(n.burn(&zero, "burn"))?;
+    let quarter = defective(n.literal("1/4"))?;
+    let cost = defective(n.unit_cost(&quarter, "fixture-unit", "burn", "fixture-terms"))?;
     let address = burn::Address("a".into());
     let mut record = burn::BurnRecord {
         identity: "r0".into(),
@@ -362,7 +367,7 @@ pub(super) fn raw_burn() -> BurnCase {
             None,
         ),
     ];
-    BurnCase {
+    Ok(BurnCase {
         burn: burn::BurnInput {
             address_space: "opaque-fixture".into(),
             edition: "edition-1".into(),
@@ -394,7 +399,7 @@ pub(super) fn raw_burn() -> BurnCase {
             records: vec![record],
             markers,
         },
-    }
+    })
 }
 struct Prelude {
     raw: BurnCase,
@@ -404,14 +409,14 @@ struct Prelude {
     candidate_input: package::CandidateInput,
 }
 
-fn prelude(negative: &str) -> Prelude {
-    let raw = raw_burn();
-    let mut n = numeric();
-    let markers = recognized(&raw, &Check::fixed());
+fn prelude(negative: &str) -> Result<Prelude, FixtureError> {
+    let raw = raw_burn()?;
+    let mut n = numeric()?;
+    let markers = recognized(&raw, &Check::fixed())?;
     let mut acts = positions(&self_acts());
     acts.sort_by_key(|a| a.id.sequence);
-    let history = pn_records::validate_history(&acts, &[]).unwrap();
-    let (declaration, edition, mut parameters) = constants_fixture_with_negative(negative);
+    let history = defective(pn_records::validate_history(&acts, &[]))?;
+    let (declaration, edition, mut parameters) = constants_fixture_with_negative(negative)?;
     for name in parameters.domain_weights.values_mut() {
         *name = "one".into();
     }
@@ -444,13 +449,13 @@ fn prelude(negative: &str) -> Prelude {
     ];
     // These distinct fixture namespaces determine their canonical structural order.
     declarations.sort_by_key(|row| (row.id.namespace.len(), row.id.namespace.clone()));
-    let empty = pn_records::validate_history(&[], &[]).unwrap();
-    let declared = pn_records::validate_record(&[], &empty, &declarations).unwrap();
-    let constants = pn_records::constants::bind_constants(&declared, vec![edition.clone()]).unwrap();
-    let input = pn_epoch::bind_inputs(&constants, parameters.clone(), construction_limits()).unwrap();
-    let wall = n.literal("1/4").unwrap();
-    let wall = n.computed(&wall).unwrap();
-    let price = n.charged_price(&wall, &edition.numeraire, edition.floor).unwrap();
+    let empty = defective(pn_records::validate_history(&[], &[]))?;
+    let declared = defective(pn_records::validate_record(&[], &empty, &declarations))?;
+    let constants = defective(pn_records::constants::bind_constants(&declared, vec![edition.clone()]))?;
+    let input = defective(pn_epoch::bind_inputs(&constants, parameters.clone(), construction_limits()))?;
+    let wall = defective(n.literal("1/4"))?;
+    let wall = defective(n.computed(&wall))?;
+    let price = defective(n.charged_price(&wall, &edition.numeraire, edition.floor))?;
     let mut sequence = history.acts().to_vec();
     sequence.sort_by_key(ValidatedAct::position);
     let candidate_input = package::CandidateInput {
@@ -480,7 +485,7 @@ fn prelude(negative: &str) -> Prelude {
             attestation: "fixture-determination".into(),
         },
     };
-    Prelude {
+    Ok(Prelude {
         raw,
         causes: publication::Causes {
             acts,
@@ -491,16 +496,16 @@ fn prelude(negative: &str) -> Prelude {
         parameters,
         price,
         candidate_input,
-    }
+    })
 }
 
 fn announce(
     state: &pn_epoch::compiler::CompiledState,
     plan: &FinalProcedure,
     d: &admission::ScheduleDeclaration,
-) -> schedules::Record {
+) -> Result<schedules::Record, FixtureError> {
     let published = Published(plan.solve.clone());
-    let bound = bind_procedure(state, plan.solve.clone(), &published, construction_limits()).unwrap();
+    let bound = defective(bind_procedure(state, plan.solve.clone(), &published, construction_limits()))?;
     let search = pn_epoch::controller::InverseSearch {
         bracket: Range {
             lower: "1/100".into(),
@@ -509,7 +514,7 @@ fn announce(
         stopping_width: "1/16".into(),
         maximum_steps: 8_u64,
     };
-    schedules::evaluate(
+    defective(schedules::evaluate(
         d,
         &[schedules::Boundary {
             completed: &bound,
@@ -520,8 +525,7 @@ fn announce(
         }],
         None,
         construction_limits(),
-    )
-    .unwrap()
+    ))
 }
 #[tracing::instrument(
     name = "amend:storage:fixture-replay-interface",
@@ -534,33 +538,33 @@ fn announce(
     ),
     ret
 )]
-pub(super) fn fixture() -> (ClosedBoundary, Carrier, Check) {
+pub(super) fn fixture() -> Result<(ClosedBoundary, Carrier, Check), FixtureError> {
     fixture_with_negative("-1/3")
 }
 
 #[cfg(test)]
-pub(super) fn altered_constant_fixture() -> (ClosedBoundary, Carrier, Check) {
+pub(super) fn altered_constant_fixture() -> Result<(ClosedBoundary, Carrier, Check), FixtureError> {
     fixture_with_negative("-1/2")
 }
 
-fn fixture_with_negative(negative: &str) -> (ClosedBoundary, Carrier, Check) {
+fn fixture_with_negative(negative: &str) -> Result<(ClosedBoundary, Carrier, Check), FixtureError> {
     let Prelude {
         raw,
         causes: public_causes,
         parameters,
         price,
         candidate_input,
-    } = prelude(negative);
+    } = prelude(negative)?;
     let causes = Causes(candidate_input.clone());
-    let candidate = package::verify_candidate(candidate_input.clone(), &causes, &causes).unwrap();
-    let plan = procedure(&candidate);
-    let declaration = schedule(&candidate, "1/4").record().declaration.clone();
-    let d = admission::declare_schedule(declaration, construction_limits()).unwrap();
-    let initial = schedules::evaluate(&d, &[], None, construction_limits()).unwrap();
-    let led = schedules::replay(&d, &[], None, construction_limits(), &initial).unwrap();
-    let admitted = run(&candidate, &plan, &led).unwrap();
-    let partition = closure::partition(&candidate).unwrap();
-    let closed = closure::close(
+    let candidate = defective(package::verify_candidate(candidate_input.clone(), &causes, &causes))?;
+    let plan = procedure(&candidate)?;
+    let declaration = schedule(&candidate, "1/4")?.record().declaration.clone();
+    let d = defective(admission::declare_schedule(declaration, construction_limits()))?;
+    let initial = defective(schedules::evaluate(&d, &[], None, construction_limits()))?;
+    let led = defective(schedules::replay(&d, &[], None, construction_limits(), &initial))?;
+    let admitted = run(&candidate, &plan, &led)?;
+    let partition = defective(closure::partition(&candidate))?;
+    let closed = defective(closure::close(
         &ClosureInput {
             candidate: &candidate,
             partition: &partition,
@@ -570,15 +574,19 @@ fn fixture_with_negative(negative: &str) -> (ClosedBoundary, Carrier, Check) {
         &plan,
         &RawVerifier,
         &Published(plan.solve.clone()),
-        numeric(),
-    )
-    .unwrap();
-    let state =
-        pn_epoch::compiler::compile_admitted(&admitted, &RawVerifier, &mut numeric(), construction_limits(), 10_000_u64).unwrap();
-    let next = announce(&state, &plan, &d);
+        numeric()?,
+    ))?;
+    let state = defective(pn_epoch::compiler::compile_admitted(
+        &admitted,
+        &RawVerifier,
+        &mut numeric()?,
+        construction_limits(),
+        10_000_u64,
+    ))?;
+    let next = announce(&state, &plan, &d)?;
     let numeric = NumericPolicy {
         arithmetic: declared_limits(),
-        comparison_attempts: u32::try_from(4_u64).unwrap(),
+        comparison_attempts: 4_u32,
         comparison_work: 100_000_000_u64,
     };
     let carrier = Carrier {
@@ -599,10 +607,10 @@ fn fixture_with_negative(negative: &str) -> (ClosedBoundary, Carrier, Check) {
             procedure: plan.clone(),
             compiled: state.view().clone(),
             closure: closed.record().clone(),
-            standing: admitted.evidence().standing.clone().unwrap(),
+            standing: admitted.evidence().standing.clone().ok_or(FixtureError::Defective)?,
             next,
         }],
     };
     let check = Check::fixed();
-    (closed, carrier, check)
+    Ok((closed, carrier, check))
 }

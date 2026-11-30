@@ -22,6 +22,24 @@ use pn_host::{
 use pn_interchange::EncodingUsage;
 use pn_records::numerics::{ComparisonLimits, NumericContext};
 
+/// A defect in the fixed, code-built fixture input.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FixtureError {
+    Defective,
+}
+
+impl std::fmt::Display for FixtureError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("fixed fixture construction is defective")
+    }
+}
+
+impl std::error::Error for FixtureError {}
+
+fn defective<T, E>(result: Result<T, E>) -> Result<T, FixtureError> {
+    result.map_err(|_| FixtureError::Defective)
+}
+
 /// The single closed fixture selection. Its bytes are encoded anew for each construction.
 #[derive(Debug)]
 pub struct Fixture {
@@ -30,6 +48,28 @@ pub struct Fixture {
     verifier: root::Check,
     generation: Generation,
     uses: Vec<AssertedUse>,
+    preparation_context: ValidatedPreparationContext,
+}
+
+#[derive(Debug)]
+enum ValidatedPreparationContext {
+    Validated,
+}
+
+impl ValidatedPreparationContext {
+    fn new() -> Result<Self, FixtureError> {
+        drop(preparation_numeric()?);
+        Ok(Self::Validated)
+    }
+
+    fn fresh(&self) -> NumericContext {
+        match self {
+            Self::Validated => {
+                // The same fixed limits were validated during selection, and NumericContext::new is pure for them.
+                preparation_numeric().unwrap_or_else(|_| unreachable!("validated fixture preparation limits cannot be refused"))
+            }
+        }
+    }
 }
 
 enum FixtureName {
@@ -61,9 +101,8 @@ pub fn recognizes_name(name: &str) -> bool {
 }
 
 /// Choose one admitted, code-built fixture by its closed name.
-/// # Panics
-/// Panics only if the fixed root's public owner validations or canonical encoding refuse their authored constant inputs.
-#[must_use]
+/// # Errors
+/// Returns an opaque defect if the fixed root's owner validation or encoding refuses its authored input.
 #[tracing::instrument(
     name = "amend:storage:fixture-replay-interface",
     fields(
@@ -75,34 +114,36 @@ pub fn recognizes_name(name: &str) -> bool {
     ),
     ret
 )]
-pub fn select(name: &str) -> Option<Fixture> {
-    let fixture = resolve_name(name)?;
+pub fn select(name: &str) -> Result<Option<Fixture>, FixtureError> {
+    let Some(fixture) = resolve_name(name) else { return Ok(None) };
     match fixture {
         FixtureName::Root => {
-            let (closed, carrier, verifier) = root::fixture();
-            let admitted = pn_epoch::publication::assemble(&closed, carrier, &verifier).unwrap();
+            let (closed, carrier, verifier) = root::fixture()?;
+            let admitted = defective(pn_epoch::publication::assemble(&closed, carrier, &verifier))?;
             let disclosure = admitted.disclosures();
-            let mut numeric = encoding_numeric();
-            let bytes = publication::encode(&disclosure, &mut numeric, encoding_limits()).unwrap();
-            let uses = expected::uses();
+            let mut numeric = encoding_numeric()?;
+            let bytes = defective(publication::encode(&disclosure, &mut numeric, encoding_limits()))?;
+            let preparation_context = ValidatedPreparationContext::new()?;
+            let uses = expected::uses()?;
             let generation = expected::generation(&uses);
-            Some(Fixture {
+            Ok(Some(Fixture {
                 disclosure,
                 bytes,
                 verifier,
                 generation,
                 uses,
-            })
+                preparation_context,
+            }))
         }
     }
 }
 
-fn encoding_numeric() -> NumericContext {
-    NumericContext::new(encoding_limits(), ComparisonLimits::new(1_000, 1_000)).unwrap()
+fn encoding_numeric() -> Result<NumericContext, FixtureError> {
+    defective(NumericContext::new(encoding_limits(), ComparisonLimits::new(1_000, 1_000)))
 }
 
-fn preparation_numeric() -> NumericContext {
-    NumericContext::new(preparation_limits(), ComparisonLimits::new(1_000, 1_000)).unwrap()
+fn preparation_numeric() -> Result<NumericContext, FixtureError> {
+    defective(NumericContext::new(preparation_limits(), ComparisonLimits::new(1_000, 1_000)))
 }
 
 fn encoding_limits() -> pn_epoch::publication::disclosures::Limits {
@@ -338,7 +379,7 @@ impl Fixture {
                 uses: &self.uses,
             },
         };
-        let mut numeric = preparation_numeric();
+        let mut numeric = self.preparation_context.fresh();
         let mut encoding_usage = EncodingUsage::default();
         let mut reserved = 0usize;
         let mut reserve = |requested: usize| {
