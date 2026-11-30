@@ -29,7 +29,7 @@
     {
       "document": "Removable parts",
       "members": "Act identity, client randomness, content or dependencies",
-      "references": "Commitments stay; unpublished openings are not required public inputs"
+      "references": "Commitments stay; optional openings are not required public inputs"
     },
     {
       "document": "Acts",
