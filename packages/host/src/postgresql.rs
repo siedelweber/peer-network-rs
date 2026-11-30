@@ -83,6 +83,76 @@ fn server_error_private_answer() {
     });
 }
 
+/// A real private server error retains its public result under both observation selections, with no error-only private diagnostic in the external stream.
+/// ´test:unit:server-error-private-stream´
+#[test]
+fn server_error_private_stream() {
+    // The relation name is also an authored SQL query operand, which the trace may record.
+    // Constraint and detail are the error-only values tested on the external stream.
+    const SENTINELS: [&str; 2] = ["private_error_constraint_284", "private_error_detail_692"];
+    for level in ["default", "trace"] {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "postgresql::server_error_observation_fixture", "--nocapture"])
+            .env("PN_HOST_ERROR_STREAM_CHILD", "1")
+            .env("PN_OBSERVE_LEVEL", level)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{level} child failed: {output:?}");
+        assert!(
+            output
+                .stdout
+                .windows(b"PUBLIC-CAUSE constraint-violation".len())
+                .any(|part| part == b"PUBLIC-CAUSE constraint-violation")
+        );
+        let emitted = String::from_utf8(output.stderr).unwrap();
+        let mut decoded = String::new();
+        for line in emitted.lines() {
+            if let Ok(record) = serde_json::from_str::<serde_json::Value>(line) {
+                append_observation_content(&record, &mut decoded);
+            } else {
+                decoded.push_str(line);
+            }
+        }
+        assert!(
+            SENTINELS.iter().all(|value| !decoded.contains(value)),
+            "private diagnostic reached observation"
+        );
+        if level == "trace" {
+            assert!(decoded.contains("ConstraintViolation"), "trace omits the classified cause");
+        }
+    }
+}
+
+fn append_observation_content(value: &serde_json::Value, output: &mut String) {
+    use base64::Engine as _;
+    match value {
+        serde_json::Value::Object(fields) => {
+            if let (Some("base64"), Some(data)) = (
+                fields.get("encoding").and_then(serde_json::Value::as_str),
+                fields.get("data").and_then(serde_json::Value::as_str),
+            ) {
+                let mut bytes = vec![0; data.len()];
+                let count = base64::engine::general_purpose::STANDARD
+                    .decode_slice(data, &mut bytes)
+                    .unwrap();
+                bytes.truncate(count);
+                output.push_str(&String::from_utf8_lossy(&bytes));
+            } else {
+                for field in fields.values() {
+                    append_observation_content(field, output);
+                }
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                append_observation_content(item, output);
+            }
+        }
+        serde_json::Value::String(text) => output.push_str(text),
+        _ => {}
+    }
+}
+
 async fn login_answers() {
     for (file, cause) in [
         ("wrong-password.json", Cause::LoginRejected),
@@ -203,6 +273,10 @@ fn server_error_observation_fixture() {
         &serde_json::json!({"kind":"startup_status","store_link_case":"host-secured","result":"Ok(())","persistence":"disabled"}),
     )
     .unwrap();
+    if std::env::var_os("PN_HOST_ERROR_STREAM_CHILD").is_some() {
+        use std::io::Write;
+        std::io::stdout().write_all(b"PUBLIC-CAUSE constraint-violation\n").unwrap();
+    }
 }
 
 /// Claim: PostgreSQL 19 RC 1 authenticates through SCRAM over both host-secured transports, while the driver sees public placeholders and preserves public extended-protocol values and SQL errors.

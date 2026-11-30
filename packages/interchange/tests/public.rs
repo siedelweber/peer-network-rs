@@ -87,3 +87,38 @@ fn deep_debug() {
         "Map(Map([(Unsigned(1), Array(Array([Bool(true), Null])))]))"
     );
 }
+
+/// The facade retains one library target and keeps its hash backend behind naming.
+/// ´test:integration:facade-manifest-surface´
+#[test]
+fn facade_manifest_surface() {
+    let output = std::process::Command::new("cargo")
+        .args(["metadata", "--no-deps", "--format-version", "1", "--offline", "--locked"])
+        .output()
+        .expect("cargo metadata runs");
+    assert!(output.status.success(), "cargo metadata refused the workspace");
+    let metadata: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let package = metadata["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["name"] == "pn-interchange")
+        .expect("interchange package is present");
+    let targets = package["targets"].as_array().unwrap();
+    assert_eq!(
+        targets
+            .iter()
+            .filter(|target| target["kind"] == serde_json::json!(["lib"]))
+            .count(),
+        1
+    );
+    assert!(!targets.iter().any(|target| target["kind"] == serde_json::json!(["bin"])));
+    let hash = package["dependencies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["name"] == "blake3" && (row["kind"].is_null() || row["kind"] == "normal"))
+        .expect("the naming backend is declared");
+    assert_eq!(hash["optional"], true);
+    assert_eq!(package["features"]["naming"], serde_json::json!(["dep:blake3"]));
+}

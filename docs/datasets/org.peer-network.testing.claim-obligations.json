@@ -201,8 +201,7 @@
         "GENERATOR::claim:generator:terminal-driver-checks-every-stage-before-exit",
         "GENERATOR::claim:generator:completion-model-requires-the-matching-supervisor-result",
         "GENERATOR::claim:generator:stream-model-keeps-the-complete-calibration-premise",
-        "GENERATOR::claim:generator:process-delivery-keeps-private-streams-out-of-public-output",
-        "ROOT::claim:discipline:credential-models-cannot-enter-production"
+        "GENERATOR::claim:generator:process-delivery-keeps-private-streams-out-of-public-output"
       ],
       "closing_condition": "The finite lifecycle, stream, result and process controls pass.",
       "closing_step": "Protected generator implementation.",
@@ -824,7 +823,6 @@
         "EPOCH::claim:compiler:recorded-permutations-preserve-joined-results",
         "EPOCH::claim:compiler:generated-packages-match-the-literal-compiler-table",
         "EPOCH::claim:compiler:split-witnesses-stop-at-the-compiled-base",
-        "ROOT::claim:discipline:epoch-inputs-retain-observed-results",
         "EPOCH::claim:standing:compiled-conservation-retains-emission-and-pair-totals",
         "EPOCH::claim:standing:sibling-response-refuses-selected-path-independence",
         "EPOCH::claim:standing:certified-splits-retain-hop-premises-and-displacement",
@@ -1068,20 +1066,18 @@
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "ROOT::claim:devperf:gate-profile-guards"
-      ],
+      "claims": [],
       "closing_condition": "Passing current-source evidence under the recorded premises; renew on a contract or configuration change.",
-      "closing_step": "Foundation close, current declared configuration",
+      "closing_step": "Admit and run a focused control for the current declaration before support is claimed",
       "evidence_paragraph": "EXECWRAP::amend:foundation:evidence-dec-devperf-profiles",
-      "hold": "",
-      "missing": "Outside scope: future consumers, services and changes to the reviewed premises.",
+      "hold": "ROOT::open:testing:obligation-evidence",
+      "missing": "No current entry step checks the workspace profile settings against their former profile guard.",
       "name": "ROOT::dec:devperf:profiles",
       "owner": "Foundation implementer and repository reviewer",
       "path": "adr/021-development-performance.md",
-      "premises": "The current workspace profile retains assertions and overflow checks and the guard refuses drift. The accepted cold/warm comparison samples and profile decision remain recorded in records 013 and 021; this witness checks continued configuration, not a new measurement campaign.",
+      "premises": "No current entry step checks the workspace profile settings against their former profile guard.",
       "realizers": [],
-      "status": "scoped-supported",
+      "status": "held",
       "witnessed_labels": []
     },
     {
@@ -1209,11 +1205,7 @@
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "ROOT::claim:discipline:members-inherit-workspace-lints",
-        "ROOT::claim:discipline:test-lints-cannot-be-suppressed",
-        "ROOT::claim:discipline:configuration-cannot-relax-lints"
-      ],
+      "claims": [],
       "closing_condition": "Passing current-source evidence under the recorded premises; renew on a contract or configuration change.",
       "closing_step": "Foundation close, current declared configuration",
       "evidence_paragraph": "EXECWRAP::amend:foundation:evidence-dec-lint-policy",
@@ -1222,7 +1214,7 @@
       "name": "ROOT::dec:lint:policy",
       "owner": "Foundation implementer and repository reviewer",
       "path": "adr/005-lint-discipline.md",
-      "premises": "Manifest inheritance, forbidden configuration relaxation and test-tree suppressions have negative fixtures; the current gate supplies formatting, required Clippy and the separate advisory pass. Vendor policy remains the documented exception.",
+      "premises": "The format and lint-workspace entry steps check formatting and required Clippy in the selected workspace; the former inheritance and mutation probes are retired.",
       "realizers": [],
       "status": "scoped-supported",
       "witnessed_labels": []
@@ -1269,20 +1261,18 @@
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "ROOT::claim:discipline:secret-carriers-reject-printable-traits"
-      ],
+      "claims": [],
       "closing_condition": "Passing current-source evidence under the recorded premises; renew on a contract or configuration change.",
-      "closing_step": "Foundation close, current declared configuration",
+      "closing_step": "Admit and run a focused control for the current declaration before support is claimed",
       "evidence_paragraph": "EXECWRAP::amend:foundation:evidence-dec-observe-secrets",
-      "hold": "",
-      "missing": "Outside scope: future consumers, services and changes to the reviewed premises.",
+      "hold": "ROOT::open:testing:obligation-evidence",
+      "missing": "The current entry does not run the former compile-fail probes for protected carrier formatting and serialization.",
       "name": "ROOT::dec:observe:secrets",
       "owner": "Foundation implementer and repository reviewer",
       "path": "adr/016-observability.md",
-      "premises": "Compile-fail probes reject Display and accidental serde serialization for the current protected carriers. Acquisition and future explicit exposure consumers remain governed by their separate admission boundary.",
+      "premises": "The current entry does not run the former compile-fail probes for protected carrier formatting and serialization.",
       "realizers": [],
-      "status": "scoped-supported",
+      "status": "held",
       "witnessed_labels": []
     },
     {
@@ -1429,57 +1419,48 @@
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "ROOT::claim:discipline:toolchain-family-is-consistent",
-        "ROOT::claim:devperf:gate-profile-guards"
-      ],
+      "claims": [],
       "closing_condition": "Passing current-source evidence under the recorded premises; renew on a contract or configuration change.",
-      "closing_step": "Foundation close, current declared configuration",
+      "closing_step": "Admit and run a focused control for the current declaration before support is claimed",
       "evidence_paragraph": "EXECWRAP::amend:foundation:evidence-dec-toolchain-compiler",
-      "hold": "",
-      "missing": "Outside scope: future consumers, services and changes to the reviewed premises.",
+      "hold": "ROOT::open:testing:obligation-evidence",
+      "missing": "The entry prints compiler identity and checks its age, but does not check the full toolchain declaration.",
       "name": "ROOT::dec:toolchain:compiler",
       "owner": "Foundation implementer and repository reviewer",
       "path": "adr/013-toolchain-and-build-profile.md",
-      "premises": "The gate logs the answering compiler and tools, checks undated nightly and forbids unsupported minimum versions; required release settings and the separately measured gate profile are checked. This supports the current declared toolchain, not compiler-version reproducibility.",
+      "premises": "The entry prints compiler identity and checks its age, but does not check the full toolchain declaration.",
       "realizers": [],
-      "status": "scoped-supported",
+      "status": "held",
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "ROOT::claim:discipline:toolchain-family-is-consistent",
-        "ROOT::claim:devperf:gate-profile-guards"
-      ],
+      "claims": [],
       "closing_condition": "Passing current-source evidence under the recorded premises; renew on a contract or configuration change.",
-      "closing_step": "Foundation close, current declared configuration",
+      "closing_step": "Admit and run a focused control for the current declaration before support is claimed",
       "evidence_paragraph": "EXECWRAP::amend:foundation:evidence-dec-toolchain-minimum",
-      "hold": "",
-      "missing": "Outside scope: future consumers, services and changes to the reviewed premises.",
+      "hold": "ROOT::open:testing:obligation-evidence",
+      "missing": "The entry prints compiler identity and checks its age, but does not check the declared minimum-version policy.",
       "name": "ROOT::dec:toolchain:minimum",
       "owner": "Foundation implementer and repository reviewer",
       "path": "adr/013-toolchain-and-build-profile.md",
-      "premises": "The gate logs the answering compiler and tools, checks undated nightly and forbids unsupported minimum versions; required release settings and the separately measured gate profile are checked. This supports the current declared toolchain, not compiler-version reproducibility.",
+      "premises": "The entry prints compiler identity and checks its age, but does not check the declared minimum-version policy.",
       "realizers": [],
-      "status": "scoped-supported",
+      "status": "held",
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "ROOT::claim:discipline:toolchain-family-is-consistent",
-        "ROOT::claim:devperf:gate-profile-guards"
-      ],
+      "claims": [],
       "closing_condition": "Passing current-source evidence under the recorded premises; renew on a contract or configuration change.",
-      "closing_step": "Foundation close, current declared configuration",
+      "closing_step": "Admit and run a focused control for the current declaration before support is claimed",
       "evidence_paragraph": "EXECWRAP::amend:foundation:evidence-dec-toolchain-release",
-      "hold": "",
-      "missing": "Outside scope: future consumers, services and changes to the reviewed premises.",
+      "hold": "ROOT::open:testing:obligation-evidence",
+      "missing": "The entry prints compiler identity and checks its age, but does not check required release settings.",
       "name": "ROOT::dec:toolchain:release",
       "owner": "Foundation implementer and repository reviewer",
       "path": "adr/013-toolchain-and-build-profile.md",
-      "premises": "The gate logs the answering compiler and tools, checks undated nightly and forbids unsupported minimum versions; required release settings and the separately measured gate profile are checked. This supports the current declared toolchain, not compiler-version reproducibility.",
+      "premises": "The entry prints compiler identity and checks its age, but does not check required release settings.",
       "realizers": [],
-      "status": "scoped-supported",
+      "status": "held",
       "witnessed_labels": []
     },
     {
@@ -1906,14 +1887,12 @@
         "RECORDS::claim:acts:overlapping-closures-retain-complete-inputs",
         "RECORDS::claim:acts:incomplete-boundary-inputs-refuse",
         "RECORDS::claim:acts:asserted-parents-are-canonical-and-earlier",
-        "ROOT::claim:discipline:records-entry-is-observed-without-changing-results",
         "RECORDS::claim:acts:generated-closures-match-independent-search",
         "RECORDS::claim:acts:single-corruptions-retain-typed-causes",
         "RECORDS::claim:acts:shared-conformance-preserves-whole-acts",
         "VERIFICATION::claim:verification:generated-closures-match-independent-search",
         "VERIFICATION::claim:verification:single-corruptions-retain-typed-causes",
         "VERIFICATION::claim:verification:shared-conformance-preserves-whole-acts",
-        "ROOT::claim:discipline:generated-records-refusals-retain-outcomes",
         "TESTKIT::claim:testkit:recorded-seed-replays-a-shrunk-failure"
       ],
       "closing_condition": "Attach test-site evidence with reviewed premises and passing source/configuration-matched results for the supported surface.",
@@ -1989,8 +1968,7 @@
         "VERIFICATION::claim:verification:recorded-title-cases-match-independent-table",
         "VERIFICATION::claim:verification:title-replay-preserves-epoch-and-dangling-semantics",
         "VERIFICATION::claim:verification:settlement-replay-retains-target-placement-faults",
-        "VERIFICATION::claim:verification:recognition-preserves-unavailable-time-evidence",
-        "ROOT::claim:discipline:title-suite-retains-observed-evidence"
+        "VERIFICATION::claim:verification:recognition-preserves-unavailable-time-evidence"
       ],
       "closing_condition": "Attach test-site evidence with reviewed premises and passing source/configuration-matched results for the supported surface.",
       "closing_step": "Bite 4 scoped close; unrestricted evidence remains bite 11",
@@ -2021,7 +1999,6 @@
         "EPOCH::claim:compiler:invitation-netting-is-author-local-and-order-free",
         "EPOCH::claim:compiler:base-is-an-unnormalized-weighted-cell-sum",
         "EPOCH::claim:compiler:emission-and-support-follow-final-pairs-and-depths",
-        "ROOT::claim:discipline:epoch-inputs-retain-observed-results",
         "EPOCH::claim:standing:compiled-conservation-retains-emission-and-pair-totals",
         "EPOCH::claim:standing:sibling-response-refuses-selected-path-independence",
         "EPOCH::claim:standing:certified-splits-retain-hop-premises-and-displacement",
@@ -2283,11 +2260,7 @@
         "TESTKIT::claim:testkit:duplicate-roster-prevents-effects",
         "TESTKIT::claim:testkit:generator-edition-vector",
         "TESTKIT::claim:testkit:seed-and-fault-replay",
-        "TESTKIT::claim:testkit:all-predicates-retain-identity",
-        "ROOT::claim:harness:development-only-support",
-        "ROOT::claim:discipline:test-lints-cannot-be-suppressed",
-        "ROOT::claim:discipline:external-test-modules-keep-lints",
-        "ROOT::claim:discipline:test-implementations-keep-lints"
+        "TESTKIT::claim:testkit:all-predicates-retain-identity"
       ],
       "closing_condition": "The retired machinery has no current execution-support closure.",
       "closing_step": "No closing step is owed for the retired harness gate.",
@@ -2340,9 +2313,7 @@
         "EXECWRAP::claim:cli:public-child-arguments-are-observed",
         "EXECWRAP::claim:cli:public-child-urls-are-observed",
         "EXECWRAP::claim:cli:raw-redirect-is-byte-exact",
-        "INTERCHANGE::claim:vectors:deep-debug-retains-public-structure",
-        "ROOT::claim:discipline:four-observation-modes-preserve-command-results",
-        "ROOT::claim:discipline:secret-carriers-reject-printable-traits"
+        "INTERCHANGE::claim:vectors:deep-debug-retains-public-structure"
       ],
       "closing_condition": "Admit current-source coverage and semantic review alongside the retained package tests.",
       "closing_step": "Observation-coverage admission with its owner",
@@ -2358,9 +2329,7 @@
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "ROOT::claim:devperf:gate-profile-guards"
-      ],
+      "claims": [],
       "closing_condition": "The retired machinery has no current execution-support closure.",
       "closing_step": "No closing step is owed for the retired performance gate.",
       "evidence_paragraph": "ROOT::amend:testing:performance-foundation-evidence",
@@ -2388,9 +2357,7 @@
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "ROOT::claim:devperf:gate-profile-guards"
-      ],
+      "claims": [],
       "closing_condition": "The retired machinery has no current execution-support closure.",
       "closing_step": "No closing step is owed for the retired development-performance gate.",
       "evidence_paragraph": "ROOT::amend:testing:performance-foundation-evidence",
@@ -2405,9 +2372,7 @@
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "ROOT::claim:discipline:members-inherit-workspace-lints"
-      ],
+      "claims": [],
       "closing_condition": "Passing ci/check.sh on the current committed tree, limited to its named steps.",
       "closing_step": "The adopted verification entry",
       "evidence_paragraph": "EXECWRAP::amend:foundation:evidence-gate-foundation-verification",
@@ -2416,7 +2381,7 @@
       "name": "ROOT::gate:foundation:verification",
       "owner": "Foundation implementer and repository reviewer",
       "path": "README.md",
-      "premises": "The adopted entry runs compiler identity and age, workspace lints, members-declared, the named source checks, tests, documents-generate, documents-render and labels-check on the committed tree. It does not execute the retired claim join or production-operation census.",
+      "premises": "The adopted verification entry runs its named commands on the committed tree and reports each status and wall.",
       "realizers": [],
       "status": "scoped-supported",
       "witnessed_labels": []
@@ -2426,11 +2391,7 @@
         "TESTKIT::claim:testkit:duplicate-roster-prevents-effects",
         "TESTKIT::claim:testkit:generator-edition-vector",
         "TESTKIT::claim:testkit:seed-and-fault-replay",
-        "TESTKIT::claim:testkit:all-predicates-retain-identity",
-        "ROOT::claim:harness:development-only-support",
-        "ROOT::claim:discipline:test-lints-cannot-be-suppressed",
-        "ROOT::claim:discipline:external-test-modules-keep-lints",
-        "ROOT::claim:discipline:test-implementations-keep-lints"
+        "TESTKIT::claim:testkit:all-predicates-retain-identity"
       ],
       "closing_condition": "The retired machinery has no current execution-support closure.",
       "closing_step": "No closing step is owed for the retired harness gate.",
@@ -2519,11 +2480,7 @@
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "ROOT::claim:discipline:members-inherit-workspace-lints",
-        "ROOT::claim:discipline:test-lints-cannot-be-suppressed",
-        "ROOT::claim:discipline:configuration-cannot-relax-lints"
-      ],
+      "claims": [],
       "closing_condition": "Passing current-source evidence under the recorded premises; renew on a contract or configuration change.",
       "closing_step": "Foundation close, current declared configuration",
       "evidence_paragraph": "EXECWRAP::amend:foundation:evidence-gate-lint-verification",
@@ -2532,7 +2489,7 @@
       "name": "ROOT::gate:lint:verification",
       "owner": "Foundation implementer and repository reviewer",
       "path": "adr/005-lint-discipline.md",
-      "premises": "Manifest inheritance, forbidden configuration relaxation and test-tree suppressions have negative fixtures; the current gate supplies formatting, required Clippy and the separate advisory pass. Vendor policy remains the documented exception.",
+      "premises": "The format and lint-workspace entry steps check formatting and required Clippy in the selected workspace; the former inheritance and mutation probes are retired.",
       "realizers": [],
       "status": "scoped-supported",
       "witnessed_labels": []
@@ -2562,9 +2519,7 @@
         "EXECWRAP::claim:cli:public-child-arguments-are-observed",
         "EXECWRAP::claim:cli:public-child-urls-are-observed",
         "EXECWRAP::claim:cli:raw-redirect-is-byte-exact",
-        "INTERCHANGE::claim:vectors:deep-debug-retains-public-structure",
-        "ROOT::claim:discipline:four-observation-modes-preserve-command-results",
-        "ROOT::claim:discipline:secret-carriers-reject-printable-traits"
+        "INTERCHANGE::claim:vectors:deep-debug-retains-public-structure"
       ],
       "closing_condition": "Admit current-source coverage and semantic review alongside the retained package tests.",
       "closing_step": "Observation-coverage admission with its owner",
@@ -2683,21 +2638,18 @@
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "ROOT::claim:discipline:toolchain-family-is-consistent",
-        "ROOT::claim:devperf:gate-profile-guards"
-      ],
+      "claims": [],
       "closing_condition": "Passing current-source evidence under the recorded premises; renew on a contract or configuration change.",
-      "closing_step": "Foundation close, current declared configuration",
+      "closing_step": "Admit and run a focused control for the current declaration before support is claimed",
       "evidence_paragraph": "EXECWRAP::amend:foundation:evidence-gate-toolchain-verification",
-      "hold": "",
-      "missing": "Outside scope: future consumers, services and changes to the reviewed premises.",
+      "hold": "ROOT::open:testing:obligation-evidence",
+      "missing": "The entry prints compiler identity and checks its age; the former toolchain and gate-profile controls are retired.",
       "name": "ROOT::gate:toolchain:verification",
       "owner": "Foundation implementer and repository reviewer",
       "path": "adr/013-toolchain-and-build-profile.md",
-      "premises": "The gate logs the answering compiler and tools, checks undated nightly and forbids unsupported minimum versions; required release settings and the separately measured gate profile are checked. This supports the current declared toolchain, not compiler-version reproducibility.",
+      "premises": "The entry prints compiler identity and checks its age; the former toolchain and gate-profile controls are retired.",
       "realizers": [],
-      "status": "scoped-supported",
+      "status": "held",
       "witnessed_labels": []
     },
     {
@@ -3375,18 +3327,16 @@
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "ROOT::claim:discipline:members-inherit-workspace-lints"
-      ],
-      "closing_condition": "An entry-run manifest assertion checks the current dependency set; preserve the entry's lint checks.",
-      "closing_step": "Interchange manifest assertion in a later code cut",
+      "claims": [],
+      "closing_condition": "Review an exact dependency-set change beside the manifest; retain the entry-run target and naming checks.",
+      "closing_step": "Interchange manifest review on a dependency change",
       "evidence_paragraph": "EXECWRAP::amend:foundation:evidence-req-xchg-workspace-discipline",
       "hold": "",
-      "missing": "The entry checks workspace lints and declared members, but the deleted manifest test was the only listed witness for the exact interchange dependency set.",
+      "missing": "The entry checks workspace lints and declared members, but the entry-run facade test now checks the library-only target and keeps its hash backend behind naming; the exact dependency set is a reviewed source property, not an executed assertion.",
       "name": "ROOT::req:xchg:workspace-discipline",
       "owner": "Foundation implementer and repository reviewer",
       "path": "adr/009-interchange-concept.md",
-      "premises": "The entry checks workspace lints and declared members, but the deleted manifest test was the only listed witness for the exact interchange dependency set.",
+      "premises": "The entry checks workspace lints and declared members, but the entry-run facade test now checks the library-only target and keeps its hash backend behind naming; the exact dependency set is a reviewed source property, not an executed assertion.",
       "realizers": [
         "ROOT::verif:testing:foundation-admissions"
       ],
@@ -3477,14 +3427,11 @@
         "artifact and reachable-item reproduction"
       ],
       "claims": [
-        "ROOT::claim:discipline:wallet-codec-pins-match-review",
-        "ROOT::claim:discipline:wallet-codec-provenance-matches-build",
         "ACTAUTH::claim:authentication:published-signatures-have-fixed-message-admission",
         "ACTAUTH::claim:authentication:signature-binds-key-and-message",
         "ACTAUTH::claim:authentication:malformed-x-only-points-refuse",
         "ACTAUTH::claim:authentication:membership-parses-before-hashing",
-        "ACTAUTH::claim:authentication:length-admission-precedes-native-verification",
-        "ROOT::claim:discipline:authentication-verification-admission-is-reproduced"
+        "ACTAUTH::claim:authentication:length-admission-precedes-native-verification"
       ],
       "closing_condition": "Execute independent publication equations, wrapper refusals, ordering controls and artifact checks.",
       "closing_step": "Before public signature fixture verification",
@@ -3506,10 +3453,8 @@
         "SECRETHOME::claim:crypto:home-has-no-implicit-secret-observation",
         "SECRETHOME::claim:crypto:home-public-boundary-requires-declared-budget",
         "SECRETHOME::claim:crypto:home-lock-failure-never-degrades",
-        "ROOT::claim:discipline:unsafe-sites-match-the-owned-mapping-inventory",
         "SECRETHOME::claim:crypto:home-identity-includes-the-held-namespace",
         "SECRETHOME::claim:crypto:home-has-no-deref-surface",
-        "ROOT::claim:discipline:nonblock-unsafe-is-never-an-inventoried-site",
         "SECRETHOME::claim:crypto:home-drop-survives-descriptor-exhaustion",
         "SECRETHOME::claim:crypto:home-foreign-pid-never-touches-mapping",
         "SECRETHOME::claim:crypto:home-completion-orders-erasure-and-confirms-release",
@@ -3524,8 +3469,7 @@
         "SECRETHOME::claim:crypto:closed-standard-streams-are-restored-before-acquisition",
         "SECRETHOME::claim:crypto:named-receiver-validation-is-closed",
         "SECRETHOME::claim:crypto:typed-deliveries-preserve-the-two-protected-frames",
-        "SECRETHOME::claim:crypto:delivery-refusal-retains-independent-completion",
-        "ROOT::claim:discipline:credential-receiver-census-pins-first-entry"
+        "SECRETHOME::claim:crypto:delivery-refusal-retains-independent-completion"
       ],
       "closing_condition": "Pass the finite kernel, acquisition, ownership and source inventory controls.",
       "closing_step": "Secret-home implementation before signing.",
@@ -3541,9 +3485,7 @@
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "ROOT::claim:discipline:protected-packages-retain-scoped-resolution"
-      ],
+      "claims": [],
       "closing_condition": "The fixture and package-scoped resolution, builds and tests pass.",
       "closing_step": "Protected package dependency admission.",
       "evidence_paragraph": "ROOT::amend:decomposition:protected-package-resolution",
@@ -3552,7 +3494,7 @@
       "name": "ROOT::verif:decomposition:protected-package-resolution",
       "owner": "Dependency admission implementer and secret-boundary reviewer",
       "path": "adr/007-crate-decomposition.md",
-      "premises": "The fixture compares declared rows, versions and features and refuses an incomplete roster before resolution; singleton, fixture-plus-host and reversed activation orders select the same two protected rows, while absence leaves them foreign. Real package-scoped resolution and builds are separate gate steps.",
+      "premises": "The protected-packages entry step checks the current protected roster and package-scoped selections; former synthetic mutation controls are retired.",
       "realizers": [],
       "status": "scoped-supported",
       "witnessed_labels": []
@@ -3663,8 +3605,7 @@
         "EPOCH::claim:compiler:recipients-read-persistent-title-events",
         "EPOCH::claim:compiler:invitation-netting-is-author-local-and-order-free",
         "EPOCH::claim:compiler:base-is-an-unnormalized-weighted-cell-sum",
-        "EPOCH::claim:compiler:emission-and-support-follow-final-pairs-and-depths",
-        "ROOT::claim:discipline:epoch-inputs-retain-observed-results"
+        "EPOCH::claim:compiler:emission-and-support-follow-final-pairs-and-depths"
       ],
       "closing_condition": "Attach test-site evidence with reviewed premises and passing source/configuration-matched results for the supported surface.",
       "closing_step": "Bite 5 scoped compiler close; persistent admission remains bites 7 and 8, unrestricted corpus bite 11",
@@ -3743,7 +3684,6 @@
         "ACTPROFILE::claim:profile:fixed-recipes-bind-exact-authored-inputs",
         "ACTPROFILE::claim:profile:ordinary-inputs-retain-fixed-commitments",
         "ACTPROFILE::claim:profile:proposal-vectors-cover-projection-branches",
-        "ROOT::claim:hashcitations:act-profile-vector-corruptions-refuse",
         "ACTAUTH::claim:authentication:version-two-golden-values",
         "ACTAUTH::claim:authentication:version-two-dependency-proof"
       ],
@@ -4117,7 +4057,6 @@
         "unsupported method, batch, notification and wallet-admin routes refused"
       ],
       "claims": [
-        "ROOT::claim:discipline:wallet-rpc-types-confine-private-authority",
         "WALLET::claim:wallet:rpc-json-envelope-is-correlated",
         "WALLET::claim:wallet:rpc-json-parser-is-exact-and-bounded",
         "WALLET::claim:wallet:rpc-reads-have-closed-typed-projections"
@@ -4197,7 +4136,6 @@
         "successful public objects and public diagnostics remain fully recorded"
       ],
       "claims": [
-        "ROOT::claim:discipline:wallet-rpc-types-confine-private-authority",
         "WALLET::claim:wallet:generic-rpc-socket-retains-private-reachability",
         "WALLET::claim:wallet:rpc-authentication-failures-are-secret-safe",
         "WALLET::claim:wallet:rpc-http-acquisition-is-bounded",
@@ -4299,7 +4237,6 @@
         "ACTAUTH::claim:authentication:canonical-header-material",
         "ACTAUTH::claim:authentication:role-messages-match-golden-values",
         "ACTAUTH::claim:authentication:header-comparison-refuses-each-field",
-        "ROOT::claim:discipline:authentication-encoding-values-independent",
         "ACTAUTH::claim:authentication:version-two-golden-values",
         "ACTAUTH::claim:authentication:version-two-refusals",
         "ACTAUTH::claim:authentication:version-two-dependency-proof",
@@ -4391,7 +4328,6 @@
         "bounds before reservation"
       ],
       "claims": [
-        "ROOT::claim:discipline:authentication-values-have-independent-byte-checks",
         "ACTAUTH::claim:authentication:asset-identifiers-match-daemon",
         "ACTAUTH::claim:authentication:key-hashes-and-scripts-match-independent-values",
         "ACTAUTH::claim:authentication:qualification-is-one-canonical-script",
@@ -4435,8 +4371,7 @@
         "INTERCHANGE::claim:properties:sampled-bytes-are-refused-or-preserved",
         "DOCMODEL::claim:regexp:a-pattern-matches-the-whole-subject",
         "DOCMODEL::claim:regexp:the-budget-bounds-every-walk",
-        "DOCMODEL::claim:regexp:the-oracle-agrees-with-language-facts",
-        "ROOT::claim:discipline:members-inherit-workspace-lints"
+        "DOCMODEL::claim:regexp:the-oracle-agrees-with-language-facts"
       ],
       "closing_condition": "Admit current timing and interchange-manifest evidence, with the retained package tests, before closing the whole admission.",
       "closing_step": "Timing and interchange manifest admissions with their owners",

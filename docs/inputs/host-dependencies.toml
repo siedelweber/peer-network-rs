@@ -289,6 +289,19 @@ procedural_macros = []
 
 [[rows]]
 membership_scope = "Cargo.lock closure reachable from pn-host along all lock edges, including transitive development and platform-only edges."
+built_for_host = false
+feature_scope = "Features for pn-host alone with default features, including its own development targets, on the gate host; union of normal and build contexts, not workspace unification."
+name = "blake3 1.8.8"
+version = "1.8.8"
+checksum = "64c0e36294adc8db531500e3f2b8ec75c4af9177271e9c6d33f93609d56e57cd"
+licence = "CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception"
+msrv = "not declared"
+features = []
+build_time = "build script: build-script-build"
+procedural_macros = []
+
+[[rows]]
+membership_scope = "Cargo.lock closure reachable from pn-host along all lock edges, including transitive development and platform-only edges."
 built_for_host = true
 feature_scope = "Features for pn-host alone with default features, including its own development targets, on the gate host; union of normal and build contexts, not workspace unification."
 name = "block-buffer 0.12.1"
@@ -571,6 +584,19 @@ licence = "Apache-2.0 OR MIT"
 msrv = "1.85"
 features = []
 build_time = "none"
+procedural_macros = []
+
+[[rows]]
+membership_scope = "Cargo.lock closure reachable from pn-host along all lock edges, including transitive development and platform-only edges."
+built_for_host = false
+feature_scope = "Features for pn-host alone with default features, including its own development targets, on the gate host; union of normal and build contexts, not workspace unification."
+name = "constant_time_eq 0.6.2"
+version = "0.6.2"
+checksum = "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7"
+licence = "CC0-1.0 OR MIT-0 OR Apache-2.0"
+msrv = "1.66.0"
+features = []
+build_time = "build script: build-script-build"
 procedural_macros = []
 
 [[rows]]

@@ -953,6 +953,28 @@ fn storage_restart() {
             input
         );
     });
+    if std::env::var_os("PN_HOST_STORAGE_READ_ONLY_PROBE").is_some() {
+        return;
+    }
+    let root = std::path::PathBuf::from(std::env::var_os("PN_HOST_TEST_ROOT").unwrap());
+    let repository = root.parent().unwrap().parent().unwrap();
+    let fixture = repository.join("ci/host_postgresql.py");
+    let restart = std::process::Command::new("python3")
+        .current_dir(repository)
+        .arg("-B")
+        .arg(fixture)
+        .arg("restart-occupied")
+        .arg("--root")
+        .arg(&root)
+        .status()
+        .unwrap();
+    assert!(restart.success(), "isolated PostgreSQL restart failed");
+    let probe = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "storage::tests::storage_restart", "--nocapture"])
+        .env("PN_HOST_STORAGE_READ_ONLY_PROBE", "1")
+        .output()
+        .unwrap();
+    assert!(probe.status.success(), "fresh read-only probe failed: {probe:?}");
 }
 
 /// Claim: Requested-key append and active-boundary reads preserve selected identities as unrelated retained history grows by two orders of magnitude; the full audit remains a separate operation, and timing is reported rather than asserted.

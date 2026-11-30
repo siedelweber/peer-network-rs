@@ -34,13 +34,6 @@
       "name": "ci-composition-services"
     },
     {
-      "contract": "repository checks",
-      "edition": "0.1",
-      "evidence": "pure",
-      "kind": "implementation",
-      "name": "ci-python"
-    },
-    {
       "contract": "current package surface",
       "edition": "0.1",
       "evidence": "pure",
@@ -469,42 +462,6 @@
       "runner": "contract",
       "status": "active",
       "tier": "fast"
-    },
-    {
-      "cases": [],
-      "implementation": "",
-      "kind": "suite",
-      "name": "ci::test_discipline",
-      "reason": "PYTHONPATH=ci python3 -B -m unittest test_discipline; manual source and audit regression suite, not an entry step",
-      "status": "held",
-      "tier": "fast"
-    },
-    {
-      "cases": [],
-      "implementation": "",
-      "kind": "suite",
-      "name": "ci::test_host_runtime",
-      "reason": "Build host evidence, start isolated PostgreSQL, run PYTHONPATH=ci PN_HOST_TEST_ROOT=.lane/host-read python3 -B -m unittest test_host_runtime, then stop in cleanup; manual service suite",
-      "status": "held",
-      "tier": "service"
-    },
-    {
-      "cases": [],
-      "implementation": "",
-      "kind": "suite",
-      "name": "ci::test_observe_runtime",
-      "reason": "Build the six observation recipes and examples, then PYTHONPATH=ci PN_OBSERVATION_RECIPE_ROOT=.lane/observation-recipes python3 -B -m unittest test_observe_runtime; manual product observation suite",
-      "status": "held",
-      "tier": "extended"
-    },
-    {
-      "cases": [],
-      "implementation": "",
-      "kind": "suite",
-      "name": "ci::test_wallet_boundary",
-      "reason": "With declared PN_ELEMENTS_BIN, run PYTHONPATH=ci python3 -B -m unittest test_wallet_boundary; the entry separately runs only the common approval fixture case",
-      "status": "held",
-      "tier": "service"
     },
     {
       "budget": "pure-suite",
@@ -2920,6 +2877,7 @@
       },
       "cases": [
         "pn-host::postgresql::server_error_observation_fixture",
+        "pn-host::postgresql::server_error_private_stream",
         "pn-host::postgresql::server_error_private_notice",
         "pn-host::postgresql::server_error_terminated_answer",
         "pn-host::postgresql::server_error_login_resource",

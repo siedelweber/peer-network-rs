@@ -84,6 +84,7 @@
 | bitcoin-private 0.1.0 | CC0-1.0 | default | not declared | build script: build-script-build | 73290177011694f38ec25e165d0387ab7ea749a4b81cd4c80dae5988229f7a57 |
 | bitcoin_hashes 0.14.101 | CC0-1.0 | not built for pn-host | 1.60.0 | none | bca4c7abb40c8817d77403c880988cfd484f23ab2365726afb2f798363e2c4a2 |
 | bitflags 2.13.2 | MIT OR Apache-2.0 | std | 1.56.0 | none | 3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06 |
+| blake3 1.8.8 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception | not built for pn-host | not declared | build script: build-script-build | 64c0e36294adc8db531500e3f2b8ec75c4af9177271e9c6d33f93609d56e57cd |
 | block-buffer 0.12.1 | MIT OR Apache-2.0 | zeroize | 1.85 | none | d2f6c7dbe95a6ed67ad9f18e57daf93a2f034c524b99fd2b76d18fdfeb6660aa |
 | borsh 1.8.1 | MIT OR Apache-2.0 | not built for pn-host | 1.77.0 | build script: build-script-build | 553c5d846a6ba5150c65e3b1b8ec073bcf1abc20f9b7220de384a4443ea4e20a |
 | borsh-derive 1.8.1 | Apache-2.0 | not built for pn-host | 1.77.0 | none; procedural macro borsh_derive | 12cdfe656708a01f89b451a7d36466e6fe6c414de0aa18fc54f864f6f9ca9f56 |
@@ -106,6 +107,7 @@
 | colorchoice 1.0.5 | MIT OR Apache-2.0 | none enabled | 1.66.0 | none | 1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570 |
 | console 0.16.6 | MIT | not built for pn-host | 1.71 | none | e96a4956774c13c126a8b5af4daa79384f4d826534c95a02d76afb39e2ab64e3 |
 | const-oid 0.10.2 | Apache-2.0 OR MIT | none enabled | 1.85 | none | a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c |
+| constant_time_eq 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 | not built for pn-host | 1.66.0 | build script: build-script-build | 144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7 |
 | core_detect 1.0.0 | MIT/Apache-2.0 | default | not declared | none | 7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48 |
 | cpufeatures 0.3.1 | MIT OR Apache-2.0 | none enabled | 1.85 | none | 5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566 |
 | criterion 0.8.2 | Apache-2.0 OR MIT | none enabled | 1.86 | none | 950046b2aa2492f9a536f5f4f9a3de7b9e2476e575e05bd6c333371add4d98f3 |

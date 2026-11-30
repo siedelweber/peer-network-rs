@@ -1,7 +1,0 @@
-kind = "suite"
-name = "ci::test_discipline"
-status = "held"
-tier = "fast"
-implementation = ""
-cases = []
-reason = "PYTHONPATH=ci python3 -B -m unittest test_discipline; manual source and audit regression suite, not an entry step"

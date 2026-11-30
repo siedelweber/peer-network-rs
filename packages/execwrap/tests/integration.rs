@@ -526,19 +526,33 @@ fn complete_capture(stderr: &[u8]) {
     );
 }
 
-/// Claim: The same binary child result, including NUL and invalid UTF-8, has identical stdout and exit with observation enabled and disabled; enabled metering retains those bytes and the returned status.
+/// Claim: The same binary child result, including NUL and invalid UTF-8, has identical stdout and exit with observation disabled, default and trace; enabled metering retains those bytes and the returned status.
 /// ´claim:cli:observation-preserves-child-results´
 /// ´test:integration:observation-preserves-child-results´
 #[test]
 fn observation_preserves_child_results() {
     let script = r"printf '\377\000public'; exit 7";
     let enabled = run(&["--", "sh", "-c", script]);
+    let default = execwrap()
+        .env("PN_OBSERVE_LEVEL", "default")
+        .args(["--", "sh", "-c", script])
+        .output()
+        .expect("default observation runs");
     let disabled = run(&["--observation", "disabled", "--", "sh", "-c", script]);
     assert_eq!(enabled.stdout, disabled.stdout);
     assert_eq!(enabled.status.code(), disabled.status.code());
+    assert_eq!(default.stdout, disabled.stdout);
+    assert_eq!(default.status.code(), disabled.status.code());
     assert_eq!(enabled.status.code(), Some(7));
     assert_eq!(enabled.stdout, b"\xff\0public");
     assert!(disabled.stderr.is_empty(), "validly disabled collection has no status row");
+    complete_capture(&default.stderr);
+    let default_records: Vec<serde_json::Value> = std::str::from_utf8(&default.stderr)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert!(default_records.iter().any(|r| r["kind"] == "metric_summary"));
     let records: Vec<serde_json::Value> = std::str::from_utf8(&enabled.stderr)
         .unwrap()
         .lines()

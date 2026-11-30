@@ -1,7 +1,0 @@
-kind = "suite"
-name = "ci::test_observe_runtime"
-status = "held"
-tier = "extended"
-implementation = ""
-cases = []
-reason = "Build the six observation recipes and examples, then PYTHONPATH=ci PN_OBSERVATION_RECIPE_ROOT=.lane/observation-recipes python3 -B -m unittest test_observe_runtime; manual product observation suite"

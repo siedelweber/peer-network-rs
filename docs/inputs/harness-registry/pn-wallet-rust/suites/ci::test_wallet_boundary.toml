@@ -1,7 +1,0 @@
-kind = "suite"
-name = "ci::test_wallet_boundary"
-status = "held"
-tier = "service"
-implementation = ""
-cases = []
-reason = "With declared PN_ELEMENTS_BIN, run PYTHONPATH=ci python3 -B -m unittest test_wallet_boundary; the entry separately runs only the common approval fixture case"

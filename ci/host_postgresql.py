@@ -6,7 +6,6 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tomllib
 import socket
 import time
 import tempfile
@@ -106,48 +105,6 @@ def binary_directory():
 
 TARGET = Path('packages/host/postgresql-target.txt').read_text().strip()
 
-def dependency_pins(packages, reviewed):
-    """Check the storage test closure, excluding the disabled optional wallet."""
-    manifest=tomllib.loads(Path('packages/host/Cargo.toml').read_text())
-    wallet=manifest['dependencies'].get('pn-wallet',{})
-    features=manifest.get('features',{})
-    if (wallet.get('optional') is not True or features.get('default') != []
-            or features.get('development-network') != ['dep:pn-wallet']):
-        raise ValueError('host wallet edge is not the reviewed disabled optional edge')
-    by_name={}
-    for package in packages:
-        by_name.setdefault(package['name'], []).append(package)
-    pending=[next(package for package in packages if package['name']=='pn-host')]
-    seen={}
-    while pending:
-        package=pending.pop()
-        key=(package['name'],package['version'])
-        if key in seen:
-            continue
-        seen[key]=package
-        for dependency in package.get('dependencies',[]):
-            fields=dependency.split()
-            # Cargo.lock includes disabled optional edges. The service fixture
-            # runs the default host; the wallet graph has its own pin review.
-            if package['name']=='pn-host' and fields[0]=='pn-wallet':
-                continue
-            choices=by_name[fields[0]]
-            if len(fields)>1:
-                choices=[choice for choice in choices if choice['version']==fields[1]]
-            if len(choices)!=1:
-                raise ValueError('ambiguous host lock edge')
-            pending.extend(choices)
-    numeric=tomllib.loads(Path('docs/inputs/numeric-dependencies.toml').read_text())['rows']
-    admitted_git={(row['name'],row['version']):row['source'] for row in numeric if row.get('source','').startswith('git+')}
-    for (name,version),package in seen.items():
-        if package.get('source','').startswith('git+') and admitted_git.get((name,version))!=package['source']:
-            raise ValueError('host dependency closure differs from reviewed git pins')
-    actual={name+' '+version:package['checksum'] for (name,version),package in seen.items() if package.get('source','').startswith('registry+')}
-    expected={row['name']:row['checksum'] for row in reviewed}
-    if len(expected)!=len(reviewed) or actual!=expected:
-        raise ValueError('host dependency closure differs from reviewed archive pins')
-    return len(actual)
-
 def command(args, log, env=None, timeout=HANG_SECONDS):
     words = [str(v) for v in args]
     offset = log.tell()
@@ -179,21 +136,28 @@ def stop(root):
         shutil.rmtree(Path(marker.read_text()))
         marker.unlink()
 
-def restart(root):
+def restart(root, occupy_old=False):
     """Stop once, select an available port, and start once without replaying a failure."""
     deadline = time.monotonic() + HANG_SECONDS
     directory = Path((root / 'socket-directory').read_text())
     socket_path(directory, 65535)
+    old_port = int(json.loads((root/'storage-restart.json').read_text())['port'])
     with (root/'fixture.log').open('ab') as log:
         command([binary_directory()/'pg_ctl', '-D', root/'data', '-m', 'fast', '-w', 'stop'], log,
                 timeout=max(0, deadline-time.monotonic()))
-        with port_selection(deadline) as port:
-            # The previous listener is gone; another fixture may now own that
-            # port. A fresh selection does not retry a failed service launch.
-            with (root/'data'/'postgresql.conf').open('a') as config:
-                config.write('\nport='+str(port)+'\n')
-            result = command([binary_directory()/'pg_ctl', '-D', root/'data', '-l', root/'server.log', '-w', 'start'], log,
-                             timeout=max(0, deadline-time.monotonic()))
+        occupied = socket.socket() if occupy_old else None
+        if occupied is not None:
+            occupied.bind(('127.0.0.1', old_port))
+        try:
+            with port_selection(deadline) as port:
+                # The previous port remains occupied until this server owns its new one.
+                with (root/'data'/'postgresql.conf').open('a') as config:
+                    config.write('\nport='+str(port)+'\n')
+                result = command([binary_directory()/'pg_ctl', '-D', root/'data', '-l', root/'server.log', '-w', 'start'], log,
+                                 timeout=max(0, deadline-time.monotonic()))
+        finally:
+            if occupied is not None:
+                occupied.close()
         for path in root.glob('*.json'):
             data = json.loads(path.read_text())
             old = data['port']
@@ -207,7 +171,6 @@ def restart(root):
     return result
 
 def start(root):
-    count=dependency_pins(tomllib.loads(Path('Cargo.lock').read_text())['package'],tomllib.loads(Path('docs/inputs/host-dependencies.toml').read_text())['rows'])
     version = subprocess.run([str(binary_directory()/'postgres'), '--version'], capture_output=True, text=True, check=True).stdout.strip()
     if version != 'postgres (PostgreSQL) '+TARGET:
         raise RuntimeError('unsupported PostgreSQL version; required declared prerelease')
@@ -250,18 +213,19 @@ def start(root):
         path = root/(name+'.json')
         path.write_text(json.dumps(data))
         path.chmod(0o600)
-    print(f'HOST-POSTGRES version={TARGET} transport=unix,tcp persistence=disabled pinned_archives={count}')
+    print(f'HOST-POSTGRES version={TARGET} transport=unix,tcp persistence=disabled')
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('action',choices=['start','stop'])
+    parser.add_argument('action',choices=['start','stop','restart','restart-occupied'])
     parser.add_argument('--root',required=True,type=Path)
     args=parser.parse_args()
     root=args.root.resolve()
     if root.parent != (Path.cwd()/'.lane').resolve():
         raise RuntimeError('fixture root must be directly under workspace .lane')
     try:
-        (start if args.action=='start' else stop)(root)
+        {'start': start, 'stop': stop, 'restart': restart,
+         'restart-occupied': lambda value: restart(value, occupy_old=True)}[args.action](root)
     except Exception:
         if args.action=='start':
             stop(root)

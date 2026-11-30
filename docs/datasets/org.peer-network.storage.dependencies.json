@@ -329,6 +329,19 @@
       "version": "2.13.2"
     },
     {
+      "build_time": "build script: build-script-build",
+      "built_for_host": false,
+      "checksum": "64c0e36294adc8db531500e3f2b8ec75c4af9177271e9c6d33f93609d56e57cd",
+      "feature_scope": "Features for pn-host alone with default features, including its own development targets, on the gate host; union of normal and build contexts, not workspace unification.",
+      "features": [],
+      "licence": "CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception",
+      "membership_scope": "Cargo.lock closure reachable from pn-host along all lock edges, including transitive development and platform-only edges.",
+      "msrv": "not declared",
+      "name": "blake3 1.8.8",
+      "procedural_macros": [],
+      "version": "1.8.8"
+    },
+    {
       "build_time": "none",
       "built_for_host": true,
       "checksum": "d2f6c7dbe95a6ed67ad9f18e57daf93a2f034c524b99fd2b76d18fdfeb6660aa",
@@ -651,6 +664,19 @@
       "name": "const-oid 0.10.2",
       "procedural_macros": [],
       "version": "0.10.2"
+    },
+    {
+      "build_time": "build script: build-script-build",
+      "built_for_host": false,
+      "checksum": "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7",
+      "feature_scope": "Features for pn-host alone with default features, including its own development targets, on the gate host; union of normal and build contexts, not workspace unification.",
+      "features": [],
+      "licence": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "membership_scope": "Cargo.lock closure reachable from pn-host along all lock edges, including transitive development and platform-only edges.",
+      "msrv": "1.66.0",
+      "name": "constant_time_eq 0.6.2",
+      "procedural_macros": [],
+      "version": "0.6.2"
     },
     {
       "build_time": "none",

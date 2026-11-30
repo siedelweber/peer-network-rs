@@ -168,7 +168,7 @@ guard_members() {
 check_approval_fixtures() {
     cargo run --offline --locked --profile gate -p pn-act-authentication --example common_approval_fixtures -- --check || return $?
     python3 -B ci/authentication_bip340.py --common-approvals || return $?
-    PYTHONPATH=ci python3 -B -m unittest test_wallet_boundary.WalletBoundary.test_common_approval_fixture_boundary
+    PYTHONPATH=ci python3 -B -c "from pathlib import Path; import wallet_boundary; wallet_boundary.check(Path('.'))"
 }
 
 step compiler-identity bash ci/check.sh --identity

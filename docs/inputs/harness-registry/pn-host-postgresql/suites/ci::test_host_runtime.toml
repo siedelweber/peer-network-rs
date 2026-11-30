@@ -1,7 +1,0 @@
-kind = "suite"
-name = "ci::test_host_runtime"
-status = "held"
-tier = "service"
-implementation = ""
-cases = []
-reason = "Build host evidence, start isolated PostgreSQL, run PYTHONPATH=ci PN_HOST_TEST_ROOT=.lane/host-read python3 -B -m unittest test_host_runtime, then stop in cleanup; manual service suite"
