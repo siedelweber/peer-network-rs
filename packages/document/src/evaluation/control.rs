@@ -192,6 +192,11 @@ fn regexp<'a>(evaluator: &mut Evaluator<'a>, value: &Value, operation: &'a Opera
     }
 }
 
+/// A byte's bit position, if it has a CBOR unsigned-integer number.
+fn bit_ordinal(index: usize, bit: u64) -> Option<u64> {
+    u64::try_from(index).ok()?.checked_mul(8)?.checked_add(bit)
+}
+
 /// `.bits`: every bit set in the target is numbered by the control type.
 fn bits<'a>(evaluator: &mut Evaluator<'a>, value: &Value, operand: &'a Type2) -> bool {
     match value {
@@ -201,7 +206,8 @@ fn bits<'a>(evaluator: &mut Evaluator<'a>, value: &Value, operand: &'a Type2) ->
                     if byte & (1 << bit) == 0 {
                         continue;
                     }
-                    let number = index as u64 * 8 + bit;
+                    // No unsigned CBOR integer can name a bit beyond this range.
+                    let Some(number) = bit_ordinal(index, bit) else { return false };
                     if !evaluator.match_type2(&Value::Unsigned(number), operand) {
                         return false;
                     }
@@ -307,7 +313,17 @@ mod tests {
     use pn_cbor_serde::value::Value;
     use pn_cddl_serde::ast::{Operator, RuleBody};
 
-    use super::{Evaluator, apply};
+    use super::{Evaluator, apply, bit_ordinal};
+
+    /// An unrepresentable byte index is no membership match, never a wrapped bit number.
+    /// ´test:unit:bit-ordinal-does-not-wrap´
+    #[test]
+    fn bit_ordinal_does_not_wrap() {
+        assert_eq!(bit_ordinal(0, 7), Some(7));
+        if let Ok(index) = usize::try_from(u64::MAX / 8 + 1) {
+            assert_eq!(bit_ordinal(index, 0), None);
+        }
+    }
 
     /// A preparation bypass cannot dispatch an unsupported control.
     /// ´test:unit:prepared-control-assertion´
