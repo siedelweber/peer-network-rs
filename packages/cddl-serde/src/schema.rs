@@ -37,18 +37,19 @@ fn ensure_text_storage(bytes: usize, limit: usize) -> Result<(), SchemaBuildErro
     Ok(())
 }
 
-/// Caller-selected bounds for a schema operation.
+/// Caller-selected bounds for a schema operation. Allocation bounds each
+/// phase's retained storage; it is not a cumulative lifetime total.
 #[derive(Clone, Copy, Debug)]
 pub struct SchemaLimits {
     /// Maximum acquired source bytes.
     pub source_bytes: usize,
     /// Maximum published text bytes.
     pub output_bytes: usize,
-    /// Maximum additional retained bytes.
+    /// Maximum additional retained bytes in each construction phase.
     pub allocation_bytes: usize,
     /// Maximum charged syntax inspections and publication steps.
     pub work: usize,
-    /// Maximum nested syntax depth, with the root at one.
+    /// Maximum nested syntax depth, with the root at one; the parser also caps it at 128.
     pub depth: usize,
 }
 
@@ -88,10 +89,10 @@ pub enum SchemaBuildError {
         /// 1-based source line.
         line: u32,
     },
-    /// A rule or comment position is structurally invalid.
+    /// A rule or comment is structurally invalid.
     #[error("invalid schema structure at rule {rule}")]
     InvalidStructure {
-        /// Zero-based rule index.
+        /// Zero-based rule or comment index; zero also denotes a whole-value mismatch.
         rule: usize,
     },
     /// A comment-bearing builder was asked for a comment-free shape.
@@ -152,12 +153,13 @@ impl From<PrintFailure> for SchemaBuildError {
 #[derive(Debug)]
 pub struct Shape {
     resolved: ResolvedSyntax,
+    rules_text: String,
     pub(crate) normalized: String,
     pub(crate) parse_visits: usize,
 }
 
 impl Shape {
-    /// The checked syntax, with generated spans for constructed rules.
+    /// The checked syntax, whose spans locate the retained rules text.
     #[must_use]
     pub fn ast(&self) -> &Cddl {
         self.resolved.ast()
@@ -168,6 +170,12 @@ impl Shape {
     pub fn rules(&self) -> &RuleTable {
         self.resolved.rules()
     }
+
+    /// The comment-free rules text located by the checked syntax's spans.
+    #[must_use]
+    pub fn rules_text(&self) -> &str {
+        &self.rules_text
+    }
 }
 
 /// One checked, immutable schema value and its ordered comments.
@@ -177,6 +185,7 @@ pub struct Schema {
     pub(crate) comments: Vec<Comment>,
     pub(crate) publication: String,
     pub(crate) limits: SchemaLimits,
+    pub(crate) readback_allocation_bytes: usize,
 }
 
 impl Schema {
@@ -213,6 +222,11 @@ impl SchemaDraft {
     /// # Errors
     /// Refuses storage acquisition if the draft cannot be held for checking.
     pub fn into_builder(self, limits: SchemaLimits) -> Result<SchemaBuilder, SchemaBuildError> {
+        for (index, comment) in self.comments.iter().enumerate() {
+            if !comment.is_well_formed() || index > 0 && self.comments[index - 1].position.order() > comment.position.order() {
+                return Err(SchemaBuildError::InvalidStructure { rule: index });
+            }
+        }
         let count = self
             .syntax
             .rules
@@ -288,13 +302,24 @@ pub fn parse_schema(text: &str, limits: SchemaLimits) -> Result<SchemaDraft, Sch
 }
 
 /// The sole checked construction route for a schema value.
-#[derive(Debug)]
 pub struct SchemaBuilder {
     pub(crate) rules: Vec<Rule>,
     pub(crate) shape: Option<Arc<Shape>>,
     pub(crate) comments: Vec<Comment>,
     pub(crate) limits: SchemaLimits,
     work_used: usize,
+}
+
+impl std::fmt::Debug for SchemaBuilder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SchemaBuilder")
+            .field("rule_count", &self.rules.len())
+            .field("has_shared_shape", &self.shape.is_some())
+            .field("comment_count", &self.comments.len())
+            .field("limits", &self.limits)
+            .field("work_used", &self.work_used)
+            .finish()
+    }
 }
 
 impl SchemaBuilder {
@@ -464,12 +489,16 @@ impl SchemaBuilder {
             .and_then(|used| used.checked_add(parse_visits))
             .ok_or(SchemaBuildError::Overflow)?;
         let normalized = printer::print(&reparsed);
-        if normalized != printer::print(&syntax) {
+        let authored_normalized = printer::print(&syntax);
+        if normalized != authored_normalized {
             return Err(SchemaBuildError::InvalidStructure { rule: 0 });
         }
+        // Resolve the authored tree first so a draft's refusal locates its own source.
+        resolve(syntax)?;
         let resolved = resolve(reparsed)?;
         Ok(Arc::new(Shape {
             resolved,
+            rules_text: text,
             normalized,
             parse_visits,
         }))
@@ -493,11 +522,21 @@ impl SchemaBuilder {
         let mut publication_limits = self.limits;
         publication_limits.work = publication_limits.work.saturating_sub(self.work_used);
         let publication = crate::publication::frozen_text(&shape, &self.comments, publication_limits)?;
+        let readback_allocation_bytes = publication
+            .len()
+            .checked_mul(STORAGE_PER_TEXT_BYTE)
+            .ok_or(SchemaBuildError::Overflow)?;
+        if readback_allocation_bytes > self.limits.allocation_bytes {
+            return Err(SchemaBuildError::Limit {
+                resource: SchemaResource::Allocation,
+            });
+        }
         Ok(Schema {
             shape,
             comments: std::mem::take(&mut self.comments),
             publication,
             limits: self.limits,
+            readback_allocation_bytes,
         })
     }
 

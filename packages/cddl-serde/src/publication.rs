@@ -133,15 +133,10 @@ pub(crate) fn schema_publication_matches(schema: &Schema, text: &str) -> Result<
         .parse_visits
         .checked_add(text.chars().count())
         .ok_or(SchemaBuildError::Overflow)?;
-    let allocation_bytes = schema
-        .limits
-        .allocation_bytes
-        .checked_add(text.len())
-        .ok_or(SchemaBuildError::Overflow)?;
     let limits = SchemaLimits {
         source_bytes: text.len(),
         output_bytes: text.len(),
-        allocation_bytes,
+        allocation_bytes: schema.readback_allocation_bytes,
         work,
         depth: schema.limits.depth,
     };
@@ -167,7 +162,8 @@ fn write_schema_inner(
     #[cfg(any(test, debug_assertions))]
     {
         let matches = schema_publication_matches(schema, &text)?;
-        debug_assert!(
+        // (´[ROOT-inv:xchg:schema-publication]´) A checked publication reads as its held value.
+        assert!(
             matches,
             "inv:xchg:schema-publication: published rules or ordered comments differ"
         );
@@ -179,6 +175,10 @@ fn write_schema_inner(
 ///
 /// # Errors
 /// Refuses exhausted output bounds, an unable debug read-back, or a failing sink.
+///
+/// # Panics
+/// In debug or test builds, panics only if a checked schema's private
+/// publication has been corrupted; callers cannot mutate that publication.
 pub fn write_schema(schema: &Schema, out: &mut impl fmt::Write, limits: SchemaLimits) -> Result<(), SchemaWriteError> {
     write_schema_inner(schema, out, limits, false)
 }

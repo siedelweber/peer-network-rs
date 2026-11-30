@@ -307,12 +307,15 @@ impl Parser {
     /// reader's actual mistake.
     fn ambiguous_rule_body(&mut self) -> Result<RuleBody, SyntaxError> {
         let start = self.pos;
+        let limits_before = (self.depth_exceeded, self.work_exceeded);
         let (type_error, type_reach) = match self.ty() {
             Ok(body) if self.at_rule_boundary() => return Ok(RuleBody::Type(body)),
             Ok(_) => (self.unexpected("the end of the rule"), self.pos),
             Err(error) => (error, self.pos),
         };
+        let type_limits = (self.depth_exceeded, self.work_exceeded);
         self.pos = start;
+        (self.depth_exceeded, self.work_exceeded) = limits_before;
         let group_error = match self.grpent() {
             Ok(entry) if self.at_rule_boundary() => {
                 return Ok(RuleBody::Group(Box::new(entry)));
@@ -323,6 +326,7 @@ impl Parser {
         if self.pos >= type_reach {
             Err(group_error)
         } else {
+            (self.depth_exceeded, self.work_exceeded) = type_limits;
             Err(type_error)
         }
     }
@@ -649,11 +653,12 @@ impl Parser {
     /// same depth counter and the same balanced-exit discipline.
     fn grpent(&mut self) -> Result<GroupEntry, SyntaxError> {
         self.depth += 1;
-        if self.depth > MAX_PARSE_DEPTH {
+        if self.depth > self.max_depth {
+            self.depth_exceeded = true;
             self.depth -= 1;
             return Err(SyntaxError::at(
                 self.span(),
-                format!("group nested deeper than {MAX_PARSE_DEPTH} levels"),
+                format!("group nested deeper than {} levels", self.max_depth),
             ));
         }
         let result = self.grpent_body();
@@ -670,6 +675,7 @@ impl Parser {
         let start = self.pos;
         let occur = self.occur();
         let after_occur = self.pos;
+        let limits_before = (self.depth_exceeded, self.work_exceeded);
         let member_error = match self.member() {
             Ok(kind) => {
                 return Ok(GroupEntry {
@@ -680,7 +686,9 @@ impl Parser {
             }
             Err(error) => error,
         };
+        let member_limits = (self.depth_exceeded, self.work_exceeded);
         self.pos = after_occur;
+        (self.depth_exceeded, self.work_exceeded) = limits_before;
         if self.eat(&TokenKind::LParen) {
             let group = self.group()?;
             self.expect(&TokenKind::RParen, "`)` closing an inline group")?;
@@ -690,6 +698,7 @@ impl Parser {
                 span: self.span_since(start),
             });
         }
+        (self.depth_exceeded, self.work_exceeded) = member_limits;
         Err(member_error)
     }
 

@@ -41,6 +41,16 @@ fn schema_builder_refusals() {
         })
         .expect("storage");
     assert!(matches!(with_comment.finish_shape(), Err(SchemaBuildError::CommentsInShape)));
+    let malformed = parse_schema("; @pn-\nroot = uint\n", limits()).expect("draft syntax");
+    assert!(matches!(
+        malformed.into_builder(limits()),
+        Err(SchemaBuildError::InvalidStructure { rule: 0 })
+    ));
+    let unresolved = parse_schema("first = uint\n\n\n\nroot = absent", limits()).expect("draft syntax");
+    assert!(matches!(
+        unresolved.into_builder(limits()).expect("builder").finish(),
+        Err(SchemaBuildError::Unresolved { name, line: 5 }) if name == "absent"
+    ));
     let shallow = SchemaLimits { depth: 0, ..limits() };
     let mut builder = SchemaBuilder::new(shallow);
     builder
@@ -164,6 +174,35 @@ fn text_pair_comments() {
     assert!(publication.contains("ordinary note"));
     assert!(publication.contains("tail"));
     assert_eq!(schema.comments().len(), 3);
+    let positions = parse_schema(
+        "; before\nfirst = uint ; after\n\n; before second\nsecond = tstr\n\n; end\n",
+        limits(),
+    )
+    .expect("commented draft")
+    .into_builder(limits())
+    .expect("builder")
+    .finish()
+    .expect("checked");
+    assert_eq!(
+        positions
+            .comments()
+            .iter()
+            .map(|comment| comment.position)
+            .collect::<Vec<_>>(),
+        vec![
+            CommentPosition::BeforeRule(0),
+            CommentPosition::AfterRule(0),
+            CommentPosition::BeforeRule(1),
+            CommentPosition::End,
+        ]
+    );
+    let crlf = parse_schema("first = uint\r\n\r\n; above second\r\nsecond = tstr\r\n", limits())
+        .expect("CRLF draft")
+        .into_builder(limits())
+        .expect("builder")
+        .finish()
+        .expect("checked");
+    assert_eq!(crlf.comments()[0].position, CommentPosition::BeforeRule(1));
 }
 
 /// ´test:integration:shared-shape-keeps-distinct-comments´
@@ -206,15 +245,41 @@ fn generated_publication_exceeds_input_ceiling_without_reusing_it() {
         )
         .expect("storage");
     let schema = builder.finish().expect("checked schema");
+    assert_eq!(schema.shape().rules_text(), "root = {\n  0 => uint,\n  1 => tstr\n}\n");
     let mut output = String::new();
     write_schema(&schema, &mut output, limits()).expect("read-back uses publication bounds");
     assert!(output.len() > 1);
     assert_eq!(output, "root = {\n  0 => uint,\n  1 => tstr\n}\n");
 }
 
-/// ´test:integration:readback-inability-is-not-a-mismatch´
+/// ´test:integration:publication-readback-storage-is-admitted-at-finish´
 #[test]
-fn readback_inability_is_not_a_mismatch() {
+fn publication_readback_storage_is_admitted_at_finish() {
+    let restricted = SchemaLimits {
+        allocation_bytes: 256 * 1024,
+        ..limits()
+    };
+    let mut builder = SchemaBuilder::new(restricted);
+    builder
+        .rule(pn_cddl_serde::parse::parse("root = uint").expect("syntax").rules.remove(0))
+        .expect("rule");
+    builder
+        .comment(Comment {
+            position: CommentPosition::End,
+            value: CommentValue::Text(" long".repeat(200)),
+        })
+        .expect("comment");
+    assert!(matches!(
+        builder.finish(),
+        Err(SchemaBuildError::Limit {
+            resource: SchemaResource::Allocation
+        })
+    ));
+}
+
+/// ´test:integration:write-refuses-output-bound´
+#[test]
+fn write_refuses_output_bound() {
     let schema = authored("root = uint").finish().expect("checked schema");
     let error = pn_cddl_serde::write_schema(
         &schema,
@@ -254,6 +319,7 @@ fn hostile_owned_draft_is_drained_after_depth_refusal() {
     rule.body = RuleBody::Type(body);
     let mut builder = SchemaBuilder::new(SchemaLimits { depth: 2, ..limits() });
     builder.rule(rule).expect("rule storage");
+    assert!(format!("{builder:?}").contains("rule_count: 1"));
     assert!(matches!(
         builder.finish(),
         Err(SchemaBuildError::Limit {
@@ -268,6 +334,13 @@ fn parsed_source_obeys_caller_depth() {
     let limited = SchemaLimits { depth: 1, ..limits() };
     assert!(matches!(
         parse_schema("root = [(uint)]", limited),
+        Err(SchemaBuildError::Limit {
+            resource: SchemaResource::Depth
+        })
+    ));
+    let groups = "root = { ((a, b)) }\na = uint\nb = tstr";
+    assert!(matches!(
+        parse_schema(groups, SchemaLimits { depth: 2, ..limits() }),
         Err(SchemaBuildError::Limit {
             resource: SchemaResource::Depth
         })

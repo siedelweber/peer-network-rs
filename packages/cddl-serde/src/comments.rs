@@ -75,6 +75,12 @@ fn copy_text(value: &str) -> Result<String, std::collections::TryReserveError> {
     Ok(out)
 }
 
+fn has_blank_line_between(text: &str) -> bool {
+    text.split_terminator('\n')
+        .skip(1)
+        .any(|line| line.trim_matches([' ', '\t', '\r']).is_empty())
+}
+
 pub(crate) fn collected(
     ast: &Cddl,
     tokens: Vec<CommentToken>,
@@ -94,7 +100,7 @@ pub(crate) fn collected(
         {
             CommentPosition::BeforeRule(next_rule)
         } else if let Some(index) = next_rule.checked_sub(1)
-            && !source[ast.rules[index].span.end..token.span.start].contains("\n\n")
+            && !has_blank_line_between(&source[ast.rules[index].span.end..token.span.start])
         {
             CommentPosition::AfterRule(index)
         } else if next_rule < ast.rules.len() {
