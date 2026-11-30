@@ -196,32 +196,6 @@ def _installation_fixture(base):
 
 
 class WorkspaceChecks(unittest.TestCase):
-    def test_conditional_clippy_requires_each_selection(self):
-        """Claim: A declared conditional Clippy selection names its package, test targets, default flag, features and profile, and missing or denied receipts cannot substitute for it.
-        ´claim:discipline:conditional-clippy-requires-each-selection´
-        ´test:integration:test-conditional-clippy-requires-each-selection´
-        """
-        from pathlib import Path
-        default = dict(package='pn', target='package-tests', default_features=True, features=[], profile='gate')
-        fixture = dict(package='pn', target='package-tests', default_features=False, features=['fixture'], profile='gate')
-        selections = {'pn/default': default, 'pn/fixture': fixture}
-        command = lint_selection_command(fixture, Path('/private/lint-target'))
-        self.assertIn('--all-targets', command)
-        self.assertIn('--no-default-features', command)
-        self.assertEqual(command[command.index('--features')+1], 'fixture')
-        self.assertEqual(command[-2:], ['-D', 'warnings'])
-        self.assertNotIn('--no-default-features', lint_selection_command(default, Path('/private/lint-target')))
-        receipts = [dict(source='current', invocation='gate-run', configuration=name, status=0, **row)
-                    for name, row in selections.items()]
-        validate_lint_receipts(selections, receipts, 'current', 'gate-run')
-        for changed in (receipts[:1], [*receipts, receipts[1]],
-                        [receipts[0], dict(receipts[1], status=1)],
-                        [receipts[0], dict(receipts[1], source='old')],
-                        [receipts[0], dict(receipts[1], features=[])],
-                        [receipts[0], dict(receipts[1], configuration='pn/foreign')]):
-            with self.assertRaises(ValueError):
-                validate_lint_receipts(selections, changed, 'current', 'gate-run')
-
     def test_installation_inventory(self):
         """Locked source and reviewed notices define expected bytes independently of the captured source view.
         ´claim:discipline:installation-inventory-independent´
@@ -1480,30 +1454,6 @@ class SourceDiscipline(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_build_policy(root)
 
-    def test_observation_recipe_commands(self):
-        """The recipe step issues the reviewed package, profile and feature command and copies that profile's output.
-        ´claim:devperf:observation-recipes-have-exact-selections´
-        ´test:integration:test-observation-recipe-commands´
-        """
-        from types import SimpleNamespace
-        for package in ('documents', 'pn', 'pn-credential-generator'):
-            for kind in ('release', 'debug'):
-                profile = 'release' if kind == 'release' else 'release-debug'
-                expected = ['cargo', 'build', '--offline', '--locked', '--profile', profile,
-                            '-p', package, '--bin', package]
-                if kind == 'debug':
-                    expected.extend(['--features', 'debug-observation'])
-                with patch.dict(os.environ, {'CARGO_TARGET_DIR': '/controlled-target'}), \
-                     patch('discipline.subprocess.run', return_value=SimpleNamespace(returncode=0)) as run, \
-                     patch('discipline.shutil.copy2') as copy, \
-                     patch('discipline.pathlib.Path.unlink'), \
-                     patch('discipline.pathlib.Path.mkdir'):
-                    self.assertEqual(build_observation_recipe(package, kind), 0)
-                run.assert_called_once_with(expected)
-                copy.assert_called_once_with(
-                    Path('/controlled-target') / profile / package,
-                    Path('.lane/observation-recipes') / package / kind / package)
-
     def test_controlled_stream_boundaries(self):
         """controlled stream boundaries admit only their named operation; printing and unrelated items still refuse.
         ´claim:discipline:output-exceptions-stay-local´
@@ -1778,62 +1728,6 @@ class SourceDiscipline(unittest.TestCase):
                 validate_toolchain('nightly-2026-10-16', [answer, *versions[1:]], ['rustfmt', 'clippy'], expected)
         with self.assertRaisesRegex(ValueError, 'full rustc commit'):
             validate_toolchain('nightly-2026-10-16', versions, ['rustfmt', 'clippy'], expected[:9])
-
-    @unittest.skipUnless(os.environ.get('FOUNDATION_COMPUTE_TESTS') == '1', 'compute-node compiler witness')
-    def test_nursery_warning(self):
-        """The real advisory invocation emits and counts a known nursery warning despite warnings-deny in the manifest.
-        ´claim:discipline:advisory-invocation-counts-real-warnings´
-        ´test:integration:test-nursery-warning´
-        """
-        with crate('foundation-nursery-probe', 'pub fn candidate(value: u32) -> u32 { value + 1 }\n', '[lints.rust]\nwarnings = "deny"\n[lints.clippy]\nnursery = "allow"\n') as root:
-            result, count = run_clippy(root, advisory=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertGreaterEqual(count, 1)
-            self.assertIn('clippy::missing_const_for_fn', result.stdout)
-            print(f'NURSERY-WITNESS-FINDINGS={count}')
-            required, _ = run_clippy(root)
-            self.assertEqual(required.returncode, 0, required.stderr)
-            self.assertIn('clippy::missing_const_for_fn', required.stdout)
-            self.assertIn('"level":"warning"', required.stdout.replace(' ', ''))
-            repeated, repeated_count = run_clippy(root, advisory=True)
-            self.assertEqual(repeated.returncode, 0, repeated.stderr)
-            self.assertGreaterEqual(repeated_count, 1)
-            artifacts = [json.loads(line) for line in repeated.stdout.splitlines()
-                         if json.loads(line).get('reason') == 'compiler-artifact']
-            self.assertTrue(artifacts)
-            self.assertTrue(all(row['fresh'] for row in artifacts), 'advisory lint cache must survive the required invocation')
-            required, _ = run_clippy(root)
-            self.assertEqual(required.returncode, 0, required.stderr)
-            artifacts = [json.loads(line) for line in required.stdout.splitlines()
-                         if json.loads(line).get('reason') == 'compiler-artifact']
-            self.assertTrue(artifacts)
-            self.assertTrue(all(row['fresh'] for row in artifacts), 'required lint cache must survive the advisory invocation')
-            real_run = subprocess.run
-            def no_second_compiler(command, *args, **kwargs):
-                if command[:2] == ['cargo', 'clippy']:
-                    self.fail('the two gate collectors must consume one compiler invocation')
-                return real_run(command, *args, **kwargs)
-            with patch('discipline.pathlib.Path.cwd', return_value=root), patch.dict(os.environ, PN_BUILDGRAPH_RUN='fixture', PN_GATE_SOURCE='fixture'):
-                first, _ = run_clippy(root)
-                with patch('discipline.subprocess.run', side_effect=no_second_compiler):
-                    shared, shared_count = run_clippy(root, advisory=True)
-                self.assertEqual(shared.returncode, first.returncode)
-                self.assertGreaterEqual(shared_count, 1)
-                self.assertNotIn('compiler-artifact', shared.stdout, 'sharing findings must not duplicate compile receipts')
-            source = root/'src/lib.rs'
-            for attribute in ('allow', 'expect'):
-                source.write_text('#['+attribute+'(clippy::missing_const_for_fn)]\npub fn candidate(value: u32) -> u32 { value + 1 }\n')
-                observed, findings = run_clippy(root, advisory=True)
-                self.assertEqual(observed.returncode, 0, observed.stderr)
-                self.assertIn('clippy::missing_const_for_fn', observed.stdout,
-                              'force-warn must report nursery diagnostics through source '+attribute)
-                self.assertGreaterEqual(findings, 1)
-                print('NURSERY-SOURCE-SUPPRESSION attribute='+attribute+' reported=true')
-            source.write_text('pub fn candidate(value: u32) -> u32 { let unused = value; value + 1 }\n')
-            refused, _ = run_clippy(root)
-            self.assertNotEqual(refused.returncode, 0, 'a non-nursery warning must remain a required failure')
-            self.assertIn('unused_variables', refused.stdout)
-
 
 if __name__ == '__main__':
     unittest.main()

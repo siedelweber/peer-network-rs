@@ -187,7 +187,7 @@ producer = "None; authored input"
 establishment = "defined"
 reader = "byte"
 definition = "ASCII NUL, SOH, ESC and US have assigned control values; UTF-8 excludes its two highest byte values; the euro sign fixes its three UTF-8 code units. The byte reader accepts these assignments and the pack payload pattern only."
-paths = ["ci/discipline.py", "ci/test_discipline.py", "ci/fragment_witnesses.py", "packages/documents/tests/integration.rs"]
+paths = ["ci/discipline.py", "ci/test_discipline.py", "packages/documents/tests/integration.rs"]
 
 [[rows]]
 family = "cbor-integer-headers"
@@ -283,16 +283,6 @@ reader = "cargo-archive"
 source = "packages/interchange/fuzz/Cargo.lock"
 definition = "Package name and version locate the crates.io archive, whose checksum Cargo records."
 paths = ["packages/interchange/fuzz/Cargo.lock"]
-
-[[rows]]
-family = "round-command-text-bytes"
-group = "command evidence refusal witnesses"
-measures = "Invalid encoded byte values in helper-output controls; not identities"
-producer = "Authored Python command-output fixtures"
-establishment = "defined"
-reader = "interchange-literal"
-definition = "Explicit byte escapes denote invalid text emitted by controlled child processes. They witness replacement decoding and retained raw status, not a digest or content identity; bare identity-shaped values remain excluded."
-paths = ["ci/round_fixtures.py"]
 
 [[rows]]
 family = "interchange-numeric-data"

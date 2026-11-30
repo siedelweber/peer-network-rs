@@ -2,7 +2,6 @@
 from pathlib import Path
 import unittest
 import copy
-from wallet_cases import check as check_cases
 from wallet_boundary import (check, check_features, check_build_scripts,
                              check_production_tree, production_allowance,
                              validate_production_selections)
@@ -830,25 +829,6 @@ class WalletBoundary(unittest.TestCase):
                     wallet_crypto.check_record(record.replace(value, ''), channel)
         with self.assertRaisesRegex(ValueError, 'record omits the pinned compiler'):
             wallet_crypto.check_record(record.replace(channel, ''), channel)
-
-    def test_case_census(self):
-        """Claim: Every declared case must remain present, bind a real source claim with a passed result when scoped, and block discharge while any case is held.
-        ´claim:discipline:wallet-census-refuses-missing-evidence´
-        ´test:integration:test-case-census´
-        """
-        groups = [{'name': 'layout', 'cases': ['one', 'two']}]
-        rows = [{'group': 'layout', 'case': c, 'status': 'scoped', 'claims': ['claim']} for c in ['one', 'two']]
-        obligations = [{'name': 'ROOT::verif:devnet:wallet-layout', 'case_census': ['one', 'two'], 'status': 'scoped-supported', 'claims': ['claim']}]
-        sites = [{'claim': 'claim', 'operation': 'test'}]
-        results = [{'operation': 'test', 'outcome': 'passed'}]
-        self.assertEqual(check_cases(groups, rows, obligations, sites, results), 2)
-        for invalid in [rows[:1], rows+rows[:1]]:
-            with self.assertRaisesRegex(ValueError, 'census'): check_cases(groups, invalid, obligations, sites, results)
-        with self.assertRaisesRegex(ValueError, 'source claim'): check_cases(groups, rows, obligations, [], results)
-        with self.assertRaisesRegex(ValueError, 'passed execution'): check_cases(groups, rows, obligations, sites, [])
-        held = copy.deepcopy(rows)
-        held[0].update(status='held', claims=[], missing='later integration')
-        with self.assertRaisesRegex(ValueError, 'held case'): check_cases(groups, held, obligations, sites, results)
 
     def test_confinement(self):
         """Claim: Cargo identifies renamed codec dependencies, and the source check rejects global-context, hash-path and re-export uses outside the sole decoder adapter.

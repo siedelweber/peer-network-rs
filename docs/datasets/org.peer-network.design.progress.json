@@ -32684,7 +32684,6 @@
       "elsewhere": [
         "adr/017-claim-based-testing.md",
         "ci/design.py",
-        "ci/test_design.py",
         "docs/datasets/org.peer-network.host.profile.json",
         "docs/datasets/org.peer-network.testing.deployment-claims.json",
         "docs/datasets/org.peer-network.testing.deployment-edges.json",

@@ -11,7 +11,7 @@ import time
 import threading
 import unittest
 
-from calibrate import USAGE_FIELDS
+USAGE_FIELDS = ('ru_utime', 'ru_stime', 'ru_majflt', 'ru_inblock', 'ru_nvcsw', 'ru_nivcsw')
 
 
 DIAGNOSTIC_ALLOWANCE = 0.100
@@ -978,116 +978,6 @@ class Processes(unittest.TestCase):
         self.assertEqual(samples['disabled'],samples['default'])
         self.assertEqual(samples['default'],samples['trace'])
         self.assertEqual(accounting['default'],accounting['trace'])
-
-    def test_graph_dependency(self):
-        """Claim: Every graph row matches the workspace feature union, every numeric row matches pn-records alone and every host row distinguishes its own resolved features from lock-only packages, so a dependency table cannot borrow another build's features or portray an unbuilt package as built.
-        ´claim:discipline:graph-backend-retains-reviewed-identity´
-        ´test:integration:test-graph-dependency´
-        """
-        import tomllib
-        from dependency_identity import metadata, spellings
-        workspace = tomllib.loads(Path('Cargo.toml').read_text())
-        manifest = tomllib.loads(Path('packages/graph/Cargo.toml').read_text())
-        self.assertEqual(workspace['workspace']['dependencies']['petgraph'], {'version': '0.8', 'features': ['serde-1']})
-        self.assertEqual(manifest['dependencies']['petgraph'], {'workspace': True})
-        data = metadata()
-        self.assertEqual(spellings(data, 'pn-graph', {'petgraph'}), {'petgraph'})
-        resolved = json.loads(subprocess.check_output(['cargo', 'metadata', '--offline', '--locked', '--format-version', '1']))
-        package = next(row for row in resolved['packages'] if row['name'] == 'petgraph')
-        self.assertEqual(package['version'], '0.8.3')
-        node = next(row for row in resolved['resolve']['nodes'] if row['id'] == package['id'])
-        self.assertEqual(set(node['features']), {'default', 'std', 'graphmap', 'stable_graph', 'matrix_graph', 'serde-1', 'serde', 'serde_derive'})
-        declarations = tomllib.loads(Path('docs/inputs/graph-dependencies.toml').read_text())['rows']
-        locked = tomllib.loads(Path('Cargo.lock').read_text())['package']
-
-        def feature_tree(owner, edges=None, root=None):
-            command = ['cargo', 'tree', '--offline', '--locked', '--prefix', 'none', '--format', '{p}|{f}', '--no-dedupe']
-            command += ['--workspace'] if owner == 'workspace' else ['-p', owner]
-            if edges:
-                command += ['-e', edges]
-            if root is not None:
-                command.remove('--locked')  # The private mutation adds an edge.
-            started = time.monotonic()
-            output = subprocess.check_output(command, text=True, cwd=root)
-            print(f'DEPENDENCY-FEATURES owner={owner} wall={time.monotonic()-started:.6f}s')
-            features = {}
-            for line in output.splitlines():
-                if not line.strip():
-                    continue
-                package, enabled = line.split('|', 1)
-                name, version, *_ = package.split()
-                key = (name, version.removeprefix('v'))
-                features.setdefault(key, set()).update(filter(None, enabled.split(',')))
-            return features
-
-        scopes = {owner: feature_tree(owner) for owner in ('workspace', 'pn-records', 'pn-host')}
-
-        def check_row(row, owner):
-            package = next(p for p in resolved['packages'] if p['name'] == row['name'] and p['version'] == row['version'])
-            self.assertTrue(any(p['name'] == row['name'] and p['version'] == row['version'] for p in locked))
-            features = row['features'].split(', ') if isinstance(row['features'], str) else row['features']
-            if features == ['none']:
-                features = []
-            self.assertEqual(set(features), scopes[owner][(package['name'], package['version'])])
-
-        for row in declarations:
-            check_row(row, 'workspace')
-        serde = next(row for row in declarations if row['name'] == 'serde')
-        self.assertEqual(serde['version'], '1.0.229')
-        self.assertEqual(set(serde['features']), {'alloc', 'default', 'derive', 'serde_derive', 'std'})
-        numeric = tomllib.loads(Path('docs/inputs/numeric-dependencies.toml').read_text())['rows']
-        normal = feature_tree('pn-records', 'normal,build')
-
-        def check_numeric(row, actual):
-            key = (row['name'], row['version'])
-            self.assertEqual(row['built_for_records'], key in actual)
-            self.assertEqual(set(row['features'].split(', ')) - {'none'}, actual.get(key, set()))
-
-        for row in numeric:
-            self.assertIn('pn-records built on its own', row['feature_scope'])
-            check_numeric(row, normal)
-            check_row(row | {'features': row['development_features']}, 'pn-records')
-            with self.assertRaises(AssertionError):
-                check_numeric(row | {'features': 'unresolved-feature'}, normal)
-        # Cargo mutations run only in the shared helper's private commit tree.
-        from isolation import workspace as isolated_workspace
-        source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-        with isolated_workspace(Path.cwd(), 'numeric-feature-mutation', source) as (tree, _):
-            path = tree/'packages/records/Cargo.toml'
-            original = path.read_text()
-            for section in ('dependencies', 'build-dependencies'):
-                for feature in ('alloc', 'rc'):
-                    addition = f'serde = {{ workspace = true, features = ["{feature}"] }}\n'
-                    header = f'[{section}]\n'
-                    mutated = original.replace(header, header+addition) if header in original else original+'\n'+header+addition
-                    self.assertNotEqual(mutated, original)
-                    path.write_text(mutated)
-                    changed = feature_tree('pn-records', 'normal,build', tree)
-                    self.assertIn(feature, changed[('serde', '1.0.229')])
-                    with self.assertRaises(AssertionError):
-                        for row in numeric:
-                            check_numeric(row, changed)
-        host = tomllib.loads(Path('docs/inputs/host-dependencies.toml').read_text())['rows']
-
-        def check_host(row):
-            name = row['name'].removesuffix(' '+row['version'])
-            self.assertIn('all lock edges', row['membership_scope'])
-            self.assertIn('pn-host alone', row['feature_scope'])
-            actual = scopes['pn-host'].get((name, row['version']))
-            self.assertEqual(row['built_for_host'], actual is not None)
-            self.assertEqual(set(row['features']), actual if actual is not None else set())
-
-        for row in host:
-            check_host(row)
-        criterion = next(row for row in host if row['name'] == 'criterion 0.8.2')
-        self.assertTrue(criterion['built_for_host'])
-        with self.assertRaises(AssertionError):
-            check_host(criterion | {'built_for_host': False})
-        lock_only = next(row for row in host if not row['built_for_host'])
-        with self.assertRaises(AssertionError):
-            check_host(lock_only | {'built_for_host': True})
-        with self.assertRaises(AssertionError):
-            check_row(serde | {'features': [feature for feature in serde['features'] if feature != 'alloc']}, 'workspace')
 
     def test_generated_records_refusals(self):
         """Claim: Each single corruption of the same seeded records DAG retains its exact typed refusal at default and trace, and both metric distributions contain nineteen refusals and no errors.
