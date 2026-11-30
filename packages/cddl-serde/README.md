@@ -4,4 +4,4 @@ pn-cddl-serde owns the CDDL syntax tree, lexer, parser, normalized printer and r
 
 The leaf has no tracing dependency. Its invoking theory operation owns observation under (`[ROOT-amend:observe:foundation-leaves]`).
 
-The syntax module, re-exported as `syntax`, is the checked Schema builder's input under (`[ROOT-rule:xchg:document-schema]`). The builder and comment-preserving text pair are built. They provide no CBOR value, document, assigned theory or production schema name. A draft is unheld until checked construction succeeds.
+The syntax module, re-exported as `syntax`, is the checked Schema builder's input under (`[ROOT-rule:xchg:document-schema]`). The builder and comment-preserving text pair are built. They provide no CBOR value, document, assigned theory or production schema name. A draft is unheld until checked construction succeeds. Converting a draft to a builder refuses malformed or unordered comments; finishing a schema checks in every build that the publication's re-read storage fits the declared allocation bound.

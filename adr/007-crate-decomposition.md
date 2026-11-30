@@ -118,7 +118,7 @@ The built pn-hash protocol has no default dependency; blake3 supplies its ordina
 | --- | --- | --- | --- |
 | pn-hash | Independent mirror, ordinary optional backend and standard adapter; built | None | blake3 |
 | pn-cbor-serde | CBOR value/scalar/validation leaf, public serde profiles, omission, Ref, allocation drivers and codec attribute built | None | serde_core, tracing and thiserror (value feature), pn-document-derive (build host) |
-| pn-cddl-serde | CDDL syntax and checked rules-and-comments Schema/text services built; providers live with their owning schema | serde_core, thiserror, tracing | None |
+| pn-cddl-serde | CDDL syntax and checked rules-and-comments Schema/text services built; providers live with their owning schema | thiserror | None |
 | pn-document | CBOR-CDDL evaluator, prepared/borrowed interfaces and reservation owner built; structural declarations and publication designed | pn-cbor-serde, pn-cddl-serde, regexml, thiserror, tracing | pn-document-derive (build host), serde with derive, pn-hash/blake3 |
 | pn-envelope | Existing namespace/version, assigned theories, registry, acceptance and bounded driver extracted; declaration-driven stamped selection designed | pn-document, pn-cbor-serde, pn-cddl-serde, thiserror, tracing | pn-document-derive (build host), pn-document/naming |
 | pn-document-derive | Codec attribute built; document and envelope attributes designed | syn, quote, proc-macro2 | None |

@@ -170,9 +170,7 @@
         },
         {
           "dependencies": [
-            "serde_core",
-            "thiserror",
-            "tracing"
+            "thiserror"
           ],
           "name": "pn-cddl-serde",
           "optional": [],

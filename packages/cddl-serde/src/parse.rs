@@ -1560,6 +1560,14 @@ mod tests {
         assert!(error.line >= 1 && error.column >= 1);
     }
 
+    /// An abandoned member reading must not label a later syntax refusal as a depth refusal.
+    /// ´test:unit:speculative-depth-flag-does-not-escape´
+    #[test]
+    fn speculative_depth_flag_does_not_escape() {
+        let (_, limit) = parse_with_comments("root = { (()) } ]", 4, usize::MAX, 0).expect_err("stray closing token");
+        assert!(limit.is_none());
+    }
+
     /// Eight levels of array nesting — deeper than any real theory — is well
     /// within the bound.
     ///

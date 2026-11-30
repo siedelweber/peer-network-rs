@@ -76,9 +76,14 @@ fn copy_text(value: &str) -> Result<String, std::collections::TryReserveError> {
 }
 
 fn has_blank_line_between(text: &str) -> bool {
-    text.split_terminator('\n')
-        .skip(1)
-        .any(|line| line.trim_matches([' ', '\t', '\r']).is_empty())
+    let mut lines = text.split('\n').skip(1).peekable();
+    while let Some(line) = lines.next() {
+        // The last segment belongs to the comment's own line, not a blank line between rules.
+        if lines.peek().is_some() && line.trim_matches([' ', '\t', '\r']).is_empty() {
+            return true;
+        }
+    }
+    false
 }
 
 pub(crate) fn collected(

@@ -45,7 +45,9 @@ pub struct SchemaLimits {
     pub source_bytes: usize,
     /// Maximum published text bytes.
     pub output_bytes: usize,
-    /// Maximum additional retained bytes in each construction phase.
+    /// Maximum additional retained bytes in each construction phase. It also bounds the storage
+    /// a re-read of the publication would take, checked at finish in every build so that debug
+    /// and release accept the same values.
     pub allocation_bytes: usize,
     /// Maximum charged syntax inspections and publication steps.
     pub work: usize,
@@ -90,7 +92,7 @@ pub enum SchemaBuildError {
         line: u32,
     },
     /// A rule or comment is structurally invalid.
-    #[error("invalid schema structure at rule {rule}")]
+    #[error("invalid schema structure at index {rule}")]
     InvalidStructure {
         /// Zero-based rule or comment index; zero also denotes a whole-value mismatch.
         rule: usize,
@@ -220,7 +222,8 @@ impl SchemaDraft {
     /// Convert an unheld draft into a checked builder; original text replay ends here.
     ///
     /// # Errors
-    /// Refuses storage acquisition if the draft cannot be held for checking.
+    /// Refuses malformed or unordered draft comments and exhausted work or storage bounds,
+    /// including storage acquisition failure.
     pub fn into_builder(self, limits: SchemaLimits) -> Result<SchemaBuilder, SchemaBuildError> {
         for (index, comment) in self.comments.iter().enumerate() {
             if !comment.is_well_formed() || index > 0 && self.comments[index - 1].position.order() > comment.position.order() {
@@ -473,6 +476,7 @@ impl SchemaBuilder {
                 resource: SchemaResource::Work,
             });
         }
+        // A re-read refusal is located in this generated rules text, not the caller's draft.
         let (reparsed, _, parse_visits) =
             parse_with_comments(&text, self.limits.depth, remaining, initial_work).map_err(|(error, limit)| match limit {
                 Some(ParseLimit::Depth) => SchemaBuildError::Limit {
@@ -507,7 +511,8 @@ impl SchemaBuilder {
     /// Check rules, references, comments and publication before lending a Schema.
     ///
     /// # Errors
-    /// Refuses invalid syntax, unresolved names, bad positions and resource limits.
+    /// Refuses invalid syntax, unresolved names, bad positions and resource limits, including
+    /// the storage a re-read of the publication would take in any build.
     pub fn finish(mut self) -> Result<Schema, SchemaBuildError> {
         let shape = self.checked_shape()?;
         for comment in &self.comments {

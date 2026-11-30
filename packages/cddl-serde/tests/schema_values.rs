@@ -203,6 +203,18 @@ fn text_pair_comments() {
         .finish()
         .expect("checked");
     assert_eq!(crlf.comments()[0].position, CommentPosition::BeforeRule(1));
+    for source in [
+        "first = uint\n  ; note\nsecond = tstr\n",
+        "first = uint\r\n  ; note\r\nsecond = tstr\r\n",
+    ] {
+        let indented = parse_schema(source, limits())
+            .expect("indented comment draft")
+            .into_builder(limits())
+            .expect("builder")
+            .finish()
+            .expect("checked");
+        assert_eq!(indented.comments()[0].position, CommentPosition::AfterRule(0));
+    }
 }
 
 /// ´test:integration:shared-shape-keeps-distinct-comments´
@@ -338,7 +350,7 @@ fn parsed_source_obeys_caller_depth() {
             resource: SchemaResource::Depth
         })
     ));
-    let groups = "root = { ((a, b)) }\na = uint\nb = tstr";
+    let groups = "root = { (()) }";
     assert!(matches!(
         parse_schema(groups, SchemaLimits { depth: 2, ..limits() }),
         Err(SchemaBuildError::Limit {
