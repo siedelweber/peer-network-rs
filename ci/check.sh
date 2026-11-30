@@ -155,7 +155,7 @@ step() {
     printf ' OWN_USER_S=%s OWN_SYS_S=%s\n' "${own_user:-unavailable}" "${own_sys:-unavailable}"
 }
 
-first_party=(pn pn-credential-generator pn-interchange documents cli-common execwrap pn-testkit pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde pn-cddl-serde pn-document pn-envelope pn-document-derive)
+first_party=(pn pn-credential-generator pn-interchange documents cli-common pn-environment-context execwrap pn-testkit pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde pn-cddl-serde pn-document pn-envelope pn-document-derive)
 package_args=()
 for package in "${first_party[@]}"; do package_args+=(-p "$package"); done
 guard_members() {

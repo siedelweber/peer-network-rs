@@ -600,6 +600,7 @@ dependencies = [
  "opentelemetry-http",
  "opentelemetry-otlp",
  "opentelemetry_sdk",
+ "pn-environment-context",
  "proc-macro2",
  "quote",
  "secrecy",
@@ -2119,6 +2120,15 @@ dependencies = [
  "proptest",
  "thiserror",
  "tracing",
+]
+
+[[package]]
+name = "pn-environment-context"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde_core",
+ "serde_json",
 ]
 
 [[package]]

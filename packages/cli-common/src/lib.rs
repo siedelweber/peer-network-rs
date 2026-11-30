@@ -16,6 +16,8 @@ mod observation_metrics;
 mod publication;
 pub mod secrets;
 
+pub use pn_environment_context::{EnvironmentArgs, EnvironmentOption, ParsedEnvironment};
+
 pub use publication::{
     BatchPublicationError, PublicationAsset, PublicationChange, PublicationMode, PublicationResult, publish_batch,
     set_publication_mode,
@@ -558,31 +560,10 @@ where
     result
 }
 
-/// The only accepted environment option; its value is read after the full command grammar succeeds.
-#[derive(clap::Args)]
-pub struct EnvironmentArgs {
-    /// Include host environment in operations observation for this invocation.
-    #[arg(long, global = true)]
-    log_environment_context: bool,
-}
-
-/// A command that offers the shared environment option through its own parser.
-pub trait EnvironmentOption {
-    /// Return the successfully parsed shared option.
-    fn environment_args(&self) -> &EnvironmentArgs;
-}
-
 /// A single preparation ticket supplied only by the shared origin runner.
 pub struct EnvironmentParse {
     _private: (),
 }
-
-/// A parsed command, its completed environment decision and its guarded original arguments.
-pub type ParsedEnvironment<T> = (
-    T,
-    observation::EnvironmentSelection,
-    observation::EnvironmentValue<Vec<Vec<u8>>>,
-);
 
 impl EnvironmentParse {
     /// Parse the command and bind its original arguments to the completed decision.
@@ -598,9 +579,20 @@ impl EnvironmentParse {
     where
         T: Parser + EnvironmentOption,
     {
-        let parsed = parse_args_from::<T, _, _>(shared.borrow_for_use().iter().cloned()).map_err(Box::new)?;
-        let selection = observation::complete_environment_selection(parsed.environment_args().log_environment_context);
-        Ok((parsed, selection, arguments.bind_completed(selection)))
+        let scope = crate::observation::scope(
+            "CLICOMMON",
+            "rule:observe:spans",
+            "parse_args_from",
+            &("argument iterator", std::any::type_name::<T>()),
+        );
+        let result = pn_environment_context::parse_from::<T>(arguments, shared)
+            .map_err(|clap_error| Box::new(cli_exit_from_clap_error::<T>(&clap_error)));
+        scope.finish(
+            &result
+                .as_ref()
+                .map(|_| "parsed value has a Parser-only representation contract"),
+        );
+        result
     }
 }
 

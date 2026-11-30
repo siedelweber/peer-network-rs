@@ -1294,6 +1294,15 @@
       "checksum": null
     },
     {
+      "name": "pn-environment-context",
+      "version": "0.1.0",
+      "features": [
+        "parse"
+      ],
+      "source": "workspace:packages/environment-context",
+      "checksum": null
+    },
+    {
       "name": "pn-epoch",
       "version": "0.1.0",
       "features": [

@@ -13,6 +13,7 @@ from devperf import StructuralError
 FEATURE_CLASSES = {
     'pn': {'debug-observation': 'production', 'fixture': 'production'},
     'cli-common': {'debug-observation': 'production', 'observation-test-hook': 'development-only'},
+    'pn-environment-context': {'default': 'production', 'parse': 'production', 'test-support': 'development-only'},
     'documents': {'debug-observation': 'production'}, 'execwrap': {}, 'pn-act-authentication': {}, 'pn-act-profile': {},
     'pn-credential-derivation': {}, 'pn-credential-generator': {'debug-observation': 'production'},
     'pn-epoch': {'default': 'production', 'test-support': 'development-only'},

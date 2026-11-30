@@ -561,6 +561,11 @@
           "name": "document-derive-package",
           "owner": "DOCDERIVE",
           "pattern": "%s\"packages/document-derive/\" *VCHAR"
+        },
+        {
+          "name": "environment-context",
+          "owner": "CLICOMMON",
+          "pattern": "%s\"packages/environment-context/\" *VCHAR"
         }
       ],
       "root_owner": "ROOT"

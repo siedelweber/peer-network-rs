@@ -37,6 +37,7 @@
 | pn-client | GraphQL node counterpart and client workflows | pn-wallet, pn-records, pn-interchange, pn-act-profile | None |
 | pn-command | Node and client JSON command presentation | pn-client, pn, cli-common | None |
 | pn-testkit | Development-only generic runners, models and mocks; no production imports | None | None |
+| pn-environment-context | Host-environment selection and guarded values; private completion after full parsing | serde_core with alloc | clap (parse feature) |
 
 **Model (Boundary pipeline)** · `model:design:pipeline` Records enter graph formation and dependent-closure validation, then title reconstruction. The epoch compiler freezes the completed ledger, cells, recipients, base allocation and emission; certification selects a rung, the solve encloses its equilibrium, and admission checks the final state. Host publication encodes that state and its causes. Replay starts from those causes and reconstructs each stage. Readouts consume the immutable final snapshot. Verification consumes public surfaces as a development-only leaf (`dec:decomposition:crates`). Public API carriage follows (`rec:api:decision`). The designed title stage computes the shared graph and named timeline readings. The current single-owner stage and all its consumers remain scheduled for the coordinated replacement under (`preview:actepoch:title-cuts`); the pipeline grants no successor execution evidence.
 

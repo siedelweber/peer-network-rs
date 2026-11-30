@@ -44651,6 +44651,62 @@
     },
     {
       "source": "path",
+      "identity": "pn-environment-context@0.1.0",
+      "path": "packages/environment-context",
+      "review": {
+        "source_identity": {
+          "name": "pn-environment-context",
+          "version": "0.1.0",
+          "origin": "path",
+          "package_path": "packages/environment-context"
+        },
+        "declarations": [
+          {
+            "path": "Cargo.toml",
+            "member": "license",
+            "license": "AGPL-3.0-only",
+            "license_file": null
+          }
+        ],
+        "selected_evidence": [
+          {
+            "kind": "notice-file",
+            "path": "LICENSE-CODE",
+            "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+          }
+        ],
+        "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
+        "absence": false,
+        "scope": "first-party-notice",
+        "declaration_projection": {
+          "manifest": "packages/environment-context/Cargo.toml",
+          "name": "pn-environment-context",
+          "version": "0.1.0",
+          "member": "license",
+          "raw": {
+            "workspace": true
+          },
+          "workspace_member": "workspace.package.license",
+          "workspace_value": "AGPL-3.0-only",
+          "resolved": "AGPL-3.0-only",
+          "license_file": null,
+          "license_files": [],
+          "notice_paths": []
+        },
+        "declaration_projection_sha256": "368a568414807d3117db5728dc7cf1f1210e7f7fa26636053b7044dcc719ed16",
+        "required_owners": []
+      },
+      "evidence": [
+        {
+          "kind": "notice-file",
+          "path": "LICENSE-CODE",
+          "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+        }
+      ],
+      "owners": []
+    },
+    {
+      "source": "path",
       "identity": "pn-hash@0.1.0",
       "path": "packages/hash",
       "review": {

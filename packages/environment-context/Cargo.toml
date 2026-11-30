@@ -1,0 +1,23 @@
+[package]
+name = "pn-environment-context"
+description = "Parsed host-environment selection and guarded values"
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[features]
+default = []
+parse = ["dep:clap"]
+test-support = []
+
+[dependencies]
+serde_core = { workspace = true, features = ["alloc"] }
+clap = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

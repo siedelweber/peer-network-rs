@@ -55,6 +55,7 @@
       "opentelemetry_sdk 0.33.1",
       "percent-encoding 2.3.2",
       "pin-project-lite 0.2.17",
+      "pn-environment-context 0.1.0",
       "ppv-lite86 0.2.21",
       "proc-macro2 1.0.107",
       "prost 0.14.4",
@@ -154,6 +155,7 @@
       "opentelemetry_sdk 0.33.1",
       "percent-encoding 2.3.2",
       "pin-project-lite 0.2.17",
+      "pn-environment-context 0.1.0",
       "ppv-lite86 0.2.21",
       "proc-macro2 1.0.107",
       "prost 0.14.4",
@@ -267,6 +269,7 @@
       "opentelemetry_sdk 0.33.1",
       "percent-encoding 2.3.2",
       "pin-project-lite 0.2.17",
+      "pn-environment-context 0.1.0",
       "potential_utf 0.1.6",
       "ppv-lite86 0.2.21",
       "proc-macro2 1.0.107",
@@ -434,6 +437,7 @@
       "pest_stack_guard 1.0.1",
       "pin-project-lite 0.2.17",
       "pn 0.1.0",
+      "pn-environment-context 0.1.0",
       "pn-interchange 0.1.0",
       "polling 3.11.0",
       "ppv-lite86 0.2.21",
@@ -654,6 +658,7 @@
       "pn-act-authentication 0.1.0",
       "pn-act-profile 0.1.0",
       "pn-credential-derivation 0.1.0",
+      "pn-environment-context 0.1.0",
       "pn-epoch 0.1.0",
       "pn-fixtures 0.1.0",
       "pn-graph 0.1.0",
@@ -1007,6 +1012,7 @@
       "pin-project-lite 0.2.17",
       "pn-credential-derivation 0.1.0",
       "pn-credential-generator 0.1.0",
+      "pn-environment-context 0.1.0",
       "pn-secret-home 0.1.0",
       "ppv-lite86 0.2.21",
       "proc-macro2 1.0.107",
@@ -1050,6 +1056,31 @@
       "zerocopy 0.8.63",
       "zeroize 1.9.1",
       "zmij 1.0.23"
+    ],
+    "pn-environment-context": [
+      "pn-environment-context 0.1.0",
+      "serde_core 1.0.229"
+    ],
+    "pn-environment-context-2": [
+      "anstream 1.0.0",
+      "anstyle 1.0.14",
+      "anstyle-parse 1.0.0",
+      "anstyle-query 1.1.5",
+      "clap 4.6.7",
+      "clap_builder 4.6.7",
+      "clap_derive 4.6.7",
+      "clap_lex 1.1.1",
+      "colorchoice 1.0.5",
+      "heck 0.5.0",
+      "is_terminal_polyfill 1.70.2",
+      "pn-environment-context 0.1.0",
+      "proc-macro2 1.0.107",
+      "quote 1.0.47",
+      "serde_core 1.0.229",
+      "strsim 0.11.1",
+      "syn 3.0.10",
+      "unicode-ident 1.0.27",
+      "utf8parse 0.2.2"
     ],
     "pn-epoch": [
       "autocfg 1.5.1",
@@ -1206,6 +1237,7 @@
       "pn-act-authentication 0.1.0",
       "pn-act-profile 0.1.0",
       "pn-credential-derivation 0.1.0",
+      "pn-environment-context 0.1.0",
       "pn-epoch 0.1.0",
       "pn-fixtures 0.1.0",
       "pn-graph 0.1.0",
@@ -1443,6 +1475,7 @@
       "pn-act-authentication 0.1.0",
       "pn-act-profile 0.1.0",
       "pn-credential-derivation 0.1.0",
+      "pn-environment-context 0.1.0",
       "pn-epoch 0.1.0",
       "pn-graph 0.1.0",
       "pn-host 0.1.0",
@@ -1654,6 +1687,7 @@
       "pn-act-authentication 0.1.0",
       "pn-act-profile 0.1.0",
       "pn-credential-derivation 0.1.0",
+      "pn-environment-context 0.1.0",
       "pn-epoch 0.1.0",
       "pn-graph 0.1.0",
       "pn-host 0.1.0",
@@ -2301,6 +2335,68 @@
         "debug-observation"
       ],
       "list": "pn-credential-generator"
+    },
+    {
+      "package": "pn-environment-context",
+      "default_features": true,
+      "features": [],
+      "list": "pn-environment-context"
+    },
+    {
+      "package": "pn-environment-context",
+      "default_features": true,
+      "features": [
+        "parse"
+      ],
+      "list": "pn-environment-context-2"
+    },
+    {
+      "package": "pn-environment-context",
+      "default_features": true,
+      "features": [
+        "test-support"
+      ],
+      "list": "pn-environment-context"
+    },
+    {
+      "package": "pn-environment-context",
+      "default_features": true,
+      "features": [
+        "parse",
+        "test-support"
+      ],
+      "list": "pn-environment-context-2"
+    },
+    {
+      "package": "pn-environment-context",
+      "default_features": false,
+      "features": [],
+      "list": "pn-environment-context"
+    },
+    {
+      "package": "pn-environment-context",
+      "default_features": false,
+      "features": [
+        "parse"
+      ],
+      "list": "pn-environment-context-2"
+    },
+    {
+      "package": "pn-environment-context",
+      "default_features": false,
+      "features": [
+        "test-support"
+      ],
+      "list": "pn-environment-context"
+    },
+    {
+      "package": "pn-environment-context",
+      "default_features": false,
+      "features": [
+        "parse",
+        "test-support"
+      ],
+      "list": "pn-environment-context-2"
     },
     {
       "package": "pn-epoch",

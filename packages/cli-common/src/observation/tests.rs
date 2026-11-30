@@ -99,7 +99,13 @@ fn environment_selection_lifecycle() {
         serde_json::to_value(arguments).unwrap(),
         json!([b"environment-fixture".to_vec(), b"--log-environment-context".to_vec()])
     );
-    let second = complete_environment_selection(false);
+    let second_shared = vec![OsString::from("environment-fixture")];
+    let (_, second, _) = crate::EnvironmentParse { _private: () }
+        .parse::<EnvironmentFixtureArgs>(
+            EnvironmentSelection::denied().value(second_shared.clone()),
+            &EnvironmentSelection::denied().value(second_shared),
+        )
+        .unwrap();
     observation.emit(json!({"kind":"fixture", "environment":selected.value("host-path")}));
     let rows = records(&observation, &capture);
     let emitted: Vec<_> = rows.iter().filter(|row| row["kind"] == "fixture").collect();
@@ -138,8 +144,8 @@ fn environment_generic_capture() {
     with_fixture_subscriber(&observation, || {
         let denied = environment_capture_fixture(EnvironmentSelection::denied().value("planted-environment"));
         observation.emit(json!({"kind":"fixture", "field":denied, "domain":"public-domain", "exchange":17}));
-        let selected = complete_environment_selection(true);
-        observation.emit(json!({"kind":"selection-complete"}));
+        let selected = EnvironmentSelection::allowed_for_test();
+        observation.emit(json!({"kind":"allowed-token"}));
         let allowed = environment_capture_fixture(selected.value("planted-environment"));
         observation.emit(json!({"kind":"fixture", "field":allowed}));
     });
@@ -150,7 +156,7 @@ fn environment_generic_capture() {
     assert_eq!(fixture_rows[0]["domain"], "public-domain");
     assert_eq!(fixture_rows[0]["exchange"], 17);
     assert_eq!(fixture_rows[1]["field"], "planted-environment");
-    let allowed_at = rows.iter().position(|row| row["kind"] == "selection-complete").unwrap();
+    let allowed_at = rows.iter().position(|row| row["kind"] == "allowed-token").unwrap();
     let denied_rows: Vec<_> = rows[..allowed_at].iter().filter(|row| row["kind"] == "trace").collect();
     assert!(denied_rows.len() >= 2, "denied argument and return must be captured");
     assert!(denied_rows.iter().all(|row| !row.to_string().contains("planted-environment")));
