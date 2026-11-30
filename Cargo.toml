@@ -96,6 +96,8 @@ print_stderr = { level = "deny", priority = 0 }
 print_stdout = { level = "deny", priority = 0 }
 style = { level = "deny", priority = -1 }
 suspicious = { level = "deny", priority = -1 }
+todo = { level = "deny", priority = 0 }
+unimplemented = { level = "deny", priority = 0 }
 
 # Thin LTO provides most full-LTO cross-crate inlining at a fraction of link time.
 # One codegen unit lets the optimiser see each crate whole. Dev and test retain
