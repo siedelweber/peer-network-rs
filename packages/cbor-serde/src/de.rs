@@ -5,14 +5,14 @@ use serde_core::de::{self, DeserializeSeed, EnumAccess, IntoDeserializer, MapAcc
 
 use crate::frame::{Account, Frame};
 use crate::grammar::{ItemHead, MajorSeven, item_head, read_head_with, read_major_seven, read_payload};
-use crate::profile::{Error, ErrorKind, Limits, Mode, Profile, Repr};
+use crate::profile::{CodecProfile, Error, ErrorKind, Key, Layout, Limits, Mode, Profile, Repr};
 
 struct Decoder<'de, 's> {
     input: &'de [u8],
     position: usize,
     frames: &'s mut [Frame],
     account: Account,
-    profile: &'s Profile,
+    profile: Profile,
     active: Option<usize>,
 }
 
@@ -55,6 +55,34 @@ impl<'de, 's> Decoder<'de, 's> {
             return Err(self.fail(ErrorKind::Shape));
         }
         Ok(value)
+    }
+
+    fn read_one_profile<R>(&mut self, child: Profile, read: impl FnOnce(&mut Self) -> Result<R, Error>) -> Result<R, Error> {
+        let next = self.profile.descend(child).map_err(|kind| self.fail(kind))?;
+        next.validate_local().map_err(|kind| self.fail(kind))?;
+        let previous = std::mem::replace(&mut self.profile, next);
+        let result = self.read_one(read);
+        self.profile = previous;
+        result
+    }
+
+    fn declared_key(&mut self, members: &'static [crate::Member]) -> Result<usize, Error> {
+        let head = self.next()?;
+        match head {
+            ItemHead::Unsigned(value) => members
+                .iter()
+                .position(|member| member.key() == Key::Unsigned(value))
+                .ok_or_else(|| self.fail(ErrorKind::Shape)),
+            ItemHead::Text(count) => {
+                let bytes = self.payload(count)?;
+                let text = std::str::from_utf8(bytes).map_err(|_| self.fail(ErrorKind::Canonical))?;
+                members
+                    .iter()
+                    .position(|member| matches!(member.key(), Key::Text(name) if name == text))
+                    .ok_or_else(|| self.fail(ErrorKind::Shape))
+            }
+            _ => Err(self.fail(ErrorKind::Shape)),
+        }
     }
 
     fn next(&mut self) -> Result<ItemHead, Error> {
@@ -201,6 +229,7 @@ impl<'de, 's> Decoder<'de, 's> {
     }
 
     fn begin<'a>(&'a mut self, kind: u8) -> Result<Access<'a, 'de, 's>, Error> {
+        let layout = *self.profile.layout();
         let start = self.position;
         let head = self.next()?;
         let ((4, ItemHead::Array { count, indefinite }) | (5, ItemHead::Map { count, indefinite })) = (kind, head) else {
@@ -227,6 +256,9 @@ impl<'de, 's> Decoder<'de, 's> {
             status: AccessStatus::Open,
             pending: false,
             outer,
+            layout,
+            pending_member: None,
+            logical: 0,
         })
     }
 
@@ -258,6 +290,42 @@ pub fn from_slice<'de, T: Deserialize<'de>>(
     from_seed(bytes, std::marker::PhantomData::<T>, profile, scratch, limits)
 }
 
+/// Decode through a type's immutable profile metadata.
+///
+/// # Errors
+/// Refuses malformed or unsupported bytes, profile conflicts, incomplete
+/// visitors and exhausted caller bounds without returning a partial value.
+pub fn from_profiled_slice<'de, T: Deserialize<'de> + CodecProfile>(
+    bytes: &'de [u8],
+    scratch: &mut [Frame],
+    limits: Limits,
+) -> Result<T, Error> {
+    T::PROFILE.validate_local().map_err(|kind| Error::new(kind, None))?;
+    from_slice(bytes, &T::PROFILE, scratch, limits)
+}
+
+/// Decode into a type that owns all of its returned data.
+///
+/// This driver accepts the same grammar as `from_slice`; chunked strings
+/// remain unsupported until staged reading is admitted.
+///
+/// # Errors
+/// Refuses malformed or unsupported bytes, exhausted limits, or failure to
+/// reserve the bounded internal frame storage.
+#[cfg(feature = "alloc")]
+pub fn from_owned<T: serde_core::de::DeserializeOwned>(bytes: &[u8], profile: &Profile, limits: Limits) -> Result<T, Error> {
+    if bytes.len() > limits.bytes {
+        return Err(Error::new(ErrorKind::Limit, Some(0)));
+    }
+    let slots = limits.scratch.min(bytes.len().saturating_mul(2));
+    let mut frames = Vec::new();
+    frames
+        .try_reserve_exact(slots)
+        .map_err(|_| Error::new(ErrorKind::Output, None))?;
+    frames.resize(slots, Frame::empty());
+    from_slice(bytes, profile, &mut frames, limits)
+}
+
 /// Decode one root through a caller-supplied seed, preserving input borrows.
 ///
 /// # Errors
@@ -277,7 +345,7 @@ pub fn from_seed<'de, S: DeserializeSeed<'de>>(
         position: 0,
         frames: scratch,
         account: Account::new(limits),
-        profile,
+        profile: *profile,
         active: None,
     };
     let value = decoder.read_one(|decoder| seed.deserialize(decoder))?;
@@ -293,6 +361,53 @@ struct Access<'a, 'de, 's> {
     status: AccessStatus,
     pending: bool,
     outer: Option<usize>,
+    layout: Layout,
+    pending_member: Option<usize>,
+    logical: usize,
+}
+
+struct Absent;
+
+impl<'de> de::Deserializer<'de> for Absent {
+    type Error = Error;
+
+    fn deserialize_any<V: Visitor<'de>>(self, _: V) -> Result<V::Value, Error> {
+        Err(Error::new(ErrorKind::Shape, None))
+    }
+
+    fn deserialize_option<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        visitor.visit_none()
+    }
+
+    serde_core::forward_to_deserialize_any! {
+        bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
+        bytes byte_buf unit unit_struct newtype_struct seq tuple tuple_struct map struct enum
+        identifier ignored_any
+    }
+}
+
+struct Present<'a, 'de, 's> {
+    decoder: &'a mut Decoder<'de, 's>,
+    child: Profile,
+}
+
+impl<'de> de::Deserializer<'de> for Present<'_, 'de, '_> {
+    type Error = Error;
+
+    fn deserialize_option<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
+        self.decoder
+            .read_one_profile(self.child, |decoder| visitor.visit_some(decoder))
+    }
+
+    fn deserialize_any<V: Visitor<'de>>(self, _: V) -> Result<V::Value, Error> {
+        Err(self.decoder.fail(ErrorKind::Shape))
+    }
+
+    serde_core::forward_to_deserialize_any! {
+        bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
+        bytes byte_buf unit unit_struct newtype_struct seq tuple tuple_struct map
+        struct enum identifier ignored_any
+    }
 }
 
 #[derive(PartialEq, Eq)]
@@ -341,10 +456,42 @@ impl Access<'_, '_, '_> {
 
     fn finish(mut self) -> Result<(), Error> {
         if !self.next_available()? && !self.pending {
+            if let Layout::Struct(members) = self.layout
+                && self.decoder.profile.repr() == Repr::Map
+            {
+                if self.decoder.profile.mode() == Mode::Canonical {
+                    self.check_missing(members, members.len())?;
+                } else if self.decoder.profile.none_policy() == crate::NonePolicy::Explicit {
+                    if self.decoder.frames[self.index].seen != members.len() {
+                        return Err(self.decoder.fail(ErrorKind::Shape));
+                    }
+                } else {
+                    for (member_index, member) in members.iter().enumerate() {
+                        if !matches!(member.child()().layout(), Layout::Option(_))
+                            && !(self.index + 1..self.decoder.account.used)
+                                .any(|slot| self.decoder.frames[slot].direct == member_index)
+                        {
+                            return Err(self.decoder.fail(ErrorKind::Shape));
+                        }
+                    }
+                }
+            }
             self.status = AccessStatus::Closed;
             return Ok(());
         }
         Err(self.decoder.fail(ErrorKind::Shape))
+    }
+
+    fn check_missing(&mut self, members: &[crate::Member], until: usize) -> Result<(), Error> {
+        for member in &members[self.logical..until] {
+            if self.decoder.profile.none_policy() != crate::NonePolicy::Omit
+                || !matches!(member.child()().layout(), Layout::Option(_))
+            {
+                return Err(self.decoder.fail(ErrorKind::Shape));
+            }
+        }
+        self.logical = until;
+        Ok(())
     }
 }
 
@@ -366,10 +513,51 @@ impl Drop for Access<'_, '_, '_> {
 impl<'de> SeqAccess<'de> for Access<'_, 'de, '_> {
     type Error = Error;
     fn next_element_seed<T: DeserializeSeed<'de>>(&mut self, seed: T) -> Result<Option<T::Value>, Error> {
+        if let Layout::Struct(members) = self.layout
+            && self.decoder.profile.none_policy() == crate::NonePolicy::Omit
+            && self.remaining == Some(0)
+            && let Some(member) = members.get(self.logical)
+        {
+            if !matches!(member.child()().layout(), Layout::Option(_)) {
+                return Err(self.decoder.fail(ErrorKind::Shape));
+            }
+            self.logical = self
+                .logical
+                .checked_add(1)
+                .ok_or_else(|| self.decoder.fail(ErrorKind::Overflow))?;
+            return seed.deserialize(Absent).map(Some).map_err(|error| self.decoder.track(error));
+        }
         if !self.next_available()? {
             return Ok(None);
         }
-        let value = self.decoder.read_one(|decoder| seed.deserialize(decoder))?;
+        let at = self.logical;
+        self.logical = self
+            .logical
+            .checked_add(1)
+            .ok_or_else(|| self.decoder.fail(ErrorKind::Overflow))?;
+        let child = match self.layout {
+            Layout::Sequence(child) => Some(child()),
+            Layout::Tuple(children) => Some(children.get(at).ok_or_else(|| self.decoder.fail(ErrorKind::Shape))?()),
+            Layout::Struct(members) => Some(members.get(at).ok_or_else(|| self.decoder.fail(ErrorKind::Shape))?.child()()),
+            Layout::Option(child) if at == 1 => Some(child()),
+            Layout::Option(_) | Layout::Dynamic => None,
+            _ => return Err(self.decoder.fail(ErrorKind::Shape)),
+        };
+        let value = if let Layout::Struct(members) = self.layout
+            && self.decoder.profile.none_policy() == crate::NonePolicy::Omit
+            && let Some(member) = members.get(at)
+            && let Layout::Option(inner) = member.child()().layout()
+        {
+            seed.deserialize(Present {
+                decoder: self.decoder,
+                child: inner(),
+            })
+            .map_err(|error| self.decoder.track(error))?
+        } else if let Some(child) = child {
+            self.decoder.read_one_profile(child, |decoder| seed.deserialize(decoder))?
+        } else {
+            self.decoder.read_one(|decoder| seed.deserialize(decoder))?
+        };
         self.count()?;
         Ok(Some(value))
     }
@@ -388,7 +576,25 @@ impl<'de> MapAccess<'de> for Access<'_, 'de, '_> {
             return Ok(None);
         }
         let start = self.decoder.position;
-        let key = self.decoder.read_one(|decoder| seed.deserialize(decoder))?;
+        let key = if let Layout::Struct(members) = self.layout {
+            let member = self.decoder.read_one(|decoder| decoder.declared_key(members))?;
+            if self.decoder.profile.mode() == Mode::Canonical {
+                if member < self.logical {
+                    return Err(self.decoder.fail(ErrorKind::Shape));
+                }
+                self.check_missing(members, member)?;
+                self.logical = member.checked_add(1).ok_or_else(|| self.decoder.fail(ErrorKind::Overflow))?;
+            }
+            self.pending_member = Some(member);
+            seed.deserialize(serde_core::de::value::BorrowedStrDeserializer::<Error>::new(
+                members[member].serde_name(),
+            ))
+            .map_err(|error| self.decoder.track(error))?
+        } else if let Layout::Map { key: child, .. } = self.layout {
+            self.decoder.read_one_profile(child(), |decoder| seed.deserialize(decoder))?
+        } else {
+            self.decoder.read_one(|decoder| seed.deserialize(decoder))?
+        };
         let end = self.decoder.position;
         if self.decoder.profile.mode() == Mode::Canonical {
             if let Some((from, to)) = self.decoder.frames[self.index].prior {
@@ -417,8 +623,10 @@ impl<'de> MapAccess<'de> for Access<'_, 'de, '_> {
                 }
             }
             let slot = self.decoder.account.reserve(1, self.decoder.frames.len())?;
+            // A general map's retained key slot also remembers the declared member for completeness.
             self.decoder.frames[slot] = Frame {
                 key: Some((start, end)),
+                direct: self.pending_member.unwrap_or(0),
                 ..Frame::empty()
             };
         }
@@ -430,7 +638,28 @@ impl<'de> MapAccess<'de> for Access<'_, 'de, '_> {
         if !self.pending {
             return Err(self.decoder.fail(ErrorKind::Shape));
         }
-        let value = self.decoder.read_one(|decoder| seed.deserialize(decoder))?;
+        let value = match self.layout {
+            Layout::Map { value: child, .. } => self.decoder.read_one_profile(child(), |decoder| seed.deserialize(decoder))?,
+            Layout::Struct(members) => {
+                let index = self
+                    .pending_member
+                    .take()
+                    .ok_or_else(|| self.decoder.fail(ErrorKind::Shape))?;
+                if self.decoder.profile.none_policy() == crate::NonePolicy::Omit
+                    && let Layout::Option(inner) = members[index].child()().layout()
+                {
+                    seed.deserialize(Present {
+                        decoder: self.decoder,
+                        child: inner(),
+                    })
+                    .map_err(|error| self.decoder.track(error))?
+                } else {
+                    self.decoder
+                        .read_one_profile(members[index].child()(), |decoder| seed.deserialize(decoder))?
+                }
+            }
+            _ => self.decoder.read_one(|decoder| seed.deserialize(decoder))?,
+        };
         self.pending = false;
         self.count()?;
         Ok(value)
@@ -520,7 +749,13 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
         let value = match (count, marker) {
             (1, 0) => visitor.visit_none()?,
             (2, 1) => {
-                let value = access.decoder.read_one(|decoder| visitor.visit_some(decoder))?;
+                let value = if let Layout::Option(child) = access.layout {
+                    access
+                        .decoder
+                        .read_one_profile(child(), |decoder| visitor.visit_some(decoder))?
+                } else {
+                    access.decoder.read_one(|decoder| visitor.visit_some(decoder))?
+                };
                 access.count()?;
                 value
             }
@@ -537,7 +772,11 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
         self.deserialize_unit(visitor)
     }
     fn deserialize_newtype_struct<V: Visitor<'de>>(self, _: &'static str, visitor: V) -> Result<V::Value, Error> {
-        self.read_one(|decoder| visitor.visit_newtype_struct(decoder))
+        if let Layout::Newtype(child) = self.profile.layout() {
+            self.read_one_profile(child(), |decoder| visitor.visit_newtype_struct(decoder))
+        } else {
+            self.read_one(|decoder| visitor.visit_newtype_struct(decoder))
+        }
     }
     fn deserialize_seq<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Error> {
         let mut access = self.begin(4)?;
@@ -569,8 +808,15 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
         fields: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Error> {
+        if let Layout::Struct(members) = self.profile.layout()
+            && (members.len() != fields.len() || members.iter().zip(fields).any(|(member, name)| member.serde_name() != *name))
+        {
+            return Err(self.fail(ErrorKind::Shape));
+        }
         if self.profile.repr() == Repr::Map {
             self.deserialize_map(visitor)
+        } else if self.profile.none_policy() == crate::NonePolicy::Omit {
+            self.deserialize_seq(visitor)
         } else {
             self.deserialize_tuple(fields.len(), visitor)
         }
@@ -578,9 +824,20 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
     fn deserialize_enum<V: Visitor<'de>>(
         self,
         _: &'static str,
-        _: &'static [&'static str],
+        names: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Error> {
+        if let Layout::Enum(variants) = self.profile.layout()
+            && variants.iter().any(|variant| {
+                usize::try_from(variant.index())
+                    .ok()
+                    .and_then(|index| names.get(index))
+                    .copied()
+                    != Some(variant.serde_name())
+            })
+        {
+            return Err(self.fail(ErrorKind::Shape));
+        }
         let mut access = self.begin(4)?;
         let Some(count) = access.remaining else {
             return Err(access.decoder.fail(ErrorKind::Shape));
@@ -589,10 +846,21 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
             return Err(access.decoder.fail(ErrorKind::Shape));
         }
         let variant = u32::try_from(access.decoder.unsigned()?).map_err(|_| access.decoder.fail(ErrorKind::Shape))?;
+        let (payload, name) = if let Layout::Enum(variants) = access.layout {
+            let found = variants
+                .iter()
+                .find(|candidate| candidate.index() == variant)
+                .ok_or_else(|| access.decoder.fail(ErrorKind::Shape))?;
+            (Some(found.payload()), Some(found.serde_name()))
+        } else {
+            (None, None)
+        };
         access.count()?;
         let value = visitor.visit_enum(EnumValue {
             access: &mut access,
             variant,
+            payload,
+            name,
         })?;
         access.finish()?;
         Ok(value)
@@ -608,15 +876,20 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
 struct EnumValue<'a, 'b, 'de, 's> {
     access: &'a mut Access<'b, 'de, 's>,
     variant: u32,
+    payload: Option<&'static Layout>,
+    name: Option<&'static str>,
 }
 
 impl<'de> EnumAccess<'de> for EnumValue<'_, '_, 'de, '_> {
     type Error = Error;
     type Variant = Self;
     fn variant_seed<V: DeserializeSeed<'de>>(self, seed: V) -> Result<(V::Value, Self::Variant), Error> {
-        let value = seed
-            .deserialize(self.variant.into_deserializer())
-            .map_err(|error| self.access.decoder.track(error))?;
+        let value = if let Some(name) = self.name {
+            seed.deserialize(serde_core::de::value::BorrowedStrDeserializer::<Error>::new(name))
+        } else {
+            seed.deserialize(self.variant.into_deserializer())
+        }
+        .map_err(|error| self.access.decoder.track(error))?;
         Ok((value, self))
     }
 }
@@ -624,31 +897,76 @@ impl<'de> EnumAccess<'de> for EnumValue<'_, '_, 'de, '_> {
 impl<'de> VariantAccess<'de> for EnumValue<'_, '_, 'de, '_> {
     type Error = Error;
     fn unit_variant(self) -> Result<(), Error> {
+        if self.payload.is_some_and(|layout| !matches!(layout, Layout::Unit)) {
+            return Err(self.access.decoder.fail(ErrorKind::Shape));
+        }
         if self.access.remaining != Some(0) {
             return Err(self.access.decoder.fail(ErrorKind::Shape));
         }
         Ok(())
     }
     fn newtype_variant_seed<T: DeserializeSeed<'de>>(self, seed: T) -> Result<T::Value, Error> {
+        if self.payload.is_some_and(|layout| !matches!(layout, Layout::Newtype(_))) {
+            return Err(self.access.decoder.fail(ErrorKind::Shape));
+        }
         if self.access.remaining != Some(1) {
             return Err(self.access.decoder.fail(ErrorKind::Shape));
         }
-        let value = self.access.decoder.read_one(|decoder| seed.deserialize(decoder))?;
+        let value = if let Some(Layout::Newtype(child)) = self.payload {
+            self.access
+                .decoder
+                .read_one_profile(child(), |decoder| seed.deserialize(decoder))?
+        } else {
+            self.access.decoder.read_one(|decoder| seed.deserialize(decoder))?
+        };
         self.access.count()?;
         Ok(value)
     }
     fn tuple_variant<V: Visitor<'de>>(self, len: usize, visitor: V) -> Result<V::Value, Error> {
+        if self.payload.is_some_and(|layout| !matches!(layout, Layout::Tuple(_))) {
+            return Err(self.access.decoder.fail(ErrorKind::Shape));
+        }
         if self.access.remaining != Some(1) {
             return Err(self.access.decoder.fail(ErrorKind::Shape));
         }
-        let value = self
-            .access
-            .decoder
-            .read_one(|decoder| de::Deserializer::deserialize_tuple(decoder, len, visitor))?;
+        let value = if let Some(layout) = self.payload {
+            let profile = self.access.decoder.profile.with_effective_layout(layout);
+            self.access
+                .decoder
+                .read_one_profile(profile, |decoder| de::Deserializer::deserialize_tuple(decoder, len, visitor))?
+        } else {
+            self.access
+                .decoder
+                .read_one(|decoder| de::Deserializer::deserialize_tuple(decoder, len, visitor))?
+        };
         self.access.count()?;
         Ok(value)
     }
     fn struct_variant<V: Visitor<'de>>(self, fields: &'static [&'static str], visitor: V) -> Result<V::Value, Error> {
-        self.tuple_variant(fields.len(), visitor)
+        if self.payload.is_some_and(|layout| {
+            !matches!(layout, Layout::Struct(members) if members.len() == fields.len()
+                && members.iter().zip(fields).all(|(member, name)| member.serde_name() == *name))
+        }) {
+            return Err(self.access.decoder.fail(ErrorKind::Shape));
+        }
+        if self.access.remaining != Some(1) {
+            return Err(self.access.decoder.fail(ErrorKind::Shape));
+        }
+        let value = if let Some(layout) = self.payload {
+            let profile = self.access.decoder.profile.with_effective_layout(layout);
+            self.access.decoder.read_one_profile(profile, |decoder| {
+                if profile.none_policy() == crate::NonePolicy::Omit {
+                    de::Deserializer::deserialize_seq(decoder, visitor)
+                } else {
+                    de::Deserializer::deserialize_tuple(decoder, fields.len(), visitor)
+                }
+            })?
+        } else {
+            self.access
+                .decoder
+                .read_one(|decoder| de::Deserializer::deserialize_tuple(decoder, fields.len(), visitor))?
+        };
+        self.access.count()?;
+        Ok(value)
     }
 }

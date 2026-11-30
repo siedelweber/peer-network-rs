@@ -166,7 +166,7 @@
             "tracing and thiserror (value feature)",
             "pn-document-derive (build host)"
           ],
-          "role": "CBOR value/scalar/validation leaf and raw explicit-profile slice bridge built; metadata, omission, Ref, allocation drivers and codec attribute designed"
+          "role": "CBOR value/scalar/validation leaf, public serde profiles, omission, Ref and allocation drivers built; codec attribute designed"
         },
         {
           "dependencies": [

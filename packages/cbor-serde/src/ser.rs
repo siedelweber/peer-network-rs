@@ -8,7 +8,7 @@ use serde_core::ser::{
 
 use crate::frame::{Account, Frame};
 use crate::grammar::write_head_with;
-use crate::profile::{Error, ErrorKind, Limits, Mode, Profile, Repr};
+use crate::profile::{CodecProfile, Error, ErrorKind, Layout, Limits, Mode, Profile, Repr};
 
 struct Output<'a> {
     bytes: &'a mut [u8],
@@ -28,7 +28,48 @@ struct Encoder<'a, 's> {
     output: Output<'a>,
     frames: &'s mut [Frame],
     account: Account,
-    profile: &'s Profile,
+    profile: Profile,
+    plans: &'s [Frame],
+    next_plan: usize,
+}
+
+struct WordOnly<'w, 'a, 's> {
+    writer: &'w mut Encoder<'a, 's>,
+    seen: &'w mut bool,
+}
+
+impl WordOnly<'_, '_, '_> {
+    fn refuse() -> Error {
+        Error::new(ErrorKind::Shape, None)
+    }
+}
+
+impl ser::Serializer for WordOnly<'_, '_, '_> {
+    type Ok = ();
+    type Error = Error;
+    type SerializeSeq = ser::Impossible<(), Error>;
+    type SerializeTuple = ser::Impossible<(), Error>;
+    type SerializeTupleStruct = ser::Impossible<(), Error>;
+    type SerializeTupleVariant = ser::Impossible<(), Error>;
+    type SerializeMap = ser::Impossible<(), Error>;
+    type SerializeStruct = ser::Impossible<(), Error>;
+    type SerializeStructVariant = ser::Impossible<(), Error>;
+
+    fn serialize_bytes(self, value: &[u8]) -> Result<(), Error> {
+        if value.len() != 32 {
+            return Err(Self::refuse());
+        }
+        ser::Serializer::serialize_bytes(self.writer, value)?;
+        *self.seen = true;
+        Ok(())
+    }
+    fn serialize_none(self) -> Result<(), Error> {
+        Err(Self::refuse())
+    }
+    fn serialize_some<T: Serialize + ?Sized>(self, _: &T) -> Result<(), Error> {
+        Err(Self::refuse())
+    }
+    crate::option_event::reject_events!();
 }
 
 impl<'a, 's> Encoder<'a, 's> {
@@ -36,6 +77,15 @@ impl<'a, 's> Encoder<'a, 's> {
         value.serialize(&mut *self).inspect_err(|error| {
             self.account.failure.get_or_insert(error.kind());
         })
+    }
+
+    fn child_profile<T: Serialize + ?Sized>(&mut self, value: &T, child: Profile) -> Result<(), Error> {
+        let next = self.profile.descend(child).map_err(|kind| self.account.fail(kind, None))?;
+        next.validate_local().map_err(|kind| self.account.fail(kind, None))?;
+        let previous = std::mem::replace(&mut self.profile, next);
+        let result = self.child(value);
+        self.profile = previous;
+        result
     }
 
     fn write(&mut self, bytes: &[u8]) -> Result<(), Error> {
@@ -73,6 +123,30 @@ impl<'a, 's> Encoder<'a, 's> {
     }
 
     fn begin<'w>(&'w mut self, major: u8, count: Option<usize>, is_map: bool) -> Result<Compound<'w, 'a, 's>, Error> {
+        let layout = *self.profile.layout();
+        self.begin_layout(major, count, is_map, layout)
+    }
+
+    fn begin_layout<'w>(
+        &'w mut self,
+        major: u8,
+        mut count: Option<usize>,
+        is_map: bool,
+        layout: Layout,
+    ) -> Result<Compound<'w, 'a, 's>, Error> {
+        let source_expected = count;
+        if matches!(layout, Layout::Struct(_)) && self.profile.none_policy() == crate::NonePolicy::Omit {
+            count = self
+                .plans
+                .get(self.next_plan)
+                .and_then(|frame| frame.expected)
+                .ok_or_else(|| self.account.fail(ErrorKind::Shape, None))
+                .map(Some)?;
+            self.next_plan = self
+                .next_plan
+                .checked_add(1)
+                .ok_or_else(|| self.account.fail(ErrorKind::Overflow, None))?;
+        }
         self.item()?;
         if count.is_none() && self.profile.mode() == Mode::Canonical {
             return Err(self.account.fail(ErrorKind::Shape, None));
@@ -94,6 +168,9 @@ impl<'a, 's> Encoder<'a, 's> {
             is_map,
             indefinite: count.is_none(),
             outer: None,
+            layout,
+            omitted: false,
+            source_expected,
         })
     }
 
@@ -149,12 +226,26 @@ impl<'a, 's> Encoder<'a, 's> {
         self.frames[index].pending = true;
         Ok(())
     }
+
+    fn variant_layout(&mut self, index: u32, name: &'static str) -> Result<Option<&'static Layout>, Error> {
+        if let Layout::Enum(variants) = self.profile.layout() {
+            let variant = variants
+                .iter()
+                .find(|variant| variant.index() == index && variant.serde_name() == name)
+                .ok_or_else(|| self.account.fail(ErrorKind::Shape, None))?;
+            Ok(Some(variant.payload()))
+        } else {
+            Ok(None)
+        }
+    }
 }
 
 /// Serialize one value into caller-owned storage, returning only a completed prefix length.
 ///
 /// On refusal or unwinding, the prefix written by this call is cleared. Bytes after
 /// that prefix are never touched. The caller supplies every bound and frame slot.
+/// A declared struct with omitted members needs a count pass and is refused
+/// before writing; use `to_profiled_slice` or `to_vec` for that profile.
 ///
 /// # Errors
 /// Refuses unsupported events, inconsistent counts, exhausted ceilings or output,
@@ -169,6 +260,23 @@ pub fn to_slice<T: Serialize + ?Sized>(
     scratch: &mut [Frame],
     limits: Limits,
 ) -> Result<usize, Error> {
+    if profile.none_policy() == crate::NonePolicy::Omit && matches!(profile.layout(), Layout::Struct(_)) {
+        return Err(Error::new(ErrorKind::Shape, None));
+    }
+    write_with_plan(value, *profile, out, scratch, &[], limits, None)
+}
+
+fn write_with_plan<T: Serialize + ?Sized>(
+    value: &T,
+    profile: Profile,
+    out: &mut [u8],
+    scratch: &mut [Frame],
+    plans: &[Frame],
+    limits: Limits,
+    plan: Option<(usize, usize)>,
+) -> Result<usize, Error> {
+    let mut account = Account::new(limits);
+    account.work = plan.map_or(0, |(_, work)| work);
     let mut writer = Encoder {
         output: Output {
             bytes: out,
@@ -176,8 +284,10 @@ pub fn to_slice<T: Serialize + ?Sized>(
             armed: true,
         },
         frames: scratch,
-        account: Account::new(limits),
+        account,
         profile,
+        plans,
+        next_plan: 0,
     };
     let result = value.serialize(&mut writer);
     if let Some(kind) = writer.account.failure {
@@ -185,9 +295,100 @@ pub fn to_slice<T: Serialize + ?Sized>(
     }
     result?;
     writer.account.finish()?;
+    if writer.next_plan != plans.len() || plan.is_some_and(|(bytes, _)| bytes != writer.output.written) {
+        return Err(writer.account.fail(ErrorKind::Shape, None));
+    }
     let written = writer.output.written;
     writer.output.armed = false;
     Ok(written)
+}
+
+/// Write a type through its immutable profile metadata into caller-owned storage.
+///
+/// One work limit covers both the count and emission passes; for a pure value
+/// this can require about twice the work of the single-pass raw `to_slice`.
+/// Item, byte and depth bounds apply separately to each pass.
+///
+/// # Errors
+/// Refuses the same byte, shape and resource failures as `to_slice`, including
+/// an explicitly general child beneath a canonical parent.
+///
+/// # Panics
+/// A panic in a caller's `Serialize` implementation propagates after prefix cleanup.
+pub fn to_profiled_slice<T: Serialize + CodecProfile + ?Sized>(
+    value: &T,
+    out: &mut [u8],
+    scratch: &mut [Frame],
+    limits: Limits,
+) -> Result<usize, Error> {
+    T::PROFILE.validate_local().map_err(|kind| Error::new(kind, None))?;
+    let plan = crate::count::count(value, T::PROFILE, scratch, limits)?;
+    if plan.frame_slots() > scratch.len() {
+        return Err(Error::new(ErrorKind::Scratch, None));
+    }
+    let (plans, frames) = scratch.split_at_mut(plan.plan_slots);
+    write_with_plan(
+        value,
+        T::PROFILE,
+        out,
+        frames,
+        plans,
+        limits,
+        Some((plan.output_bytes(), plan.work_used)),
+    )
+}
+
+/// Count a pure typed traversal without publishing output or demanding references.
+///
+/// The plan promises neither duplicate freedom nor success of a later write.
+///
+/// # Errors
+/// Refuses unsupported events, inconsistent counts, exhausted bounds, or
+/// failure to reserve bounded plan storage.
+#[doc(hidden)]
+pub fn encoded_profiled_len<T: Serialize + CodecProfile + ?Sized>(value: &T, limits: Limits) -> Result<crate::LengthPlan, Error> {
+    crate::count::length(value, T::PROFILE, limits)
+}
+
+/// Serialize a raw explicit profile into fallibly reserved owned storage.
+///
+/// One work limit covers counting and emission together, while item, byte and
+/// depth bounds apply to each pass. A pure value can need about twice the
+/// work of the single-pass raw `to_slice`.
+///
+/// # Errors
+/// Refuses unsupported events, inconsistent counts, exhausted bounds or an
+/// allocation request that cannot be satisfied.
+///
+/// # Panics
+/// A panic in a caller's `Serialize` implementation propagates after cleanup.
+#[cfg(feature = "alloc")]
+pub fn to_vec<T: Serialize + ?Sized>(value: &T, profile: &Profile, limits: Limits) -> Result<Vec<u8>, Error> {
+    let (plan, plans) = crate::count::owned(value, *profile, limits)?;
+    let mut out = Vec::new();
+    out.try_reserve_exact(plan.output_bytes())
+        .map_err(|_| Error::new(ErrorKind::Output, None))?;
+    out.resize(plan.output_bytes(), 0);
+    let frame_count = plan
+        .frame_slots()
+        .checked_sub(plan.plan_slots)
+        .ok_or_else(|| Error::new(ErrorKind::Overflow, None))?;
+    let mut frames = Vec::new();
+    frames
+        .try_reserve_exact(frame_count)
+        .map_err(|_| Error::new(ErrorKind::Output, None))?;
+    frames.resize(frame_count, Frame::empty());
+    let written = write_with_plan(
+        value,
+        *profile,
+        &mut out,
+        &mut frames,
+        &plans,
+        limits,
+        Some((plan.output_bytes(), plan.work_used)),
+    )?;
+    out.truncate(written);
+    Ok(out)
 }
 
 struct Compound<'w, 'a, 's> {
@@ -196,11 +397,74 @@ struct Compound<'w, 'a, 's> {
     is_map: bool,
     indefinite: bool,
     outer: Option<usize>,
+    layout: Layout,
+    omitted: bool,
+    source_expected: Option<usize>,
+}
+
+struct WriterOptional<'c, 'w, 'a, 's> {
+    compound: &'c mut Compound<'w, 'a, 's>,
+    key: crate::Key,
+    child: crate::ChildProfile,
+}
+
+impl crate::option_event::OptionalMember for WriterOptional<'_, '_, '_, '_> {
+    fn none(&mut self) -> Result<(), Error> {
+        let frame = &mut self.compound.writer.frames[self.compound.index];
+        frame.direct = frame
+            .direct
+            .checked_add(1)
+            .ok_or_else(|| self.compound.writer.account.fail(ErrorKind::Overflow, None))?;
+        self.compound.omitted = true;
+        Ok(())
+    }
+
+    fn some<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Error> {
+        let frame = &mut self.compound.writer.frames[self.compound.index];
+        frame.direct = frame
+            .direct
+            .checked_add(1)
+            .ok_or_else(|| self.compound.writer.account.fail(ErrorKind::Overflow, None))?;
+        if !self.compound.is_map && self.compound.omitted {
+            return Err(self.compound.writer.account.fail(ErrorKind::Shape, None));
+        }
+        if self.compound.is_map {
+            self.compound.key(&self.key)?;
+        }
+        self.compound.writer.child_profile(value, (self.child)())?;
+        if self.compound.is_map {
+            self.compound.writer.frames[self.compound.index].pending = false;
+        }
+        self.compound.element_count()
+    }
 }
 
 impl Compound<'_, '_, '_> {
     fn element<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Error> {
-        self.writer.child(value)?;
+        let at = if matches!(self.layout, Layout::Struct(_)) {
+            self.writer.frames[self.index].direct
+        } else {
+            self.writer.frames[self.index].seen
+        };
+        let child = match self.layout {
+            Layout::Sequence(child) => Some(child()),
+            Layout::Tuple(children) => Some(children
+                .get(at)
+                .ok_or_else(|| self.writer.account.fail(ErrorKind::Shape, None))?(
+            )),
+            Layout::Struct(members) => Some(members
+                .get(at)
+                .ok_or_else(|| self.writer.account.fail(ErrorKind::Shape, None))?
+                .child()()),
+            Layout::Option(child) if at == 1 => Some(child()),
+            Layout::Option(_) | Layout::Dynamic => None,
+            _ => return Err(self.writer.account.fail(ErrorKind::Shape, None)),
+        };
+        if let Some(child) = child {
+            self.writer.child_profile(value, child)?;
+        } else {
+            self.writer.child(value)?;
+        }
         let Some(next) = self.writer.frames[self.index].seen.checked_add(1) else {
             return Err(self.writer.account.fail(ErrorKind::Overflow, None));
         };
@@ -213,7 +477,11 @@ impl Compound<'_, '_, '_> {
             return Err(self.writer.account.fail(ErrorKind::Shape, None));
         }
         let start = self.writer.output.written;
-        self.writer.child(value)?;
+        if let Layout::Map { key, .. } = self.layout {
+            self.writer.child_profile(value, key())?;
+        } else {
+            self.writer.child(value)?;
+        }
         self.writer.key_complete(self.index, start)
     }
 
@@ -221,7 +489,17 @@ impl Compound<'_, '_, '_> {
         if !self.writer.frames[self.index].pending {
             return Err(self.writer.account.fail(ErrorKind::Shape, None));
         }
-        self.writer.child(value)?;
+        match self.layout {
+            Layout::Map { value: child, .. } => self.writer.child_profile(value, child())?,
+            Layout::Struct(members) => {
+                let at = self.writer.frames[self.index].direct;
+                let member = members
+                    .get(at)
+                    .ok_or_else(|| self.writer.account.fail(ErrorKind::Shape, None))?;
+                self.writer.child_profile(value, member.child()())?;
+            }
+            _ => self.writer.child(value)?,
+        }
         self.writer.frames[self.index].pending = false;
         self.element_count()
     }
@@ -235,6 +513,11 @@ impl Compound<'_, '_, '_> {
     }
 
     fn end(self) -> Result<(), Error> {
+        if let Layout::Struct(members) = self.layout
+            && (self.writer.frames[self.index].direct != members.len() || self.source_expected != Some(members.len()))
+        {
+            return Err(self.writer.account.fail(ErrorKind::Shape, None));
+        }
         self.writer.finish_frame(self.index, self.is_map, self.indefinite)?;
         if let Some(outer) = self.outer {
             self.writer.finish_frame(outer, false, false)?;
@@ -305,7 +588,39 @@ impl SerializeStruct for Compound<'_, '_, '_> {
     type Ok = ();
     type Error = Error;
     fn serialize_field<T: Serialize + ?Sized>(&mut self, key: &'static str, value: &T) -> Result<(), Error> {
-        if self.is_map {
+        if let Layout::Struct(members) = self.layout {
+            let at = self.writer.frames[self.index].direct;
+            let member = members
+                .get(at)
+                .ok_or_else(|| self.writer.account.fail(ErrorKind::Shape, None))?;
+            if member.serde_name() != key {
+                return Err(self.writer.account.fail(ErrorKind::Shape, None));
+            }
+            if self.writer.profile.none_policy() == crate::NonePolicy::Omit
+                && let Layout::Option(inner) = member.child()().layout()
+            {
+                let mut event = WriterOptional {
+                    compound: self,
+                    key: member.key(),
+                    child: *inner,
+                };
+                return value.serialize(crate::option_event::Event(&mut event));
+            }
+            if !self.is_map && self.omitted {
+                return Err(self.writer.account.fail(ErrorKind::Shape, None));
+            }
+            if self.is_map {
+                self.key(&member.key())?;
+                self.map_value(value)?;
+            } else {
+                self.element(value)?;
+            }
+            self.writer.frames[self.index].direct = self.writer.frames[self.index]
+                .direct
+                .checked_add(1)
+                .ok_or_else(|| self.writer.account.fail(ErrorKind::Overflow, None))?;
+            Ok(())
+        } else if self.is_map {
             self.key(key)?;
             self.map_value(value)
         } else {
@@ -320,8 +635,8 @@ impl SerializeStruct for Compound<'_, '_, '_> {
 impl SerializeStructVariant for Compound<'_, '_, '_> {
     type Ok = ();
     type Error = Error;
-    fn serialize_field<T: Serialize + ?Sized>(&mut self, _: &'static str, value: &T) -> Result<(), Error> {
-        self.element(value)
+    fn serialize_field<T: Serialize + ?Sized>(&mut self, key: &'static str, value: &T) -> Result<(), Error> {
+        SerializeStruct::serialize_field(self, key, value)
     }
     fn end(self) -> Result<(), Error> {
         self.end()
@@ -438,24 +753,55 @@ impl<'w, 'a, 's> ser::Serializer for &'w mut Encoder<'a, 's> {
     fn serialize_unit_struct(self, _: &'static str) -> Result<(), Error> {
         self.serialize_unit()
     }
-    fn serialize_unit_variant(self, _: &'static str, index: u32, _: &'static str) -> Result<(), Error> {
+    fn serialize_unit_variant(self, _: &'static str, index: u32, name: &'static str) -> Result<(), Error> {
+        if let Some(payload) = self.variant_layout(index, name)?
+            && !matches!(payload, Layout::Unit)
+        {
+            return Err(self.account.fail(ErrorKind::Shape, None));
+        }
         let mut compound = self.begin(4, Some(1), false)?;
+        compound.layout = Layout::Dynamic;
         compound.element(&index)?;
         compound.end()
     }
-    fn serialize_newtype_struct<T: Serialize + ?Sized>(self, _: &'static str, value: &T) -> Result<(), Error> {
-        value.serialize(self)
+    fn serialize_newtype_struct<T: Serialize + ?Sized>(self, name: &'static str, value: &T) -> Result<(), Error> {
+        if name == crate::reference::REFERENCE_NAME {
+            let mut seen = false;
+            value.serialize(WordOnly {
+                writer: self,
+                seen: &mut seen,
+            })?;
+            if !seen {
+                return Err(self.account.fail(ErrorKind::Shape, None));
+            }
+            return Ok(());
+        }
+        if let Layout::Newtype(child) = self.profile.layout() {
+            self.child_profile(value, child())
+        } else {
+            value.serialize(self)
+        }
     }
     fn serialize_newtype_variant<T: Serialize + ?Sized>(
         self,
         _: &'static str,
         index: u32,
-        _: &'static str,
+        variant_name: &'static str,
         value: &T,
     ) -> Result<(), Error> {
+        let payload = self.variant_layout(index, variant_name)?;
+        if payload.is_some_and(|layout| !matches!(layout, Layout::Newtype(_))) {
+            return Err(self.account.fail(ErrorKind::Shape, None));
+        }
         let mut compound = self.begin(4, Some(2), false)?;
+        compound.layout = Layout::Dynamic;
         compound.element(&index)?;
-        compound.element(value)?;
+        if let Some(Layout::Newtype(child)) = payload {
+            compound.writer.child_profile(value, child())?;
+            compound.element_count()?;
+        } else {
+            compound.element(value)?;
+        }
         compound.end()
     }
     fn serialize_seq(self, len: Option<usize>) -> Result<Self::SerializeSeq, Error> {
@@ -471,14 +817,20 @@ impl<'w, 'a, 's> ser::Serializer for &'w mut Encoder<'a, 's> {
         self,
         _: &'static str,
         index: u32,
-        _: &'static str,
+        variant_name: &'static str,
         len: usize,
     ) -> Result<Self::SerializeTupleVariant, Error> {
+        let payload = self.variant_layout(index, variant_name)?;
+        if payload.is_some_and(|layout| !matches!(layout, Layout::Tuple(_))) {
+            return Err(self.account.fail(ErrorKind::Shape, None));
+        }
         let mut outer = self.begin(4, Some(2), false)?;
+        outer.layout = Layout::Dynamic;
         outer.element(&index)?;
         outer.element_count()?;
         let outer_index = outer.index;
-        let mut inner = outer.writer.begin(4, Some(len), false)?;
+        let inner_layout = payload.copied().unwrap_or(Layout::Dynamic);
+        let mut inner = outer.writer.begin_layout(4, Some(len), false, inner_layout)?;
         inner.outer = Some(outer_index);
         Ok(inner)
     }
@@ -496,14 +848,20 @@ impl<'w, 'a, 's> ser::Serializer for &'w mut Encoder<'a, 's> {
         self,
         _: &'static str,
         index: u32,
-        _: &'static str,
+        variant_name: &'static str,
         len: usize,
     ) -> Result<Self::SerializeStructVariant, Error> {
+        let payload = self.variant_layout(index, variant_name)?;
+        if payload.is_some_and(|layout| !matches!(layout, Layout::Struct(_))) {
+            return Err(self.account.fail(ErrorKind::Shape, None));
+        }
         let mut outer = self.begin(4, Some(2), false)?;
+        outer.layout = Layout::Dynamic;
         outer.element(&index)?;
         outer.element_count()?;
         let outer_index = outer.index;
-        let mut inner = outer.writer.begin(4, Some(len), false)?;
+        let inner_layout = payload.copied().unwrap_or(Layout::Dynamic);
+        let mut inner = outer.writer.begin_layout(4, Some(len), false, inner_layout)?;
         inner.outer = Some(outer_index);
         Ok(inner)
     }

@@ -4,6 +4,7 @@ local_inputs = [
   ['packages/cbor-serde/tests/validation.rs', 'fmt,clippy,tests,linter,observation-syntax', ''],
   ['packages/cbor-serde/tests/shapes.rs', 'fmt,clippy,tests,linter,observation-syntax', ''],
   ['packages/cbor-serde/tests/profiles.rs', 'fmt,clippy,tests,linter,observation-syntax', ''],
+  ['packages/cbor-serde/tests/ref_word.rs', 'fmt,clippy,tests,linter,observation-syntax', ''],
   ['packages/cbor-serde/tests/completion.rs', 'fmt,clippy,tests,linter,observation-syntax', ''],
 ]
 foreach row : local_inputs

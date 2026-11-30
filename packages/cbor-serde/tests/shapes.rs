@@ -3,7 +3,10 @@
 use pn_cbor_serde::serde::de::{self, EnumAccess, MapAccess, SeqAccess, VariantAccess, Visitor};
 use pn_cbor_serde::serde::ser::{SerializeMap, SerializeSeq, SerializeStruct, SerializeStructVariant, SerializeTupleVariant};
 use pn_cbor_serde::serde::{Deserialize, Serialize};
-use pn_cbor_serde::{ErrorKind, Frame, Limits, Mode, NonePolicy, Profile, Repr, from_slice, to_slice};
+use pn_cbor_serde::{
+    CodecProfile, ErrorKind, Frame, Key, Layout, Limits, Member, Mode, NonePolicy, Profile, Repr, Variant, from_profiled_slice,
+    from_slice, to_profiled_slice, to_slice,
+};
 
 fn limits() -> Limits {
     Limits {
@@ -29,6 +32,38 @@ enum Four {
     Struct { a: u8, b: bool },
 }
 
+fn child_u8() -> Profile {
+    <u8 as CodecProfile>::PROFILE
+}
+
+fn child_bool() -> Profile {
+    <bool as CodecProfile>::PROFILE
+}
+
+impl CodecProfile for Four {
+    const PROFILE: Profile = match Profile::declared(
+        Mode::Canonical,
+        Repr::Array,
+        NonePolicy::Explicit,
+        &Layout::Enum(&[
+            Variant::new("Unit", 0, &Layout::Unit),
+            Variant::new("New", 1, &Layout::Newtype(child_u8)),
+            Variant::new("Tuple", 2, &Layout::Tuple(&[child_u8, child_bool])),
+            Variant::new(
+                "Struct",
+                3,
+                &Layout::Struct(&[
+                    Member::new("a", Key::Unsigned(0), child_u8),
+                    Member::new("b", Key::Unsigned(1), child_bool),
+                ]),
+            ),
+        ]),
+    ) {
+        Some(profile) => profile,
+        None => panic!("invalid Four layout"),
+    };
+}
+
 impl Serialize for Four {
     fn serialize<S: pn_cbor_serde::serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {
@@ -52,6 +87,31 @@ impl Serialize for Four {
 
 impl<'de> Deserialize<'de> for Four {
     fn deserialize<D: de::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct VariantId(u32);
+        impl<'de> Deserialize<'de> for VariantId {
+            fn deserialize<D: de::Deserializer<'de>>(decoder: D) -> Result<Self, D::Error> {
+                struct IdVisitor;
+                impl Visitor<'_> for IdVisitor {
+                    type Value = VariantId;
+                    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        f.write_str("a declared variant")
+                    }
+                    fn visit_u32<E: de::Error>(self, index: u32) -> Result<Self::Value, E> {
+                        Ok(VariantId(index))
+                    }
+                    fn visit_str<E: de::Error>(self, name: &str) -> Result<Self::Value, E> {
+                        match name {
+                            "Unit" => Ok(VariantId(0)),
+                            "New" => Ok(VariantId(1)),
+                            "Tuple" => Ok(VariantId(2)),
+                            "Struct" => Ok(VariantId(3)),
+                            _ => Err(E::custom("variant")),
+                        }
+                    }
+                }
+                decoder.deserialize_identifier(IdVisitor)
+            }
+        }
         struct FourVisitor;
         struct PairVisitor;
         impl<'de> Visitor<'de> for PairVisitor {
@@ -71,7 +131,7 @@ impl<'de> Deserialize<'de> for Four {
                 f.write_str("four forms")
             }
             fn visit_enum<A: EnumAccess<'de>>(self, data: A) -> Result<Self::Value, A::Error> {
-                let (index, variant) = data.variant::<u32>()?;
+                let (VariantId(index), variant) = data.variant::<VariantId>()?;
                 match index {
                     0 => {
                         variant.unit_variant()?;
@@ -187,6 +247,74 @@ fn shape_roundtrip() {
             );
         }
     }
+    let mut out = [0u8; 32];
+    let mut frames = [Frame::empty(); 16];
+    for (value, literal) in [
+        (Four::Unit, &[0x81, 0x00][..]),
+        (Four::New(7), &[0x82, 0x01, 0x07][..]),
+        (Four::Tuple(7, true), &[0x82, 0x02, 0x82, 0x07, 0xf5][..]),
+        (Four::Struct { a: 7, b: true }, &[0x82, 0x03, 0x82, 0x07, 0xf5][..]),
+    ] {
+        let written = to_profiled_slice(&value, &mut out, &mut frames, limits()).expect("typed enum write");
+        assert_eq!(&out[..written], literal);
+        assert_eq!(
+            from_profiled_slice::<Four>(literal, &mut frames, limits()).expect("typed enum read"),
+            value
+        );
+    }
+}
+
+/// Declared variants must agree with their serde visitors.
+/// ´test:integration:declared-variant-layouts-match-their-visitors´
+#[test]
+fn declared_variant_layouts_match_their_visitors() {
+    static WRONG_NAME: Layout = Layout::Enum(&[Variant::new("Other", 0, &Layout::Unit)]);
+    static SWAPPED_NAMES: Layout = Layout::Enum(&[
+        Variant::new("New", 0, &Layout::Unit),
+        Variant::new("Unit", 1, &Layout::Newtype(child_u8)),
+    ]);
+    static WRONG_TUPLE: Layout = Layout::Enum(&[Variant::new(
+        "Tuple",
+        2,
+        &Layout::Struct(&[
+            Member::new("a", Key::Unsigned(0), child_u8),
+            Member::new("b", Key::Unsigned(1), child_bool),
+        ]),
+    )]);
+    static WRONG_STRUCT: Layout = Layout::Enum(&[Variant::new("Struct", 3, &Layout::Tuple(&[child_u8, child_bool]))]);
+    static WRONG_FIELDS: Layout = Layout::Enum(&[Variant::new(
+        "Struct",
+        3,
+        &Layout::Struct(&[
+            Member::new("a", Key::Unsigned(0), child_u8),
+            Member::new("c", Key::Unsigned(1), child_bool),
+        ]),
+    )]);
+    static REPEATED_PAYLOAD: Layout = Layout::Enum(&[Variant::new(
+        "Struct",
+        3,
+        &Layout::Struct(&[
+            Member::new("a", Key::Unsigned(0), child_u8),
+            Member::new("a", Key::Unsigned(1), child_bool),
+        ]),
+    )]);
+    let mut frames = [Frame::empty(); 16];
+    for (layout, bytes) in [
+        (&WRONG_NAME, &[0x81, 0x00][..]),
+        (&SWAPPED_NAMES, &[0x81, 0x00][..]),
+        (&WRONG_TUPLE, &[0x82, 0x02, 0x82, 0x07, 0xf5][..]),
+        (&WRONG_STRUCT, &[0x82, 0x03, 0x82, 0x07, 0xf5][..]),
+        (&WRONG_FIELDS, &[0x82, 0x03, 0x82, 0x07, 0xf5][..]),
+    ] {
+        let profile = Profile::declared(Mode::Canonical, Repr::Array, NonePolicy::Explicit, layout).expect("local declaration");
+        assert_eq!(
+            from_slice::<Four>(bytes, &profile, &mut frames, limits())
+                .expect_err("inconsistent variant")
+                .kind(),
+            ErrorKind::Shape
+        );
+    }
+    assert!(Profile::declared(Mode::Canonical, Repr::Array, NonePolicy::Explicit, &REPEATED_PAYLOAD).is_none());
 }
 
 /// Explicit options preserve their two shapes at the root.
