@@ -1510,13 +1510,13 @@
     {
       "budget": "pure-suite",
       "case_budget_reasons": {
-        "pn-act-profile::tests::commitment_trace_privacy": "The complete recipe and observation-mode matrix retains independent child collectors, authenticated artifact expansion, fixed digests and zero-loss accounting."
+        "pn-act-profile::tests::commitment_trace_ordinary": "The complete recipe and observation-mode matrix retains independent child collectors, authenticated artifact expansion, fixed digests and zero-loss accounting."
       },
       "case_budgets": {
-        "pn-act-profile::tests::commitment_trace_privacy": "calibrated-act-profile-commitment-trace-privacy-case"
+        "pn-act-profile::tests::commitment_trace_ordinary": "calibrated-act-profile-commitment-trace-ordinary-case"
       },
       "cases": [
-        "pn-act-profile::tests::commitment_trace_privacy",
+        "pn-act-profile::tests::commitment_trace_ordinary",
         "pn-act-profile::tests::fixed_recipes_and_controls",
         "pn-act-profile::tests::proposal_projection_vectors",
         "pn-act-profile::tests::opened_replay",

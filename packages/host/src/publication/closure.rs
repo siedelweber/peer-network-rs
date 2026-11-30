@@ -7,7 +7,6 @@ use pn_interchange::{Array, Bytes, Value};
 use pn_records::ActId;
 use pn_records::closure::{ClosureAct, ClosureDependencyOpener, ClosureHeader, DependencyProof, SuppliedOpening};
 use pn_records::commitments::ProposalCommitment;
-use secrecy::SecretBox;
 
 const ACT_LIMIT: usize = 2_097_152;
 const PROOF_LIMIT: usize = 262_453;
@@ -514,8 +513,8 @@ pub fn compare_proof<H: ClosureHeader>(
         recipe: profile::PROPOSAL_RECIPE.to_owned(),
         bytes: *proof.proposal(),
     };
-    let blinding = proof.host_dependency_blinding_value().to_vec().into();
-    let dependencies = SecretBox::new(Box::new(DependencyIds(proof.dependencies().to_vec())));
+    let blinding = proof.host_dependency_blinding_value().to_vec();
+    let dependencies = DependencyIds(proof.dependencies().to_vec());
     let computed = profile::dependency_commitment(proof.id(), &proposal, &blinding, &dependencies).map_err(profile_cause)?;
     if computed.bytes != *proof.dependency() {
         return Err(ProofError::OpeningMismatch);

@@ -1,13 +1,12 @@
 //! Caller-selected third formation. Equality here authenticates no anchor.
 //! (´def:profile:version-three´)
 use super::{
-    DependencyIds, array, author_blinding_value_format, hash_with_limits, identifier, license_projection, projection, public,
-    publish, quantities_projection, role, schema, secret_length, signed_i64, text, valid_id,
+    DependencyIds, array, author_blinding_value_format, bytes, hash_with_limits, identifier, license_projection, projection,
+    public, publish, quantities_projection, role, schema, signed_i64, text, valid_id,
 };
-use pn_interchange::{Bytes, SecretValue, Value};
+use pn_interchange::{Bytes, EncodingUsage, Value};
 use pn_records::commitments::{ContentCommitment, DependencyCommitment, ProposalCommitment};
 use pn_records::{ActId, CandidateLeg, Layout, PublicReference, Role, StructuralBody};
-use secrecy::{SecretBox, SecretSlice};
 
 /// Third proposal recipe, selected by the caller.
 pub const PROPOSAL_RECIPE: &str = "pn-act-profile/act-proposal/v3";
@@ -76,18 +75,18 @@ pub struct ProposalBody {
     pub signed_extension: Vec<u8>,
 }
 
-/// A supplied content opening; protected bytes have no public accessor.
+/// A supplied content opening with ordinary domain bytes.
 #[derive(Debug)]
 pub struct ContentPair {
-    pub payload: SecretSlice<u8>,
-    pub author_content_blinding_value: SecretSlice<u8>,
+    pub payload: Vec<u8>,
+    pub author_content_blinding_value: Vec<u8>,
 }
 
 /// An opaque received pre-digest with its asserted `ActId` association.
 #[derive(Debug)]
 pub struct ContentPreDigest {
     pub act: ActId,
-    pub bytes: SecretSlice<u8>,
+    pub bytes: Vec<u8>,
 }
 
 /// The Actor's computed P, constructible only from the complete opening.
@@ -467,25 +466,26 @@ pub fn compare_body(body: &ProposalBody, expected_body: &ProposalBody) -> Result
     Ok(())
 }
 
-fn frame_hash(recipe: &str, tag: &str, fields: Vec<SecretValue>) -> Result<SecretSlice<u8>, ProfileError> {
+fn frame_hash(recipe: &str, tag: &str, fields: Vec<Value>) -> Result<Vec<u8>, ProfileError> {
     let encoded_value_limit = PREIMAGE_LIMIT - recipe.len() - 1;
     hash_with_limits(recipe, tag, fields, encoded_value_limit, encoded_value_limit + 65_536).map_err(|_| ProfileError::Bound)
 }
 
-fn check_author(id: &ActId, value: &SecretSlice<u8>) -> Result<(), ProfileError> {
+fn check_author(id: &ActId, value: &[u8]) -> Result<(), ProfileError> {
     author_blinding_value_format(id, value).map_err(|_| ProfileError::Blinding)
 }
 
-fn check_host(value: &SecretSlice<u8>) -> Result<(), ProfileError> {
+fn check_host(value: &[u8]) -> Result<(), ProfileError> {
     super::host_blinding_value_format(value).map_err(|_| ProfileError::Blinding)
 }
 
-fn dependency_projection(list: &SecretBox<DependencyIds>) -> Result<SecretValue, ProfileError> {
+fn dependency_projection(list: &DependencyIds) -> Result<Value, ProfileError> {
     let (value, count) = super::dependencies(list, None).map_err(|_| ProfileError::Dependencies)?;
+    let mut usage = EncodingUsage::default();
     let bytes = value
-        .to_secret_canonical_bytes(DEPENDENCY_LIMIT)
+        .to_canonical_bytes_budgeted(DEPENDENCY_LIMIT, &mut usage, |_| Ok(()))
         .map_err(|_| ProfileError::Dependencies)?;
-    check_dependency_bounds(count, secret_length(&bytes))?;
+    check_dependency_bounds(count, bytes.len())?;
     Ok(value)
 }
 
@@ -497,14 +497,14 @@ fn check_dependency_bounds(count: usize, encoded_bytes: usize) -> Result<(), Pro
     }
 }
 
-fn received(id: &ActId, content: &ContentPreDigest, cause: ProfileError) -> Result<SecretValue, ProfileError> {
-    if !valid_id(id) || content.act != *id || secret_length(&content.bytes) != 32 {
+fn received(id: &ActId, content: &ContentPreDigest, cause: ProfileError) -> Result<Value, ProfileError> {
+    if !valid_id(id) || content.act != *id || content.bytes.len() != 32 {
         return Err(cause);
     }
-    Ok(SecretValue::Bytes(content.bytes.clone()))
+    Ok(bytes(content.bytes.clone()))
 }
 
-/// Compute the protected hY for a full opening.
+/// Compute hY for a full opening.
 /// # Errors
 /// Refuses I, author blinding form or the complete preimage bound.
 #[tracing::instrument(
@@ -527,8 +527,8 @@ pub fn content_pre_digest(id: &ActId, pair: &ContentPair) -> Result<ContentPreDi
         "PN-content-pre-v3",
         vec![
             public(identifier(id)),
-            SecretValue::Bytes(pair.author_content_blinding_value.clone()),
-            SecretValue::Bytes(pair.payload.clone()),
+            bytes(pair.author_content_blinding_value.clone()),
+            bytes(pair.payload.clone()),
         ],
     )?;
     Ok(ContentPreDigest {
@@ -540,23 +540,23 @@ pub fn content_pre_digest(id: &ActId, pair: &ContentPair) -> Result<ContentPreDi
 fn proposal_from_checked(
     body: &ProposalBody,
     projected: Value,
-    content: SecretValue,
-    author_dependency_blinding_value: &SecretSlice<u8>,
-    dependency: SecretValue,
+    content: Value,
+    author_dependency_blinding_value: &[u8],
+    dependency: Value,
 ) -> Result<ProposalCommitment, ProfileError> {
     let h_d = frame_hash(
         PROPOSAL_RECIPE,
         "PN-dependency-pre-v3",
         vec![
             public(identifier(&body.id)),
-            SecretValue::Bytes(author_dependency_blinding_value.clone()),
+            bytes(author_dependency_blinding_value),
             dependency,
         ],
     )?;
     let digest = frame_hash(
         PROPOSAL_RECIPE,
         "PN-act-proposal-v3",
-        vec![public(projected), content, SecretValue::Bytes(h_d)],
+        vec![public(projected), content, bytes(h_d)],
     )?;
     Ok(ProposalCommitment {
         recipe: PROPOSAL_RECIPE.into(),
@@ -580,8 +580,8 @@ fn proposal_from_checked(
 pub fn proposal_commitment(
     body: &ProposalBody,
     content_pre_digest: &ContentPreDigest,
-    author_dependency_blinding_value: &SecretSlice<u8>,
-    dependencies: &SecretBox<DependencyIds>,
+    author_dependency_blinding_value: &[u8],
+    dependencies: &DependencyIds,
 ) -> Result<ProposalCommitment, ProfileError> {
     let projected = body_projection(body)?;
     let content = received(&body.id, content_pre_digest, ProfileError::ContentPreDigest)?;
@@ -590,7 +590,7 @@ pub fn proposal_commitment(
     proposal_from_checked(body, projected, content, author_dependency_blinding_value, dependency)
 }
 
-/// Compute P from the Actor's complete private opening.
+/// Compute P from the Actor's complete supplied opening.
 /// # Errors
 /// Refuses B3, blinding, dependency or preimage defects in order.
 #[tracing::instrument(
@@ -606,8 +606,8 @@ pub fn proposal_commitment(
 pub fn computed_proposal_commitment(
     body: &ProposalBody,
     content_pair: &ContentPair,
-    author_dependency_blinding_value: &SecretSlice<u8>,
-    dependencies: &SecretBox<DependencyIds>,
+    author_dependency_blinding_value: &[u8],
+    dependencies: &DependencyIds,
 ) -> Result<ComputedProposalCommitment, ProfileError> {
     let projected = body_projection(body)?;
     check_author(&body.id, &content_pair.author_content_blinding_value)?;
@@ -617,7 +617,7 @@ pub fn computed_proposal_commitment(
     let proposal = proposal_from_checked(
         body,
         projected,
-        SecretValue::Bytes(content.bytes),
+        bytes(content.bytes),
         author_dependency_blinding_value,
         dependency,
     )?;
@@ -641,8 +641,8 @@ pub fn proposal_matches_supplied_commitment(
     body: &ProposalBody,
     recorded_proposal: &ProposalCommitment,
     content_pre_digest: &ContentPreDigest,
-    author_dependency_blinding_value: &SecretSlice<u8>,
-    dependencies: &SecretBox<DependencyIds>,
+    author_dependency_blinding_value: &[u8],
+    dependencies: &DependencyIds,
 ) -> Result<(), ProfileError> {
     if recorded_proposal.recipe != PROPOSAL_RECIPE {
         return Err(ProfileError::Recipe);
@@ -671,8 +671,8 @@ pub fn computed_proposal_matches_supplied_commitment(
     body: &ProposalBody,
     recorded_proposal: &ProposalCommitment,
     content_pair: &ContentPair,
-    author_dependency_blinding_value: &SecretSlice<u8>,
-    dependencies: &SecretBox<DependencyIds>,
+    author_dependency_blinding_value: &[u8],
+    dependencies: &DependencyIds,
 ) -> Result<(), ProfileError> {
     if recorded_proposal.recipe != PROPOSAL_RECIPE {
         return Err(ProfileError::Recipe);
@@ -687,8 +687,8 @@ pub fn computed_proposal_matches_supplied_commitment(
 fn content_from_checked(
     id: &ActId,
     proposal: &ProposalCommitment,
-    host_content_blinding_value: &SecretSlice<u8>,
-    content: SecretValue,
+    host_content_blinding_value: &[u8],
+    content: Value,
 ) -> Result<ContentCommitment, ProfileError> {
     let digest = frame_hash(
         CONTENT_RECIPE,
@@ -696,7 +696,7 @@ fn content_from_checked(
         vec![
             public(identifier(id)),
             public(Value::Bytes(Bytes::from(proposal.bytes.to_vec()))),
-            SecretValue::Bytes(host_content_blinding_value.clone()),
+            bytes(host_content_blinding_value),
             content,
         ],
     )?;
@@ -706,7 +706,7 @@ fn content_from_checked(
     })
 }
 
-/// Construct `C_Y` from a protected received hY.
+/// Construct `C_Y` from a received hY.
 /// # Errors
 /// Refuses recipe, identity, blinding and preimage defects.
 #[tracing::instrument(
@@ -722,7 +722,7 @@ fn content_from_checked(
 pub fn content_commitment(
     id: &ActId,
     proposal: &ProposalCommitment,
-    host_content_blinding_value: &SecretSlice<u8>,
+    host_content_blinding_value: &[u8],
     content_pre_digest: &ContentPreDigest,
 ) -> Result<ContentCommitment, ProfileError> {
     if proposal.recipe != PROPOSAL_RECIPE {
@@ -750,7 +750,7 @@ pub fn content_matches_supplied_commitment(
     id: &ActId,
     proposal: &ProposalCommitment,
     recorded_content: &ContentCommitment,
-    host_content_blinding_value: &SecretSlice<u8>,
+    host_content_blinding_value: &[u8],
     content_pair: Option<&ContentPair>,
 ) -> Result<OpeningComparison, ProfileError> {
     if proposal.recipe != PROPOSAL_RECIPE || recorded_content.recipe != CONTENT_RECIPE {
@@ -767,14 +767,14 @@ pub fn content_matches_supplied_commitment(
         return Ok(OpeningComparison::Unavailable);
     };
     let content = content_pre_digest(id, pair)?;
-    let computed = content_from_checked(id, proposal, host_content_blinding_value, SecretValue::Bytes(content.bytes))?;
+    let computed = content_from_checked(id, proposal, host_content_blinding_value, bytes(content.bytes))?;
     if computed != *recorded_content {
         return Err(ProfileError::Content);
     }
     Ok(OpeningComparison::Matches)
 }
 
-/// Construct `C_D` from a complete protected dependency list.
+/// Construct `C_D` from a complete dependency list.
 /// # Errors
 /// Refuses recipe, identity, blinding and dependency defects.
 #[tracing::instrument(
@@ -790,8 +790,8 @@ pub fn content_matches_supplied_commitment(
 pub fn dependency_commitment(
     id: &ActId,
     proposal: &ProposalCommitment,
-    host_dependency_blinding_value: &SecretSlice<u8>,
-    dependencies: &SecretBox<DependencyIds>,
+    host_dependency_blinding_value: &[u8],
+    dependencies: &DependencyIds,
 ) -> Result<DependencyCommitment, ProfileError> {
     if proposal.recipe != PROPOSAL_RECIPE {
         return Err(ProfileError::Recipe);
@@ -807,7 +807,7 @@ pub fn dependency_commitment(
         vec![
             public(identifier(id)),
             public(Value::Bytes(Bytes::from(proposal.bytes.to_vec()))),
-            SecretValue::Bytes(host_dependency_blinding_value.clone()),
+            bytes(host_dependency_blinding_value),
             dependencies,
         ],
     )?;
@@ -894,8 +894,8 @@ pub mod courtesy {
             };
             for (len, result) in [(65_536, Ok(())), (65_537, Err(ProfileError::Bound))] {
                 let pair = ContentPair {
-                    payload: vec![0; len].into(),
-                    author_content_blinding_value: vec![0; 40].into(),
+                    payload: vec![0; len],
+                    author_content_blinding_value: vec![0; 40],
                 };
                 assert_eq!(check_payload_bound(&pair), result);
                 assert!(content_pre_digest(&id, &pair).is_ok());

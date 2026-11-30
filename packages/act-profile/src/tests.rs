@@ -8,18 +8,18 @@ fn id(sequence: u64, family: &str) -> ActId {
         family: family.into(),
     }
 }
-fn secret(bytes: &[u8]) -> SecretSlice<u8> {
-    SecretSlice::from(bytes.to_vec())
+fn secret(bytes: &[u8]) -> Vec<u8> {
+    bytes.to_vec()
 }
-fn list(ids: Vec<ActId>) -> SecretBox<DependencyIds> {
-    SecretBox::new(Box::new(DependencyIds(ids)))
+fn list(ids: Vec<ActId>) -> DependencyIds {
+    DependencyIds(ids)
 }
-fn author_blinding_value(sequence: u64) -> SecretSlice<u8> {
+fn author_blinding_value(sequence: u64) -> Vec<u8> {
     let mut bytes = sequence.to_be_bytes().to_vec();
     bytes.extend(0..32);
     secret(&bytes)
 }
-fn host_blinding_value(counter: u128, start: u8) -> SecretSlice<u8> {
+fn host_blinding_value(counter: u128, start: u8) -> Vec<u8> {
     let mut bytes = counter.to_be_bytes().to_vec();
     bytes.extend(start..start + 32);
     secret(&bytes)
@@ -96,13 +96,8 @@ fn hex(bytes: &[u8]) -> String {
     result
 }
 
-// Fixture-only secret boundary: The caller owns these fixed values and only comparison results leave the accessor.
-// Caveat: Fixed test pre-digests are borrowed solely for hexadecimal equality with independently authored fixture vectors; the borrow ends at this comparison and the helper never receives production material.
-// (´[ROOT-cav:observe:secret-profile-fixture-digest]´)
-// Justified: The fixture must compare the hash's protected intermediate with a public expected vector without adding a production export API.
-#[allow(clippy::disallowed_methods)]
-fn fixture_digest(value: &SecretSlice<u8>, expected: &str) -> bool {
-    hex(value.expose_secret(/* (´[ROOT-cav:observe:secret-profile-fixture-digest]´) */)) == expected
+fn fixture_digest(value: &[u8], expected: &str) -> bool {
+    hex(value) == expected
 }
 
 /// Claim: Independently authored fixed preimages bind both private intermediates and all three public residues; typed controls preserve the profile's boundaries.
@@ -130,8 +125,8 @@ fn fixed_recipes_and_controls() {
         "PN-content-pre-v1",
         vec![
             public(identifier(&proposal_body.id)),
-            SecretValue::Bytes(author_proposal_blinding_value.clone()),
-            SecretValue::Bytes(payload.clone()),
+            bytes(author_proposal_blinding_value.clone()),
+            bytes(payload.clone()),
         ],
     )
     .unwrap();
@@ -140,7 +135,7 @@ fn fixed_recipes_and_controls() {
         "PN-dependency-pre-v1",
         vec![
             public(identifier(&proposal_body.id)),
-            SecretValue::Bytes(author_proposal_blinding_value.clone()),
+            bytes(author_proposal_blinding_value.clone()),
             dependencies(&dependency_ids, None).unwrap().0,
         ],
     )
@@ -196,9 +191,9 @@ fn fixed_recipe_refusals(
     proposal: &ProposalCommitment,
     cy: &ContentCommitment,
     cd: &DependencyCommitment,
-    host_content_blinding_value: &SecretSlice<u8>,
-    host_dependency_blinding_value: &SecretSlice<u8>,
-    dependency_ids: &SecretBox<DependencyIds>,
+    host_content_blinding_value: &[u8],
+    host_dependency_blinding_value: &[u8],
+    dependency_ids: &DependencyIds,
 ) {
     let payload = secret(b"fixture private aggregate");
     assert!(
@@ -334,8 +329,8 @@ fn representation_controls() {
 fn representation_bounds(
     proposal_body: &ProposalBody,
     proposal: &ProposalCommitment,
-    host_content_blinding_value: &SecretSlice<u8>,
-    host_dependency_blinding_value: &SecretSlice<u8>,
+    host_content_blinding_value: &[u8],
+    host_dependency_blinding_value: &[u8],
 ) {
     // Records' family order is lexical, unlike CBOR's encoded text-length order.
     let affinity = id(1, "Affinity");
@@ -432,7 +427,7 @@ fn family_controls() {
         changed.legs[0].id.role = Role::T;
         assert!(proposal_commitment(&changed, &author_proposal_blinding_value, &payload, &dependency_ids).is_err());
         let t = (candidate.body.layout == Layout::Paired).then(|| secret(b""));
-        assert!(render_payload(family, &payload, t.as_ref()).is_ok());
+        assert!(render_payload(family, &payload, t.as_deref()).is_ok());
         if !candidate.body.quantities.is_empty() {
             let original = proposal_commitment(&candidate, &author_proposal_blinding_value, &payload, &dependency_ids).unwrap();
             let mut equivalent = candidate.clone();
@@ -551,9 +546,9 @@ fn retained_field_controls() {
 
 fn retained_identity_bounds(
     proposal_body: &ProposalBody,
-    author_proposal_blinding_value: &SecretSlice<u8>,
-    payload: &SecretSlice<u8>,
-    dependency_ids: &SecretBox<DependencyIds>,
+    author_proposal_blinding_value: &[u8],
+    payload: &[u8],
+    dependency_ids: &DependencyIds,
 ) {
     let mut typed = proposal_body.clone();
     typed.legs[0].target = named("name", &"a".repeat(1024));
@@ -768,16 +763,13 @@ fn verify_capture(level: &str, recipe: &str, sink: &std::path::Path, output: &st
     assert_eq!(started["counter"], if recipe == "proposal" { 2 } else { 1 });
 }
 
-/// Claim: Secrecy-typed commitment inputs produce the three fixed residues in complete default and trace runs whose child status confirms the complete-evidence route; bare dependency Debug is redacted. Privacy rests on typed carriage and labelled census-counted exits, not trace absence searches.
-/// ´claim:profile:protected-inputs-retain-fixed-commitments´
-/// ´test:unit:commitment-trace-privacy´
+/// Claim: Ordinary commitment inputs produce the three fixed residues in complete default and trace runs whose child status confirms the complete-evidence route; dependency Debug includes the ordinary identifier.
+/// ´claim:profile:ordinary-inputs-retain-fixed-commitments´
+/// ´test:unit:commitment-trace-ordinary´
 #[test]
-fn commitment_trace_privacy() {
+fn commitment_trace_ordinary() {
     let total_started = std::time::Instant::now();
-    assert_eq!(
-        format!("{:?}", DependencyIds(vec![id(1, "Registration")])),
-        "DependencyIds([REDACTED])"
-    );
+    assert!(format!("{:?}", DependencyIds(vec![id(1, "Registration")])).contains("Registration"));
     if let Ok(recipe) = std::env::var("PN_PROFILE_TRACE_CHILD") {
         captured_recipe(&recipe);
         return;
@@ -792,7 +784,7 @@ fn commitment_trace_privacy() {
         std::fs::create_dir(&artifacts).unwrap();
         let sink = artifacts.join("stderr.jsonl");
         let child = std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "tests::commitment_trace_privacy", "--nocapture"])
+            .args(["--exact", "tests::commitment_trace_ordinary", "--nocapture"])
             .env("PN_PROFILE_TRACE_CHILD", recipe)
             .env("PN_OBSERVE_COMPLETE_EVIDENCE", "1")
             .env("PN_OBSERVE_LEVEL", level)

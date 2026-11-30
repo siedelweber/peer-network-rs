@@ -25,8 +25,8 @@ fn dependencies(row: &serde_json::Value) -> pn_act_profile::DependencyIds {
 
 fn pair(row: &serde_json::Value) -> profile::ContentPair {
     profile::ContentPair {
-        payload: field(row, "payload").into(),
-        author_content_blinding_value: field(row, "ny").into(),
+        payload: field(row, "payload"),
+        author_content_blinding_value: field(row, "ny"),
     }
 }
 
@@ -69,34 +69,28 @@ fn golden_values() {
             auth::compare_header(&header, header.parts(), &disclosure(row, &header)),
             Ok(())
         );
-        let computed = profile::computed_proposal_commitment(
-            body,
-            &pair(row),
-            &field(row, "nd").into(),
-            &Box::new(dependencies(row)).into(),
-        )
-        .unwrap();
+        let computed = profile::computed_proposal_commitment(body, &pair(row), &field(row, "nd"), &dependencies(row)).unwrap();
         assert_eq!(computed.as_recorded(), &header.parts().commitments.proposal);
         let opaque = profile::ContentPreDigest {
             act: body.structural.id.clone(),
-            bytes: field(row, "hy").into(),
+            bytes: field(row, "hy"),
         };
         assert_eq!(profile::content_pair_matches(body, &opaque, None), Ok(false));
         assert_eq!(profile::content_pair_matches(body, &opaque, Some(&pair(row))), Ok(true));
         let mut bad_pair = pair(row);
         let mut author_content_blinding_value = field(row, "ny");
         author_content_blinding_value[39] ^= 1;
-        bad_pair.author_content_blinding_value = author_content_blinding_value.into();
+        bad_pair.author_content_blinding_value = author_content_blinding_value;
         assert_eq!(
             profile::content_pair_matches(body, &opaque, Some(&bad_pair)),
             Err(pn_act_profile::ProfileError::Mismatch)
         );
         assert_eq!(
-            profile::proposal_commitment(body, &opaque, &field(row, "nd").into(), &Box::new(dependencies(row)).into()).unwrap(),
+            profile::proposal_commitment(body, &opaque, &field(row, "nd"), &Box::new(dependencies(row))).unwrap(),
             *computed.as_recorded()
         );
         assert_eq!(
-            profile::content_commitment(&body.structural.id, computed.as_recorded(), &field(row, "sy").into(), &opaque).unwrap(),
+            profile::content_commitment(&body.structural.id, computed.as_recorded(), &field(row, "sy"), &opaque).unwrap(),
             header.parts().commitments.content
         );
         assert_eq!(
@@ -104,7 +98,7 @@ fn golden_values() {
                 &body.structural.id,
                 computed.as_recorded(),
                 &header.parts().commitments.content,
-                &field(row, "sy").into(),
+                &field(row, "sy"),
                 &pair(row)
             ),
             Ok(())
@@ -223,8 +217,8 @@ fn dependency_proof() {
         let parts = header.parts();
         let mut opening = pn_act_profile::DependencyOpening {
             act: parts.body.structural.id.clone(),
-            dependencies: Box::new(dependencies(row)).into(),
-            host_dependency_blinding_value: field(row, "sd").into(),
+            dependencies: dependencies(row),
+            host_dependency_blinding_value: field(row, "sd"),
         };
         let check = |o: &pn_act_profile::DependencyOpening| {
             profile::dependencies_match_supplied_commitment(o, &parts.commitments.proposal, &parts.commitments.dependency)
@@ -235,16 +229,16 @@ fn dependency_proof() {
         opening.act = parts.body.structural.id.clone();
         let mut host_dependency_blinding_value = field(row, "sd");
         host_dependency_blinding_value[0] ^= 1;
-        opening.host_dependency_blinding_value = host_dependency_blinding_value.into();
+        opening.host_dependency_blinding_value = host_dependency_blinding_value;
         assert_eq!(check(&opening), Err(pn_act_profile::ProfileError::Mismatch));
-        opening.host_dependency_blinding_value = field(row, "sd").into();
+        opening.host_dependency_blinding_value = field(row, "sd");
         let mut ids = dependencies(row);
         if ids.0.is_empty() {
             ids.0.push(parts.body.structural.id.clone());
         } else {
             ids.0.remove(0);
         }
-        opening.dependencies = Box::new(ids).into();
+        opening.dependencies = ids;
         assert_eq!(check(&opening), Err(pn_act_profile::ProfileError::Mismatch));
         let mut wrong = parts.commitments.proposal.clone();
         wrong.recipe = pn_act_profile::PROPOSAL_RECIPE.into();

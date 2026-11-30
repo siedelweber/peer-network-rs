@@ -29,8 +29,8 @@ fn opening(row: &serde_json::Value, act: &pn_records::ActId) -> pn_act_profile::
         .collect();
     pn_act_profile::DependencyOpening {
         act: act.clone(),
-        dependencies: Box::new(pn_act_profile::DependencyIds(ids)).into(),
-        host_dependency_blinding_value: field(row, "sd").into(),
+        dependencies: pn_act_profile::DependencyIds(ids),
+        host_dependency_blinding_value: field(row, "sd"),
     }
 }
 
@@ -39,10 +39,10 @@ fn computed(row: &serde_json::Value, body: &profile::ProposalBody) -> profile::C
     profile::computed_proposal_commitment(
         body,
         &profile::ContentPair {
-            payload: field(row, "payload").into(),
-            author_content_blinding_value: field(row, "ny").into(),
+            payload: field(row, "payload"),
+            author_content_blinding_value: field(row, "ny"),
         },
-        &field(row, "nd").into(),
+        &field(row, "nd"),
         &opening.dependencies,
     )
     .unwrap()

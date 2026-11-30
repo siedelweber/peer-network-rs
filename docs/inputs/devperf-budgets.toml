@@ -1324,16 +1324,16 @@ calibration_warm = true
 calibration_discarded_warmups = 1
 
 [[rows]]
-name = "calibrated-act-profile-commitment-trace-privacy-case"
+name = "calibrated-act-profile-commitment-trace-ordinary-case"
 category = "case"
 budget_ms = 600
-scope = "one pn-act-profile::tests::commitment_trace_privacy case"
+scope = "one pn-act-profile::tests::commitment_trace_ordinary case"
 reason = "The complete recipe and observation-mode matrix retains independent child collectors, authenticated artifact expansion, fixed digests and zero-loss accounting."
 numeric_display = { budget_ms = { display = "exact", exact_digits = 32 } }
 calibration_walls_ms = [292.64233401045203, 181.03591492399573, 186.82088889181614]
 calibration_sample_choice = "maximum-of-three-warm-serial"
 calibration_selected_sample = 1
-calibration_source = { path = "packages/act-profile/src/tests.rs", function = "commitment_trace_privacy", digest = "21d4820e7709587c98cfb748e813445a79b12483a6c077a18750dff57ec14bb5", owner = "lane/design" }
+calibration_source = { path = "packages/act-profile/src/tests.rs", function = "commitment_trace_ordinary", digest = "21d4820e7709587c98cfb748e813445a79b12483a6c077a18750dff57ec14bb5", owner = "lane/design" }
 calibration_campaign = "campaign:devperf:owned-cases-warm"
 calibration_configuration = "foundation-fast/gate/default-features+pn-records/test-support+pn-wallet/fuzzing"
 calibration_multiplier = 2

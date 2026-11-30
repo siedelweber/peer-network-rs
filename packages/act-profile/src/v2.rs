@@ -2,12 +2,11 @@
 //! (´def:profile:version-two´)
 use super::{
     ContentRequest, DependencyIds, DependencyOpening, DependencyRequest, ProfileError, array, author_blinding_value_format,
-    dependencies, hash, host_blinding_value_format, identifier, payload_length, public, publish, valid_id,
+    bytes, dependencies, hash, host_blinding_value_format, identifier, payload_length, public, publish, valid_id,
 };
-use pn_interchange::{Bytes, SecretValue, Value};
+use pn_interchange::{Bytes, Value};
 use pn_records::ActId;
 use pn_records::commitments::{ContentCommitment, DependencyCommitment, ProposalCommitment};
-use secrecy::{ExposeSecret, SecretBox, SecretSlice};
 
 /// Immutable second-edition proposal recipe. (´def:profile:version-two´)
 pub const PROPOSAL_RECIPE: &str = "pn-act-profile/act-proposal/v2";
@@ -28,19 +27,19 @@ pub struct ProposalBody {
 /// (´def:profile:version-two´)
 #[derive(Debug)]
 pub struct ContentPair {
-    pub payload: SecretSlice<u8>,
-    pub author_content_blinding_value: SecretSlice<u8>,
+    pub payload: Vec<u8>,
+    pub author_content_blinding_value: Vec<u8>,
 }
 
-/// Opaque, secret-owned content pre-digest supplied on the proposal path.
+/// Content pre-digest supplied as an ordinary domain value on the proposal path.
 /// Its presence does not prove an opening exists. (´def:profile:version-two´)
 #[derive(Debug)]
 pub struct ContentPreDigest {
     pub act: ActId,
-    pub bytes: SecretSlice<u8>,
+    pub bytes: Vec<u8>,
 }
 
-/// A proposal computed with the Actor's two complete private openings.
+/// A proposal computed with the Actor's two complete supplied openings.
 /// (´def:profile:version-two´)
 #[derive(Debug)]
 pub struct ComputedProposalCommitment(ProposalCommitment);
@@ -138,29 +137,21 @@ pub fn body_from_projection(value: &Value) -> Result<ProposalBody, ProfileError>
     Ok(body)
 }
 
-fn anchor(p: &ProposalCommitment) -> Result<SecretValue, ProfileError> {
+fn anchor(p: &ProposalCommitment) -> Result<Value, ProfileError> {
     if p.recipe != PROPOSAL_RECIPE {
         return Err(ProfileError::Recipe);
     }
     Ok(public(Value::Bytes(Bytes::from(p.bytes.to_vec()))))
 }
 
-fn received(id: &ActId, content: &ContentPreDigest) -> Result<SecretValue, ProfileError> {
+fn received(id: &ActId, content: &ContentPreDigest) -> Result<Value, ProfileError> {
     if !valid_id(id) || content.act != *id || payload_length(&content.bytes)? != 32 {
         return Err(ProfileError::Representation);
     }
-    Ok(SecretValue::Bytes(content.bytes.clone()))
+    Ok(bytes(content.bytes.clone()))
 }
 
-// Caveat: The received content pre-digest is borrowed only for a fixed-width equality check; no byte leaves the comparison; this item-local exit remains until a workspace-owned container offers verdict-only equality, and a second comparison site must use that container without adding a new borrow pair; container ownership is a separate decision.
-// (´[ROOT-cav:observe:secret-profile-received-content]´)
-// Caveat: The recomputed content pre-digest is borrowed only for a fixed-width equality check; no byte leaves the comparison; this item-local exit remains until a workspace-owned container offers verdict-only equality, and a second comparison site must use that container without adding a new borrow pair; container ownership is a separate decision.
-// (´[ROOT-cav:observe:secret-profile-recomputed-content]´)
-// Justified: Carriage compares secret pre-digests directly and returns only equality after checking all thirty-two bytes; this item-local exit lasts until a workspace-owned container offers verdict-only equality, and a second comparison site must use that container without a new borrow pair; ownership is not selected here.
-#[allow(clippy::disallowed_methods)]
-fn same_content(left: &SecretSlice<u8>, right: &SecretSlice<u8>) -> bool {
-    let left = left.expose_secret(/* (´[ROOT-cav:observe:secret-profile-received-content]´) */);
-    let right = right.expose_secret(/* (´[ROOT-cav:observe:secret-profile-recomputed-content]´) */);
+fn same_content(left: &[u8], right: &[u8]) -> bool {
     left.len() == 32 && right.len() == 32 && left.iter().zip(right).fold(0_u8, |difference, (a, b)| difference | (a ^ b)) == 0
 }
 
@@ -198,7 +189,7 @@ pub fn content_pair_matches(
     Ok(true)
 }
 
-/// Compute hY while retaining it in a secret carrier.
+/// Compute hY as an ordinary domain value.
 /// # Errors
 /// Refuses malformed identity, author blinding-value format or payload bounds.
 /// (´def:profile:version-two´)
@@ -225,8 +216,8 @@ pub fn content_pre_digest(id: &ActId, pair: &ContentPair) -> Result<ContentPreDi
             "PN-content-pre-v2",
             vec![
                 public(identifier(id)),
-                SecretValue::Bytes(pair.author_content_blinding_value.clone()),
-                SecretValue::Bytes(pair.payload.clone()),
+                bytes(pair.author_content_blinding_value.clone()),
+                bytes(pair.payload.clone()),
             ],
         )?,
     })
@@ -251,8 +242,8 @@ pub fn content_pre_digest(id: &ActId, pair: &ContentPair) -> Result<ContentPreDi
 pub fn proposal_commitment(
     body: &ProposalBody,
     content: &ContentPreDigest,
-    author_dependency_blinding_value: &SecretSlice<u8>,
-    list: &SecretBox<DependencyIds>,
+    author_dependency_blinding_value: &[u8],
+    list: &DependencyIds,
 ) -> Result<ProposalCommitment, ProfileError> {
     let projected = body_projection(body)?;
     let id = &body.structural.id;
@@ -265,16 +256,12 @@ pub fn proposal_commitment(
     let dependency = hash(
         PROPOSAL_RECIPE,
         "PN-dependency-pre-v2",
-        vec![
-            public(identifier(id)),
-            SecretValue::Bytes(author_dependency_blinding_value.clone()),
-            dependencies,
-        ],
+        vec![public(identifier(id)), bytes(author_dependency_blinding_value), dependencies],
     )?;
     let digest = hash(
         PROPOSAL_RECIPE,
         "PN-act-proposal-v2",
-        vec![public(projected), content, SecretValue::Bytes(dependency)],
+        vec![public(projected), content, bytes(dependency)],
     )?;
     Ok(ProposalCommitment {
         recipe: PROPOSAL_RECIPE.into(),
@@ -302,8 +289,8 @@ pub fn proposal_commitment(
 pub fn computed_proposal_commitment(
     body: &ProposalBody,
     pair: &ContentPair,
-    author_dependency_blinding_value: &SecretSlice<u8>,
-    list: &SecretBox<DependencyIds>,
+    author_dependency_blinding_value: &[u8],
+    list: &DependencyIds,
 ) -> Result<ComputedProposalCommitment, ProfileError> {
     if body.structural.content == ContentRequest::FullEmpty && payload_length(&pair.payload)? != 0 {
         return Err(ProfileError::Representation);
@@ -329,7 +316,7 @@ pub fn computed_proposal_commitment(
 pub fn content_commitment(
     id: &ActId,
     proposal: &ProposalCommitment,
-    host_content_blinding_value: &SecretSlice<u8>,
+    host_content_blinding_value: &[u8],
     content: &ContentPreDigest,
 ) -> Result<ContentCommitment, ProfileError> {
     host_blinding_value_format(host_content_blinding_value)?;
@@ -339,7 +326,7 @@ pub fn content_commitment(
         vec![
             public(identifier(id)),
             anchor(proposal)?,
-            SecretValue::Bytes(host_content_blinding_value.clone()),
+            bytes(host_content_blinding_value),
             received(id, content)?,
         ],
     )?;
@@ -368,7 +355,7 @@ pub fn content_matches_supplied_commitment(
     id: &ActId,
     proposal: &ProposalCommitment,
     recorded: &ContentCommitment,
-    host_content_blinding_value: &SecretSlice<u8>,
+    host_content_blinding_value: &[u8],
     pair: &ContentPair,
 ) -> Result<(), ProfileError> {
     if recorded.recipe != CONTENT_RECIPE {
@@ -398,8 +385,8 @@ pub fn content_matches_supplied_commitment(
 pub fn dependency_commitment(
     id: &ActId,
     proposal: &ProposalCommitment,
-    host_dependency_blinding_value: &SecretSlice<u8>,
-    list: &SecretBox<DependencyIds>,
+    host_dependency_blinding_value: &[u8],
+    list: &DependencyIds,
 ) -> Result<DependencyCommitment, ProfileError> {
     if !valid_id(id) {
         return Err(ProfileError::Representation);
@@ -412,7 +399,7 @@ pub fn dependency_commitment(
         vec![
             public(identifier(id)),
             anchor(proposal)?,
-            SecretValue::Bytes(host_dependency_blinding_value.clone()),
+            bytes(host_dependency_blinding_value),
             list,
         ],
     )?;

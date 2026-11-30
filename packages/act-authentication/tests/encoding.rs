@@ -39,9 +39,9 @@ fn computed(row: &serde_json::Value, body: &pn_act_profile::ProposalBody) -> pn_
         .collect();
     pn_act_profile::computed_proposal_commitment(
         body,
-        &legacy_author_proposal_blinding_value(row).into(),
-        &field(row, "payload").into(),
-        &Box::new(pn_act_profile::DependencyIds(dependencies)).into(),
+        &legacy_author_proposal_blinding_value(row),
+        &field(row, "payload"),
+        &pn_act_profile::DependencyIds(dependencies),
     )
     .unwrap()
 }
@@ -95,9 +95,9 @@ fn canonical_header_material() {
             .collect();
         let proposal = pn_act_profile::proposal_commitment(
             &header.parts().body,
-            &legacy_author_proposal_blinding_value(row).into(),
-            &field(row, "payload").into(),
-            &Box::new(pn_act_profile::DependencyIds(dependencies)).into(),
+            &legacy_author_proposal_blinding_value(row),
+            &field(row, "payload"),
+            &pn_act_profile::DependencyIds(dependencies),
         )
         .unwrap();
         assert_eq!(

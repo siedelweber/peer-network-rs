@@ -24,11 +24,11 @@ fn body(row: &Json) -> ProposalBody {
 }
 fn pair(row: &Json) -> ContentPair {
     ContentPair {
-        payload: field(row, "payload").into(),
-        author_content_blinding_value: field(row, "ny").into(),
+        payload: field(row, "payload"),
+        author_content_blinding_value: field(row, "ny"),
     }
 }
-fn list(row: &Json) -> SecretBox<DependencyIds> {
+fn list(row: &Json) -> DependencyIds {
     let ids = row["dependencies"]
         .as_array()
         .unwrap()
@@ -39,12 +39,12 @@ fn list(row: &Json) -> SecretBox<DependencyIds> {
             family: item[3].as_str().unwrap().into(),
         })
         .collect();
-    SecretBox::new(Box::new(DependencyIds(ids)))
+    DependencyIds(ids)
 }
 fn received(row: &Json, body: &ProposalBody) -> ContentPreDigest {
     ContentPreDigest {
         act: body.id.clone(),
-        bytes: field(row, "hy").into(),
+        bytes: field(row, "hy"),
     }
 }
 fn proposal(row: &Json) -> ProposalCommitment {
@@ -100,13 +100,13 @@ fn dependency_preimage_guard() {
     assert_eq!(cases.len(), 2);
     for row in cases {
         let fill = usize::try_from(row["construction"]["zero_bytes"].as_u64().unwrap()).unwrap();
-        let bytes = usize::try_from(row["construction"]["preimage_bytes"].as_u64().unwrap()).unwrap();
+        let expected_bytes = usize::try_from(row["construction"]["preimage_bytes"].as_u64().unwrap()).unwrap();
         // Array(2), text head plus tag, Array(1), and five-byte bytes head.
         assert_eq!(
             DEPENDENCY_RECIPE.len() + 1 + 1 + 1 + "PN-dependency-v3".len() + 1 + 5 + fill,
-            bytes
+            expected_bytes
         );
-        let fields = vec![SecretValue::Bytes(vec![0_u8; fill].into())];
+        let fields = vec![bytes(vec![0_u8; fill])];
         let result = frame_hash(DEPENDENCY_RECIPE, "PN-dependency-v3", fields);
         match row["expected"].as_str().unwrap() {
             "Valid" => assert!(result.is_ok(), "{}", row["id"]),
@@ -219,28 +219,16 @@ fn proposal_values() {
     let corpus = corpus();
     for row in corpus["rows"].as_array().unwrap() {
         let body = body(row);
-        let computed = computed_proposal_commitment(&body, &pair(row), &field(row, "nd").into(), &list(row)).unwrap();
+        let computed = computed_proposal_commitment(&body, &pair(row), &field(row, "nd"), &list(row)).unwrap();
         assert_eq!(computed.as_recorded(), &proposal(row));
-        let host = proposal_commitment(&body, &received(row, &body), &field(row, "nd").into(), &list(row)).unwrap();
+        let host = proposal_commitment(&body, &received(row, &body), &field(row, "nd"), &list(row)).unwrap();
         assert_eq!(host, proposal(row));
         assert_eq!(
-            proposal_matches_supplied_commitment(
-                &body,
-                &proposal(row),
-                &received(row, &body),
-                &field(row, "nd").into(),
-                &list(row)
-            ),
+            proposal_matches_supplied_commitment(&body, &proposal(row), &received(row, &body), &field(row, "nd"), &list(row)),
             Ok(())
         );
         assert_eq!(
-            computed_proposal_matches_supplied_commitment(
-                &body,
-                &proposal(row),
-                &pair(row),
-                &field(row, "nd").into(),
-                &list(row)
-            ),
+            computed_proposal_matches_supplied_commitment(&body, &proposal(row), &pair(row), &field(row, "nd"), &list(row)),
             Ok(())
         );
     }
@@ -257,53 +245,53 @@ fn proposal_order() {
     let mut wrong = proposal(row);
     wrong.recipe = super::super::v2::PROPOSAL_RECIPE.into();
     assert_eq!(
-        computed_proposal_matches_supplied_commitment(&body, &wrong, &pair(row), &field(row, "nd").into(), &list(row)),
+        computed_proposal_matches_supplied_commitment(&body, &wrong, &pair(row), &field(row, "nd"), &list(row)),
         Err(ProfileError::Recipe)
     );
     let mut bad_hy = received(row, &body);
     bad_hy.act.sequence ^= 1;
     assert_eq!(
-        proposal_commitment(&body, &bad_hy, &field(row, "nd").into(), &list(row)),
+        proposal_commitment(&body, &bad_hy, &field(row, "nd"), &list(row)),
         Err(ProfileError::ContentPreDigest)
     );
     let mut bad_nd = field(row, "nd");
     bad_nd.pop();
     assert_eq!(
-        computed_proposal_commitment(&body, &pair(row), &bad_nd.clone().into(), &list(row)).unwrap_err(),
+        computed_proposal_commitment(&body, &pair(row), &bad_nd, &list(row)).unwrap_err(),
         ProfileError::Blinding
     );
     let mut short_content_blinding = pair(row);
-    short_content_blinding.author_content_blinding_value = vec![0; 39].into();
+    short_content_blinding.author_content_blinding_value = vec![0; 39];
     assert_eq!(
-        computed_proposal_commitment(&body, &short_content_blinding, &field(row, "nd").into(), &list(row)).unwrap_err(),
+        computed_proposal_commitment(&body, &short_content_blinding, &field(row, "nd"), &list(row)).unwrap_err(),
         ProfileError::Blinding
     );
     let mut long_content_blinding = pair(row);
-    long_content_blinding.author_content_blinding_value = vec![0; 41].into();
+    long_content_blinding.author_content_blinding_value = vec![0; 41];
     assert_eq!(
-        computed_proposal_commitment(&body, &long_content_blinding, &bad_nd.into(), &list(row)).unwrap_err(),
+        computed_proposal_commitment(&body, &long_content_blinding, &bad_nd, &list(row)).unwrap_err(),
         ProfileError::Blinding
     );
     let mut short_hy = received(row, &body);
-    short_hy.bytes = vec![0; 31].into();
+    short_hy.bytes = vec![0; 31];
     assert_eq!(
-        proposal_commitment(&body, &short_hy, &field(row, "nd").into(), &list(row)).unwrap_err(),
+        proposal_commitment(&body, &short_hy, &field(row, "nd"), &list(row)).unwrap_err(),
         ProfileError::ContentPreDigest
     );
     let mut changed = proposal(row);
     changed.bytes[0] ^= 1;
     assert_eq!(
-        computed_proposal_matches_supplied_commitment(&body, &changed, &pair(row), &field(row, "nd").into(), &list(row)),
+        computed_proposal_matches_supplied_commitment(&body, &changed, &pair(row), &field(row, "nd"), &list(row)),
         Err(ProfileError::Proposal)
     );
-    let too_many = SecretBox::new(Box::new(DependencyIds(vec![body.id.clone(); 1025])));
+    let too_many = DependencyIds(vec![body.id.clone(); 1025]);
     assert_eq!(
-        computed_proposal_commitment(&body, &pair(row), &field(row, "nd").into(), &too_many).unwrap_err(),
+        computed_proposal_commitment(&body, &pair(row), &field(row, "nd"), &too_many).unwrap_err(),
         ProfileError::Dependencies
     );
-    let repeated = SecretBox::new(Box::new(DependencyIds(vec![body.id.clone(); 2])));
+    let repeated = DependencyIds(vec![body.id.clone(); 2]);
     assert_eq!(
-        computed_proposal_commitment(&body, &pair(row), &field(row, "nd").into(), &repeated).unwrap_err(),
+        computed_proposal_commitment(&body, &pair(row), &field(row, "nd"), &repeated).unwrap_err(),
         ProfileError::Dependencies
     );
     let boundary = &corpus["boundaries"];
@@ -320,8 +308,8 @@ fn proposal_order() {
         .filter(|row| row["name"].as_str().unwrap().starts_with("payload"))
     {
         let pair = ContentPair {
-            payload: vec![0; usize::try_from(row["count"].as_u64().unwrap()).unwrap()].into(),
-            author_content_blinding_value: hex(boundary["nonce"].as_str().unwrap()).into(),
+            payload: vec![0; usize::try_from(row["count"].as_u64().unwrap()).unwrap()],
+            author_content_blinding_value: hex(boundary["nonce"].as_str().unwrap()),
         };
         let outcome = content_pre_digest(&id, &pair);
         if row["result"] == "valid" {
@@ -341,14 +329,14 @@ fn content_values() {
     for row in corpus["rows"].as_array().unwrap() {
         let body = body(row);
         let p = proposal(row);
-        let computed = content_commitment(&body.id, &p, &field(row, "sy").into(), &received(row, &body)).unwrap();
+        let computed = content_commitment(&body.id, &p, &field(row, "sy"), &received(row, &body)).unwrap();
         assert_eq!(computed, content(row));
         assert_eq!(
-            content_matches_supplied_commitment(&body.id, &p, &content(row), &field(row, "sy").into(), Some(&pair(row))),
+            content_matches_supplied_commitment(&body.id, &p, &content(row), &field(row, "sy"), Some(&pair(row))),
             Ok(OpeningComparison::Matches)
         );
         assert_eq!(
-            content_matches_supplied_commitment(&body.id, &p, &content(row), &field(row, "sy").into(), None),
+            content_matches_supplied_commitment(&body.id, &p, &content(row), &field(row, "sy"), None),
             Ok(OpeningComparison::Unavailable)
         );
     }
@@ -365,61 +353,49 @@ fn content_order() {
     let mut wrong = proposal(row);
     wrong.recipe = super::super::v2::PROPOSAL_RECIPE.into();
     assert_eq!(
-        content_matches_supplied_commitment(&body.id, &wrong, &content(row), &field(row, "sy").into(), None),
+        content_matches_supplied_commitment(&body.id, &wrong, &content(row), &field(row, "sy"), None),
         Err(ProfileError::Recipe)
     );
     let mut wrong_content = content(row);
     wrong_content.recipe = super::super::v2::CONTENT_RECIPE.into();
     assert_eq!(
-        content_matches_supplied_commitment(&body.id, &proposal(row), &wrong_content, &field(row, "sy").into(), None),
+        content_matches_supplied_commitment(&body.id, &proposal(row), &wrong_content, &field(row, "sy"), None),
         Err(ProfileError::Recipe)
     );
     let mut invalid_id = body.id.clone();
     invalid_id.family = "unknown".into();
     assert_eq!(
-        content_matches_supplied_commitment(&invalid_id, &proposal(row), &content(row), &field(row, "sy").into(), None),
+        content_matches_supplied_commitment(&invalid_id, &proposal(row), &content(row), &field(row, "sy"), None),
         Err(ProfileError::Representation)
     );
     let mut short = field(row, "sy");
     short.pop();
     assert_eq!(
-        content_matches_supplied_commitment(&body.id, &proposal(row), &content(row), &short.into(), None),
+        content_matches_supplied_commitment(&body.id, &proposal(row), &content(row), &short, None),
         Err(ProfileError::Blinding)
     );
     let mut changed = content(row);
     changed.bytes[0] ^= 1;
     assert_eq!(
-        content_matches_supplied_commitment(&body.id, &proposal(row), &changed, &field(row, "sy").into(), Some(&pair(row))),
+        content_matches_supplied_commitment(&body.id, &proposal(row), &changed, &field(row, "sy"), Some(&pair(row))),
         Err(ProfileError::Content)
     );
     let mut bad_pair = pair(row);
-    bad_pair.author_content_blinding_value = vec![0; 39].into();
+    bad_pair.author_content_blinding_value = vec![0; 39];
     assert_eq!(
-        content_matches_supplied_commitment(
-            &body.id,
-            &proposal(row),
-            &content(row),
-            &field(row, "sy").into(),
-            Some(&bad_pair)
-        ),
+        content_matches_supplied_commitment(&body.id, &proposal(row), &content(row), &field(row, "sy"), Some(&bad_pair)),
         Err(ProfileError::Blinding)
     );
     let mut bad_host = field(row, "sy");
     bad_host.push(0);
     assert_eq!(
-        content_matches_supplied_commitment(&body.id, &proposal(row), &content(row), &bad_host.into(), Some(&bad_pair)),
+        content_matches_supplied_commitment(&body.id, &proposal(row), &content(row), &bad_host, Some(&bad_pair)),
         Err(ProfileError::Blinding)
     );
     let mut large_pair = pair(row);
-    large_pair.payload = vec![0; 65_537].into();
+    large_pair.payload = vec![0; 65_537];
     assert_eq!(
-        content_matches_supplied_commitment(
-            &body.id,
-            &proposal(row),
-            &content(row),
-            &field(row, "sy").into(),
-            Some(&large_pair)
-        ),
+        content_matches_supplied_commitment(&body.id, &proposal(row), &content(row), &field(row, "sy"), Some(&large_pair)),
         Err(ProfileError::Content)
     );
 }
@@ -434,13 +410,13 @@ fn dependency_values() {
         let body = body(row);
         let p = proposal(row);
         assert_eq!(
-            dependency_commitment(&body.id, &p, &field(row, "sd").into(), &list(row)).unwrap(),
+            dependency_commitment(&body.id, &p, &field(row, "sd"), &list(row)).unwrap(),
             dependency(row)
         );
         let opening = super::super::DependencyOpening {
             act: body.id.clone(),
             dependencies: list(row),
-            host_dependency_blinding_value: field(row, "sd").into(),
+            host_dependency_blinding_value: field(row, "sd"),
         };
         assert_eq!(
             dependencies_match_supplied_commitment(&p, &dependency(row), Some(&opening)),
@@ -472,7 +448,7 @@ fn dependency_order() {
     let opening = super::super::DependencyOpening {
         act: body.id.clone(),
         dependencies: list(row),
-        host_dependency_blinding_value: field(row, "sd").into(),
+        host_dependency_blinding_value: field(row, "sd"),
     };
     assert_eq!(
         dependencies_match_supplied_commitment(&proposal(row), &changed, Some(&opening)),

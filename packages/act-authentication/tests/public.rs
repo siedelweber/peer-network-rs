@@ -205,16 +205,16 @@ fn complete_act_cross_role() {
         .collect();
     let opening = pn_act_profile::DependencyOpening {
         act: body.id.clone(),
-        dependencies: Box::new(pn_act_profile::DependencyIds(dependency_ids)).into(),
-        host_dependency_blinding_value: hex(row["sd"].as_str().unwrap()).into(),
+        dependencies: pn_act_profile::DependencyIds(dependency_ids),
+        host_dependency_blinding_value: hex(row["sd"].as_str().unwrap()),
     };
     let commitment = historical_profile::computed_proposal_commitment(
         body,
         &historical_profile::ContentPair {
-            payload: hex(row["payload"].as_str().unwrap()).into(),
-            author_content_blinding_value: hex(row["ny"].as_str().unwrap()).into(),
+            payload: hex(row["payload"].as_str().unwrap()),
+            author_content_blinding_value: hex(row["ny"].as_str().unwrap()),
         },
-        &hex(row["nd"].as_str().unwrap()).into(),
+        &hex(row["nd"].as_str().unwrap()),
         &opening.dependencies,
     )
     .unwrap();

@@ -7,14 +7,12 @@ pub mod v2;
 pub mod v3;
 pub use projection::body_from_projection;
 
-use pn_interchange::{Array, Bytes, Negative, SecretValue, Text, Value};
+use pn_interchange::{Array, Bytes, EncodingUsage, Negative, Text, Value};
 use pn_records::commitments::{ContentCommitment, DependencyCommitment, ProposalCommitment};
 use pn_records::{ActId, CandidateLeg, Layout, PublicReference, Role, StructuralBody};
-use secrecy::zeroize::Zeroize;
-use secrecy::{ExposeSecret, SecretBox, SecretSlice, SecretString};
 use sha2::{Digest, Sha256};
 
-/// Permanent proposal recipe, including its two private intermediates.
+/// Permanent proposal recipe, including its two unpublished intermediates.
 /// (´def:profile:recipes´)
 pub const PROPOSAL_RECIPE: &str = "pn-act-profile/act-proposal/v1";
 /// Permanent content recipe.
@@ -41,7 +39,7 @@ pub enum DependencyRequest {
     Tombstoned,
 }
 
-/// Public authored fields; no private projection or host-attached field occurs.
+/// Public authored fields; no opening projection or host-attached field occurs.
 /// Structural equality preserves every authored integer pair exactly.
 /// (´def:profile:body´)
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,28 +52,11 @@ pub struct ProposalBody {
     pub dependency: DependencyRequest,
 }
 
-/// Dependency material intended to live inside `SecretBox` on commitment paths.
+/// Ordinary dependency material for commitment computation.
 /// Its list is opened publicly only after a successful explicit opening check.
 /// (´def:profile:private-inputs´)
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DependencyIds(pub Vec<ActId>);
-impl std::fmt::Debug for DependencyIds {
-    /// Justified: Private dependency formatting inherits the commitment boundary and emits only a fixed redaction, never identifiers.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("DependencyIds([REDACTED])")
-    }
-}
-
-impl Zeroize for DependencyIds {
-    /// Justified: Container destruction erases private identifier fields without observation.
-    fn zeroize(&mut self) {
-        for id in &mut self.0 {
-            id.author.zeroize();
-            id.sequence.zeroize();
-            id.family.zeroize();
-        }
-        self.0.clear();
-    }
-}
 
 /// Content-free representation or binding refusal.
 /// (´def:profile:scope´)
@@ -100,8 +81,11 @@ fn array(v: impl IntoIterator<Item = Value>) -> Value {
 fn identifier(id: &ActId) -> Value {
     array([text("act"), text(&id.author), Value::Unsigned(id.sequence), text(&id.family)])
 }
-fn public(v: Value) -> SecretValue {
-    SecretValue::Public(v)
+fn public(v: Value) -> Value {
+    v
+}
+fn bytes(v: impl Into<Vec<u8>>) -> Value {
+    Value::Bytes(Bytes::from(v.into()))
 }
 fn address(value: &str) -> bool {
     let Some(rest) = value.strip_prefix("pn-devnet-v1/") else {
@@ -163,116 +147,73 @@ fn role(role: Role) -> &'static str {
     }
 }
 
-fn hash(recipe: &str, tag: &str, fields: Vec<SecretValue>) -> Result<SecretSlice<u8>, ProfileError> {
+fn hash(recipe: &str, tag: &str, fields: Vec<Value>) -> Result<Vec<u8>, ProfileError> {
     hash_with_limits(recipe, tag, fields, 2_097_152, 2_097_152)
 }
 
-// Caveat: The protected canonical preimage is borrowed only by SHA-256 update after the public prefix; the borrow ends at update, and the hash's fixed-width output immediately enters a secret carrier with the temporary array erased, without an observation field.
-// (´[ROOT-cav:observe:secret-profile-hash-input]´)
-// Justified: The admitted hash accepts a byte slice, so its single update borrows the protected encoding without an ordinary copy.
-#[allow(clippy::disallowed_methods)]
 fn hash_with_limits(
     recipe: &str,
     tag: &str,
-    fields: Vec<SecretValue>,
+    fields: Vec<Value>,
     encoded_value_limit: usize,
     allocation_limit: usize,
-) -> Result<SecretSlice<u8>, ProfileError> {
-    let value = SecretValue::Array(vec![public(text(tag)), SecretValue::Array(fields)]);
+) -> Result<Vec<u8>, ProfileError> {
+    let value = array([text(tag), array(fields)]);
+    let mut usage = EncodingUsage::default();
     let bytes = value
-        .to_secret_canonical_bytes(allocation_limit)
+        .to_canonical_bytes_budgeted(allocation_limit, &mut usage, |_| Ok(()))
         .map_err(|_| ProfileError::Bound)?;
-    if secret_length(&bytes) > encoded_value_limit {
+    if bytes.len() > encoded_value_limit {
         return Err(ProfileError::Bound);
     }
     let mut h = Sha256::new();
     h.update(recipe.as_bytes());
     h.update([0]);
-    h.update(bytes.expose_secret(/* (´[ROOT-cav:observe:secret-profile-hash-input]´) */));
-    let mut result: [u8; 32] = h.finalize().into();
-    let protected = SecretSlice::from(result.to_vec());
-    result.zeroize();
-    Ok(protected)
+    h.update(bytes);
+    Ok(h.finalize().to_vec())
 }
 
-// Caveat: An author blinding value is borrowed to check its forty-byte format and public sequence prefix; the borrow ends at validation and reveals neither its suffix nor a claim of entropy.
-// (´[ROOT-cav:observe:secret-profile-nonce-format]´)
-// Justified: These exact format checks require a temporary slice; production freshness and entropy are separate held duties.
-#[allow(clippy::disallowed_methods)]
-fn author_blinding_value_format(id: &ActId, author_blinding_value: &SecretSlice<u8>) -> Result<(), ProfileError> {
-    let bytes = author_blinding_value.expose_secret(/* (´[ROOT-cav:observe:secret-profile-nonce-format]´) */);
+fn author_blinding_value_format(id: &ActId, author_blinding_value: &[u8]) -> Result<(), ProfileError> {
+    let bytes = author_blinding_value;
     if bytes.len() != 40 || bytes[..8] != id.sequence.to_be_bytes() {
         return Err(ProfileError::Representation);
     }
     Ok(())
 }
-// Caveat: The host blinding value is borrowed only to check its forty-eight-byte format; the borrow ends at len and establishes no allocation, uniqueness or entropy.
-// (´[ROOT-cav:observe:secret-profile-salt-format]´)
-// Justified: The private container has no length accessor, and no content is copied for this check.
-#[allow(clippy::disallowed_methods)]
-fn host_blinding_value_format(host_blinding_value: &SecretSlice<u8>) -> Result<(), ProfileError> {
-    if host_blinding_value.expose_secret(/* (´[ROOT-cav:observe:secret-profile-salt-format]´) */).len() != 48 {
+fn host_blinding_value_format(host_blinding_value: &[u8]) -> Result<(), ProfileError> {
+    if host_blinding_value.len() != 48 {
         return Err(ProfileError::Representation);
     }
     Ok(())
 }
-fn payload_length(payload: &SecretSlice<u8>) -> Result<usize, ProfileError> {
-    let len = secret_length(payload);
+fn payload_length(payload: &[u8]) -> Result<usize, ProfileError> {
+    let len = payload.len();
     if len > 65_536 {
         return Err(ProfileError::Bound);
     }
     Ok(len)
 }
 
-// Caveat: Protected bytes are borrowed only for a bound, the empty-state request or an exact width check; the borrow ends with the length check and no byte content is observed.
-// (´[ROOT-cav:observe:secret-profile-payload-length]´)
-// Justified: The secret carrier has no public length operation, while the admitted bounds require its size.
-#[allow(clippy::disallowed_methods)]
-fn secret_length<T>(bytes: &SecretBox<T>) -> usize
-where
-    T: Zeroize + AsRef<[u8]> + ?Sized,
-{
-    bytes.expose_secret(/* (´[ROOT-cav:observe:secret-profile-payload-length]´) */).as_ref().len()
-}
-
-// Caveat: The dependency list is borrowed for identifier validation, strict records ordering and projection into private canonical fields; its borrow ends before encoding and no ordinary Value contains its identifiers.
-// (´[ROOT-cav:observe:secret-profile-dependency-projection]´)
-// Justified: Validation and projection must inspect the supplied private list; every copied field immediately enters a secrecy container.
-#[allow(clippy::disallowed_methods)]
-fn dependencies(list: &SecretBox<DependencyIds>, forbidden: Option<&ActId>) -> Result<(SecretValue, usize), ProfileError> {
-    let ids = &list.expose_secret(/* (´[ROOT-cav:observe:secret-profile-dependency-projection]´) */).0;
+fn dependencies(list: &DependencyIds, forbidden: Option<&ActId>) -> Result<(Value, usize), ProfileError> {
+    let ids = &list.0;
     if ids.len() > 1024 {
         return Err(ProfileError::Bound);
     }
     if ids.iter().any(|id| !valid_id(id) || forbidden == Some(id)) || ids.windows(2).any(|pair| pair[0] >= pair[1]) {
         return Err(ProfileError::Representation);
     }
-    let values = ids
-        .iter()
-        .map(|id| {
-            SecretValue::Array(vec![
-                public(text("act")),
-                SecretValue::Text(SecretString::from(id.author.clone())),
-                SecretValue::Unsigned(SecretBox::new(Box::new(id.sequence))),
-                SecretValue::Text(SecretString::from(id.family.clone())),
-            ])
-        })
-        .collect();
-    let value = SecretValue::Array(values);
+    let values: Vec<_> = ids.iter().map(identifier).collect();
+    let value = array(values);
     // Fixed-length authors and the closed family vocabulary imply fewer than
     // 262144 canonical bytes at the independent 1024-identifier count bound.
     Ok((value, ids.len()))
 }
 
-// Caveat: The completed public commitment digest is borrowed for a single copy into its retained thirty-two-byte residue; this is the declared commitment publication, not publication of a pre-digest or its inputs, and the borrow ends at conversion.
-// (´[ROOT-cav:observe:secret-profile-publish-residue]´)
-// Justified: Retained public residues have ordinary fixed-width carriers; only final P, content and dependency results use this publication boundary.
-#[allow(clippy::disallowed_methods)]
-fn publish(digest: &SecretSlice<u8>) -> Result<[u8; 32], ProfileError> {
-    digest.expose_secret(/* (´[ROOT-cav:observe:secret-profile-publish-residue]´) */).try_into().map_err(|_|ProfileError::Representation)
+fn publish(digest: &[u8]) -> Result<[u8; 32], ProfileError> {
+    digest.try_into().map_err(|_| ProfileError::Representation)
 }
 
-fn proposal_anchor(p: &ProposalCommitment) -> Result<SecretValue, ProfileError> {
+fn proposal_anchor(p: &ProposalCommitment) -> Result<Value, ProfileError> {
     if p.recipe != PROPOSAL_RECIPE {
         return Err(ProfileError::Recipe);
     }
@@ -476,7 +417,7 @@ pub fn body_projection(input: &ProposalBody) -> Result<Value, ProfileError> {
     Ok(value)
 }
 
-/// Compute the Actor proposal, retaining both pre-digests only in secret carriers.
+/// Compute the Actor proposal from ordinary domain inputs and pre-digests.
 /// Authored integer pairs are committed exactly, never reduced as rationals.
 /// # Errors
 /// Refuses profile shape, request/opening disagreement, bounds or author blinding-value format.
@@ -496,9 +437,9 @@ pub fn body_projection(input: &ProposalBody) -> Result<Value, ProfileError> {
 )]
 pub fn proposal_commitment(
     body: &ProposalBody,
-    author_proposal_blinding_value: &SecretSlice<u8>,
-    payload: &SecretSlice<u8>,
-    list: &SecretBox<DependencyIds>,
+    author_proposal_blinding_value: &[u8],
+    payload: &[u8],
+    list: &DependencyIds,
 ) -> Result<ProposalCommitment, ProfileError> {
     let projected = body_projection(body)?;
     author_blinding_value_format(&body.id, author_proposal_blinding_value)?;
@@ -516,23 +457,19 @@ pub fn proposal_commitment(
         "PN-content-pre-v1",
         vec![
             public(identifier(&body.id)),
-            SecretValue::Bytes(author_proposal_blinding_value.clone()),
-            SecretValue::Bytes(payload.clone()),
+            bytes(author_proposal_blinding_value),
+            bytes(payload),
         ],
     )?;
     let dependency = hash(
         PROPOSAL_RECIPE,
         "PN-dependency-pre-v1",
-        vec![
-            public(identifier(&body.id)),
-            SecretValue::Bytes(author_proposal_blinding_value.clone()),
-            d,
-        ],
+        vec![public(identifier(&body.id)), bytes(author_proposal_blinding_value), d],
     )?;
     let result = hash(
         PROPOSAL_RECIPE,
         "PN-act-proposal-v1",
-        vec![public(projected), SecretValue::Bytes(content), SecretValue::Bytes(dependency)],
+        vec![public(projected), bytes(content), bytes(dependency)],
     )?;
     Ok(ProposalCommitment {
         recipe: PROPOSAL_RECIPE.into(),
@@ -540,7 +477,7 @@ pub fn proposal_commitment(
     })
 }
 
-/// Proposal digest produced by this profile from its body and private openings.
+/// Proposal digest produced by this profile from its body and supplied openings.
 /// The private field admits no supplied digest, and makes no entropy claim.
 /// (´def:profile:recipes´)
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -582,14 +519,14 @@ impl ComputedProposalCommitment {
 )]
 pub fn computed_proposal_commitment(
     body: &ProposalBody,
-    author_proposal_blinding_value: &SecretSlice<u8>,
-    payload: &SecretSlice<u8>,
-    list: &SecretBox<DependencyIds>,
+    author_proposal_blinding_value: &[u8],
+    payload: &[u8],
+    list: &DependencyIds,
 ) -> Result<ComputedProposalCommitment, ProfileError> {
     proposal_commitment(body, author_proposal_blinding_value, payload, list).map(ComputedProposalCommitment)
 }
 
-/// Compute the content residue from supplied private opening material.
+/// Compute the content residue from supplied opening material.
 /// No authenticity, producer authority or entropy follows from this computation.
 /// (´def:profile:recipes´)
 /// # Errors
@@ -607,8 +544,8 @@ pub fn computed_proposal_commitment(
 pub fn content_commitment(
     id: &ActId,
     p: &ProposalCommitment,
-    host_content_blinding_value: &SecretSlice<u8>,
-    payload: &SecretSlice<u8>,
+    host_content_blinding_value: &[u8],
+    payload: &[u8],
 ) -> Result<ContentCommitment, ProfileError> {
     if !valid_id(id) {
         return Err(ProfileError::Representation);
@@ -621,8 +558,8 @@ pub fn content_commitment(
         vec![
             public(identifier(id)),
             proposal_anchor(p)?,
-            SecretValue::Bytes(host_content_blinding_value.clone()),
-            SecretValue::Bytes(payload.clone()),
+            bytes(host_content_blinding_value),
+            bytes(payload),
         ],
     )?;
     Ok(ContentCommitment {
@@ -649,8 +586,8 @@ pub fn content_commitment(
 pub fn dependency_commitment(
     id: &ActId,
     p: &ProposalCommitment,
-    host_dependency_blinding_value: &SecretSlice<u8>,
-    list: &SecretBox<DependencyIds>,
+    host_dependency_blinding_value: &[u8],
+    list: &DependencyIds,
 ) -> Result<DependencyCommitment, ProfileError> {
     if !valid_id(id) {
         return Err(ProfileError::Representation);
@@ -663,7 +600,7 @@ pub fn dependency_commitment(
         vec![
             public(identifier(id)),
             proposal_anchor(p)?,
-            SecretValue::Bytes(host_dependency_blinding_value.clone()),
+            bytes(host_dependency_blinding_value),
             list,
         ],
     )?;
@@ -692,8 +629,8 @@ pub fn content_matches_supplied_commitment(
     id: &ActId,
     p: &ProposalCommitment,
     recorded: &ContentCommitment,
-    host_content_blinding_value: &SecretSlice<u8>,
-    payload: &SecretSlice<u8>,
+    host_content_blinding_value: &[u8],
+    payload: &[u8],
 ) -> Result<(), ProfileError> {
     if recorded.recipe != CONTENT_RECIPE {
         return Err(ProfileError::Recipe);
@@ -723,8 +660,8 @@ pub fn dependencies_match_supplied_commitment(
     id: &ActId,
     p: &ProposalCommitment,
     recorded: &DependencyCommitment,
-    host_dependency_blinding_value: &SecretSlice<u8>,
-    list: &SecretBox<DependencyIds>,
+    host_dependency_blinding_value: &[u8],
+    list: &DependencyIds,
 ) -> Result<(), ProfileError> {
     if recorded.recipe != DEPENDENCY_RECIPE {
         return Err(ProfileError::Recipe);
@@ -754,9 +691,9 @@ pub fn dependencies_match_supplied_commitment(
 pub fn proposal_matches_supplied_commitment(
     body: &ProposalBody,
     recorded: &ProposalCommitment,
-    author_proposal_blinding_value: &SecretSlice<u8>,
-    payload: &SecretSlice<u8>,
-    list: &SecretBox<DependencyIds>,
+    author_proposal_blinding_value: &[u8],
+    payload: &[u8],
+    list: &DependencyIds,
 ) -> Result<(), ProfileError> {
     if recorded.recipe != PROPOSAL_RECIPE {
         return Err(ProfileError::Recipe);
@@ -767,14 +704,14 @@ pub fn proposal_matches_supplied_commitment(
     Ok(())
 }
 
-/// Supplied private material for one complete dependency opening.
+/// Supplied material for one complete dependency opening.
 /// Opening publication is explicit and does not restore retained carriage.
 /// (´def:profile:matching´)
 #[derive(Debug)]
 pub struct DependencyOpening {
     pub act: ActId,
-    pub host_dependency_blinding_value: SecretSlice<u8>,
-    pub dependencies: SecretBox<DependencyIds>,
+    pub host_dependency_blinding_value: Vec<u8>,
+    pub dependencies: DependencyIds,
 }
 
 /// A pure checker for externally supplied tombstone openings.
@@ -819,15 +756,11 @@ impl pn_records::commitments::DependencyOpener for DependencyOpenings {
     }
 }
 
-// Caveat: A successfully matched dependency opening releases its complete list to records for public fault assessment and recurrence; the borrow ends after cloning that explicitly opened list and releases no author or host blinding value or payload.
-// (´[ROOT-cav:observe:secret-profile-opened-dependencies]´)
-// Justified: Public replay must inspect the opened identifiers, and this boundary is called only after comparison with the retained residue succeeds.
-#[allow(clippy::disallowed_methods)]
-fn publish_opened_dependencies(ids: &SecretBox<DependencyIds>) -> Vec<ActId> {
-    ids.expose_secret(/* (´[ROOT-cav:observe:secret-profile-opened-dependencies]´) */).0.clone()
+fn publish_opened_dependencies(ids: &DependencyIds) -> Vec<ActId> {
+    ids.0.clone()
 }
 
-/// Render one aggregate payload without putting either leg in a public Value.
+/// Render one aggregate payload through the ordinary canonical Value encoder.
 /// Empty paired legs use the single distinguished zero-length aggregate.
 /// The recipe itself treats the resulting bytes opaquely.
 /// (´def:profile:payload´)
@@ -843,24 +776,25 @@ fn publish_opened_dependencies(ids: &SecretBox<DependencyIds>) -> Vec<ActId> {
     ),
     ret
 )]
-pub fn render_payload(family: &str, a: &SecretSlice<u8>, t: Option<&SecretSlice<u8>>) -> Result<SecretSlice<u8>, ProfileError> {
+pub fn render_payload(family: &str, a: &[u8], t: Option<&[u8]>) -> Result<Vec<u8>, ProfileError> {
     let (layout, _) = schema(family).ok_or(ProfileError::Representation)?;
     let alen = payload_length(a)?;
     match (layout, t) {
-        (Layout::Binary, None) => Ok(a.clone()),
+        (Layout::Binary, None) => Ok(a.to_vec()),
         (Layout::Paired, Some(t)) => {
             let tlen = payload_length(t)?;
             if matches!(family, "Invitation" | "De-invite" | "Tag" | "Reference") && tlen != 0 {
                 return Err(ProfileError::Representation);
             }
             if alen == 0 && tlen == 0 {
-                return Ok(SecretSlice::from(Vec::new()));
+                return Ok(Vec::new());
             }
             if alen + tlen > 65_536 {
                 return Err(ProfileError::Bound);
             }
-            let encoded = SecretValue::Array(vec![SecretValue::Bytes(a.clone()), SecretValue::Bytes(t.clone())])
-                .to_secret_canonical_bytes(65_563)
+            let mut usage = EncodingUsage::default();
+            let encoded = array([bytes(a), bytes(t)])
+                .to_canonical_bytes_budgeted(65_563, &mut usage, |_| Ok(()))
                 .map_err(|_| ProfileError::Bound)?;
             payload_buffer(&encoded)
         }
@@ -868,16 +802,11 @@ pub fn render_payload(family: &str, a: &SecretSlice<u8>, t: Option<&SecretSlice<
     }
 }
 
-// Caveat: The protected paired-payload encoding is borrowed to check its exact aggregate bound and copy it directly into the payload's secret byte carrier; the borrow ends with that copy and no aggregate byte is observed.
-// (´[ROOT-cav:observe:secret-profile-payload-buffer]´)
-// Justified: The canonical boundary returns a protected vector while the recipe consumes a protected byte slice; this bounded container conversion preserves secrecy.
-#[allow(clippy::disallowed_methods)]
-fn payload_buffer(encoded: &SecretBox<Vec<u8>>) -> Result<SecretSlice<u8>, ProfileError> {
-    let bytes = encoded.expose_secret(/* (´[ROOT-cav:observe:secret-profile-payload-buffer]´) */);
-    if bytes.len() > 65_536 {
+fn payload_buffer(encoded: &[u8]) -> Result<Vec<u8>, ProfileError> {
+    if encoded.len() > 65_536 {
         return Err(ProfileError::Bound);
     }
-    Ok(SecretSlice::from(bytes.clone()))
+    Ok(encoded.to_vec())
 }
 
 #[cfg(test)]

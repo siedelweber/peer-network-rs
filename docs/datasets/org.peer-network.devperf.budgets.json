@@ -4232,7 +4232,7 @@
       "calibration_selected_sample": 1,
       "calibration_source": {
         "digest": "21d4820e7709587c98cfb748e813445a79b12483a6c077a18750dff57ec14bb5",
-        "function": "commitment_trace_privacy",
+        "function": "commitment_trace_ordinary",
         "owner": "lane/design",
         "path": "packages/act-profile/src/tests.rs"
       },
@@ -4243,7 +4243,7 @@
       ],
       "calibration_warm": true,
       "category": "case",
-      "name": "calibrated-act-profile-commitment-trace-privacy-case",
+      "name": "calibrated-act-profile-commitment-trace-ordinary-case",
       "number_forms": {
         "budget_ms": {
           "exact": "600",
@@ -4261,7 +4261,7 @@
         }
       },
       "reason": "The complete recipe and observation-mode matrix retains independent child collectors, authenticated artifact expansion, fixed digests and zero-loss accounting.",
-      "scope": "one pn-act-profile::tests::commitment_trace_privacy case"
+      "scope": "one pn-act-profile::tests::commitment_trace_ordinary case"
     },
     {
       "budget_ms": 300,
