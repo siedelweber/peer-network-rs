@@ -569,25 +569,24 @@ fn branches(attempt: &Attempt, context: &Context<'_>, budget: &mut Budget) -> Re
 
 fn prefix(attempt: &Attempt, context: &Context<'_>, stage: Stage, budget: &mut Budget) -> Result<(), Error> {
     let branches = attempt.branches.as_ref();
-    if stage == Stage::Delivery {
-        if !branches.is_some_and(complete) {
-            return Err(Error::IncompleteDecision);
-        }
-        return Ok(());
-    }
-    if stage == Stage::Floor {
-        if branches.is_some_and(|branches| !complete(branches)) {
-            return Err(Error::IncompleteDecision);
-        }
-        return Ok(());
-    }
     let expected = match stage {
         Stage::InverseGain => 0,
         Stage::Deadband => 1,
         Stage::Direction => 2,
         Stage::AbsoluteCap => 3,
         Stage::RelativeCap => 4,
-        _ => unreachable!(),
+        Stage::Floor => {
+            if branches.is_some_and(|branches| !complete(branches)) {
+                return Err(Error::IncompleteDecision);
+            }
+            return Ok(());
+        }
+        Stage::Delivery => {
+            if !branches.is_some_and(complete) {
+                return Err(Error::IncompleteDecision);
+            }
+            return Ok(());
+        }
     };
     if expected > 1
         && branches
