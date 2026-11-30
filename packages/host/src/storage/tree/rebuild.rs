@@ -285,10 +285,13 @@ fn prepare_inner(
     generations.sort_by(|a, b| super::framed_scope_cmp(&a.scope, &b.scope));
 
     for (index, entry) in input.entries.iter().enumerate() {
-        let declaration = generations
-            .iter()
-            .find(|g| g.scope == entry.assertion.scope)
-            .expect("declaration checked above");
+        let Some(declaration) = generations.iter().find(|g| g.scope == entry.assertion.scope) else {
+            return Err(refuse(
+                ReplayPhase::Declaration,
+                Some(ReplayCoordinate::Entry(index)),
+                ReplayCause::Tree(TreeError::InvalidAdmissionGeneration),
+            ));
+        };
         if entry.assertion.ordinal != declaration.ordinal {
             return Err(refuse(
                 ReplayPhase::Association,
@@ -334,7 +337,7 @@ fn prepare_inner(
         }
     }
     let mut order: Vec<usize> = Vec::with_capacity(unique.len());
-    while order.len() < unique.len() {
+    while let Some(&unresolved) = unique.iter().find(|index| !order.contains(index)) {
         let ready = unique.iter().copied().find(|index| {
             if order.contains(index) {
                 return false;
@@ -348,13 +351,9 @@ fn prepare_inner(
             })
         });
         let Some(index) = ready else {
-            let unresolved = unique
-                .iter()
-                .find(|index| !order.contains(index))
-                .expect("not all results ordered");
             return Err(refuse(
                 ReplayPhase::ParentIndex,
-                Some(key(&input.entries[*unresolved])),
+                Some(key(&input.entries[unresolved])),
                 ReplayCause::ParentCycle,
             ));
         };
@@ -430,9 +429,13 @@ fn prepare_inner(
                 )
             })?;
         let assertion = &input.entries[*index].assertion;
+        // Every entry passed require_result_label in the declaration pass above.
+        let label = assertion
+            .label
+            .unwrap_or_else(|| unreachable!("validated result label remains present"));
         results.push(PreparedResult {
             retained,
-            label: assertion.label.expect("label checked above").to_owned(),
+            label: label.to_owned(),
             ordinal: assertion.ordinal,
             asserted: assertion.uses.to_vec(),
         });
@@ -908,10 +911,12 @@ async fn replay_server_inner(
         || resources.schedule.commit.len() != results
         || resources.schedule.target_read.len() != results
         || resources.schedule.reference_read.len() != results
-        || resources.schedule.opening_audit.is_none()
     {
         return Err(refuse(ReplayPhase::ExecutionStart, None, ReplayCause::ResourcesUnspecified));
     }
+    let Some(opening_budget) = resources.schedule.opening_audit else {
+        return Err(refuse(ReplayPhase::ExecutionStart, None, ReplayCause::ResourcesUnspecified));
+    };
     if !std::ptr::eq(prepared, reference.prepared) {
         return Err(refuse(ReplayPhase::ExecutionStart, None, ReplayCause::ReferenceMismatch));
     }
@@ -921,9 +926,7 @@ async fn replay_server_inner(
     resources.usage.reference_read.resize(results, None);
 
     let mut opening_usage = AuditUsage::default();
-    let opening = target
-        .audit(resources.schedule.opening_audit.unwrap(), &mut opening_usage)
-        .await;
+    let opening = target.audit(opening_budget, &mut opening_usage).await;
     resources.usage.opening_audit = Some(opening_usage);
     let opening = opening.map_err(|cause| refuse(ReplayPhase::TargetOpening, None, ReplayCause::Audit(cause)))?;
     if opening.counts().0 != 0 || opening.counts().1 != 0 || opening.counts().2 != 0 || opening.counts().3 != 0 {
