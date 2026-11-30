@@ -2,7 +2,7 @@
 //! (´def:profile:version-three´)
 use super::{
     DependencyIds, array, author_blinding_value_format, hash_with_limits, identifier, license_projection, projection, public,
-    publish, quantities_projection, role, schema, secret_length, text, valid_id,
+    publish, quantities_projection, role, schema, secret_length, signed_i64, text, valid_id,
 };
 use pn_interchange::{Bytes, SecretValue, Value};
 use pn_records::commitments::{ContentCommitment, DependencyCommitment, ProposalCommitment};
@@ -140,19 +140,17 @@ fn structural_value(body: &ProposalBody) -> Value {
     let quantities = array(structure.quantities.iter().map(|(name, quantity)| {
         array([
             text(name),
-            Value::integer(i128::from(quantity.value)).expect("i64 fits interchange integer domain"),
+            signed_i64(quantity.value),
             text(&quantity.unit),
             Value::Unsigned(quantity.vintage),
         ])
     }));
     let license = match structure.license.as_ref() {
         None => Value::Null,
-        Some(license) => array([license.attribution, license.provenance].map(|degree| {
-            array([
-                Value::integer(i128::from(degree.numerator)).expect("i64 fits interchange integer domain"),
-                Value::integer(i128::from(degree.denominator)).expect("i64 fits interchange integer domain"),
-            ])
-        })),
+        Some(license) => array(
+            [license.attribution, license.provenance]
+                .map(|degree| array([signed_i64(degree.numerator), signed_i64(degree.denominator)])),
+        ),
     };
     let settlement = match &structure.settlement {
         Some(pn_records::SettlementReferences::Accept { settles }) => array([text("Accept"), identifier(settles)]),

@@ -7,7 +7,7 @@ pub mod v2;
 pub mod v3;
 pub use projection::body_from_projection;
 
-use pn_interchange::{Array, Bytes, SecretValue, Text, Value};
+use pn_interchange::{Array, Bytes, Negative, SecretValue, Text, Value};
 use pn_records::commitments::{ContentCommitment, DependencyCommitment, ProposalCommitment};
 use pn_records::{ActId, CandidateLeg, Layout, PublicReference, Role, StructuralBody};
 use secrecy::zeroize::Zeroize;
@@ -279,6 +279,15 @@ fn proposal_anchor(p: &ProposalCommitment) -> Result<SecretValue, ProfileError> 
     Ok(public(Value::Bytes(Bytes::from(p.bytes.to_vec()))))
 }
 
+// Every i64 is a CBOR integer: the negative argument is -1 minus the value.
+fn signed_i64(value: i64) -> Value {
+    if value >= 0 {
+        Value::Unsigned(value.cast_unsigned())
+    } else {
+        Value::Negative(Negative::from_argument((-1 - value).cast_unsigned()))
+    }
+}
+
 fn quantities_projection(
     quantities: &[(String, pn_records::Quantity)],
     coordinates: &[(&str, bool)],
@@ -313,14 +322,9 @@ fn quantities_projection(
     {
         return Err(ProfileError::Representation);
     }
-    let values = quantities.iter().map(|(name, q)| {
-        array([
-            text(name),
-            Value::integer(i128::from(q.value)).expect("i64 fits the interchange integer domain"),
-            text(&q.unit),
-            Value::Unsigned(q.vintage),
-        ])
-    });
+    let values = quantities
+        .iter()
+        .map(|(name, q)| array([text(name), signed_i64(q.value), text(&q.unit), Value::Unsigned(q.vintage)]));
     Ok(array(values))
 }
 
