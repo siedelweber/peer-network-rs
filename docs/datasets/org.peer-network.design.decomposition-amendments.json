@@ -222,6 +222,61 @@
       "name": "document-crates",
       "refinements": [],
       "status": "accepted"
+    },
+    {
+      "added_crates": [
+        {
+          "dependencies": [
+            "pn-document",
+            "pn-envelope",
+            "pn-cbor-serde",
+            "pn-cddl-serde"
+          ],
+          "name": "pn-domain-types",
+          "optional": [
+            "pn-envelope/naming"
+          ],
+          "role": "Peer Network Doc definitions, namespace markers, providers, role names and borrowed association; designed, families arrive at coordinated consumer cuts"
+        },
+        {
+          "dependencies": [
+            "pn-document",
+            "pn-envelope",
+            "pn-cbor-serde",
+            "pn-cddl-serde"
+          ],
+          "name": "pn-oracle-types",
+          "optional": [
+            "pn-envelope/naming"
+          ],
+          "role": "Separate oracle read-domain definitions and association; designed, family schema and recipe admission owed separately"
+        },
+        {
+          "dependencies": [
+            "pn-domain-types",
+            "pn-oracle-types"
+          ],
+          "name": "pn-oracle-reading",
+          "optional": [],
+          "role": "Pure fold, state, transition, preparation and four comparisons; designed, composition acquires and holds values"
+        },
+        {
+          "dependencies": [
+            "pn-domain-types",
+            "pn-oracle-types",
+            "pn-document",
+            "pn-cbor-serde",
+            "pn-cddl-serde"
+          ],
+          "name": "pn-view-types",
+          "optional": [],
+          "role": "Interface value/schema pairs, profiles and weak links at view rank; designed, first real consumer creates the package"
+        }
+      ],
+      "host_dependencies": [],
+      "name": "domain-types",
+      "refinements": [],
+      "status": "accepted"
     }
   ]
 }
