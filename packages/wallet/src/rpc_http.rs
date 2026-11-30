@@ -14,7 +14,7 @@ use hyper::{
 };
 use hyper_util::rt::TokioIo;
 use std::{
-    cell::RefCell,
+    cell::Cell,
     future::{Future, poll_fn},
     io,
     pin::{Pin, pin},
@@ -418,28 +418,50 @@ enum Phase {
 /// ordinary bytes within the head bound.
 pub(crate) struct Watch {
     limits: RpcLimits,
-    refusal: Option<RpcRefusal>,
     head: Vec<u8>,
     line: usize,
     fields: usize,
     status: u16,
-    phase: Phase,
-    waker: Option<Waker>,
-    written: usize,
+    shared: Rc<SharedWatch>,
+}
+
+struct SharedWatch {
+    refusal: Cell<Option<RpcRefusal>>,
+    refused: Cell<bool>,
+    phase: Cell<Phase>,
+    waker: Cell<Option<Waker>>,
+    written: Cell<usize>,
+}
+
+impl SharedWatch {
+    fn refuse(&self, cause: RpcRefusal) {
+        self.refused.set(true);
+        self.refusal.set(Some(cause));
+    }
+
+    fn release(&self) {
+        self.phase.set(Phase::Body);
+        if let Some(waker) = self.waker.take() {
+            waker.wake();
+        }
+    }
 }
 
 impl Watch {
     pub(crate) fn new(limits: RpcLimits) -> Self {
         Self {
             limits,
-            refusal: None,
             head: Vec::with_capacity(limits.header_bytes),
             line: 0,
             fields: 0,
             status: 0,
-            phase: Phase::Head,
-            waker: None,
-            written: 0,
+            shared: Rc::new(SharedWatch {
+                refusal: Cell::new(None),
+                refused: Cell::new(false),
+                phase: Cell::new(Phase::Head),
+                waker: Cell::new(None),
+                written: Cell::new(0),
+            }),
         }
     }
 
@@ -498,13 +520,6 @@ impl Watch {
         }
         Ok(complete)
     }
-
-    fn release(&mut self) {
-        self.phase = Phase::Body;
-        if let Some(waker) = self.waker.take() {
-            waker.wake();
-        }
-    }
 }
 
 /// A digit-only Content-Length field whose value does not fit the platform length.
@@ -540,7 +555,7 @@ fn status(line: &[u8]) -> Result<u16, RpcRefusal> {
 /// The connected stream as hyper sees it: head bytes pass only through the watch.
 struct Wire {
     stream: tokio::net::TcpStream,
-    watch: Rc<RefCell<Watch>>,
+    watch: Watch,
     #[cfg(test)]
     source: Source,
     #[cfg(test)]
@@ -555,14 +570,14 @@ impl AsyncRead for Wire {
     /// Justified: Connection plumbing inside the instrumented RPC read; per-read observation would record transport fragments rather than public outcomes.
     fn poll_read(self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &mut ReadBuf<'_>) -> Poll<io::Result<()>> {
         let this = self.get_mut();
-        let mut watch = this.watch.borrow_mut();
-        if watch.refusal.is_some() {
+        let watch = &mut this.watch;
+        if watch.shared.refused.get() {
             return Poll::Ready(Err(refused()));
         }
-        match watch.phase {
+        match watch.shared.phase.get() {
             Phase::Body => Pin::new(&mut this.stream).poll_read(cx, buf),
             Phase::Held => {
-                watch.waker = Some(cx.waker().clone());
+                watch.shared.waker.set(Some(cx.waker().clone()));
                 Poll::Pending
             }
             Phase::Head if buf.remaining() == 0 => Poll::Ready(Ok(())),
@@ -574,9 +589,9 @@ impl AsyncRead for Wire {
                 for byte in head.filled() {
                     match watch.admit(*byte) {
                         Ok(false) => {}
-                        Ok(true) => watch.phase = Phase::Held,
+                        Ok(true) => watch.shared.phase.set(Phase::Held),
                         Err(refusal) => {
-                            watch.refusal = Some(refusal);
+                            watch.shared.refuse(refusal);
                             return Poll::Ready(Err(refused()));
                         }
                     }
@@ -594,13 +609,13 @@ impl AsyncWrite for Wire {
     /// Justified: Connection plumbing inside the instrumented RPC read; the request byte bound is accounted here without observing request bytes.
     fn poll_write(self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &[u8]) -> Poll<io::Result<usize>> {
         let this = self.get_mut();
-        let mut watch = this.watch.borrow_mut();
-        if watch.written + buf.len() > watch.limits.request_bytes {
-            watch.refusal = Some(RpcRefusal::RequestBytes);
+        let watch = &this.watch;
+        if watch.shared.written.get() + buf.len() > watch.limits.request_bytes {
+            watch.shared.refuse(RpcRefusal::RequestBytes);
             return Poll::Ready(Err(refused()));
         }
         let count = ready!(Pin::new(&mut this.stream).poll_write(cx, buf))?;
-        watch.written += count;
+        watch.shared.written.set(watch.shared.written.get() + count);
         Poll::Ready(Ok(count))
     }
 
@@ -609,7 +624,7 @@ impl AsyncWrite for Wire {
         let this = self.get_mut();
         let result = Pin::new(&mut this.stream).poll_flush(cx);
         #[cfg(test)]
-        if matches!(result, Poll::Ready(Ok(()))) && !this.request_written && this.watch.borrow().written > 0 {
+        if matches!(result, Poll::Ready(Ok(()))) && !this.request_written && this.watch.shared.written.get() > 0 {
             this.request_written = true;
             this.source.reach(clock::Stage::RequestWritten);
         }
@@ -645,9 +660,9 @@ impl tower::Service<Request<Full<Bytes>>> for Exchange {
 }
 
 /// A refusal recorded at the wire wins; otherwise hyper's error maps to a typed cause.
-fn cause(watch: &RefCell<Watch>, deadline: &Deadline, error: &(dyn std::error::Error + 'static)) -> RpcRefusal {
+fn cause(watch: &SharedWatch, deadline: &Deadline, error: &(dyn std::error::Error + 'static)) -> RpcRefusal {
     let _ = deadline;
-    if let Some(refusal) = watch.borrow_mut().refusal.take() {
+    if let Some(refusal) = watch.refusal.take() {
         return refusal;
     }
     if error.is::<tower::timeout::error::Elapsed>() {
@@ -741,10 +756,11 @@ async fn run(
 ) -> Result<(u16, Vec<u8>), RpcRefusal> {
     stream.set_nonblocking(true).map_err(|_| RpcRefusal::Transport)?;
     let stream = tokio::net::TcpStream::from_std(stream).map_err(|_| RpcRefusal::Transport)?;
-    let watch = Rc::new(RefCell::new(Watch::new(limits)));
+    let watch = Watch::new(limits);
+    let shared = Rc::clone(&watch.shared);
     let wire = Wire {
         stream,
-        watch: Rc::clone(&watch),
+        watch,
         #[cfg(test)]
         source: deadline.source.clone(),
         #[cfg(test)]
@@ -756,7 +772,7 @@ async fn run(
         .max_buf_size(8192)
         .handshake(TokioIo::new(wire))
         .await
-        .map_err(|error| cause(&watch, deadline, &error))?;
+        .map_err(|error| cause(&shared, deadline, &error))?;
     let mut done = false;
     let mut service = tower::limit::ConcurrencyLimit::new(tower::timeout::Timeout::new(Exchange(sender), deadline.nested()?), 1);
     drive(
@@ -765,20 +781,20 @@ async fn run(
         poll_fn(|cx| tower::Service::poll_ready(&mut service, cx)),
     )
     .await
-    .map_err(|error| cause(&watch, deadline, &error))?
-    .map_err(|error| cause(&watch, deadline, &*error))?;
+    .map_err(|error| cause(&shared, deadline, &error))?
+    .map_err(|error| cause(&shared, deadline, &*error))?;
     let reply = tower::Service::call(&mut service, request);
     let response = drive(&mut connection, &mut done, reply)
         .await
-        .map_err(|error| cause(&watch, deadline, &error))?
-        .map_err(|error| cause(&watch, deadline, &*error))?;
+        .map_err(|error| cause(&shared, deadline, &error))?
+        .map_err(|error| cause(&shared, deadline, &*error))?;
     let (status, length) = admit_head(&response, limits).inspect_err(|error| match error {
         RpcRefusal::Authentication => *observed_status = Some(401),
         RpcRefusal::Status(code) => *observed_status = Some(*code),
         _ => {}
     })?;
     *observed_status = Some(status);
-    watch.borrow_mut().release();
+    shared.release();
     #[cfg(test)]
     deadline.source.reach(clock::Stage::HeadReleased);
     let mut body = Limited::new(response.into_body(), length);
@@ -787,9 +803,9 @@ async fn run(
     let mut buffer = Vec::with_capacity(length);
     while let Some(frame) = drive(&mut connection, &mut done, body.frame())
         .await
-        .map_err(|error| cause(&watch, deadline, &error))?
+        .map_err(|error| cause(&shared, deadline, &error))?
     {
-        let frame = frame.map_err(|error| cause(&watch, deadline, &*error))?;
+        let frame = frame.map_err(|error| cause(&shared, deadline, &*error))?;
         if let Ok(data) = frame.into_data() {
             #[cfg(test)]
             deadline.source.reach(clock::Stage::BodyFrame);

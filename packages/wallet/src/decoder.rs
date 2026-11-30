@@ -139,8 +139,8 @@ pub struct Block {
 
 fn project(tx: elements::Transaction, encoded_len: usize) -> Transaction {
     use elements::encode::serialize;
-    let mut txid = [0; 32];
-    txid.copy_from_slice(&serialize(&tx.txid()));
+    // Consensus serialization of Txid writes exactly this fixed byte array.
+    let txid = tx.txid().to_byte_array();
     Transaction {
         txid,
         encoded_len,

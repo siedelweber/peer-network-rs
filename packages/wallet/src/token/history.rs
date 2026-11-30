@@ -3,7 +3,6 @@
 //! (´[ROOT-rule:identity:author-key-history]´)
 
 use std::collections::BTreeSet;
-use std::fmt::Write;
 
 use pn_act_authentication::{AssetId, KeyHash};
 
@@ -245,14 +244,11 @@ fn scan_part(input: &AccountScan<'_>, decoded: &[Block], part: &ScanPart<'_>) ->
             if !issuing && matching.is_none() {
                 continue;
             }
-            let supplied = matching.map(|index| {
-                let (_, output) = current.as_ref().expect("matching input requires a current output");
-                SuppliedTokenInput {
-                    input: index,
-                    asset,
-                    amount: amount(&output.value).unwrap_or(0),
-                    locking_script: &output.script,
-                }
+            let supplied = matching.zip(current.as_ref()).map(|(index, (_, output))| SuppliedTokenInput {
+                input: index,
+                asset,
+                amount: amount(&output.value).unwrap_or(0),
+                locking_script: &output.script,
             });
             let supplied = supplied.as_slice();
             history_transactions = history_transactions.checked_add(1).ok_or(ScanError::Budget)?;
@@ -372,13 +368,17 @@ fn active_keys(path: &[PathStep], boundary: usize, limit: usize) -> Result<Vec<K
 }
 
 fn actor_name(run: [u8; 32], asset: AssetId) -> String {
+    // Each lookup index is a four-bit nibble, hence within this fixed table.
+    const HEX: &[u8; 16] = b"0123456789abcdef";
     let mut actor = String::from("pn-devnet-v1/");
     for byte in run {
-        write!(&mut actor, "{byte:02x}").expect("writing to String cannot fail");
+        actor.push(char::from(HEX[usize::from(byte >> 4)]));
+        actor.push(char::from(HEX[usize::from(byte & 0x0f)]));
     }
     actor.push('/');
     for byte in asset.0 {
-        write!(&mut actor, "{byte:02x}").expect("writing to String cannot fail");
+        actor.push(char::from(HEX[usize::from(byte >> 4)]));
+        actor.push(char::from(HEX[usize::from(byte & 0x0f)]));
     }
     actor
 }
