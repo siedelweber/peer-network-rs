@@ -132,16 +132,6 @@ source = "packages/cli-common/src/observation/artifact-digest-v1.json"
 definition = "Repeat the declared public string, encode it as a compact UTF-8 JSON string including quotation marks, and compute SHA-256. The Rust witness compares the stored literal with both the artifact digest field and its objects/sha256 filename. This preserves the existing content-address recipe."
 paths = ["packages/cli-common/src/observation/artifact-digest-v1.json"]
 
-[[rows]]
-family = "observation-source-literals"
-group = "Checked Rust syntax mirrored in operation admission"
-measures = "Numeric literals and code-unit witnesses, not source identities"
-producer = "The syntax census and its body/type-bound review register"
-establishment = "defined"
-reader = "interchange-literal"
-definition = "The operation registry mirrors visible Rust bodies and type documentation. Its explicit numeric literals retain their source meaning; the observation gate checks the complete mirrored syntax against source, and this family excludes bare identity-shaped values."
-paths = ["ci/observation-registry/**/*.json"]
-
 # Boundary: explicit hexadecimal integers (including Rust suffixes), byte and
 # Unicode escapes and ABNF hexadecimal ranges always participate. Bare runs have
 # at least six characters. Short mixed letter/digit runs participate; letter-only

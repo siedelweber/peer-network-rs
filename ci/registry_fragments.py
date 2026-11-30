@@ -69,86 +69,33 @@ def json_object(pairs):
     return result
 
 
-def observation_key(section, row):
-    if section in {'operations', 'reviewed_types', 'generators'}:
-        key = (row['package'], row['path'], row['item'])
-        return key + (row['kind'], row['syntax']) if section == 'generators' else key
-    if section == 'named_operations':
-        if not isinstance(row, str):
-            raise ValueError('named operation must be text')
-        return (row,)
-    return (row['name'],)
-
-
 def observation(paths, prefix):
+    """Read only the declared records-operation vocabulary fragments."""
     schema_path = prefix+'/schema.json'
     if schema_path not in paths:
         raise ValueError('missing central fragment schema: '+schema_path)
     parse = lambda path: json.loads(paths[path].read_text(), object_pairs_hook=json_object)
     schema = parse(schema_path)
-    sections = ('named_operations', 'operations', 'metrics', 'reviews', 'generators',
-                'reviewed_types', 'class_decisions', 'shapes', 'assessments')
-    if set(schema) != {'schema', 'configuration', 'fields'} or schema['schema'] != 2:
-        raise ValueError('unknown observation fragment schema key or edition')
-    fields = schema['fields']
-    if set(fields) != set(sections)-{'named_operations'}:
-        raise ValueError('observation fragment field declarations differ')
-    entries = {section: [] for section in sections}
-    for path in paths:
+    if schema != {'schema': 3, 'fields': {'operations': ['package', 'mode', 'operation']}}:
+        raise ValueError('observation vocabulary schema differs')
+    operations = []
+    for path in sorted(paths):
         if path == schema_path:
             continue
+        if not path.startswith(prefix+'/pn-records/operations/'):
+            raise ValueError('unexpected observation vocabulary path: '+path)
         fragment = parse(path)
-        section = fragment.get('section')
-        if section not in entries or section == 'reviews':
-            raise ValueError('unknown fragment section: '+path)
-        extra = {'name'} if section in {'shapes', 'assessments'} else ({'review'} if section == 'operations' else set())
-        if set(fragment) != {'section', 'value'} | extra:
-            raise ValueError('unknown or missing fragment key: '+path)
+        if set(fragment) != {'section', 'value'} or fragment['section'] != 'operations':
+            raise ValueError('unknown observation vocabulary fragment: '+path)
         value = fragment['value']
-        if section != 'named_operations' and (not isinstance(value, dict) or set(value)-set(fields[section])):
-            raise ValueError('unknown fragment value key: '+path)
-        if section in {'shapes', 'assessments'}:
-            key = (fragment['name'],)
-        else:
-            key = observation_key(section, value)
-        entries[section].append((key, path, value))
-        if section == 'operations':
-            review = fragment['review']
-            if (not isinstance(review, dict) or set(review)-set(fields['reviews']) or
-                    review.get('operation') != '::'.join(key)):
-                raise ValueError('operation and review identity differ: '+path)
-            entries['reviews'].append((key, path, review))
-    result = dict(schema=schema['schema'], configuration=schema['configuration'])
-    for section, pairs in entries.items():
-        merged = distinct(pairs)
-        keys = sorted(merged)
-        result[section] = ({key[0]: merged[key][1] for key in keys} if section in {'shapes', 'assessments'}
-                           else [merged[key][1] for key in keys])
-    operations = {'::'.join(observation_key('operations', row)) for row in result['operations']}
-    classes = {row['name'] for row in result['class_decisions']}
-    metrics = {row['name'] for row in result['metrics']}
-    if not set(result['named_operations']) <= operations:
-        raise ValueError('unresolved named observation operation')
-    for row in result['operations']:
-        if row.get('shape') not in result['shapes']:
-            raise ValueError('unresolved observation shape')
-        exception = row.get('exception')
-        if exception and (exception.get('class_decision') not in classes or exception.get('boundary') not in operations):
-            raise ValueError('unresolved observation exception')
-    for row in result['reviews']:
-        if (row.get('class_decision') not in classes or
-                not set(row.get('assessments', {}).values()) <= set(result['assessments'])):
-            raise ValueError('unresolved observation review')
-    for row in result['generators']:
-        if row.get('class_decision') not in classes:
-            raise ValueError('unresolved generator class')
-    for row in result['shapes'].values():
-        if not set(row.get('metrics', [])) <= metrics:
-            raise ValueError('unresolved observation metric')
-    for row in result['class_decisions']:
-        if not set(row.get('membership', {}).get('explicit', [])) <= operations:
-            raise ValueError('unresolved observation membership')
-    return result
+        if (not isinstance(value, dict) or set(value) != set(schema['fields']['operations']) or
+                value['package'] != 'pn-records' or value['mode'] != 'instrumented' or
+                not isinstance(value['operation'], str) or not value['operation']):
+            raise ValueError('invalid records-operation vocabulary row: '+path)
+        operations.append(value)
+    if not operations:
+        raise ValueError('empty records-operation vocabulary')
+    return {'schema': 3, 'operations': operations}
 
 
 def owners(paths, prefix):

@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "theory::fragment::Slot",
-    "package": "pn-envelope",
-    "path": "packages/envelope/src/theory/fragment.rs",
-    "syntax": "# [doc = \" One enumerated content key.\"] # [derive (Copy , Clone , Debug)] pub (crate) struct Slot { key : ContentKey , required : bool , type_span : Span , }"
-  }
-}

@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "ast::Cddl",
-    "package": "pn-cddl-serde",
-    "path": "packages/cddl-serde/src/ast.rs",
-    "syntax": "# [doc = \" A whole CDDL source: `cddl = S 1*(rule S)`.\"] # [doc = \"\"] # [doc = \" At least one rule, because the ABNF says `1*`.\"] # [derive (Clone , Debug)] pub struct Cddl { # [doc = \" The rules, in the order they were written. The first is the root.\"] pub rules : Vec < Rule > , # [doc = \" The whole source.\"] pub span : Span , }"
-  }
-}

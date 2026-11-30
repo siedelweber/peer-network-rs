@@ -1,9 +1,0 @@
-{
-  "section": "metrics",
-  "value": {
-    "name": "fixtures__root__amend__storage__fixture_replay_interface__workload_operations",
-    "kind": "histogram",
-    "unit": "operations",
-    "attributes": {}
-  }
-}

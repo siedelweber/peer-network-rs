@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "lex::Lexer",
-    "package": "pn-cddl-serde",
-    "path": "packages/cddl-serde/src/lex.rs",
-    "syntax": "struct Lexer < 'a > { src : & 'a str , pos : usize , line : u32 , column : u32 , }"
-  }
-}

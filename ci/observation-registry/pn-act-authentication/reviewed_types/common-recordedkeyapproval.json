@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "common::RecordedKeyApproval",
-    "package": "pn-act-authentication",
-    "path": "packages/act-authentication/src/common.rs",
-    "syntax": "# [doc = \" A successful comparison of one witness, one act and the witness's recorded key.\"] # [doc = \" (´[ROOT-amend:crypto:common-approval-fixtures]´)\"] # [derive (Clone , Copy , Debug , PartialEq , Eq)] pub struct RecordedKeyApproval { act_name : ActDocumentName , key : [u8 ; 32] , }"
-  }
-}

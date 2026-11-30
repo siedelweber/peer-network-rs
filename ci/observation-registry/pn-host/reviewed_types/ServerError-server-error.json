@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "ServerError",
-    "package": "pn-host",
-    "path": "packages/host/src/lib.rs",
-    "syntax": "# [doc = \" A server answer contains only a form and a closed cause, with no diagnostic content.\"] # [doc = \" (´def:host:server-error´)\"] # [doc = \" Failed means the failing transaction's changes were not committed; it excludes non-transactional effects and earlier statements of one simple-query string committed before the failing statement.\"] # [doc = \" Uncertain requires an equality-checked operation before repetition. The translator is implemented; the store mapping remains designed work.\"] # [derive (Clone , Copy , Debug , Eq , PartialEq)] pub enum ServerError { # [doc = \" The server reported that the failing transaction's changes were not committed.\"] Failed (Cause) , # [doc = \" The request may have taken effect.\"] Uncertain (Cause) , }"
-  }
-}

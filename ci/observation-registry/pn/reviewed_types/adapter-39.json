@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "process_adapter::PublicInputs",
-    "package": "pn",
-    "path": "packages/node/src/process_adapter.rs",
-    "syntax": "# [derive (Debug)] struct PublicInputs { edition : EnvironmentValue < Option < OsString > > , edition_file : EnvironmentValue < Option < OsString > > , file_bytes : Option < Vec < u8 > > , file_refused : bool , listen_pid : EnvironmentValue < Option < OsString > > , listen_fds : EnvironmentValue < Option < OsString > > , listen_fdnames : EnvironmentValue < Option < OsString > > , listen_pidfdid : EnvironmentValue < bool > , connection_input : EnvironmentValue < bool > , }"
-  }
-}

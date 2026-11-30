@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "lex::ByteQual",
-    "package": "pn-cddl-serde",
-    "path": "packages/cddl-serde/src/lex.rs",
-    "syntax": "# [doc = \" The qualifier in front of a byte-string literal (`bsqual`).\"] # [derive (Copy , Clone , Debug , PartialEq , Eq)] pub enum ByteQual { # [doc = \" No qualifier: `'...'`, the characters' own bytes.\"] None , # [doc = \" `h'...'`: base 16.\"] Hex , # [doc = \" `b64'...'`: base 64.\"] Base64 , }"
-  }
-}

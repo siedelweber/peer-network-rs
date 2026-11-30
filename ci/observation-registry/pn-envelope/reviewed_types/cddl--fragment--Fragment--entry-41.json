@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "theory::fragment::Fragment",
-    "package": "pn-envelope",
-    "path": "packages/envelope/src/theory/fragment.rs",
-    "syntax": "# [doc = \" What the root map pins, once membership is decided.\"] # [derive (Clone , Debug)] pub (crate) struct Fragment { label : NamespaceLabel , major : u64 , minor : u64 , slots : Vec < Slot > , }"
-  }
-}

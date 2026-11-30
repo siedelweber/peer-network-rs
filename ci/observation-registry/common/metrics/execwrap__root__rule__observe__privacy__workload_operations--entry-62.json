@@ -1,9 +1,0 @@
-{
-  "section": "metrics",
-  "value": {
-    "name": "execwrap__root__rule__observe__privacy__workload_operations",
-    "kind": "histogram",
-    "unit": "operations",
-    "attributes": {}
-  }
-}

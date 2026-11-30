@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "theory::restraint::Shape",
-    "package": "pn-envelope",
-    "path": "packages/envelope/src/theory/restraint.rs",
-    "syntax": "# [doc = \" What a type admits at its own top level: the restrained kinds, each with\"] # [doc = \" its named form, and whether anything unrestrained is admitted beside\"] # [doc = \" them.\"] # [derive (Copy , Clone , Debug , Default , PartialEq , Eq)] struct Shape { plain : bool , float : Pin , tag : Pin , simple : Pin , }"
-  }
-}

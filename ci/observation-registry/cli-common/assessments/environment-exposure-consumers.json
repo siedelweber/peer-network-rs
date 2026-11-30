@@ -1,9 +1,0 @@
-{
-  "section": "assessments",
-  "value": {
-    "status": "reviewer-confirmed",
-    "premises": "The selection only changes observation representation. Operational borrows preserve the original value for the caller; copying a borrow into an unrelated record would be outside the carrier and is explicitly excluded by its documentation.",
-    "negative_probe": "CLICOMMON::claim:cli:environment-carrier-generic-capture"
-  },
-  "name": "environment-exposure-consumers"
-}

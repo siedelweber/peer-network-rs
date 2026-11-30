@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "resolve::ResolvedRule",
-    "package": "pn-cddl-serde",
-    "path": "packages/cddl-serde/src/resolve.rs",
-    "syntax": "# [doc = \" One rule of a theory or of the prelude, augmentations already merged.\"] # [derive (Clone , Debug)] pub struct ResolvedRule { params : Vec < String > , body : RuleBody , from_prelude : bool , }"
-  }
-}

@@ -1,9 +1,0 @@
-{
-  "section": "metrics",
-  "value": {
-    "name": "execwrap__root__rule__observe__privacy__work_operations",
-    "kind": "counter",
-    "unit": "operations",
-    "attributes": {}
-  }
-}

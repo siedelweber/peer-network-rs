@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "observation::EnvironmentValue",
-    "package": "cli-common",
-    "path": "packages/cli-common/src/observation.rs",
-    "syntax": "# [doc = \" A host-environment value whose observation representation follows its bound selection.\"] pub struct EnvironmentValue < T > { value : T , allowed : bool , }"
-  }
-}

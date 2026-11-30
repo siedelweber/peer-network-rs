@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "EnvironmentParse",
-    "package": "cli-common",
-    "path": "packages/cli-common/src/lib.rs",
-    "syntax": "# [doc = \" A single preparation ticket supplied only by the shared origin runner.\"] pub struct EnvironmentParse { _private : () , }"
-  }
-}

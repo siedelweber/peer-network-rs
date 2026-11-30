@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "encode::ScalarCount",
-    "package": "pn-cbor-serde",
-    "path": "packages/cbor-serde/src/encode.rs",
-    "syntax": "# [derive (Default)] struct ScalarCount (usize) ;"
-  }
-}

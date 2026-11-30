@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "encode::ScalarSink",
-    "package": "pn-cbor-serde",
-    "path": "packages/cbor-serde/src/encode.rs",
-    "syntax": "enum ScalarSink < 'a > { Bytes (& 'a mut Vec < u8 >) , Count (& 'a mut ScalarCount) , }"
-  }
-}

@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "ast::Group",
-    "package": "pn-cddl-serde",
-    "path": "packages/cddl-serde/src/ast.rs",
-    "syntax": "# [doc = \" `group = grpchoice *(S \\\"//\\\" S grpchoice)`.\"] # [derive (Clone , Debug)] pub struct Group { # [doc = \" The choices, in order. Never empty — a group with no `//` has one\"] # [doc = \" choice, which may itself have no entries.\"] pub choices : Vec < GroupChoice > , # [doc = \" The whole group.\"] pub span : Span , }"
-  }
-}

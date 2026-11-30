@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "executor::Expansion",
-    "package": "pn",
-    "path": "packages/node/src/executor.rs",
-    "syntax": "struct Expansion { cost : Option < usize > , roots : usize , unsupported_field : bool , unadmitted_directive : bool , }"
-  }
-}

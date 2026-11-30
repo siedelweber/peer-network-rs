@@ -1,9 +1,0 @@
-{
-  "section": "reviewed_types",
-  "value": {
-    "item": "lex::Mark",
-    "package": "pn-cddl-serde",
-    "path": "packages/cddl-serde/src/lex.rs",
-    "syntax": "# [doc = \" A saved scanner position, for the productions that need a second look.\"] # [derive (Copy , Clone)] struct Mark { pos : usize , line : u32 , column : u32 , }"
-  }
-}
