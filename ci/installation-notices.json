@@ -44371,6 +44371,342 @@
     },
     {
       "source": "path",
+      "identity": "pn-cbor-serde@0.1.0",
+      "path": "packages/cbor-serde",
+      "review": {
+        "source_identity": {
+          "name": "pn-cbor-serde",
+          "version": "0.1.0",
+          "origin": "path",
+          "package_path": "packages/cbor-serde"
+        },
+        "declarations": [
+          {
+            "path": "Cargo.toml",
+            "member": "license",
+            "license": "AGPL-3.0-only",
+            "license_file": null
+          }
+        ],
+        "selected_evidence": [
+          {
+            "kind": "notice-file",
+            "path": "LICENSE-CODE",
+            "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+          }
+        ],
+        "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
+        "absence": false,
+        "scope": "first-party-notice",
+        "declaration_projection": {
+          "manifest": "packages/cbor-serde/Cargo.toml",
+          "name": "pn-cbor-serde",
+          "version": "0.1.0",
+          "member": "license",
+          "raw": {
+            "workspace": true
+          },
+          "workspace_member": "workspace.package.license",
+          "workspace_value": "AGPL-3.0-only",
+          "resolved": "AGPL-3.0-only",
+          "license_file": null,
+          "license_files": [],
+          "notice_paths": []
+        },
+        "declaration_projection_sha256": "cd05a08a5225dd18dd9a6e94898589ee4662b102c3b5ccb0845f69c88918d767",
+        "required_owners": []
+      },
+      "evidence": [
+        {
+          "kind": "notice-file",
+          "path": "LICENSE-CODE",
+          "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+        }
+      ],
+      "owners": []
+    },
+    {
+      "source": "path",
+      "identity": "pn-cddl-serde@0.1.0",
+      "path": "packages/cddl-serde",
+      "review": {
+        "source_identity": {
+          "name": "pn-cddl-serde",
+          "version": "0.1.0",
+          "origin": "path",
+          "package_path": "packages/cddl-serde"
+        },
+        "declarations": [
+          {
+            "path": "Cargo.toml",
+            "member": "license",
+            "license": "AGPL-3.0-only",
+            "license_file": null
+          }
+        ],
+        "selected_evidence": [
+          {
+            "kind": "notice-file",
+            "path": "LICENSE-CODE",
+            "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+          }
+        ],
+        "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
+        "absence": false,
+        "scope": "first-party-notice",
+        "declaration_projection": {
+          "manifest": "packages/cddl-serde/Cargo.toml",
+          "name": "pn-cddl-serde",
+          "version": "0.1.0",
+          "member": "license",
+          "raw": {
+            "workspace": true
+          },
+          "workspace_member": "workspace.package.license",
+          "workspace_value": "AGPL-3.0-only",
+          "resolved": "AGPL-3.0-only",
+          "license_file": null,
+          "license_files": [],
+          "notice_paths": []
+        },
+        "declaration_projection_sha256": "0e55999ab39282fc1373353a0b2fe7ec962f75e92faa86d2684d3ad55c44b87b",
+        "required_owners": []
+      },
+      "evidence": [
+        {
+          "kind": "notice-file",
+          "path": "LICENSE-CODE",
+          "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+        }
+      ],
+      "owners": []
+    },
+    {
+      "source": "path",
+      "identity": "pn-document-derive@0.1.0",
+      "path": "packages/document-derive",
+      "review": {
+        "source_identity": {
+          "name": "pn-document-derive",
+          "version": "0.1.0",
+          "origin": "path",
+          "package_path": "packages/document-derive"
+        },
+        "declarations": [
+          {
+            "path": "Cargo.toml",
+            "member": "license",
+            "license": "AGPL-3.0-only",
+            "license_file": null
+          }
+        ],
+        "selected_evidence": [
+          {
+            "kind": "notice-file",
+            "path": "LICENSE-CODE",
+            "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+          }
+        ],
+        "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
+        "absence": false,
+        "scope": "first-party-notice",
+        "declaration_projection": {
+          "manifest": "packages/document-derive/Cargo.toml",
+          "name": "pn-document-derive",
+          "version": "0.1.0",
+          "member": "license",
+          "raw": {
+            "workspace": true
+          },
+          "workspace_member": "workspace.package.license",
+          "workspace_value": "AGPL-3.0-only",
+          "resolved": "AGPL-3.0-only",
+          "license_file": null,
+          "license_files": [],
+          "notice_paths": []
+        },
+        "declaration_projection_sha256": "a133e8e9bc8b04daf511b0bf506f65512f2e806aae493ef2d570af03309a8b98",
+        "required_owners": []
+      },
+      "evidence": [
+        {
+          "kind": "notice-file",
+          "path": "LICENSE-CODE",
+          "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+        }
+      ],
+      "owners": []
+    },
+    {
+      "source": "path",
+      "identity": "pn-document@0.1.0",
+      "path": "packages/document",
+      "review": {
+        "source_identity": {
+          "name": "pn-document",
+          "version": "0.1.0",
+          "origin": "path",
+          "package_path": "packages/document"
+        },
+        "declarations": [
+          {
+            "path": "Cargo.toml",
+            "member": "license",
+            "license": "AGPL-3.0-only",
+            "license_file": null
+          }
+        ],
+        "selected_evidence": [
+          {
+            "kind": "notice-file",
+            "path": "LICENSE-CODE",
+            "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+          }
+        ],
+        "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
+        "absence": false,
+        "scope": "first-party-notice",
+        "declaration_projection": {
+          "manifest": "packages/document/Cargo.toml",
+          "name": "pn-document",
+          "version": "0.1.0",
+          "member": "license",
+          "raw": {
+            "workspace": true
+          },
+          "workspace_member": "workspace.package.license",
+          "workspace_value": "AGPL-3.0-only",
+          "resolved": "AGPL-3.0-only",
+          "license_file": null,
+          "license_files": [],
+          "notice_paths": []
+        },
+        "declaration_projection_sha256": "9ef1dc52a5604f55f35a9231afba6f3b9349eaaaec02528a82a0a47110f1bd1e",
+        "required_owners": []
+      },
+      "evidence": [
+        {
+          "kind": "notice-file",
+          "path": "LICENSE-CODE",
+          "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+        }
+      ],
+      "owners": []
+    },
+    {
+      "source": "path",
+      "identity": "pn-envelope@0.1.0",
+      "path": "packages/envelope",
+      "review": {
+        "source_identity": {
+          "name": "pn-envelope",
+          "version": "0.1.0",
+          "origin": "path",
+          "package_path": "packages/envelope"
+        },
+        "declarations": [
+          {
+            "path": "Cargo.toml",
+            "member": "license",
+            "license": "AGPL-3.0-only",
+            "license_file": null
+          }
+        ],
+        "selected_evidence": [
+          {
+            "kind": "notice-file",
+            "path": "LICENSE-CODE",
+            "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+          }
+        ],
+        "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
+        "absence": false,
+        "scope": "first-party-notice",
+        "declaration_projection": {
+          "manifest": "packages/envelope/Cargo.toml",
+          "name": "pn-envelope",
+          "version": "0.1.0",
+          "member": "license",
+          "raw": {
+            "workspace": true
+          },
+          "workspace_member": "workspace.package.license",
+          "workspace_value": "AGPL-3.0-only",
+          "resolved": "AGPL-3.0-only",
+          "license_file": null,
+          "license_files": [],
+          "notice_paths": []
+        },
+        "declaration_projection_sha256": "810ac4e611eeb9a4f26ce07debcfa4b213bf4083551cbf1431f2a00136b47ca0",
+        "required_owners": []
+      },
+      "evidence": [
+        {
+          "kind": "notice-file",
+          "path": "LICENSE-CODE",
+          "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+        }
+      ],
+      "owners": []
+    },
+    {
+      "source": "path",
+      "identity": "pn-hash@0.1.0",
+      "path": "packages/hash",
+      "review": {
+        "source_identity": {
+          "name": "pn-hash",
+          "version": "0.1.0",
+          "origin": "path",
+          "package_path": "packages/hash"
+        },
+        "declarations": [
+          {
+            "path": "Cargo.toml",
+            "member": "license",
+            "license": "AGPL-3.0-only",
+            "license_file": null
+          }
+        ],
+        "selected_evidence": [
+          {
+            "kind": "notice-file",
+            "path": "LICENSE-CODE",
+            "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+          }
+        ],
+        "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
+        "absence": false,
+        "scope": "first-party-notice",
+        "declaration_projection": {
+          "manifest": "packages/hash/Cargo.toml",
+          "name": "pn-hash",
+          "version": "0.1.0",
+          "member": "license",
+          "raw": {
+            "workspace": true
+          },
+          "workspace_member": "workspace.package.license",
+          "workspace_value": "AGPL-3.0-only",
+          "resolved": "AGPL-3.0-only",
+          "license_file": null,
+          "license_files": [],
+          "notice_paths": []
+        },
+        "declaration_projection_sha256": "b6ca9e883dbc093081f71907f600f6fbbc682f01f51923758ddafc6b26d1ce26",
+        "required_owners": []
+      },
+      "evidence": [
+        {
+          "kind": "notice-file",
+          "path": "LICENSE-CODE",
+          "sha256": "939ceb0a95d92ca4e96ee2c090c66e9ca15404e5ae7439985b251bb9dc63e251"
+        }
+      ],
+      "owners": []
+    },
+    {
+      "source": "path",
       "identity": "regexml@0.2.2",
       "path": "vendor/regexml",
       "review": {
