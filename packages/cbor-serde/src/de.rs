@@ -59,7 +59,7 @@ impl<'de, 's> Decoder<'de, 's> {
 
     fn read_one_profile<R>(&mut self, child: Profile, read: impl FnOnce(&mut Self) -> Result<R, Error>) -> Result<R, Error> {
         let next = self.profile.descend(child).map_err(|kind| self.fail(kind))?;
-        next.validate_local(&mut self.account)?;
+        next.validate_local(&mut self.account, Some(self.position))?;
         let previous = std::mem::replace(&mut self.profile, next);
         let result = self.read_one(read);
         self.profile = previous;
@@ -305,7 +305,7 @@ pub fn from_profiled_slice<'de, T: Deserialize<'de> + CodecProfile>(
     limits: Limits,
 ) -> Result<T, Error> {
     let mut account = Account::new(limits);
-    T::PROFILE.validate_local(&mut account)?;
+    T::PROFILE.validate_local(&mut account, Some(0))?;
     from_seed_with_work(
         bytes,
         std::marker::PhantomData::<T>,
@@ -851,10 +851,16 @@ impl<'de> de::Deserializer<'de> for &mut Decoder<'de, '_> {
         fields: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Error> {
-        if let Layout::Struct(members) = self.profile.layout()
-            && (members.len() != fields.len() || members.iter().zip(fields).any(|(member, name)| member.serde_name() != *name))
-        {
-            return Err(self.fail(ErrorKind::Shape));
+        if let Layout::Struct(members) = self.profile.layout() {
+            if members.len() != fields.len() {
+                return Err(self.fail(ErrorKind::Shape));
+            }
+            for (member, name) in members.iter().zip(fields) {
+                self.account.count(1, Some(self.position))?;
+                if member.serde_name() != *name {
+                    return Err(self.fail(ErrorKind::Shape));
+                }
+            }
         }
         if self.profile.repr() == Repr::Map {
             self.deserialize_map(visitor)
@@ -988,11 +994,19 @@ impl<'de> VariantAccess<'de> for EnumValue<'_, '_, 'de, '_> {
         Ok(value)
     }
     fn struct_variant<V: Visitor<'de>>(self, fields: &'static [&'static str], visitor: V) -> Result<V::Value, Error> {
-        if self.payload.is_some_and(|layout| {
-            !matches!(layout, Layout::Struct(members) if members.len() == fields.len()
-                && members.iter().zip(fields).all(|(member, name)| member.serde_name() == *name))
-        }) {
-            return Err(self.access.decoder.fail(ErrorKind::Shape));
+        if let Some(layout) = self.payload {
+            let Layout::Struct(members) = layout else {
+                return Err(self.access.decoder.fail(ErrorKind::Shape));
+            };
+            if members.len() != fields.len() {
+                return Err(self.access.decoder.fail(ErrorKind::Shape));
+            }
+            for (member, name) in members.iter().zip(fields) {
+                self.access.decoder.account.count(1, Some(self.access.decoder.position))?;
+                if member.serde_name() != *name {
+                    return Err(self.access.decoder.fail(ErrorKind::Shape));
+                }
+            }
         }
         if self.access.remaining != Some(1) {
             return Err(self.access.decoder.fail(ErrorKind::Shape));

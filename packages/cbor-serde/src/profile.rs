@@ -352,17 +352,17 @@ impl Profile {
         Ok(child)
     }
 
-    pub(crate) fn validate_local(&self, account: &mut crate::frame::Account) -> Result<(), Error> {
+    pub(crate) fn validate_local(&self, account: &mut crate::frame::Account, offset: Option<usize>) -> Result<(), Error> {
         if self.none == NonePolicy::Omit
             && self.repr == Repr::Array
             && let Layout::Struct(members) = self.layout
         {
             let mut omitted_tail = false;
             for member in *members {
-                account.count(1, None)?;
+                account.count(1, offset)?;
                 let optional = matches!(member.child()().layout(), Layout::Option(_));
                 if omitted_tail && !optional {
-                    return Err(account.fail(ErrorKind::Shape, None));
+                    return Err(account.fail(ErrorKind::Shape, offset));
                 }
                 omitted_tail |= optional;
             }
@@ -401,7 +401,7 @@ pub struct Limits {
     /// Maximum caller-provided frame slots used at once.
     pub scratch: usize,
     /// Maximum deterministic inspection and emission work units, including
-    /// declaration validation, member and variant searches in both passes.
+    /// declaration validation, member and variant searches in each pass.
     pub work: usize,
 }
 

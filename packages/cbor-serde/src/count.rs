@@ -129,7 +129,7 @@ impl<'a> Counter<'a> {
 
     fn child_profile<T: Serialize + ?Sized>(&mut self, value: &T, profile: Profile) -> Result<(), Error> {
         let next = self.profile.descend(profile).map_err(|kind| self.fail(kind))?;
-        next.validate_local(&mut self.account)?;
+        next.validate_local(&mut self.account, None)?;
         let old = std::mem::replace(&mut self.profile, next);
         let result = self.child(value);
         self.profile = old;
@@ -233,7 +233,7 @@ fn count_with<T: Serialize + ?Sized>(
         active: 0,
         peak: 0,
     };
-    profile.validate_local(&mut counter.account)?;
+    profile.validate_local(&mut counter.account, None)?;
     let result = value.serialize(&mut counter);
     if let Some(kind) = counter.account.failure {
         return Err(Error::new(kind, None));
@@ -273,7 +273,7 @@ pub(crate) fn owned<T: Serialize + ?Sized>(
         active: 0,
         peak: 0,
     };
-    profile.validate_local(&mut counter.account)?;
+    profile.validate_local(&mut counter.account, None)?;
     let result = value.serialize(&mut counter);
     if let Some(kind) = counter.account.failure {
         return Err(Error::new(kind, None));

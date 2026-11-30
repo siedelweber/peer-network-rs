@@ -109,14 +109,27 @@ fn reject_serde(attrs: &[Attribute]) -> syn::Result<()> {
     Ok(())
 }
 
+fn reject_cfg_meta(meta: &Meta) -> syn::Result<()> {
+    if meta.path().is_ident("cfg") {
+        return Err(syn::Error::new_spanned(
+            meta,
+            "cbor attribute cannot determine a member or variant behind #[cfg]",
+        ));
+    }
+    if let Meta::List(list) = meta
+        && list.path.is_ident("cfg_attr")
+    {
+        let entries = list.parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated)?;
+        for entry in entries {
+            reject_cfg_meta(&entry)?;
+        }
+    }
+    Ok(())
+}
+
 fn reject_cfg(attrs: &[Attribute]) -> syn::Result<()> {
     for attr in attrs {
-        if attr.path().is_ident("cfg") {
-            return Err(syn::Error::new_spanned(
-                attr,
-                "cbor attribute cannot determine a member or variant behind #[cfg]",
-            ));
-        }
+        reject_cfg_meta(&attr.meta)?;
     }
     Ok(())
 }

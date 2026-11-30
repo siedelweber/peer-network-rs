@@ -81,7 +81,7 @@ impl<'a, 's> Encoder<'a, 's> {
 
     fn child_profile<T: Serialize + ?Sized>(&mut self, value: &T, child: Profile) -> Result<(), Error> {
         let next = self.profile.descend(child).map_err(|kind| self.account.fail(kind, None))?;
-        next.validate_local(&mut self.account)?;
+        next.validate_local(&mut self.account, None)?;
         let previous = std::mem::replace(&mut self.profile, next);
         let result = self.child(value);
         self.profile = previous;
@@ -291,7 +291,7 @@ fn write_with_plan<T: Serialize + ?Sized>(
         plans,
         next_plan: 0,
     };
-    profile.validate_local(&mut writer.account)?;
+    profile.validate_local(&mut writer.account, None)?;
     let result = value.serialize(&mut writer);
     if let Some(kind) = writer.account.failure {
         return Err(Error::new(kind, None));

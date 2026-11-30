@@ -55,7 +55,9 @@ pub use ser::{encoded_profiled_len, to_profiled_slice, to_slice};
 /// `#[field(key = N)]` or `#[field(key = "text")]` on named map members.
 /// It rejects serde customizations `rename`, `rename_all`, `skip`, `default`,
 /// `flatten`, `tag`, `with`, and every other `#[serde(...)]` setting because
-/// the metadata cannot silently disagree with serde's traversal. Generic
+/// the metadata cannot silently disagree with serde's derive for this type
+/// when `#[cbor]` is the last attribute macro; member types answer for their
+/// own profiles. Generic
 /// parameters and lifetimes are accepted when their concrete child types
 /// implement [`CodecProfile`]. A declared array with omission rejects a field
 /// whose optional shape cannot be seen in its type syntax.
@@ -156,6 +158,12 @@ pub use ser::{encoded_profiled_len, to_profiled_slice, to_slice};
 /// #[cbor(mode = "canonical", repr = "array", none = "explicit")]
 /// #[derive(serde::Serialize, serde::Deserialize)]
 /// struct Conditional { #[cfg(any())] field: u8 }
+/// ```
+/// ```compile_fail
+/// use pn_cbor_serde::cbor;
+/// #[cbor(mode = "canonical", repr = "array", none = "explicit")]
+/// #[derive(serde::Serialize, serde::Deserialize)]
+/// struct NestedConditional { #[cfg_attr(all(), cfg(any()))] field: u8 }
 /// ```
 /// ```compile_fail
 /// use pn_cbor_serde::cbor;
