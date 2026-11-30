@@ -138,6 +138,10 @@ impl Value {
         ret
     )]
     pub fn canonical_len(&self) -> usize {
+        // Every node owns a Value slot large enough for its at-most-nine-byte head. Bytes and
+        // text own their counted payloads; arrays and maps own disjoint child slots, and tags
+        // own their boxed child. No subtree is shared, so the sum stays within the live storage
+        // already occupied by this value and fits in usize.
         let mut total = 0usize;
         let mut work: Vec<&Value> = vec![self];
         while let Some(value) = work.pop() {
