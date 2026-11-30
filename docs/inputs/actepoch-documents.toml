@@ -24,7 +24,7 @@ references = "Nineteen act types; required public documents inside the set"
 [[rows]]
 document = "Removable parts"
 members = "Act identity, client randomness, content or dependencies"
-references = "Commitments stay; private openings are not required public inputs"
+references = "Commitments stay; unpublished openings are not required public inputs"
 
 [[rows]]
 document = "Acts"
