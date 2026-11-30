@@ -24,7 +24,6 @@ use pn::lifecycle::{
     Action, Cause, CheckedBootstrap, Controller, EditionInspection, EditionSource, Event, PreparationFacts, PreparationRefusal,
     PublicOutput, State,
 };
-use secrecy::{ExposeSecret, SecretBox};
 use serde_json::{Value, json};
 
 use crate::{Command, FixtureRequest};
@@ -37,19 +36,13 @@ const MAX_EDITION_BYTES: usize = "schema=org.peer-network.test.api-control-schem
 type BoundArguments = EnvironmentValue<Vec<OsString>>;
 type BoundObservedArguments = EnvironmentValue<Vec<Vec<u8>>>;
 
+#[derive(Debug)]
 struct NotificationAddress {
-    bytes: SecretBox<[u8]>,
+    bytes: EnvironmentValue<Vec<u8>>,
     environment: EnvironmentSelection,
 }
 
 type NotificationMetadata = Result<(bool, bool), (io::ErrorKind, EnvironmentValue<Option<i32>>)>;
-
-impl fmt::Debug for NotificationAddress {
-    /// Justified: This formatter emits a fixed role marker and no protected bytes; the binary entry remains the observed command root.
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("NotificationAddress { role: notification, value: [REDACTED] }")
-    }
-}
 
 // Justified: The four Booleans mirror the four independently checked notification validity facts in the controller contract.
 #[expect(clippy::struct_excessive_bools)]
@@ -76,17 +69,13 @@ impl NotificationValidity {
 impl NotificationAddress {
     fn acquire(environment: EnvironmentSelection) -> Option<Self> {
         std::env::var_os("NOTIFY_SOCKET").map(|owned| Self {
-            bytes: SecretBox::new(owned.into_encoded_bytes().into_boxed_slice()),
+            bytes: environment.value(owned.into_encoded_bytes()),
             environment,
         })
     }
 
-    // Caveat: Notification address bytes are borrowed only for slash, NUL and length checks until form validation returns; byte-slice operations cannot accept the protected carrier, and the original environment copy remains process-owned until exit.
-    // (´[ROOT-cav:observe:secret-node-notify-form-1]´)
-    // Justified: The protected notification address is borrowed only for form validation; the standard path parser cannot accept its carrier.
-    #[allow(clippy::disallowed_methods)]
     fn form_valid(&self) -> bool {
-        let bytes = self.bytes.expose_secret(/* (´[ROOT-cav:observe:secret-node-notify-form-1]´) */);
+        let bytes = self.bytes.borrow_for_use();
         (1..=107).contains(&bytes.len()) && bytes.first() == Some(&b'/') && !bytes.contains(&0)
     }
 
@@ -100,12 +89,8 @@ impl NotificationAddress {
             source_item = "process_adapter::NotificationAddress::metadata_validity"
         )
     )]
-    // Caveat: Notification pathname bytes are borrowed for one symlink_metadata call until it returns; the filesystem API cannot accept protected storage and may retain a kernel pathname copy.
-    // (´[ROOT-cav:observe:secret-node-notify-metadata-1]´)
-    // Justified: The protected notification address is borrowed only across one metadata call; the filesystem API cannot accept its carrier.
-    #[allow(clippy::disallowed_methods)]
     fn metadata_validity(&self) -> NotificationMetadata {
-        let bytes = self.bytes.expose_secret(/* (´[ROOT-cav:observe:secret-node-notify-metadata-1]´) */);
+        let bytes = self.bytes.borrow_for_use();
         let path = Path::new(OsStr::from_bytes(bytes));
         match fs::symlink_metadata(path) {
             Ok(metadata) => Ok((metadata.file_type().is_symlink(), metadata.file_type().is_socket())),
@@ -136,16 +121,12 @@ impl NotificationAddress {
         }
     }
 
-    // Caveat: Notification pathname bytes are borrowed for one send_to call until it returns; the socket API cannot accept protected storage and may retain a kernel address copy.
-    // (´[ROOT-cav:observe:secret-node-notify-send-1]´)
-    // Justified: The protected notification address is borrowed only for the one send call; the socket API cannot accept its carrier.
-    #[allow(clippy::disallowed_methods)]
     fn send_once_with(
         &self,
         bytes: &[u8],
         send: impl FnOnce(&Path, &[u8]) -> io::Result<usize>,
     ) -> Result<usize, (io::ErrorKind, EnvironmentValue<Option<i32>>)> {
-        let address = self.bytes.expose_secret(/* (´[ROOT-cav:observe:secret-node-notify-send-1]´) */);
+        let address = self.bytes.borrow_for_use();
         let path = Path::new(OsStr::from_bytes(address));
         send(path, bytes).map_err(|error| (error.kind(), self.environment.value(error.raw_os_error())))
     }
@@ -1343,7 +1324,7 @@ mod tests {
         let sender = UnixDatagram::unbound().expect("unbound sender");
         sender.set_nonblocking(true).expect("nonblocking sender");
         let address = NotificationAddress {
-            bytes: SecretBox::new(path.clone().into_os_string().into_encoded_bytes().into_boxed_slice()),
+            bytes: EnvironmentSelection::denied().value(path.clone().into_os_string().into_encoded_bytes()),
             environment: EnvironmentSelection::denied(),
         };
         let validity = address.validity();
@@ -1464,25 +1445,25 @@ mod tests {
     /// ´test:unit:adapter-output-classification´
     #[test]
     fn adapter_output_classification() {
-        let private = b"/tmp/private-notification-sentinel";
+        let planted = b"/tmp/planted-notification-sentinel";
         let address = NotificationAddress {
-            bytes: SecretBox::new(private.to_vec().into_boxed_slice()),
+            bytes: EnvironmentSelection::denied().value(planted.to_vec()),
             environment: EnvironmentSelection::denied(),
         };
         let debug = format!("{address:?}");
-        assert!(debug.contains("role: notification"));
-        assert!(!debug.contains("private-notification-sentinel"));
+        assert!(debug.contains(cli_common::observation::ENVIRONMENT_WITHHELD));
+        assert!(!debug.contains("planted-notification-sentinel"));
         let missing = address.validity();
         assert_eq!(missing.reason, "metadata_failed");
         assert_eq!(missing.error_kind, Some(io::ErrorKind::NotFound));
         assert!(missing.os_code.borrow_for_use().is_some());
         let detail = missing.public_detail().to_string();
         assert!(detail.contains("metadata_failed"));
-        assert!(!detail.contains("private-notification-sentinel"));
+        assert!(!detail.contains("planted-notification-sentinel"));
         let regular_file = std::env::temp_dir().join(format!("pa-meta-{}", std::process::id()));
         fs::write(&regular_file, b"fixture").expect("test-owned regular file");
         let file_address = NotificationAddress {
-            bytes: SecretBox::new(regular_file.clone().into_os_string().into_encoded_bytes().into_boxed_slice()),
+            bytes: EnvironmentSelection::denied().value(regular_file.clone().into_os_string().into_encoded_bytes()),
             environment: EnvironmentSelection::denied(),
         };
         let file_validity = file_address.validity();
@@ -1508,7 +1489,7 @@ mod tests {
         assert_eq!(observed["PN_EDITION"], json!(cli_common::observation::ENVIRONMENT_WITHHELD));
         assert_eq!(observed["LISTEN_PID"], json!(cli_common::observation::ENVIRONMENT_WITHHELD));
         assert!(rendered.contains("PN_CONNECTION_INPUT"));
-        assert!(!rendered.contains("private-notification-sentinel"));
+        assert!(!rendered.contains("planted-notification-sentinel"));
         assert_eq!(AdapterFailure::Configuration.to_string(), "Configuration");
         assert_eq!(
             AdapterFailure::Selected(Cause::NotificationFailed).to_string(),

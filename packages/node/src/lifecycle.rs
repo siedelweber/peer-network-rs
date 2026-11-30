@@ -47,13 +47,13 @@ pub struct PreparationFacts<'a> {
     pub connection_input: bool,
     /// The current process identifier supplied by the adapter.
     pub process_id: u32,
-    /// Whether the protected notification capability was supplied for start.
+    /// Whether a notification socket address was supplied for start.
     pub notification_present: bool,
-    /// Whether the adapter admitted its private absolute filesystem address form.
+    /// Whether the adapter admitted its absolute filesystem address form.
     pub notification_form_valid: bool,
-    /// Whether the protected endpoint's final component is a symlink.
+    /// Whether the notification endpoint's final component is a symlink.
     pub notification_final_symlink: bool,
-    /// Whether the protected endpoint is a socket.
+    /// Whether the notification endpoint is a socket.
     pub notification_is_socket: bool,
 }
 
@@ -483,7 +483,7 @@ pub enum Action {
     Construct,
     /// Call the existing byte entry with these bounded request bytes and the checked context.
     Dispatch(Vec<u8>),
-    /// Send exactly these bytes once through the protected endpoint.
+    /// Send exactly these bytes once through the selected endpoint.
     Notify(&'static [u8]),
     /// Close dispatch and notification permission.
     Close,
