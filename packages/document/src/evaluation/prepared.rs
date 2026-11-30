@@ -17,6 +17,10 @@ use super::regexp::XsdPattern;
 /// must itself be canonical is a question the conventions do not answer.
 #[doc(hidden)]
 pub const EVALUABLE: [&str; 10] = ["size", "regexp", "gt", "ge", "lt", "le", "eq", "ne", "default", "bits"];
+
+pub(super) fn evaluable_control(name: &str) -> bool {
+    EVALUABLE.contains(&name)
+}
 /// How far a `.regexp` operand is followed through rule references before
 /// the search for a text literal gives up.
 const PATTERN_DEPTH: usize = 16;
@@ -102,7 +106,7 @@ impl PreparedTheory {
 fn root_controls_supported(body: &RuleBody) -> bool {
     ast::for_each_operation(body, &mut |operation| {
         if let Operator::Control(name) = &operation.operator
-            && !EVALUABLE.contains(&name.text.as_str())
+            && !evaluable_control(&name.text)
         {
             return Err(());
         }
@@ -157,7 +161,7 @@ fn check_operators(table: &RuleTable) -> Result<(), PrepareError> {
             let Operator::Control(name) = &operation.operator else {
                 return Ok(());
             };
-            if EVALUABLE.contains(&name.text.as_str()) {
+            if evaluable_control(&name.text) {
                 Ok(())
             } else {
                 Err(PrepareError::UnsupportedControl {

@@ -36,13 +36,9 @@ use pn_cbor_serde::value::Value;
 use pn_cddl_serde::ast::{self, Name, Operation, Operator, Type2, Type2Kind};
 use pn_cddl_serde::lex::NumberToken;
 
-use super::EVALUABLE;
 use super::Evaluator;
 use super::error::RegexpError;
-
-fn control_supported(name: &str) -> bool {
-    EVALUABLE.contains(&name)
-}
+use super::prepared::evaluable_control;
 
 /// The greatest `.size` width that distinguishes one unsigned integer from
 /// another.
@@ -80,7 +76,7 @@ pub(crate) fn apply<'a>(
 ) -> bool {
     // (´[ROOT-inv:xchg:prepared-controls]´) A prepared instrument reaches only evaluable controls.
     debug_assert!(
-        control_supported(&name.text),
+        evaluable_control(&name.text),
         "inv:xchg:prepared-controls: prepared control is evaluable"
     );
     if !evaluator.match_type2(value, target) {
