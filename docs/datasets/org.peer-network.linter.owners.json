@@ -388,6 +388,38 @@
         {
           "owner": "ENVELOPE",
           "target": "DOCDERIVE"
+        },
+        {
+          "owner": "DOMAIN",
+          "target": "PEERNETWORK"
+        },
+        {
+          "owner": "DOMAIN",
+          "target": "DOCMODEL"
+        },
+        {
+          "owner": "DOMAIN",
+          "target": "ENVELOPE"
+        },
+        {
+          "owner": "DOMAIN",
+          "target": "CDDLSERDE"
+        },
+        {
+          "owner": "DOMAIN",
+          "target": "HASH"
+        },
+        {
+          "owner": "ACTAUTH",
+          "target": "DOMAIN"
+        },
+        {
+          "owner": "DOCMODEL",
+          "target": "HASH"
+        },
+        {
+          "owner": "ACTAUTH",
+          "target": "DOCMODEL"
         }
       ],
       "name": "declaration",
@@ -417,7 +449,8 @@
         "CDDLSERDE",
         "DOCMODEL",
         "ENVELOPE",
-        "DOCDERIVE"
+        "DOCDERIVE",
+        "DOMAIN"
       ],
       "partitions": [
         {
@@ -574,6 +607,11 @@
           "name": "environment-context",
           "owner": "CLICOMMON",
           "pattern": "%s\"packages/environment-context/\" *VCHAR"
+        },
+        {
+          "name": "domain-types-package",
+          "owner": "DOMAIN",
+          "pattern": "%s\"packages/domain-types/\" *VCHAR"
         }
       ],
       "root_owner": "PEERNETWORK"

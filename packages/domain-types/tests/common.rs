@@ -1,0 +1,291 @@
+use pn_document::{__private::pn_cbor_serde::Limits as CodecLimits, FieldError, InstanceLimits, ShapeCause, ShapeKind};
+#[cfg(not(debug_assertions))]
+use pn_domain_types::ActDocV1;
+use pn_domain_types::{ActDoc, ActName, WitnessOpenError, WitnessedActDoc};
+use pn_envelope::DeclaredReadError;
+
+fn limits() -> InstanceLimits {
+    InstanceLimits::new(
+        4096,
+        8_388_608,
+        8_388_608,
+        4096,
+        8_388_608,
+        1_048_576,
+        32,
+        CodecLimits {
+            bytes: 4096,
+            items: 128,
+            depth: 32,
+            scratch: 128,
+            work: 1_048_576,
+        },
+    )
+}
+
+fn hex(text: &str) -> Vec<u8> {
+    text.as_bytes()
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+        .collect()
+}
+
+fn word(text: &str) -> [u8; 32] {
+    hex(text).try_into().unwrap()
+}
+
+fn fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("common-documents.json")).unwrap()
+}
+
+fn act(row: &serde_json::Value) -> ActDoc {
+    let words: Vec<_> = row["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| word(value.as_str().unwrap()))
+        .collect();
+    ActDoc::try_new(words[0], words[1], words[2], words[3], words[4], words[5], words[6], limits()).unwrap()
+}
+
+fn witness(row: &serde_json::Value) -> WitnessedActDoc {
+    let words: Vec<_> = row["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| word(value.as_str().unwrap()))
+        .collect();
+    WitnessedActDoc::try_new(ActName::from_bytes(words[0]), words[1], words[2], words[3], limits()).unwrap()
+}
+
+/// Literal preimages, generated publications and strict reads agree in both families.
+/// ´claim:domain:common-act-canonical´
+/// ´test:integration:common-zero-bytes´
+#[test]
+fn common_zero_bytes() {
+    let values = fixture();
+    for row in values["cases"].as_array().unwrap() {
+        let bytes = hex(row["canonical"].as_str().unwrap());
+        let expected = word(row["name"].as_str().unwrap());
+        if row["role"] == "act" {
+            let doc = act(row);
+            assert_eq!(doc.bytes().as_ref(), bytes);
+            assert_eq!(doc.name().as_bytes(), &expected);
+            let read = ActDoc::read(&bytes, limits()).unwrap();
+            assert_eq!(read.bytes().as_ref(), bytes);
+        } else {
+            let doc = witness(row);
+            assert_eq!(doc.bytes().as_ref(), bytes);
+            assert_eq!(doc.name().as_bytes(), &expected);
+            let read = WitnessedActDoc::read(&bytes, limits()).unwrap();
+            assert_eq!(read.bytes().as_ref(), bytes);
+        }
+    }
+}
+
+fn assert_shape(result: &Result<impl Sized, DeclaredReadError>, expected: ShapeCause) {
+    match result {
+        Err(DeclaredReadError::Fields(FieldError::Shape(cause))) => assert_eq!(*cause, expected),
+        _ => panic!("expected one declared body shape refusal"),
+    }
+}
+
+/// Each malformed neighbour changes one body property after canonical validation.
+/// ´claim:domain:common-witness-canonical´
+/// ´test:integration:declared-body-refusals´
+#[test]
+fn declared_body_refusals() {
+    let values = fixture();
+    let rows = values["cases"].as_array().unwrap();
+    for (row, count, is_act) in [(&rows[0], 7_usize, true), (&rows[2], 4_usize, false)] {
+        let original = hex(row["canonical"].as_str().unwrap());
+        let body = original.len() - (1 + count * 34);
+        assert_eq!(original[body], u8::try_from(0x80 + count).unwrap());
+        let read = |bytes: &[u8]| {
+            if is_act {
+                ActDoc::read(bytes, limits()).map(|_| ())
+            } else {
+                WitnessedActDoc::read(bytes, limits()).map(|_| ())
+            }
+        };
+
+        let mut fewer = original.clone();
+        fewer[body] -= 1;
+        fewer.truncate(fewer.len() - 34);
+        assert_shape(
+            &read(&fewer),
+            ShapeCause {
+                field: None,
+                offset: Some(body),
+                kind: ShapeKind::Count,
+            },
+        );
+
+        if is_act {
+            let mut map_body = original.clone();
+            map_body[body] = 0xa0;
+            map_body.truncate(body + 1);
+            assert_shape(
+                &read(&map_body),
+                ShapeCause {
+                    field: None,
+                    offset: Some(body),
+                    kind: ShapeKind::Type,
+                },
+            );
+        }
+
+        let mut short_word = original.clone();
+        short_word[body + 2] = 31;
+        short_word.remove(body + 34);
+        assert_shape(
+            &read(&short_word),
+            ShapeCause {
+                field: Some(0),
+                offset: Some(body + 1),
+                kind: ShapeKind::ByteWidth,
+            },
+        );
+
+        if is_act {
+            let mut text_word = original.clone();
+            text_word[body + 1] = 0x78;
+            text_word[body + 3..body + 35].fill(b'a');
+            assert_shape(
+                &read(&text_word),
+                ShapeCause {
+                    field: Some(0),
+                    offset: Some(body + 1),
+                    kind: ShapeKind::Type,
+                },
+            );
+        }
+    }
+}
+
+/// Opening compares only the recorded act name with the supplied act.
+/// ´test:integration:witness-open´
+#[test]
+fn witness_open() {
+    let values = fixture();
+    let rows = values["cases"].as_array().unwrap();
+    let act_a = act(&rows[0]);
+    let act_b = act(&rows[1]);
+    let witness_a = witness(&rows[2]);
+    assert_eq!(witness_a.open(&act_a).unwrap().act().name(), act_a.name());
+    assert!(matches!(witness_a.open(&act_b), Err(WitnessOpenError::WitnessActName)));
+}
+
+/// The retained name equals a direct backend result over the served bytes.
+/// ´test:integration:name-uses-served-bytes´
+#[test]
+fn name_uses_served_bytes() {
+    use pn_hash::{Blake3Hasher, Hasher};
+    let values = fixture();
+    for row in values["cases"].as_array().unwrap() {
+        let mut state = Blake3Hasher::new();
+        state.write(&hex(row["canonical"].as_str().unwrap()));
+        assert_eq!(state.finish(), word(row["name"].as_str().unwrap()));
+        if row["role"] == "act" {
+            assert_eq!(act(row).name().as_bytes(), &state.finish());
+        } else {
+            assert_eq!(witness(row).name().as_bytes(), &state.finish());
+        }
+    }
+}
+
+/// Concurrent demands retain one result and one cell address.
+/// ´test:integration:name-cached-once´
+#[test]
+fn name_cached_once() {
+    let values = fixture();
+    let doc = std::sync::Arc::new(act(&values["cases"][0]));
+    let barrier = std::sync::Arc::new(std::sync::Barrier::new(8));
+    std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..8)
+            .map(|_| {
+                let doc = std::sync::Arc::clone(&doc);
+                let barrier = std::sync::Arc::clone(&barrier);
+                scope.spawn(move || {
+                    barrier.wait();
+                    assert_eq!(doc.bytes().as_ref(), doc.bytes().as_ref());
+                    (std::ptr::from_ref::<ActName>(doc.name()) as usize, *doc.name().as_bytes())
+                })
+            })
+            .collect();
+        let mut first = None;
+        for thread in threads {
+            let (pointer, word) = thread.join().unwrap();
+            if let Some(first) = first {
+                assert_eq!(pointer, first);
+            } else {
+                first = Some(pointer);
+            }
+            assert_eq!(word, *doc.name().as_bytes());
+        }
+    });
+}
+
+/// Release accounting includes exactly the layout it retains, including the name cell.
+/// ´test:integration:name-cell-release-layout´
+#[cfg(not(debug_assertions))]
+#[test]
+fn name_cell_release_layout() {
+    let values = fixture();
+    let row = &values["cases"][0];
+    let words: Vec<_> = row["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| word(value.as_str().unwrap()))
+        .collect();
+    let construct = |limit| {
+        ActDocV1::try_new(
+            pn_domain_types::CommonCase::Initial,
+            words[0],
+            words[1],
+            words[2],
+            words[3],
+            words[4],
+            words[5],
+            words[6],
+            InstanceLimits::new(4096, 8_388_608, limit, 4096, 8_388_608, 1_048_576, 32, limits().codec),
+        )
+    };
+    let threshold = (0..4096).find(|&limit| construct(limit).is_ok()).unwrap();
+    // The independently measured release layout plus the shared lease owner is
+    // exactly the smallest admitted typed reservation.
+    assert_eq!(
+        threshold.checked_sub(pn_document::__private::shared_owner_size()),
+        Some(std::mem::size_of::<ActDocV1>())
+    );
+    assert!(construct(threshold - 1).is_err());
+}
+
+/// A name borrow stays valid across a shorter association borrow.
+/// ´test:integration:name-survives-other-borrows´
+#[test]
+fn name_survives_other_borrows() {
+    let values = fixture();
+    let rows = values["cases"].as_array().unwrap();
+    let act = act(&rows[0]);
+    let witness = witness(&rows[2]);
+    let name = witness.name();
+    {
+        let opened = witness.open(&act).unwrap();
+        assert_eq!(opened.act().name(), act.name());
+    }
+    assert_eq!(name.as_bytes(), &word(rows[2]["name"].as_str().unwrap()));
+}
+
+/// Act and witness names have distinct role types.
+/// ´test:integration:name-roles-are-distinct´
+#[test]
+fn name_roles_are_distinct() {
+    assert_ne!(
+        std::any::TypeId::of::<ActName>(),
+        std::any::TypeId::of::<pn_domain_types::WitnessedActName>()
+    );
+}

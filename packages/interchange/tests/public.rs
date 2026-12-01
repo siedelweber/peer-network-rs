@@ -88,7 +88,7 @@ fn deep_debug() {
     );
 }
 
-/// The facade retains one library target and keeps its hash backend behind naming.
+/// The facade retains one library target while document naming has its own owner.
 /// ´test:integration:facade-manifest-surface´
 #[test]
 fn facade_manifest_surface() {
@@ -113,12 +113,22 @@ fn facade_manifest_surface() {
         1
     );
     assert!(!targets.iter().any(|target| target["kind"] == serde_json::json!(["bin"])));
-    let hash = package["dependencies"]
+    assert!(package["features"].get("naming").is_none());
+    assert!(
+        !package["dependencies"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["name"] == "blake3")
+    );
+    let document = metadata["packages"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|row| row["name"] == "blake3" && (row["kind"].is_null() || row["kind"] == "normal"))
-        .expect("the naming backend is declared");
-    assert_eq!(hash["optional"], true);
-    assert_eq!(package["features"]["naming"], serde_json::json!(["dep:blake3"]));
+        .find(|row| row["name"] == "pn-document")
+        .unwrap();
+    assert_eq!(
+        document["features"]["naming"],
+        serde_json::json!(["dep:pn-hash", "pn-hash/blake3"])
+    );
 }

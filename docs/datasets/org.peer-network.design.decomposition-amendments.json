@@ -241,15 +241,13 @@
         {
           "dependencies": [
             "pn-document",
-            "pn-envelope",
-            "pn-cbor-serde",
-            "pn-cddl-serde"
+            "pn-envelope (derive, naming)",
+            "pn-cddl-serde",
+            "tracing"
           ],
           "name": "pn-domain-types",
-          "optional": [
-            "pn-envelope/naming"
-          ],
-          "role": "Peer Network Doc definitions, namespace markers, providers, role names and borrowed association; designed, families arrive at coordinated consumer cuts"
+          "optional": [],
+          "role": "Peer Network Doc definitions and borrowed association; act/witness implemented, later families designed"
         },
         {
           "dependencies": [

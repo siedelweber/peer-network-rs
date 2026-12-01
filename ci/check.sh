@@ -155,7 +155,7 @@ step() {
     printf ' OWN_USER_S=%s OWN_SYS_S=%s\n' "${own_user:-unavailable}" "${own_sys:-unavailable}"
 }
 
-first_party=(pn pn-credential-generator pn-interchange documents cli-common pn-environment-context execwrap pn-testkit pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde pn-cddl-serde pn-document pn-envelope pn-document-derive)
+first_party=(pn pn-credential-generator pn-interchange documents cli-common pn-environment-context execwrap pn-testkit pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde pn-cddl-serde pn-document pn-envelope pn-document-derive pn-domain-types)
 package_args=()
 for package in "${first_party[@]}"; do package_args+=(-p "$package"); done
 guard_members() {
@@ -169,6 +169,10 @@ check_approval_fixtures() {
     cargo run --offline --locked --profile gate -p pn-act-authentication --example common_approval_fixtures -- --check || return $?
     python3 -B ci/authentication_bip340.py --common-approvals || return $?
     PYTHONPATH=ci python3 -B -c "from pathlib import Path; import wallet_boundary; wallet_boundary.check(Path('.'))"
+}
+check_domain_publications() {
+    cargo run --offline --locked --profile gate -p pn-domain-types --example common_schema -- --check || return $?
+    cargo run --offline --locked --profile gate -p pn-domain-types --example common_documents -- --check
 }
 
 step compiler-identity bash ci/check.sh --identity
@@ -199,8 +203,6 @@ step lint-node-fixture-debug cargo clippy -p pn --all-targets --no-deps \
     --no-default-features --features debug-observation,fixture --offline --locked --profile gate -- -D warnings
 step lint-interchange-lib cargo clippy -p pn-interchange --lib --no-deps \
     --offline --locked --profile gate -- -D warnings
-step lint-interchange-naming cargo clippy -p pn-interchange --lib --no-deps \
-    --no-default-features --features naming --offline --locked --profile gate -- -D warnings
 step lint-hash-bare cargo clippy -p pn-hash --all-targets --no-default-features --no-deps --offline --locked --profile gate -- -D warnings
 step lint-hash-backend cargo clippy -p pn-hash --all-targets --no-default-features --features blake3 --no-deps --offline --locked --profile gate -- -D warnings
 step lint-hash-adapter cargo clippy -p pn-hash --all-targets --no-default-features --features std-adapter --no-deps --offline --locked --profile gate -- -D warnings
@@ -215,6 +217,7 @@ step lint-cbor-derive cargo clippy -p pn-cbor-serde --all-targets --no-default-f
 step test-cbor-serde-only cargo test -p pn-cbor-serde --no-default-features --features serde --test profiles --offline --locked --profile gate
 step test-cbor-profiles cargo test -p pn-cbor-serde --no-default-features --features serde,alloc,value,derive --offline --locked --profile gate
 step lint-document cargo clippy -p pn-document --all-targets --no-deps --offline --locked --profile gate -- -D warnings
+step lint-document-naming cargo clippy -p pn-document --all-targets --no-default-features --features naming --no-deps --offline --locked --profile gate -- -D warnings
 step lint-document-derive cargo clippy -p pn-document --all-targets --features derive --no-deps --offline --locked --profile gate -- -D warnings
 step test-document-declarations cargo test -p pn-document --features derive --offline --locked --profile gate
 step test-document-declarations-release cargo test -p pn-document --features derive --test declarations --offline --locked --release
@@ -222,6 +225,7 @@ step lint-envelope cargo clippy -p pn-envelope --all-targets --no-deps --offline
 step lint-envelope-declarations cargo clippy -p pn-envelope --all-targets --features derive,pre-v1 --no-deps --offline --locked --profile gate -- -D warnings
 step test-envelope-declarations cargo test -p pn-envelope --features derive,pre-v1 --offline --locked --profile gate
 step test-envelope-declarations-release cargo test -p pn-envelope --features derive,pre-v1 --offline --locked --release --test declarations_release
+step test-domain-release cargo test -p pn-domain-types --release --offline --locked
 step build-workspace cargo build --workspace --offline --locked --profile gate
 step check-workspace-release cargo check --workspace --release --offline --locked
 step build-node-default cargo build -p pn --offline --locked --profile gate
@@ -245,6 +249,7 @@ step observation-vocabulary python3 -B ci/observe.py --check-operation-vocabular
 step tests-no-services cargo test --workspace --exclude pn-host --exclude pn-wallet \
     --offline --locked --profile gate --no-fail-fast
 step act-approval-fixtures check_approval_fixtures
+step domain-publications check_domain_publications
 step tests-host-read-end cargo test -p pn-host --lib storage::store_error_tests \
     --offline --locked --profile gate
 step tests-host-database-observation cargo test -p pn-host --lib database_observation::tests \

@@ -14,6 +14,7 @@ workspace = true
 default = ["pre-v1"]
 pre-v1 = []
 derive = ["pn-document/derive", "dep:pn-document-derive"]
+naming = ["pn-document/naming"]
 
 [dependencies]
 pn-document.workspace = true

@@ -27,12 +27,12 @@ owner = "lane/design"
 name = "act"
 category = "allocation"
 namespace = "org.peer-network.test.act"
-major = 1
+major = 0
 minor = 0
 allocator = "repository maintainers for the centralized test deployment"
 theory = "common-act"
-status = "original common-act assignment and SHA-256 name implemented with historical independent unsigned evidence; zero-stamped BLAKE3 replacement designed under rule:identity:named-document-selection and awaits its coordinated cut; retained act-envelope has no namespace reservation"
-owner = "lane/design"
+status = "zero-stamped BLAKE3 act/witness replacement implemented in pn-domain-types under rule:identity:named-document-selection; production allocation and retained act-envelope reservation remain unadmitted"
+owner = "domain-types"
 
 [[rows]]
 name = "document-schema"

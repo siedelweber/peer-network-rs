@@ -2021,6 +2021,8 @@ name = "pn-act-authentication"
 version = "0.1.0"
 dependencies = [
  "pn-act-profile",
+ "pn-document",
+ "pn-domain-types",
  "pn-interchange",
  "pn-records",
  "secp256k1-zkp",
@@ -2094,6 +2096,7 @@ dependencies = [
  "pn-cbor-serde",
  "pn-cddl-serde",
  "pn-document-derive",
+ "pn-hash",
  "pn-testkit",
  "regexml",
  "serde",
@@ -2109,6 +2112,18 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "pn-domain-types"
+version = "0.1.0"
+dependencies = [
+ "pn-cddl-serde",
+ "pn-document",
+ "pn-envelope",
+ "pn-hash",
+ "serde_json",
+ "tracing",
 ]
 
 [[package]]
@@ -2212,7 +2227,6 @@ dependencies = [
 name = "pn-interchange"
 version = "0.1.0"
 dependencies = [
- "blake3",
  "cli-common",
  "criterion",
  "pn-cbor-serde",

@@ -1375,6 +1375,16 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
         .map(|field| quote!(self.#field == other.#field))
         .collect::<Vec<_>>();
     let traits = emit_value_traits(name, &fields_debug, &fields_equal, true);
+    let name_field = context
+        .settings
+        .name_role
+        .as_ref()
+        .map(|role| quote!(__pn_name: ::pn_envelope::__private::NameCell<#role>,));
+    let name_accounting = context
+        .settings
+        .name_role
+        .as_ref()
+        .map(|role| quote!(::pn_envelope::__private::NameCell<#role>,));
     quote! {
         #(#attrs)*
         /// A sealed one-case stamped envelope with immutable retained bytes.
@@ -1383,7 +1393,8 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
             __case: #case_type,
             __version: ::pn_envelope::Version,
             __publication: ::pn_envelope::__private::Publication,
-            #[cfg(debug_assertions)] __limits: ::pn_envelope::__private::InstanceLimits,
+            #name_field
+            #[cfg(all(debug_assertions, not(doc)))] __limits: ::pn_envelope::__private::InstanceLimits,
         }
         const _: [(); 1] = [(); <#namespace as ::pn_envelope::Namespace>::LABEL.is_ok() as usize];
         const _: [(); 1] = [(); (#cases.len() == 1) as usize];
@@ -1401,15 +1412,15 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
             #case_binding.stamp.major() == 0 && #case_binding.stamp.minor() == 0 && #case_binding.stamp.patch() == 0,
             "inv:xchg:declared-envelope-pair: pre-v1 declaration offers 0.0.0",
         );
-        #[cfg(debug_assertions)]
+        #[cfg(all(debug_assertions, not(doc)))]
         const #operation_binding: #operation = #operation;
-        #[cfg(debug_assertions)]
+        #[cfg(all(debug_assertions, not(doc)))]
         const #schemas_binding: &[::pn_envelope::CaseEvidence<#case_type>] = #schemas;
-        #[cfg(debug_assertions)]
+        #[cfg(all(debug_assertions, not(doc)))]
         const #assignment_binding: fn() -> ::core::result::Result<&'static ::pn_envelope::Registry, ::pn_envelope::AssignmentEvidenceError> = #assignment;
-        #[cfg(debug_assertions)]
+        #[cfg(all(debug_assertions, not(doc)))]
         const #evidence_binding: ::pn_envelope::__private::ReadLimits = #evidence;
-        #[cfg(debug_assertions)]
+        #[cfg(all(debug_assertions, not(doc)))]
         static #evidence_spec_binding: ::pn_envelope::__private::EnvelopeEvidenceSpec<'static, #case_type, #operation> =
             ::pn_envelope::__private::EnvelopeEvidenceSpec {
                 binding: &#wire::BINDING,
@@ -1422,7 +1433,7 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
                 assignment: #assignment_binding,
                 limits: &#evidence_binding,
             };
-        type #accounting = (#(#types,)* #case_type, ::pn_envelope::Version, ::pn_envelope::__private::Publication);
+        type #accounting = (#(#types,)* #case_type, ::pn_envelope::Version, ::pn_envelope::__private::Publication, #name_accounting);
         impl ::pn_envelope::DeclaredDocument<#major> for #namespace {}
         mod #wire {
             #(
@@ -1432,7 +1443,7 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
                 ::pn_envelope::__private::pn_cbor_serde::Layout::Struct(&[
                     #(::pn_envelope::__private::pn_cbor_serde::Member::new(::core::stringify!(#fields), ::pn_envelope::__private::pn_cbor_serde::Key::Unsigned(#body_keys), #child_names)),*
                 ]);
-            #[cfg(debug_assertions)]
+            #[cfg(all(debug_assertions, not(doc)))]
             pub(super) static BINDING: ::pn_envelope::__private::BindingSpec = ::pn_envelope::__private::BindingSpec {
                 fields: &[#(::pn_envelope::__private::FieldSpec { place: ::pn_envelope::__private::FieldPlace::Body(#body_positions), kind: #field_kinds }),*],
                 rules: &[],
@@ -1487,7 +1498,7 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
                         ::core::option::Option::None => ::core::panic!("envelope profile disagrees with its descriptor"),
                     };
             }
-            #[cfg(debug_assertions)]
+            #[cfg(all(debug_assertions, not(doc)))]
             pub(super) static EVIDENCE_CELL: ::pn_envelope::__private::EnvelopeEvidenceCell =
                 ::pn_envelope::__private::EnvelopeEvidenceCell::new();
         }
@@ -1551,17 +1562,24 @@ fn emit_envelope_constructor(context: &EnvelopeContext) -> TokenStream {
         .map(|(_, argument)| quote! { #typed = #typed.checked_add(#argument.len()).unwrap_or_else(|| ::core::unreachable!("held text storage bounds its length")); })
         .collect::<Vec<_>>();
     let getters = emit_getters(&context.members, true);
+    let name_cell = context
+        .settings
+        .name_role
+        .as_ref()
+        .map(|_| quote!(__pn_name: ::pn_envelope::__private::NameCell::new(),));
     quote! {
         impl #name {
             /// Validate a requested case and body, reserve its exact output, and seal it.
             ///
             /// # Errors
             /// Returns the first case, field or resource refusal.
+            // Justified: each argument is one declared body field or the required construction context.
+            #[allow(clippy::too_many_arguments)]
             #[::pn_envelope::__private::tracing::instrument(name = "rule:observe:spans", fields(execution_owner = #owner, claim_owner = "PEERNETWORK", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::try_new")), ret)]
             pub fn try_new(case: #case_type, #(#arguments: #field_types,)* limits: ::pn_envelope::__private::InstanceLimits)
                 -> ::core::result::Result<Self, ::pn_envelope::DeclaredConstructError>
             {
-                #[cfg(debug_assertions)]
+                #[cfg(all(debug_assertions, not(doc)))]
                 ::pn_envelope::__private::assert_envelope_evidence(
                     &#wire::EVIDENCE_CELL, &#evidence_spec_binding,
                 );
@@ -1584,11 +1602,12 @@ fn emit_envelope_constructor(context: &EnvelopeContext) -> TokenStream {
                     &#body, #typed, &limits,
                 )?;
                 let #publication = ::pn_envelope::__private::Publication::reserve(#plan)?;
-                #[cfg(debug_assertions)]
+                #[cfg(all(debug_assertions, not(doc)))]
                 ::pn_envelope::__private::assert_declared_pair(#major, #stamp);
                 ::core::result::Result::Ok(Self {
                     #(#fields: #arguments,)* __case: case, __version: #stamp, __publication: #publication,
-                    #[cfg(debug_assertions)] __limits: limits,
+                    #name_cell
+                    #[cfg(all(debug_assertions, not(doc)))] __limits: limits,
                 })
             }
 
@@ -1608,6 +1627,16 @@ fn emit_envelope_publication(context: &EnvelopeContext) -> TokenStream {
     let result = generated_local("__result");
     let wire_value = generated_local("__wire_value");
     let owner = &context.settings.owner;
+    let name_method = context.settings.name_role.as_ref().map(|role| quote! {
+        /// Return the retained name of this complete stamped document.
+        ///
+        /// # Panics
+        /// A defect of the fixed generated byte writer or a poisoned byte-publication latch can panic.
+        #[::pn_envelope::__private::tracing::instrument(name = "rule:observe:spans", skip(self), fields(execution_owner = #owner, claim_owner = "PEERNETWORK", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::name")), ret)]
+        pub fn name(&self) -> &::pn_envelope::Name<#role> {
+            self.__pn_name.get_or_init(|| self.bytes())
+        }
+    });
     let wire = &context.wire;
     let namespace_binding = &context.namespace_binding;
     let fields = context.members.iter().map(|member| &member.ident).collect::<Vec<_>>();
@@ -1618,6 +1647,7 @@ fn emit_envelope_publication(context: &EnvelopeContext) -> TokenStream {
         .collect::<Vec<_>>();
     quote! {
         impl #name {
+            #name_method
             /// Return the immutable complete bytes, writing at most once.
             ///
             /// # Panics
@@ -1635,7 +1665,7 @@ fn emit_envelope_publication(context: &EnvelopeContext) -> TokenStream {
                         &<#wire::Wire<'_> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE,
                         output, scratch, limits,
                     )?;
-                    #[cfg(debug_assertions)] {
+                    #[cfg(all(debug_assertions, not(doc)))] {
                         if let ::core::option::Option::Some(complete) = output.get(..written) {
                             ::pn_envelope::__private::assert_envelope_membership(complete, &self.__limits, &#wire::EVIDENCE_CELL);
                         }
@@ -1684,6 +1714,11 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
     let fields_value = generated_local("__fields");
     let ledger = generated_local("__ledger");
     let owner = &context.settings.owner;
+    let name_cell = context
+        .settings
+        .name_role
+        .as_ref()
+        .map(|_| quote!(__pn_name: ::pn_envelope::__private::NameCell::new(),));
     let major = context.settings.major;
     let wire = &context.wire;
     let accounting = &context.accounting;
@@ -1745,7 +1780,7 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
             pub fn read(bytes: &[u8], limits: ::pn_envelope::__private::InstanceLimits)
                 -> ::core::result::Result<Self, ::pn_envelope::DeclaredReadError>
             {
-                #[cfg(debug_assertions)]
+                #[cfg(all(debug_assertions, not(doc)))]
                 ::pn_envelope::__private::assert_envelope_evidence(
                     &#wire::EVIDENCE_CELL, &#evidence_spec_binding,
                 );
@@ -1788,7 +1823,7 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
                 if !::pn_envelope::__private::exact_stamp(#header.stamp, #case_binding.stamp) {
                     return ::core::result::Result::Err(::pn_envelope::DeclaredReadError::Patch(#header.stamp));
                 }
-                #[cfg(debug_assertions)]
+                #[cfg(all(debug_assertions, not(doc)))]
                 ::pn_envelope::__private::assert_envelope_membership(bytes, &limits, &#wire::EVIDENCE_CELL);
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Materialize);
                 let mut #typed = ::std::mem::size_of::<#accounting>();
@@ -1801,14 +1836,14 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
                 )?;
                 let (#(#arguments,)*) = #fields_value;
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Sealed);
-                #[cfg(debug_assertions)] {
+                #[cfg(all(debug_assertions, not(doc)))] {
                     ::pn_envelope::__private::assert_declared_pair(#major, #header.stamp);
                     ::pn_envelope::__private::assert_exact_stamp(#header.stamp, #case_binding.stamp);
                 }
                 let _ = #stage;
                 ::core::result::Result::Ok(Self {
                     #(#fields: #arguments,)* __case: #case_binding.case, __version: #header.stamp,
-                    __publication: #publication, #[cfg(debug_assertions)] __limits: limits,
+                    __publication: #publication, #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: limits,
                 })
             }
         }

@@ -7,9 +7,6 @@ license.workspace = true
 [lints]
 workspace = true
 
-[features]
-naming = ["dep:blake3"]
-
 [[example]]
 name = "control_register"
 test = true
@@ -22,7 +19,6 @@ harness = false
 pn-cbor-serde = { workspace = true, features = ["value"] }
 pn-document.workspace = true
 pn-envelope.workspace = true
-blake3 = { workspace = true, optional = true }
 tracing.workspace = true
 thiserror = { workspace = true }
 

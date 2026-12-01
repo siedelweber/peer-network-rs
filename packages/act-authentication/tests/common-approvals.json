@@ -1,24 +1,24 @@
 {
   "cases": [
     {
-      "act_recipe": "pn-act-authentication/common-act/v1",
+      "act_recipe": "pn-act-authentication/common-act/v2",
       "input_case": "act-a",
       "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
       "label": "signed-witness-a",
-      "message": "b215ac4423700730258d272dbd66358981e72594165d37e1f418de27a26adfe7",
-      "signature_first": "9d9bb2e27cbf097760c1bdbbeeeeb9c2347f43959376ec7276105f68a2b997da",
-      "signature_second": "6a432b4f9e9e9889b6944d2ef1b5c0244c3484625a16dbc4e326fd88b8403a16",
-      "witness_recipe": "pn-act-authentication/witnessed-act/v1"
+      "message": "f99526883d385d85e9ded7a1b1cba2f216b7b8c7d05f2a89ce3f30b4ac54b395",
+      "signature_first": "cd257db58cee711cd0935aee0c176d515f2454c29e0f24e1ac5264c38690f8be",
+      "signature_second": "2471d725dde2af477e1c03bed5fcd18517704fd29f090e99bd51f6f42e1cd1a4",
+      "witness_recipe": "pn-act-authentication/witnessed-act/v2"
     },
     {
-      "act_recipe": "pn-act-authentication/common-act/v1",
+      "act_recipe": "pn-act-authentication/common-act/v2",
       "input_case": "act-b",
       "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
       "label": "signed-witness-b",
-      "message": "64f3d9276faa21f5ae502b817783e68dac160cb2fd5658d1b489c0dd917acbf1",
-      "signature_first": "8ce9deacbdebe0819025253abcd5ff6d8c2738b59e927ef75e5da5a668a688c1",
-      "signature_second": "c3d72d22af144b2b40baedda57acfc7b58dfa6343c0a0b6c1ba0f6d3f6b726f4",
-      "witness_recipe": "pn-act-authentication/witnessed-act/v1"
+      "message": "15e06ff4c60cce3e6522828aa1d37633890547ca4181695410b853820271251b",
+      "signature_first": "dddba21cdb8e21ae0ecdcf7e25a014052671cf251a48d5a89e4e496605bde047",
+      "signature_second": "3cd76f2eb583f504a7e6b4e9f2e4285596211067d3427d0ceab64ceae7b39cc3",
+      "witness_recipe": "pn-act-authentication/witnessed-act/v2"
     }
   ],
   "cross_roles": [
@@ -41,6 +41,6 @@
       "source_case": 3
     }
   ],
-  "recipe": "pn-act-authentication/complete-act-approval/v1",
-  "source": "Independent original common corpus and v3 row 0 messages; public BIP-340 scalar 3"
+  "recipe": "pn-act-authentication/complete-act-approval/v2",
+  "source": "Independent literal common corpus and v3 row 0 messages; public BIP-340 scalar 3"
 }

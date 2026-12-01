@@ -31,12 +31,12 @@
     {
       "allocator": "repository maintainers for the centralized test deployment",
       "category": "allocation",
-      "major": 1,
+      "major": 0,
       "minor": 0,
       "name": "act",
       "namespace": "org.peer-network.test.act",
-      "owner": "lane/design",
-      "status": "original common-act assignment and SHA-256 name implemented with historical independent unsigned evidence; zero-stamped BLAKE3 replacement designed under rule:identity:named-document-selection and awaits its coordinated cut; retained act-envelope has no namespace reservation",
+      "owner": "domain-types",
+      "status": "zero-stamped BLAKE3 act/witness replacement implemented in pn-domain-types under rule:identity:named-document-selection; production allocation and retained act-envelope reservation remain unadmitted",
       "theory": "common-act"
     },
     {

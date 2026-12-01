@@ -61,7 +61,7 @@ name = "domain-types"
 status = "accepted"
 host_dependencies = []
 added_crates = [
-  { name = "pn-domain-types", role = "Peer Network Doc definitions, namespace markers, providers, role names and borrowed association; designed, families arrive at coordinated consumer cuts", dependencies = ["pn-document", "pn-envelope", "pn-cbor-serde", "pn-cddl-serde"], optional = ["pn-envelope/naming"] },
+  { name = "pn-domain-types", role = "Peer Network Doc definitions and borrowed association; act/witness implemented, later families designed", dependencies = ["pn-document", "pn-envelope (derive, naming)", "pn-cddl-serde", "tracing"], optional = [] },
   { name = "pn-view-types", role = "Interface value/schema pairs, profiles and weak links at view rank; designed, first real consumer creates the package", dependencies = ["pn-domain-types", "imported oracle reading types", "imported oracle witness types", "pn-document", "pn-cbor-serde", "pn-cddl-serde"], optional = [] },
 ]
 refinements = []

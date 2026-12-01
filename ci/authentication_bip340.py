@@ -93,10 +93,7 @@ def check_common_approvals(root=Path('.')):
     """Check signed members against external descriptors before their equations."""
     check(root)
     directory = root/'packages/act-authentication/tests'
-    original = json.loads((directory/'common-documents.json').read_text())
-    expected_original = runpy.run_path(str(directory/'common_vectors.py'))['vectors']()
-    if original != expected_original:
-        raise ValueError('common approval original corpus differs from independent reproduction')
+    original = json.loads((root/'packages/domain-types/tests/common-documents.json').read_text())
     historical = json.loads((directory/'v3-golden.json').read_text())
     expected_historical = runpy.run_path(str(directory/'v3_vectors.py'))['vectors']()
     if historical != expected_historical:
@@ -105,8 +102,8 @@ def check_common_approvals(root=Path('.')):
         raise ValueError('common approval historical case differs')
     artifact = json.loads((directory/'common-approvals.json').read_text())
     if set(artifact) != {'source', 'recipe', 'cases', 'cross_roles'} or artifact['source'] != (
-        'Independent original common corpus and v3 row 0 messages; public BIP-340 scalar 3'
-    ) or artifact['recipe'] != 'pn-act-authentication/complete-act-approval/v1':
+        'Independent literal common corpus and v3 row 0 messages; public BIP-340 scalar 3'
+    ) or artifact['recipe'] != 'pn-act-authentication/complete-act-approval/v2':
         raise ValueError('common approval artifact declaration differs')
     if not isinstance(artifact['cases'], list) or not isinstance(artifact['cross_roles'], list):
         raise ValueError('common approval artifact inventory differs')
@@ -140,7 +137,7 @@ def check_common_approvals(root=Path('.')):
             raise ValueError('common approval case shape or order differs')
         source = names[input_case]
         if (row['act_recipe'] != source['recipe'] or
-                row['witness_recipe'] != 'pn-act-authentication/witnessed-act/v1'):
+                row['witness_recipe'] != 'pn-act-authentication/witnessed-act/v2'):
             raise ValueError('common approval case recipe differs')
         equation(row, source['name'])
 

@@ -40,6 +40,7 @@ pub use label::NamespaceLabel;
 pub use namespace_literal::{DeclaredDocument, Namespace, NamespaceLiteral};
 #[doc(hidden)]
 pub use pn_cbor_serde::value::{Map, Text, Value};
+pub use pn_document::{Name, NameRole};
 #[cfg(feature = "derive")]
 pub use pn_document_derive::envelope;
 pub use registry::Registry;
@@ -70,6 +71,8 @@ pub mod __private {
         borrow_boolean, borrow_bytes, borrow_reference, borrow_text, borrow_unsigned, complete_extent, reservation_present,
         shared_owner_size, validate_field, writer_succeeded,
     };
+    #[cfg(feature = "naming")]
+    pub use pn_document::NameCell;
     pub use pn_document::internal::limits::ReadLimits;
     pub use pn_document::{
         ByteLease, FieldError, FieldValue, InstanceLimits, PredicateWork, ResourceFailure, ShapeCause, ShapeKind,

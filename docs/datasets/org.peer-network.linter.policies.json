@@ -1125,6 +1125,50 @@
     {
       "owner": "DOCDERIVE",
       "policy": "profile.tests-conform"
+    },
+    {
+      "owner": "DOMAIN",
+      "policy": "labels.citations-import-form"
+    },
+    {
+      "owner": "DOMAIN",
+      "policy": "labels.citations-imported-resolve"
+    },
+    {
+      "owner": "DOMAIN",
+      "policy": "labels.citations-layer-conform"
+    },
+    {
+      "owner": "DOMAIN",
+      "policy": "labels.citations-local-resolve"
+    },
+    {
+      "owner": "DOMAIN",
+      "policy": "labels.generated-regions-conform"
+    },
+    {
+      "owner": "DOMAIN",
+      "policy": "labels.heads-conform"
+    },
+    {
+      "owner": "DOMAIN",
+      "policy": "labels.mints-kind-conform"
+    },
+    {
+      "owner": "DOMAIN",
+      "policy": "labels.mints-unique"
+    },
+    {
+      "owner": "DOMAIN",
+      "policy": "labels.mints-well-formed"
+    },
+    {
+      "owner": "DOMAIN",
+      "policy": "labels.outlines-conform"
+    },
+    {
+      "owner": "DOMAIN",
+      "policy": "profile.tests-conform"
     }
   ]
 }

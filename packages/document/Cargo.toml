@@ -13,6 +13,7 @@ workspace = true
 [features]
 default = []
 derive = ["dep:pn-document-derive", "dep:serde", "dep:serde_core"]
+naming = ["dep:pn-hash", "pn-hash/blake3"]
 
 [dependencies]
 serde_core = { workspace = true, features = ["alloc"], optional = true }
@@ -20,6 +21,7 @@ serde = { workspace = true, optional = true }
 pn-document-derive = { workspace = true, optional = true }
 pn-cbor-serde = { workspace = true, features = ["serde", "value", "alloc"] }
 pn-cddl-serde.workspace = true
+pn-hash = { workspace = true, optional = true }
 # Public anchored-plus-budget fork (Paligo/regexml#15), scalar aliases and local XSD count-preserving endpoint search; see README.
 # Retire when upstream releases the anchored matcher, budget and count-preserving endpoint search.
 regexml.workspace = true

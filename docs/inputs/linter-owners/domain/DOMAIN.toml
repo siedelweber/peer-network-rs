@@ -1,0 +1,4 @@
+name = "DOMAIN"
+position = 26
+partitions = [{ position = 31, value = { name = "domain-types-package", owner = "DOMAIN", pattern = '%s"packages/domain-types/" *VCHAR' } }]
+may_cite = [{ position = 95, value = { owner = "DOMAIN", target = "PEERNETWORK" } }, { position = 96, value = { owner = "DOMAIN", target = "DOCMODEL" } }, { position = 97, value = { owner = "DOMAIN", target = "ENVELOPE" } }, { position = 98, value = { owner = "DOMAIN", target = "CDDLSERDE" } }, { position = 99, value = { owner = "DOMAIN", target = "HASH" } }]

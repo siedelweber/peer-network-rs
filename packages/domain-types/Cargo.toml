@@ -1,0 +1,27 @@
+[package]
+name = "pn-domain-types"
+description = "Peer Network domain documents and borrowed associations"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pn-document.workspace = true
+pn-envelope = { workspace = true, features = ["derive", "naming"] }
+pn-cddl-serde.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+pn-hash = { workspace = true, features = ["blake3"] }
+serde_json.workspace = true
+
+[[example]]
+name = "common_documents"
+
+[[example]]
+name = "common_schema"

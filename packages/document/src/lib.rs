@@ -15,6 +15,7 @@ pub mod evaluation;
 mod evidence;
 #[doc(hidden)]
 pub mod internal;
+mod name;
 mod publication;
 #[cfg(feature = "derive")]
 mod wire;
@@ -25,6 +26,10 @@ pub use binding::{
 };
 pub use evaluation::{MismatchKind, PrepareError, PreparedTheory, RegexpError};
 pub use internal::budget::ResourceFailure;
+#[cfg(feature = "naming")]
+#[doc(hidden)]
+pub use name::NameCell;
+pub use name::{Name, NameRole};
 #[cfg(feature = "derive")]
 /// A generated wire is private to the declaration's module.
 ///

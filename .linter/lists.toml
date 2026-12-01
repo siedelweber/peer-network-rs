@@ -840,3 +840,36 @@ allowances = []
 
 [DOCDERIVE."profile.tests-conform"]
 allowances = []
+
+[DOMAIN."labels.citations-import-form"]
+allowances = []
+
+[DOMAIN."labels.citations-imported-resolve"]
+allowances = []
+
+[DOMAIN."labels.citations-layer-conform"]
+allowances = []
+
+[DOMAIN."labels.citations-local-resolve"]
+allowances = []
+
+[DOMAIN."labels.generated-regions-conform"]
+allowances = []
+
+[DOMAIN."labels.heads-conform"]
+allowances = []
+
+[DOMAIN."labels.mints-kind-conform"]
+allowances = []
+
+[DOMAIN."labels.mints-unique"]
+allowances = []
+
+[DOMAIN."labels.mints-well-formed"]
+allowances = []
+
+[DOMAIN."labels.outlines-conform"]
+allowances = []
+
+[DOMAIN."profile.tests-conform"]
+allowances = []

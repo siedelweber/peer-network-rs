@@ -13,12 +13,14 @@ secp256k1-zkp = { version = "=0.11.2", default-features = false, features = ["st
 pn-interchange = { path = "../interchange" }
 pn-records = { path = "../records" }
 pn-act-profile = { path = "../act-profile" }
+pn-domain-types.workspace = true
 sha2.workspace = true
 tracing.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+pn-document.workspace = true
 
 [[example]]
 name = "common_approval_fixtures"

@@ -2,6 +2,7 @@
 
 use crate::document::{Member, parse_member};
 use proc_macro2::{Span, TokenStream};
+use syn::ext::IdentExt;
 use syn::punctuated::Punctuated;
 use syn::{Expr, ExprLit, Fields, ItemStruct, Lit, Meta, Path, Token, Type, parse::Parser};
 
@@ -15,6 +16,7 @@ pub(super) struct Settings {
     pub(super) operation: Path,
     pub(super) assignment: Path,
     pub(super) evidence: Path,
+    pub(super) name_role: Option<Path>,
 }
 
 fn path(value: &Expr, name: &str) -> syn::Result<Path> {
@@ -30,8 +32,18 @@ fn path(value: &Expr, name: &str) -> syn::Result<Path> {
 
 fn settings(args: TokenStream) -> syn::Result<Settings> {
     let entries = Punctuated::<Meta, Token![,]>::parse_terminated.parse2(args)?;
-    let (mut owner, mut namespace, mut major, mut cases, mut schemas, mut case_type, mut operation, mut assignment, mut evidence) =
-        (None, None, None, None, None, None, None, None, None);
+    let (
+        mut owner,
+        mut namespace,
+        mut major,
+        mut cases,
+        mut schemas,
+        mut case_type,
+        mut operation,
+        mut assignment,
+        mut evidence,
+        mut name_role,
+    ) = (None, None, None, None, None, None, None, None, None, None);
     for entry in entries {
         let Meta::NameValue(pair) = entry else {
             return Err(syn::Error::new_spanned(entry, "envelope attribute expects named settings"));
@@ -79,6 +91,8 @@ fn settings(args: TokenStream) -> syn::Result<Settings> {
                 &mut assignment
             } else if name.is_ident("evidence") {
                 &mut evidence
+            } else if name.is_ident("name_role") {
+                &mut name_role
             } else {
                 return Err(syn::Error::new_spanned(name, "envelope attribute has an unknown setting"));
             };
@@ -105,6 +119,7 @@ fn settings(args: TokenStream) -> syn::Result<Settings> {
         operation: needed(operation, "operation")?,
         assignment: needed(assignment, "assignment")?,
         evidence: needed(evidence, "evidence")?,
+        name_role,
     })
 }
 
@@ -151,6 +166,12 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
         return Err(syn::Error::new_spanned(&input, "envelope body requires at least one field"));
     }
     for (index, member) in members.iter().enumerate() {
+        if settings.name_role.is_some() && matches!(member.ident.unraw().to_string().as_str(), "name" | "__pn_name") {
+            return Err(syn::Error::new_spanned(
+                &member.ident,
+                format!("envelope field name {} is reserved", member.ident),
+            ));
+        }
         if member.place
             != u64::try_from(index).map_err(|_| syn::Error::new_spanned(&member.field, "body position exceeds u64"))?
         {
@@ -223,6 +244,31 @@ mod tests {
                 quote!(struct ExampleDoc { #[field(body = 0)] #field: bool }),
             );
             let error = result.expect_err("generated method or state name must be refused");
+            assert!(error.to_string().contains("reserved"), "{error}");
+        }
+    }
+
+    #[test]
+    /// ´test:unit:named-field-conflict´
+    fn named_field_conflict() {
+        for field in ["name", "__pn_name", "r#name"] {
+            let field: syn::Ident = syn::parse_str(field).unwrap();
+            let error = expand_checked(
+                quote!(
+                    owner = "DOMAIN",
+                    namespace = ExampleNamespace,
+                    major = 1,
+                    cases = CASES,
+                    schemas = SCHEMAS,
+                    case_type = ExampleCase,
+                    operation = ExampleOperation,
+                    assignment = assignment,
+                    evidence = EVIDENCE,
+                    name_role = ExampleRole
+                ),
+                quote!(struct ExampleDoc { #[field(body = 0)] #field: [u8; 32] }),
+            )
+            .expect_err("named declaration field must not collide with generated names");
             assert!(error.to_string().contains("reserved"), "{error}");
         }
     }
