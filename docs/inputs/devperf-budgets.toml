@@ -809,7 +809,7 @@ name = "calibrated-published-retained-act-case"
 category = "case"
 budget_ms = 6450
 scope = "one pn-epoch::solve::partitions::published_retained_act case"
-reason = "The tagged retained-source fixture retains complete before/after solves, independent replay, the calibrated strict sign and its failing lower-precision control."
+reason = "The recorded retained-source fixture retains complete before/after solves, independent replay, the calibrated strict sign and its failing lower-precision control."
 numeric_display = { "budget_ms" = { "display" = "exact", "exact_digits" = 32 }, "measured_wall_ms" = { "display" = "exact", "exact_digits" = 32 }, "measured_own_cpu_ms" = { "display" = "exact", "exact_digits" = 32 } }
 measured_wall_ms = 3201.5606078784913
 measured_own_cpu_ms = 2885.9299999999307
@@ -1061,7 +1061,7 @@ name = "calibrated-reference-wall-oracle-case"
 category = "case"
 budget_ms = 3750
 scope = "one pn-graph::numeric::reference_wall_oracle case"
-reason = "The tagged gain fixture retains certified bisection, independent endpoint signs and replay at the declared stopping width and precision."
+reason = "The recorded gain fixture retains certified bisection, independent endpoint signs and replay at the declared stopping width and precision."
 numeric_display = { "budget_ms" = { "display" = "exact", "exact_digits" = 32 }, "measured_wall_ms" = { "display" = "exact", "exact_digits" = 32 }, "measured_own_cpu_ms" = { "display" = "exact", "exact_digits" = 32 } }
 measured_wall_ms = 1859.518646961078
 measured_own_cpu_ms = 1763.3199999999968
@@ -1124,7 +1124,7 @@ name = "calibrated-graph-numeric-suite"
 category = "suite"
 budget_ms = 23450
 scope = "complete pn-graph::numeric suite"
-reason = "The remaining scalar, activation, clamp and replay controls retain cold resource boundaries; tagged full-production inverse-wall cases execute separately in the reference tier. The allowance includes serial runner overhead and measured headroom."
+reason = "The remaining scalar, activation, clamp and replay controls retain cold resource boundaries; recorded full-production inverse-wall cases execute separately in the reference tier. The allowance includes serial runner overhead and measured headroom."
 numeric_display = { "budget_ms" = { "display" = "exact", "exact_digits" = 32 }, "measured_wall_ms" = { "display" = "exact", "exact_digits" = 32 }, "measured_own_cpu_ms" = { "display" = "exact", "exact_digits" = 32 } }
 measured_wall_ms = 11715.85465199314
 measured_own_cpu_ms = 11524.54800000008

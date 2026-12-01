@@ -700,7 +700,7 @@
         "documents::integration::record_observed_row",
         "documents::integration::record_row_key",
         "documents::integration::registry_relation",
-        "documents::integration::release_premises",
+        "documents::integration::question_status_premise",
         "documents::integration::result_terminal_admission",
         "documents::integration::root_markdown_admission",
         "documents::integration::runtime_error",
@@ -1286,7 +1286,7 @@
         "pn-epoch::solve::burn_switch": "The burn switch retains the measured full-rung separation floor and preceding indecisive-rung control, both complete solves, independent replay and full finite-response transport.",
         "pn-epoch::solve::conserved_residual": "The frozen fixture retains proposal-grid and iteration-cap comparisons, independent residual replay, exact Work boundaries and mutated-record refusals.",
         "pn-epoch::solve::partitions::positive_rung_split": "The positive-rung displacement fixture retains the calibrated sign precision, its failing lower control, finite box comparisons and independent solve replay.",
-        "pn-epoch::solve::partitions::published_retained_act": "The tagged retained-source fixture retains complete before/after solves, independent replay, the calibrated strict sign and its failing lower-precision control.",
+        "pn-epoch::solve::partitions::published_retained_act": "The recorded retained-source fixture retains complete before/after solves, independent replay, the calibrated strict sign and its failing lower-precision control.",
         "pn-epoch::solve::partitions::sibling_outside_paths": "The coupled negative response retains its calibrated precision and endpoint grid, the failing lower control, independent replay and the separate structural control.",
         "pn-epoch::solve::schedules::schedule_covariance": "Complete changed-width, recoinage and compensated/uncompensated migration histories retain independent proposal and sequence replay at the measured inverse-sign floor, including the preceding straddle control.",
         "pn-epoch::solve::two_map_box": "The frozen four-Actor fixture retains its declared box-map precision, both certified maps, independent replay and adjacent Work-limit controls."
@@ -4401,7 +4401,7 @@
       "budget": "pure-suite",
       "cases": [
         "pn-verification::recognition::recognition_enumerator",
-        "pn-verification::recognition::paper_time_fixture",
+        "pn-verification::recognition::carried_time_fixture",
         "pn-verification::recognition::settlement_replay_faults",
         "pn-verification::recognition::recognition_binding",
         "pn-verification::recognition::recognition_partners",

@@ -1,5 +1,9 @@
 # Peer Network · `guide:foundation:overview`
 
+**Definition (Specification)** · `def:foundation:specification` The specification is the Peer Network paper at the version this repository follows, network-v0.37.7. Every label of the paper's statement inventory (`reg:inventory:overview`) displayed in double backticks names that statement of the specification; a citation of this definition marks the reference. Following a newer version is a change of this definition, made together with the statements, source data, golden values and controls that depend on a changed paper statement; no reader or field is kept for the earlier version.
+
+One named specification makes a reference identify its authority without repeating the release in every consumer. The paper label identifies the statement and its class keeps the adopted boundary visible; the repository citation supplies a resolvable local name, not a proof of conformance. Values remain reproducible from their declared inputs and computation, and changing the selected specification calls for comparison of those values rather than relabelling earlier evidence.
+
 **Section (xchg)** · `sec:foundation:area-xchg` If the interchange implementation fails, canonical byte equality or acceptance can disagree between producers and readers. The package pn-interchange at packages/interchange implements the adopted conventions; its concept (`spec:xchg:concept`), design (`spec:xchg:design`), audit (`rep:xchg:audit`) and commissioning (`rec:xchg:commissioning`) state its contracts and evidence.
 
 **Section (toolchain)** · `sec:foundation:area-toolchain` If the compiler or build profile drifts from policy, the verification entry no longer establishes the intended build conditions. The decision (`rec:toolchain:decision`) fixes the maintained nightly, absence of a minimum compiler and release profile.

@@ -1,5 +1,5 @@
 {
-  "provenance": "This fixture reproduces network-v0.32.0's ver:boundary:act-time-recomputation seven carried acts and 31 published result names.",
+  "provenance": "Carried-input time control, transcribed from an earlier computation of the paper and kept as a local control: definition contains all seven acts and result_ids names all 31 expected fields; the independently written table in recognition.rs states their expected values.",
   "definition": {
     "acts": [
       {

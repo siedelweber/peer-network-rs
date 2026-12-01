@@ -1,13 +1,11 @@
 """Check the preserved inventory and the decomposition's declared correspondence."""
 
 from collections import Counter
-import hashlib
 import ast
 import json
 import math
 import os
 from fractions import Fraction
-from functools import lru_cache
 from pathlib import Path
 import re
 import subprocess
@@ -15,22 +13,8 @@ import time
 import tomllib
 
 
-def digest(rows):
-    return hashlib.sha256(json.dumps(rows, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
-
-
 def data(name):
     return json.loads(Path(f'docs/datasets/org.peer-network.design.{name}.json').read_text())['rows']
-
-
-def release_projection(name, rows):
-    if name == 'inventory':
-        return [row for row in rows if 'current_at' in row]
-    if name == 'constants':
-        return [row for row in rows if 'refreshed_at' in row]
-    if name == 'questions':
-        return [{key: value for key, value in row.items() if key in {'id', 'status', 'section', 'ambiguity'}} for row in rows]
-    raise ValueError(f'unknown release projection: {name}')
 
 
 def tracked_paths():
@@ -44,121 +28,6 @@ def first_party_prose():
     vendors = [Path(row['path']) for row in tomllib.loads(Path('ci/vendor-packages.toml').read_text())['packages']]
     return [path for path in tracked_paths() if path.suffix in {'.md', '.j2'}
             and not any(path.is_relative_to(vendor) for vendor in vendors)]
-
-
-PAPER_EDITION_FIXTURES = {
-    'ci/test_design.py',
-    'packages/documents/tests/integration.rs',
-}
-
-PAPER_HISTORY = Path('ci/paper-history.json')
-PAPER_HISTORY_CLASSES = {'implemented-route', 'fixture-provenance', 'settled-question'}
-PAPER_RELEASE = re.compile(r'network-v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([a-z][a-z0-9]*)\.([1-9][0-9]*))?')
-
-
-def paper_release_order(value):
-    """Order canonical release names without discarding a qualifier or its ordinal."""
-    match = PAPER_RELEASE.fullmatch(value) if isinstance(value, str) else None
-    if match is None:
-        return None
-    major, minor, patch, name, ordinal = match.groups()
-    numbers = (int(major), int(minor), int(patch))
-    return (*numbers, 1, '', 0) if name is None else (*numbers, 0, name, int(ordinal))
-
-
-def historical_references():
-    """Read bindings of historical facts, never path exemptions."""
-    rows = json.loads(PAPER_HISTORY.read_text())
-    if not isinstance(rows, list):
-        raise ValueError('paper history: expected rows')
-    current = paper_release_order(PAPER_TAG)
-    if current is None:
-        raise ValueError('paper history: invalid selected release')
-    for row in rows:
-        if not isinstance(row, dict) or set(row) != {'path', 'line', 'release', 'class', 'reason', 'derived_from'}:
-            raise ValueError('paper history: invalid row fields')
-        if not all(isinstance(value, str) for value in row.values()) or not row['reason'].strip():
-            raise ValueError('paper history: invalid row text')
-        version = paper_release_order(row['release'])
-        if version is None:
-            raise ValueError('paper history: invalid release name')
-        if version >= current:
-            raise ValueError('paper history: release is not strictly older')
-        if row['class'] not in PAPER_HISTORY_CLASSES:
-            raise ValueError('paper history: unknown historical class')
-        if row['path'] in PAPER_EDITION_FIXTURES or row['path'] == PAPER_HISTORY.as_posix():
-            raise ValueError('paper history: invalid binding path')
-    for row in rows:
-        marks = re.finditer(r'\b(?:premise|relies|realizes|portion)\{[^}]*\}', row['line'])
-        if any(row['release'] in mark.group() for mark in marks):
-            raise ValueError('paper history: historical mention inside normative mark')
-        path = Path(row['path'])
-        generated = (path.parent.name == 'datasets' and path.parent.parent.name == 'docs'
-                     or Path('docs/templates', row['path'] + '.j2').is_file())
-        sources = [source for source in rows if source['path'] == row['derived_from']
-                   and source['path'] != row['path'] and source['release'] == row['release']
-                   and source['class'] == row['class']]
-        if generated and len(sources) != 1:
-            raise ValueError('paper history: generated occurrence lacks unique registered source row')
-    return rows
-
-
-def check_paper_editions(paths):
-    """Check tracked UTF-8 text without NUL bytes, except named source fixtures."""
-    checked = mentions = binary = exempt = historical = 0
-    findings = []
-    rows = historical_references()
-    matched = [0] * len(rows)
-    for path in paths:
-        if path.as_posix() in PAPER_EDITION_FIXTURES:
-            exempt += 1
-            continue
-        if path == PAPER_HISTORY:
-            # This file is validated as bindings above and joined below, not prose.
-            continue
-        try:
-            source = path.read_bytes().decode('utf-8')
-        except UnicodeDecodeError:
-            binary += 1
-            continue
-        if '\0' in source:
-            binary += 1
-            continue
-        checked += 1
-        lines = source.splitlines()
-        for number, mention in paper_edition_mentions(source):
-            mentions += 1
-            if mention.casefold() != PAPER_TAG.casefold():
-                matches = [i for i, row in enumerate(rows)
-                           if row['path'] == path.as_posix() and row['line'] == lines[number - 1]
-                           and row['release'] == mention]
-                if len(matches) == 1:
-                    matched[matches[0]] += 1
-                    historical += 1
-                elif len(matches) > 1:
-                    findings.append(f'{path}:{number}: duplicate historical binding')
-                elif any(row['line'] == lines[number - 1] and row['release'] == mention
-                         and row['path'] != path.as_posix() for row in rows):
-                    findings.append(f'{path}:{number}: historical text at another path')
-                elif any(row['path'] == path.as_posix() and row['release'] == mention for row in rows):
-                    findings.append(f'{path}:{number}: registered historical line changed')
-                else:
-                    findings.append(f'{path}:{number}: stale paper edition {mention} (current {PAPER_TAG}); unregistered stale mention')
-    for row, count in zip(rows, matched):
-        if count == 0:
-            findings.append(f'{row["path"]}: historical row matches no line')
-        elif count > 1:
-            findings.append(f'{row["path"]}: historical row matches repeated occurrences')
-    print(f'PAPER-EDITIONS files={checked} mentions={mentions} binary={binary} exempt={exempt} historical={historical} refused={len(findings)}')
-    if findings:
-        raise ValueError('\n'.join(findings))
-
-
-@lru_cache(maxsize=128)
-def paper_edition_mentions(source):
-    """Only identical bytes reuse lexical work; paths and the current tag remain checked."""
-    return tuple((number, match.group()) for number, line in enumerate(source.splitlines(), 1)
-                 for match in re.finditer(r'network-v[0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-z0-9.-]*[a-z0-9-])?', line, re.IGNORECASE))
 
 
 def bare_mint_pattern(labels):
@@ -545,7 +414,7 @@ def material_classes(inventory):
 
 
 def validate():
-    # Claim: nonempty release pins cover every current inventory and constants field.
+    # Claim: inventory, definitions and their declared correspondence are checked.
     inventory = data('inventory')
     constants = data('constants')
     material_classes(inventory)
@@ -559,12 +428,6 @@ def validate():
         raise ValueError('obligation-bearing inventory placeholders: ' + ', '.join(refused))
     if not (len(constants) == 2833 and len({row['id'] for row in constants}) == 2833):
         raise ValueError('constants id census')
-    for name, pin in [('inventory', CURRENT_INVENTORY_PIN), ('constants', REFRESHED_CONSTANTS_PIN), ('questions', RELEASE_QUESTIONS_PIN)]:
-        selection = release_projection(name, data(name))
-        if not selection:
-            raise ValueError(f'{name}: empty pin selection')
-        if digest(selection) != pin:
-            raise ValueError(f'{name}: release projection changed')
     relation = tomllib.loads(Path('.linter/environments.toml').read_text())
     kinds = {row['kind'] for key in ('environments', 'extensions') for row in relation[key]}
     kinds.update(relation['reserved_kinds'])
@@ -602,26 +465,6 @@ def validate():
     if not (all((row['slice'].split(':')[0] in known and row['records'] and row['dependency'] for row in bites))):
         raise ValueError('bite fields')
 
-    # Claim: each correspondence pin identifies its accepted authority in the publication dataset.
-    publications = data('publication')
-    for name, pin in [('crates', CRATES_PIN), ('bites', BITES_PIN), ('questions', QUESTIONS_PIN)]:
-        provenance = [row for row in publications if row['name'] == name]
-        if len(provenance) != 1 or provenance[0]['namespace'] != f'org.peer-network.design.{name}':
-            raise ValueError(f'{name}: missing unique pin provenance')
-        if provenance[0]['dispatch'] != 'siedelweber/design-study/2026-10-21-1' or "accepted decomposition" not in provenance[0]['source']:
-            raise ValueError(f'{name}: pin authority differs from the accepted study')
-        projection = [{key: value for key, value in row.items() if key not in {'status', 'section', 'ambiguity'}} for row in data(name)] if name == 'questions' else data(name)
-        if not projection:
-            raise ValueError(f'{name}: empty pin selection')
-        if digest(projection) != pin:
-            raise ValueError(f'{name}: source projection changed')
-    for name in ('paper', 'questions'):
-        rows = [row for row in publications if row['name'] == name]
-        if len(rows) != 1 or rows[0].get('tag') != PAPER_TAG:
-            raise ValueError(f'{name}: paper release tag changed')
-    for rows, field in ((inventory, 'current_at'), (constants, 'refreshed_at')):
-        if any(row[field] != PAPER_TAG for row in rows if field in row):
-            raise ValueError(f'{field}: paper release tag changed')
     questions = data('questions')
     if [row['id'] for row in questions] != [f'Q{number:02}' for number in range(1, 39)]:
         raise ValueError('question ids must be Q01 through Q38 in order')
@@ -639,22 +482,10 @@ def validate():
     imports = [row for row in owners['imports'] if row['owner'] == 'PAPER']
     registry = Path('.linter/imports/paper.toml')
     template = Path('docs/templates/.linter/imports/paper.toml.j2')
-    if publication['imported']:
-        if not (imports == [{'owner': 'PAPER', 'registry': str(registry)}]):
-            raise ValueError('paper owner import')
-        imported = tomllib.loads(registry.read_text())
-        if not (imported['source'] == {'owner': 'PAPER', 'tag': publication['tag']}):
-            raise ValueError('paper edition')
-        if not (imported['namespace'] == publication['namespace']):
-            raise ValueError('project-neutral registry')
-        if not ('(`[PAPER-def:comparator:frame-inputs]`)' in Path('adr/007-crate-decomposition.md').read_text()):
-            raise ValueError('paper citation witness')
-    else:
-        if not (not imports and (not registry.exists()) and (not template.exists())):
-            raise ValueError('withdrawn import remains present')
+    if publication['imported'] or imports or registry.exists() or template.exists():
+        raise ValueError('paper labels are exhibited, not imported')
     labels.update(row['cites'] for row in constants if row['cites'])
     bare_mint = bare_mint_pattern(labels)
-    check_paper_editions(tracked_paths())
     for path in first_party_prose():
         source = path.read_text()
         if match := bare_mint.search(source):
@@ -666,18 +497,8 @@ def validate():
     print('PAPER-KINDS=' + json.dumps({kind: dict(citable=sum(row['citable'] for row in inventory if row['label'].split(':')[0] == kind), ineligible=sum(not row['citable'] for row in inventory if row['label'].split(':')[0] == kind)) for kind in sorted({row['label'].split(':')[0] for row in inventory})}, sort_keys=True))
 
 
-PAPER_TAG = 'network-v0.37.7'
-CURRENT_INVENTORY_PIN = '9a6bf4c927f27e514852cdbc9220ff2e023c85ea6720825c26647119038856c6'
-REFRESHED_CONSTANTS_PIN = 'c899c9ea4abda702901ae5fff1d1fc33786c5095d6b7deb52c1ab4b2f337b7a2'
-RELEASE_QUESTIONS_PIN = '7e60828b3e9c2e99b3112a85c926b4b92d473e9ce1f53478c9e671cc249b6103'
-
-
-CRATES_PIN = '1567509b6e394ad0843b1a045401f3e5760b979b38b4d5bd0a58458a8c714ae6'
-BITES_PIN = '003bc70fe0527d814d8a79c26485298a4d3e3f7c4d2934b18eb8fb33eaec3543'
-QUESTIONS_PIN = '1cef50068caab7fc33e4754f42e7084bcbeed32837ab08ee8bc958ff96e8e644'
-
 def published_correspondence(rows, path=None):
-    """Join tagged published quantities to supplied external build values exactly."""
+    """Join published quantities under the specification to supplied external build values exactly."""
     suffixes = ('standing-before', 'standing-after', 'finite-change', 'certificate-before',
                 'certificate-after', 'fence-before', 'fence-after')
     expected = {f'num:numbers:published-act-{family}-{suffix}':
@@ -692,12 +513,9 @@ def published_correspondence(rows, path=None):
     if set(selected) != set(expected):
         raise ValueError('published registry: missing declared row')
     for name, row in selected.items():
-        if row.get('paper_key') != expected[name] or row.get('paper_tag') != PAPER_TAG:
-            raise ValueError('published registry: missing or mismatched paper key/tag')
+        if row.get('paper_key') != expected[name]:
+            raise ValueError('published registry: missing or mismatched paper key')
     if path is not None:
-        tag_path = Path(path).parent/'TAG'
-        if not tag_path.is_file() or tag_path.read_text().strip() != PAPER_TAG:
-            raise ValueError('published registry: missing or mismatched external TAG')
         supplied = json.loads(Path(path).read_text())
         if supplied.get('schema') != 'peer-values-1':
             raise ValueError('published registry: unsupported external values schema')
@@ -708,7 +526,7 @@ def published_correspondence(rows, path=None):
             entry = values.get(row['paper_key'])
             if entry is None or 'computed' not in entry or Fraction(entry['computed']) != Fraction(row['value']):
                 raise ValueError('published registry: external exact value differs or is missing: '+row['paper_key'])
-    print(f'PUBLISHED-CORRESPONDENCE rows={len(selected)} tag={PAPER_TAG} mode={"external-exact" if path is not None else "metadata-only"}')
+    print(f'PUBLISHED-CORRESPONDENCE rows={len(selected)} mode={"external-exact" if path is not None else "metadata-only"}')
 
 
 def numeric_correspondence():

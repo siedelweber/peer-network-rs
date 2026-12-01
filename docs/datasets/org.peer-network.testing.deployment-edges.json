@@ -15,14 +15,14 @@
     },
     {
       "conditional_on": "",
-      "reason": "This scopes legacy evidence and retains the new-tag implementation hold, without proving private entropy.",
+      "reason": "This scopes legacy evidence and retains the implementation hold under the specification (`def:foundation:specification`), without proving private entropy.",
       "relation": "realizes",
       "source": "ACTAUTH::rec:authentication:encoding-evidence",
       "target": "ROOT::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
-      "reason": "This scopes legacy evidence and retains the new-tag implementation hold, without proving private entropy.",
+      "reason": "This scopes legacy evidence and retains the implementation hold under the specification (`def:foundation:specification`), without proving private entropy.",
       "relation": "realizes",
       "source": "ACTPROFILE::amend:profile:opening-evidence",
       "target": "ROOT::open:identity:act-realization-admission"
@@ -155,7 +155,7 @@
     },
     {
       "conditional_on": "",
-      "reason": "This retains the coordinated new-tag implementation hold, not evidence of private entropy or custody.",
+      "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
       "source": "RECORDS::def:acts:authentication-disclosure",
       "target": "ROOT::open:identity:act-realization-admission"
@@ -190,7 +190,7 @@
     },
     {
       "conditional_on": "",
-      "reason": "This retains the coordinated new-tag implementation hold, not evidence of private entropy or custody.",
+      "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
       "source": "ROOT::alg:design:authentication-handoff",
       "target": "ROOT::open:identity:act-realization-admission"
@@ -470,7 +470,7 @@
     },
     {
       "conditional_on": "",
-      "reason": "This specifies the released verification scope without claiming its implementation.",
+      "reason": "This specifies the verification scope of the specification (`def:foundation:specification`) without claiming its implementation.",
       "relation": "realizes",
       "source": "ROOT::amend:design:replay-roles",
       "target": "ROOT::resol:design:verification-canonical-amendment"
@@ -512,7 +512,7 @@
     },
     {
       "conditional_on": "",
-      "reason": "This retains the coordinated new-tag implementation hold, not evidence of private entropy or custody.",
+      "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
       "source": "ROOT::amend:identity:act-concealment",
       "target": "ROOT::open:identity:act-realization-admission"
@@ -540,7 +540,7 @@
     },
     {
       "conditional_on": "",
-      "reason": "This retains the coordinated new-tag implementation hold, not evidence of private entropy or custody.",
+      "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
       "source": "ROOT::amend:identity:act-proposal-admission",
       "target": "ROOT::open:identity:act-realization-admission"
@@ -673,7 +673,7 @@
     },
     {
       "conditional_on": "",
-      "reason": "This retains the coordinated new-tag implementation hold, not evidence of private entropy or custody.",
+      "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
       "source": "ROOT::amend:identity:proposal-signature",
       "target": "ROOT::open:identity:act-realization-admission"
@@ -1016,7 +1016,7 @@
     },
     {
       "conditional_on": "",
-      "reason": "This retains the coordinated new-tag implementation hold, not evidence of private entropy or custody.",
+      "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
       "source": "ROOT::def:identity:verified-header-name",
       "target": "ROOT::open:identity:act-realization-admission"
@@ -1100,7 +1100,7 @@
     },
     {
       "conditional_on": "",
-      "reason": "This retains the coordinated new-tag implementation hold, not evidence of private entropy or custody.",
+      "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
       "source": "ROOT::open:design:dependency-opening-recipe",
       "target": "ROOT::open:identity:act-realization-admission"
@@ -1233,7 +1233,7 @@
     },
     {
       "conditional_on": "",
-      "reason": "This retains the coordinated new-tag implementation hold, not evidence of private entropy or custody.",
+      "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
       "source": "ROOT::open:identity:optional-act-carriage",
       "target": "ROOT::open:identity:act-realization-admission"
@@ -1345,7 +1345,7 @@
     },
     {
       "conditional_on": "",
-      "reason": "The released principle settles the textual scope while implementation and identity admission remain owed.",
+      "reason": "The principle of the specification (`def:foundation:specification`) settles the textual scope while implementation and identity admission remain owed.",
       "relation": "realizes",
       "source": "ROOT::resol:design:replay-paper-contract",
       "target": "ROOT::resol:design:verification-canonical-amendment"
@@ -1625,7 +1625,7 @@
     },
     {
       "conditional_on": "",
-      "reason": "The evidence scope retains the new-tag implementation hold, not an entropy claim.",
+      "reason": "The evidence scope retains the implementation hold under the specification (`def:foundation:specification`), not an entropy claim.",
       "relation": "realizes",
       "source": "ROOT::verif:identity:authentication-encoding",
       "target": "ROOT::open:identity:act-realization-admission"

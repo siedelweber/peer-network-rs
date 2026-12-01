@@ -214,7 +214,7 @@ contract = "INTERCHANGE::sec:interchange:area-versions"
 [[rows]]
 owner = "ROOT"
 area = "design"
-stake = "If correspondence claims fail, changed release fields or lost source pins can be accepted without evidence."
+stake = "If correspondence claims fail, a changed paper key or value can be accepted without evidence."
 register = "ROOT::sec:foundation:claim-area-design"
 contract = "ROOT::sec:foundation:claim-area-design"
 

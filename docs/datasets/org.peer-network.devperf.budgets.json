@@ -2686,7 +2686,7 @@
           "exact_digits": 32
         }
       },
-      "reason": "The tagged retained-source fixture retains complete before/after solves, independent replay, the calibrated strict sign and its failing lower-precision control.",
+      "reason": "The recorded retained-source fixture retains complete before/after solves, independent replay, the calibrated strict sign and its failing lower-precision control.",
       "scope": "one pn-epoch::solve::partitions::published_retained_act case"
     },
     {
@@ -3562,7 +3562,7 @@
           "exact_digits": 32
         }
       },
-      "reason": "The tagged gain fixture retains certified bisection, independent endpoint signs and replay at the declared stopping width and precision.",
+      "reason": "The recorded gain fixture retains certified bisection, independent endpoint signs and replay at the declared stopping width and precision.",
       "scope": "one pn-graph::numeric::reference_wall_oracle case"
     },
     {
@@ -3771,7 +3771,7 @@
           "exact_digits": 32
         }
       },
-      "reason": "The remaining scalar, activation, clamp and replay controls retain cold resource boundaries; tagged full-production inverse-wall cases execute separately in the reference tier. The allowance includes serial runner overhead and measured headroom.",
+      "reason": "The remaining scalar, activation, clamp and replay controls retain cold resource boundaries; recorded full-production inverse-wall cases execute separately in the reference tier. The allowance includes serial runner overhead and measured headroom.",
       "scope": "complete pn-graph::numeric suite"
     },
     {

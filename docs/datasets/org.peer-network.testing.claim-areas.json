@@ -221,7 +221,7 @@
       "contract": "ROOT::sec:foundation:claim-area-design",
       "owner": "ROOT",
       "register": "ROOT::sec:foundation:claim-area-design",
-      "stake": "If correspondence claims fail, changed release fields or lost source pins can be accepted without evidence."
+      "stake": "If correspondence claims fail, a changed paper key or value can be accepted without evidence."
     },
     {
       "area": "devperf",

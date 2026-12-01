@@ -26,12 +26,12 @@ fn node(namespace: &str, name: &str) -> PublicReference {
     }
 }
 
-/// Claim: The seven fully carried acts of network-v0.32.0's ``ver:boundary:act-time-recomputation`` match all 31 declared result fields against an independent literal boundary table, retaining two parent-placement faults, one dependency violation and one stamp mismatch without changing any published placement or stamp. Reversing presentation preserves the evidence.
-/// ´claim:verification:carried-time-replay-matches-paper-fixture´
-/// ´test:integration:paper-time-fixture´
+/// Claim: The seven fully carried acts in the local time declaration match all 31 declared result fields against an independent literal boundary table, retaining two parent-placement faults, one dependency violation and one stamp mismatch without changing any declared placement or stamp. Reversing presentation preserves the evidence.
+/// ´claim:verification:carried-time-replay-matches-carried-fixture´
+/// ´test:integration:carried-time-fixture´
 #[test]
-fn paper_time_fixture() {
-    let data: serde_json::Value = serde_json::from_str(include_str!("data/paper-time-v0.32.0.json")).unwrap();
+fn carried_time_fixture() {
+    let data: serde_json::Value = serde_json::from_str(include_str!("data/carried-time.json")).unwrap();
     let fixture = &data["definition"];
     let published_ids: BTreeSet<_> = data["result_ids"]
         .as_array()
@@ -566,7 +566,8 @@ fn recognition_partners() {
                 .all(|(clause, passed)| *clause == RecognitionClause::Authorization || *passed)
         );
         assert!(!evidence.recognized);
-        // network-v0.32.0, ver:settlement:wrong-party: seller, buyer and
+        // Wrong-party control, transcribed from an earlier computation of the paper
+        // and kept as a local control: seller, buyer and
         // outsider play Bob, Carol and Dave; the third case also misdirects Ratify.
         let title = pn_graph::title::replay_title(&graph, &history, &Approval, 2).unwrap();
         assert_eq!(title.certificate[&item()], Some("seller".into()));

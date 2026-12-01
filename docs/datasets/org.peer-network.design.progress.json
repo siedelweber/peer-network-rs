@@ -32168,7 +32168,7 @@
           "record": "ROOT::amend:design:host-operational-declaration"
         },
         {
-          "clause": "A host timestamp has no external attestation in this paper edition. The retained predicate is local host conduct evidence, not a successor static operand or validity condition.",
+          "clause": "A host timestamp has no external attestation in the specification (`def:foundation:specification`). The retained predicate is local host conduct evidence, not a successor static operand or validity condition.",
           "record": "ROOT::amend:testing:boundary-policy-durations"
         },
         {
@@ -34796,7 +34796,7 @@
           "record": "ROOT::open:identity:act-realization-admission"
         },
         {
-          "clause": "Premise only: These are the release’s separate material classes, not a conformance claim.",
+          "clause": "Premise only: These are the separate material classes of the specification (`def:foundation:specification`), not a conformance claim.",
           "record": "ROOT::open:vision:deployment-profile"
         }
       ],

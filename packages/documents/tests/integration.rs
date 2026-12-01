@@ -491,66 +491,49 @@ fn text_output() -> Result<()> {
     Ok(())
 }
 
-/// Claim: both release documents refuse mismatched refresh tags, and the register refuses a changed status-absence set.
-/// ´claim:render:release-premises´
-/// ´test:integration:release-premises´
+/// Claim: The question register refuses a changed status-absence set.
+/// ´claim:render:question-status-premise´
+/// ´test:integration:question-status-premise´
 #[test]
-fn release_premises() -> Result<()> {
+fn question_status_premise() -> Result<()> {
     let repository = pn_testkit::runtime_path(pn_testkit::RuntimePath::Workspace("")).unwrap();
-    for document in ["inventory", "questions"] {
-        let directory = fixture()?;
-        let root = directory.path();
-        for input in [
-            "design-inventory",
-            "design-constants",
-            "design-summary",
-            "design-publication",
-            "design-questions",
-            "render-premises",
-        ] {
-            fs::copy(
-                repository.join(format!("docs/inputs/{input}.toml")),
-                root.join(format!("docs/inputs/{input}.toml")),
-            )?;
-        }
-        fs::create_dir_all(root.join("docs/templates/docs/design"))?;
-        let template = format!("docs/templates/docs/design/{document}.md.j2");
-        fs::copy(repository.join(&template), root.join(&template))?;
-        documents::run(root, Operation::Generate { check: false })?;
-        documents::run(root, Operation::Render { check: false })?;
-        for (dataset, field, message) in [
-            ("inventory", "current_at", "inventory current_at must match publication tag"),
-            (
-                "constants",
-                "refreshed_at",
-                "constants refreshed_at must match publication tag",
-            ),
-            ("questions", "status", "questions without status must match the declared ids"),
-        ] {
-            if document == "inventory" && field == "status" {
-                continue;
-            }
-            let path = root.join(format!("docs/datasets/org.peer-network.design.{dataset}.json"));
-            let original = fs::read_to_string(&path)?;
-            let mut data: serde_json::Value = serde_json::from_str(&original)?;
-            let row = data["rows"]
-                .as_array_mut()
-                .ok_or("rows")?
-                .iter_mut()
-                .find(|row| row.get(field).is_some())
-                .ok_or("marked row")?;
-            if field == "status" {
-                row.as_object_mut().ok_or("row object")?.remove(field);
-            } else {
-                row[field] = "network-v0.25.2".into();
-            }
-            write_dataset(&path, &data)?;
-            let result = documents::run(root, Operation::Render { check: false });
-            assert!(result.is_err());
-            assert!(result.err().ok_or("expected refusal")?.to_string().contains(message));
-            fs::write(path, original)?;
-        }
+    let directory = fixture()?;
+    let root = directory.path();
+    for input in [
+        "design-inventory",
+        "design-constants",
+        "design-summary",
+        "design-publication",
+        "design-questions",
+        "render-premises",
+    ] {
+        fs::copy(
+            repository.join(format!("docs/inputs/{input}.toml")),
+            root.join(format!("docs/inputs/{input}.toml")),
+        )?;
     }
+    fs::create_dir_all(root.join("docs/templates/docs/design"))?;
+    let template = "docs/templates/docs/design/questions.md.j2";
+    fs::copy(repository.join(template), root.join(template))?;
+    documents::run(root, Operation::Generate { check: false })?;
+    documents::run(root, Operation::Render { check: false })?;
+    let field = "status";
+    let message = "questions without status must match the declared ids";
+    let path = root.join("docs/datasets/org.peer-network.design.questions.json");
+    let original = fs::read_to_string(&path)?;
+    let mut data: serde_json::Value = serde_json::from_str(&original)?;
+    let row = data["rows"]
+        .as_array_mut()
+        .ok_or("rows")?
+        .iter_mut()
+        .find(|row| row.get(field).is_some())
+        .ok_or("marked row")?;
+    row.as_object_mut().ok_or("row object")?.remove(field);
+    write_dataset(&path, &data)?;
+    let result = documents::run(root, Operation::Render { check: false });
+    assert!(result.is_err());
+    assert!(result.err().ok_or("expected refusal")?.to_string().contains(message));
+    fs::write(path, original)?;
     Ok(())
 }
 

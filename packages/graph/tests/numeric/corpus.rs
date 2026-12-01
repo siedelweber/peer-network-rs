@@ -381,8 +381,8 @@ fn fixture_rows() -> [FixtureRow; 5] {
     ]
 }
 
-// The paper's tagged reference supports and rate data, under
-// ver:standing:conserved-equilibrium-enclosure, in deliberately unsorted Actor order.
+// Recorded reference supports and rate data from an earlier build of the paper's
+// computation, kept as an independent check, in deliberately unsorted Actor order.
 fn fixture(residual: &TwoMapRecord, budget: &mut Budget) {
     let record = &residual.first;
     let rows = fixture_rows();
@@ -474,7 +474,8 @@ fn contributing_width(record: &pn_records::conserved::BoxMapRecord, wall: &str, 
 }
 
 // Exact declaration rows supplement the outward certificate rows.
-// network-v0.32.0, ver:standing:conserved-equilibrium-enclosure.
+// Local numerical declaration; the complete-state comparison remains held by
+// (´[ROOT-open:design:reference-registration-base]´).
 fn declaration_rows(input: &pn_records::conserved::VerificationInput, budget: &mut Budget) -> Result<(), &'static str> {
     use NumberId as N;
     let coordinates = [

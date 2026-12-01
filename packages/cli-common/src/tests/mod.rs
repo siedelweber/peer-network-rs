@@ -277,8 +277,8 @@ fn entry_origin_runner_order() {
 fn build_statement_forms() {
     let revision: &'static str = "a".repeat(40).leak();
     assert_eq!(
-        crate::BuildStatement::new("pn", Some(revision), Some("network-v0.36.0")).version(),
-        format!("pn network-v0.36.0 (commit {revision})")
+        crate::BuildStatement::new("pn", Some(revision), Some("release-example")).version(),
+        format!("pn release-example (commit {revision})")
     );
     assert_eq!(
         crate::BuildStatement::new("pn", Some(revision), None).version(),
@@ -297,9 +297,9 @@ fn build_statement_refusals() {
     let long: &'static str = "a".repeat(41).leak();
     let upper: &'static str = format!("{}A", "a".repeat(39)).leak();
     let non_hex: &'static str = format!("{}g", "a".repeat(39)).leak();
-    assert!(std::panic::catch_unwind(|| crate::BuildStatement::new("pn", Some(revision), Some("network-v0.36.0"))).is_ok());
+    assert!(std::panic::catch_unwind(|| crate::BuildStatement::new("pn", Some(revision), Some("release-example"))).is_ok());
     for (revision, tag) in [
-        (None, Some("network-v0.36.0")),
+        (None, Some("release-example")),
         (Some(short), None),
         (Some(long), None),
         (Some(upper), None),
