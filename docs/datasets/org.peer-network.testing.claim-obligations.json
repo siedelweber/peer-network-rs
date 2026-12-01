@@ -1785,7 +1785,7 @@
     },
     {
       "claims": [],
-      "closing_condition": "Admit the successor subjects and operations, attach reviewed test-site claims and passing source/configuration-matched evidence without reinterpreting historical controls.",
+      "closing_condition": "Admit the successor subjects and operations, including the ledger coverage, gross-carry and monotone controls of verif:design:marker-registration-cases; attach reviewed test-site claims and passing source/configuration-matched evidence without reinterpreting historical controls.",
       "closing_step": "Successor document design and admission cuts under gate:actepoch:design",
       "hold": "ROOT::open:testing:obligation-evidence",
       "missing": "Successor representation and reviewed execution evidence for the concept checks; the concept is decided and unbuilt.",
@@ -3345,7 +3345,7 @@
     },
     {
       "claims": [],
-      "closing_condition": "Admit the successor subjects and operations, attach reviewed test-site claims and passing source/configuration-matched evidence without reinterpreting historical controls.",
+      "closing_condition": "Admit the successor subjects and operations, including the ledger coverage, gross-carry and monotone controls of verif:design:marker-registration-cases; attach reviewed test-site claims and passing source/configuration-matched evidence without reinterpreting historical controls.",
       "closing_step": "Successor document design and admission cuts under gate:actepoch:design",
       "hold": "ROOT::open:testing:obligation-evidence",
       "missing": "Successor representation and reviewed execution evidence for the concept checks; the concept is decided and unbuilt.",

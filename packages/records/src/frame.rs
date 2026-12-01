@@ -1,7 +1,7 @@
 //! Passive successor frame amounts, names and ordered entries.
 //! (´[ROOT-amend:identity:frame-document-design]´)
 
-/// An unsigned gross amount in the selected network's minimal burnt-asset unit.
+/// An unsigned integer amount in the edition's named calculation dimension; its source meaning belongs to the oracle.
 /// Every fixed-width byte pattern is an amount; this is not a historical burn amount.
 /// (´[ROOT-def:identity:frame-amount]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

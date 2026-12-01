@@ -1816,7 +1816,7 @@
       "label": "itm:network:host-contract-ledger-inputs",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Supply frame gross amounts, entering ledger and cumulative counts, immutable earlier debit vintages and the present writing price; compute ending balances and counts."
+      "statement": "Supply current frame amounts and entering state determining prior amounts, consummated debits at writing-epoch prices and counts, with the present writing price; compute residuals and increments."
     },
     {
       "chapter": "03 Network",
