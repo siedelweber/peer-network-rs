@@ -2,6 +2,7 @@
 //! (´[ROOT-amend:storage:admitted-reads]´)
 
 use std::fmt::Write;
+use tracing::Instrument as _;
 
 use super::super::{DISCLOSURE_RECIPE, Family, PAYLOAD_RECIPE, Payload, Version, digest};
 use super::super::{Session, Statement, StatementParameter, StatementRow, StatementTransaction, catalogue, observed};
@@ -73,40 +74,60 @@ impl ServerTree {
     }
 
     async fn audit_observed(&mut self, budget: AuditBudget, usage: &mut AuditUsage) -> Result<AuditInventory, AuditFailure> {
-        let operation = cli_common::observation::scope(
-            "HOST",
-            "sig:design:storage",
-            "storage::tree::server::ServerTree::audit",
-            &(budget,),
+        let span = tracing::info_span!(
+            "rule:observe:spans",
+            execution_owner = "HOST",
+            claim_owner = "ROOT",
+            claim_label = "sig:design:storage",
+            source_item = "storage::tree::server::ServerTree::audit",
+            operation = "tree_audit",
+            arguments = ?(budget,),
+            asynchronous = true
         );
-        *usage = AuditUsage::default();
-        let mut meter = super::audit::AuditMeter::new(budget);
-        if let Err(error) = meter.begin(budget) {
-            *usage = meter.usage();
-            operation.finish(&Err::<AuditInventory, _>(&error));
-            return Err(error);
-        }
-        let transaction = match self.session.client.snapshot(self.session.store_requests.clone()).await {
-            Ok(transaction) => transaction,
-            Err(error) => {
-                let failure = meter.refused(error, super::audit::AuditSite::NotRead);
+        async {
+            *usage = AuditUsage::default();
+            let mut meter = super::audit::AuditMeter::new(budget);
+            if let Err(error) = meter.begin(budget) {
                 *usage = meter.usage();
-                operation.finish(&Err::<AuditInventory, _>(&failure));
-                return Err(failure);
+                tracing::info!(
+                    name: "sig:design:storage", execution_owner = "HOST", claim_owner = "ROOT",
+                    claim_label = "sig:design:storage", operation = "tree_audit", event_kind = "completion",
+                    "return" = ?Err::<AuditInventory, _>(&error)
+                );
+                return Err(error);
             }
-        };
-        let outcome = super::audit::server::reconcile_tx(&transaction, &mut meter, budget.page_rows).await;
-        let result = match outcome {
-            Ok(inventory) => transaction
-                .commit()
-                .await
-                .map(|()| inventory)
-                .map_err(|error| meter.refused(error, super::audit::AuditSite::NotRead)),
-            Err(error) => Err(transaction.refuse(error).await),
-        };
-        *usage = meter.usage();
-        operation.finish(&result);
-        result
+            let transaction = match self.session.client.snapshot(self.session.store_requests.clone()).await {
+                Ok(transaction) => transaction,
+                Err(error) => {
+                    let failure = meter.refused(error, super::audit::AuditSite::NotRead);
+                    *usage = meter.usage();
+                    tracing::info!(
+                        name: "sig:design:storage", execution_owner = "HOST", claim_owner = "ROOT",
+                        claim_label = "sig:design:storage", operation = "tree_audit", event_kind = "completion",
+                        "return" = ?Err::<AuditInventory, _>(&failure)
+                    );
+                    return Err(failure);
+                }
+            };
+            let outcome = super::audit::server::reconcile_tx(&transaction, &mut meter, budget.page_rows).await;
+            let result = match outcome {
+                Ok(inventory) => transaction
+                    .commit()
+                    .await
+                    .map(|()| inventory)
+                    .map_err(|error| meter.refused(error, super::audit::AuditSite::NotRead)),
+                Err(error) => Err(transaction.refuse(error).await),
+            };
+            *usage = meter.usage();
+            tracing::info!(
+                name: "sig:design:storage", execution_owner = "HOST", claim_owner = "ROOT",
+                claim_label = "sig:design:storage", operation = "tree_audit", event_kind = "completion",
+                "return" = ?result
+            );
+            result
+        }
+        .instrument(span)
+        .await
     }
 
     /// Verify the exact catalogue before exposing its closed reader.
