@@ -52,7 +52,7 @@
       ],
       "name": "burn-boundary",
       "oracle": "Independent finite-history enumeration of lineage, policy-defined accepted sets and distinct destruction identities, plus a dimensioned cost and disclosure checklist.",
-      "property": "A recognized marker and fixed policy determine one gross snapshot and increment, counting each accepted destruction once; no later observation changes it. Gross monotonicity holds only along the same history, not for debited residual balances. Recognition supplies no liveness guarantee or fifth monetary input. The historical four-object burn carrier and retained audit disclosures remain this repository’s local interface; the paper’s calculation instead consumes supplied Actor entries and named calculation inputs under ``def:comparator:frame-inputs``, and no audit standard is adopted under ``rem:comparator:burn-realization-audit-evidence``.",
+      "property": "A recognized marker and fixed policy determine one gross snapshot and increment, counting each accepted destruction once; no later observation changes it. Gross monotonicity holds only along the same history, not for debited residual balances. Recognition supplies no liveness guarantee or fifth monetary input. The historical four-object burn carrier retains its local evidence duties until replacement; source realization and external outlay projection in the successor belong to the imported oracle domains. The paper’s calculation consumes supplied Actor entries and named calculation inputs under ``def:comparator:frame-inputs``, and no audit standard is adopted under ``rem:comparator:burn-realization-audit-evidence``.",
       "requirements": [
         "burn-boundary"
       ],

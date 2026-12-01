@@ -30,7 +30,7 @@ corpus_bite = 11
 adapter_owner = "pn-host"
 rpc_owner = "pn-wallet"
 host_feature = "development-network"
-status = "declared; implementation and chain evidence held"
+status = "historical local profile and adapter assignments; successor development-chain operation, faucet and Elements connection belong to the imported oracle domains; implementation and chain evidence remain held"
 
 wallet_evaluated_at = "2026-10-25T00:08:35Z"
 wallet_evaluation_target = "x86_64-unknown-linux-gnu"

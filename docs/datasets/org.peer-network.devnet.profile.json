@@ -32,7 +32,7 @@
       "settlement_blocks": 6,
       "snapshot_buffer_blocks": 7,
       "source_commit": "21e8aea70d62a3ec1d48cd84e837d175985aec93",
-      "status": "declared; implementation and chain evidence held",
+      "status": "historical local profile and adapter assignments; successor development-chain operation, faucet and Elements connection belong to the imported oracle domains; implementation and chain evidence remain held",
       "unit_cost_test_units": 1,
       "units_per_token": 100000000,
       "wallet_candidates": [
