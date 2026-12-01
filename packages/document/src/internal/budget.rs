@@ -11,7 +11,6 @@ pub enum ResourceFailure {
     Reservation,
     Allocation,
 }
-
 /// One operation's cumulative reservation accounting.
 #[derive(Debug)]
 pub struct AllocationLedger {
@@ -42,72 +41,57 @@ impl AllocationLedger {
             })
     }
 
-    #[must_use]
-    pub const fn usage(&self) -> &EncodingUsage {
-        &self.usage
-    }
-}
-
-/// Storage whose logical bound never expands because an allocator gave spare capacity.
-#[derive(Debug)]
-pub(crate) struct ReservedBytes {
-    bytes: Vec<u8>,
-    maximum: usize,
-}
-
-/// An append refused by resource accounting or a broken reservation.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum WriteError {
-    Resource(ResourceFailure),
-    Unreserved,
-}
-
-/// One append must fit both the declared logical maximum and physical capacity.
-pub(crate) const fn write_fits(len: usize, added: usize, logical_limit: usize, capacity: usize) -> bool {
-    match len.checked_add(added) {
-        Some(next) => next <= logical_limit && next <= capacity,
-        None => false,
-    }
-}
-
-impl ReservedBytes {
-    // Justified: only the private bridge tests call this constructor until document construction or reading supplies a library caller.
-    #[allow(dead_code)]
-    pub(crate) fn new(length: usize, ledger: &mut AllocationLedger) -> Result<Self, ResourceFailure> {
-        let mut bytes = Vec::new();
-        ledger.reserve(&mut bytes, length)?;
-        Ok(Self { bytes, maximum: length })
-    }
-
-    pub(crate) fn as_slice(&self) -> &[u8] {
-        &self.bytes
-    }
-
-    pub(crate) fn clear(&mut self) {
-        self.bytes.clear();
-    }
-
-    pub(crate) fn write(&mut self, bytes: &[u8]) -> Result<(), WriteError> {
-        let Some(next) = self.bytes.len().checked_add(bytes.len()) else {
-            return Err(WriteError::Resource(ResourceFailure::Representation));
-        };
-        if next > self.maximum {
-            return Err(WriteError::Resource(ResourceFailure::Limit));
+    /// Reserve additional string bytes under the same cumulative request account.
+    ///
+    /// # Errors
+    /// Returns the checked representation, ceiling or allocator refusal.
+    pub fn reserve_string(&mut self, out: &mut String, additional: usize) -> Result<(), ResourceFailure> {
+        let requested = out.len().checked_add(additional).ok_or(ResourceFailure::Representation)?;
+        if requested <= out.capacity() {
+            return Ok(());
         }
-        // (´[ROOT-inv:xchg:document-budget]´) The reserved-write predicate is checked at the actual append.
-        debug_assert!(
-            write_fits(self.bytes.len(), bytes.len(), self.maximum, self.bytes.capacity()),
-            "inv:xchg:document-budget: reserved write fits"
-        );
-        if next > self.bytes.capacity() {
-            return Err(WriteError::Unreserved);
+        let next = self
+            .usage
+            .allocation_bytes
+            .checked_add(requested)
+            .ok_or(ResourceFailure::Representation)?;
+        let calls = self
+            .usage
+            .allocation_calls
+            .checked_add(1)
+            .ok_or(ResourceFailure::Representation)?;
+        if next > self.limit {
+            return Err(ResourceFailure::Limit);
         }
-        self.bytes.extend_from_slice(bytes);
+        self.usage.allocation_bytes = next;
+        self.usage.allocation_calls = calls;
+        out.try_reserve_exact(requested - out.len())
+            .map_err(|_| ResourceFailure::Allocation)
+    }
+
+    /// Admit a shared owner allocated by an infallible standard-library constructor.
+    /// The request is charged before that constructor runs.
+    pub(crate) fn admit_shared(&mut self, requested: usize) -> Result<(), ResourceFailure> {
+        let next_calls = self
+            .usage
+            .allocation_calls
+            .checked_add(1)
+            .ok_or(ResourceFailure::Representation)?;
+        let next_bytes = self
+            .usage
+            .allocation_bytes
+            .checked_add(requested)
+            .ok_or(ResourceFailure::Representation)?;
+        if next_bytes > self.limit {
+            return Err(ResourceFailure::Limit);
+        }
+        self.usage.allocation_calls = next_calls;
+        self.usage.allocation_bytes = next_bytes;
         Ok(())
     }
 
-    #[cfg(test)]
-    pub(crate) fn discard_reservation_for_test(&mut self) {
-        self.bytes = Vec::new();
+    #[must_use]
+    pub const fn usage(&self) -> &EncodingUsage {
+        &self.usage
     }
 }

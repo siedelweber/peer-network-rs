@@ -1,0 +1,301 @@
+//! Finite field descriptions and checked work for declared documents.
+
+use crate::ResourceFailure;
+use std::fmt;
+
+/// A caller-supplied bound for one structural operation.
+#[derive(Clone, Copy, Debug)]
+pub struct InstanceLimits {
+    /// Maximum received input bytes.
+    pub input_bytes: usize,
+    /// Maximum canonical decoder allocation.
+    pub canonical_allocation_bytes: usize,
+    /// Maximum retained typed storage, including a shared lease owner.
+    pub typed_bytes: usize,
+    /// Maximum retained output bytes.
+    pub output_bytes: usize,
+    /// Maximum writer-frame scratch bytes.
+    pub scratch_bytes: usize,
+    /// Maximum field and predicate work.
+    pub validation_work: usize,
+    /// Maximum predicate nesting and item depth.
+    pub depth: usize,
+    /// Bounds for the canonical bridge writer.
+    pub codec: pn_cbor_serde::Limits,
+}
+
+/// The place of a required field in the one-case body.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FieldPlace {
+    /// Unsigned map key.
+    Key(u64),
+}
+
+/// The finite scalar vocabulary of one-case declarations.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FieldKind {
+    /// Inclusive unsigned range.
+    Unsigned { min: u64, max: u64 },
+    /// Boolean.
+    Boolean,
+    /// Byte string of exactly this width.
+    Bytes { width: usize },
+    /// UTF-8 text no longer than this byte count.
+    Text { max_bytes: usize },
+    /// A known 32-byte reference word.
+    Reference,
+}
+
+/// One required declared field.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FieldSpec {
+    /// Its wire position.
+    pub place: FieldPlace,
+    /// Its validated value kind.
+    pub kind: FieldKind,
+}
+
+/// The constant description emitted alongside a private wire and profile.
+#[doc(hidden)]
+#[derive(Debug)]
+pub struct BindingSpec {
+    /// Required fields in declaration order.
+    pub fields: &'static [FieldSpec],
+    /// Predicates in declaration order.
+    pub rules: &'static [BodyRule],
+    /// Unsigned-key map representation.
+    pub repr: pn_cbor_serde::Repr,
+}
+
+/// A borrowed, already validated field supplied to a predicate.
+#[derive(Clone, Copy, Debug)]
+pub enum FieldValue<'a> {
+    /// Unsigned scalar.
+    Unsigned(u64),
+    /// Boolean scalar.
+    Boolean(bool),
+    /// Borrowed bytes.
+    Bytes(&'a [u8]),
+    /// Borrowed text.
+    Text(&'a str),
+    /// Known reference word.
+    Reference(&'a [u8; 32]),
+}
+
+/// A checked body predicate over named validated fields.
+#[doc(hidden)]
+#[derive(Clone, Copy)]
+pub struct BodyRule {
+    /// Label of the authored predicate.
+    pub label: &'static str,
+    /// Indices of its fields in declaration order.
+    pub fields: &'static [usize],
+}
+
+impl fmt::Debug for BodyRule {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.debug_struct("BodyRule")
+            .field("label", &self.label)
+            .field("fields", &self.fields)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A refusal of bounded predicate execution.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PredicateFailure {
+    /// Work allowance exhausted or overflowed.
+    Work,
+    /// Nesting allowance exhausted or overflowed.
+    Depth,
+}
+
+/// Work and scratch admission shared by every predicate of one operation.
+#[derive(Debug)]
+pub struct PredicateWork {
+    work: usize,
+    limit: usize,
+    depth: usize,
+    depth_limit: usize,
+}
+
+impl PredicateWork {
+    /// Start one operation's bounded predicate work.
+    #[must_use]
+    pub const fn new(limit: usize, depth_limit: usize) -> Self {
+        Self {
+            work: 0,
+            limit,
+            depth: 0,
+            depth_limit,
+        }
+    }
+
+    /// Debit deterministic inspection work.
+    ///
+    /// # Errors
+    ///
+    /// Returns `Work` if the addition overflows or exceeds the allowance.
+    pub fn charge(&mut self, work: usize) -> Result<(), PredicateFailure> {
+        self.charge_field(work).map_err(|_| PredicateFailure::Work)
+    }
+
+    /// Debit field validation before the predicate stage under the same work allowance.
+    ///
+    /// # Errors
+    ///
+    /// Returns `Representation` on overflow and `Limit` when the allowance is exhausted.
+    #[doc(hidden)]
+    pub fn charge_field(&mut self, work: usize) -> Result<(), ResourceFailure> {
+        let next = self.work.checked_add(work).ok_or(ResourceFailure::Representation)?;
+        if next > self.limit {
+            return Err(ResourceFailure::Limit);
+        }
+        self.work = next;
+        Ok(())
+    }
+
+    /// Run one nested predicate scope and leave it on either returned result.
+    ///
+    /// # Errors
+    ///
+    /// Returns `Depth` when the scope exceeds its allowance, or the visitor's refusal.
+    pub fn scoped<T>(&mut self, visit: impl FnOnce(&mut Self) -> Result<T, PredicateFailure>) -> Result<T, PredicateFailure> {
+        let next = self.depth.checked_add(1).ok_or(PredicateFailure::Depth)?;
+        if next > self.depth_limit {
+            return Err(PredicateFailure::Depth);
+        }
+        self.depth = next;
+        let result = visit(self);
+        self.depth -= 1;
+        result
+    }
+}
+
+/// Which finite shape test refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShapeKind {
+    /// CBOR kind disagrees with the declaration.
+    Type,
+    /// Compound has the wrong number of members.
+    Count,
+    /// A required key is absent.
+    MissingKey,
+    /// An undeclared key is present.
+    UnknownKey,
+    /// Unsigned value exceeds its inclusive bounds.
+    Range,
+    /// Byte string has the wrong width.
+    ByteWidth,
+    /// UTF-8 text exceeds its bound.
+    TextLength,
+}
+
+/// A field and optional received-byte offset for a shape refusal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ShapeCause {
+    /// Declaration-order field index, absent for a root or undeclared key.
+    pub field: Option<usize>,
+    /// Received head offset; absent for construction.
+    pub offset: Option<usize>,
+    /// Refused shape.
+    pub kind: ShapeKind,
+}
+
+/// A labelled predicate's refusal location.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RuleCause {
+    /// Declaration-order rule index.
+    pub rule: usize,
+    /// Received-byte offset, when available.
+    pub offset: Option<usize>,
+}
+
+/// Closed causes of the field stage.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FieldError {
+    /// A field's shape or bound refused.
+    Shape(ShapeCause),
+    /// A predicate returned false.
+    Rule(RuleCause),
+    /// A predicate could not finish within its allowance.
+    Predicate {
+        /// Declaration-order rule index.
+        rule: usize,
+        /// Resource exhausted by the callback.
+        cause: PredicateFailure,
+    },
+}
+
+/// Construction refusal before a document escapes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ConstructError {
+    /// The caller selected a case this one-case declaration does not offer.
+    CaseMismatch {
+        /// The sole offered case's index.
+        selected: usize,
+    },
+    /// Field or predicate refusal.
+    Fields(FieldError),
+    /// Resource admission or reservation refusal.
+    Resource(ResourceFailure),
+}
+
+/// Structural read refusal before a document escapes.
+#[derive(Debug)]
+pub enum StructuralReadError {
+    /// The complete input failed canonical validation.
+    Canonical(pn_cbor_serde::DecodeError),
+    /// Field or predicate refusal.
+    Fields(FieldError),
+    /// Resource admission or reservation refusal.
+    Resource(ResourceFailure),
+}
+
+impl From<ResourceFailure> for ConstructError {
+    fn from(value: ResourceFailure) -> Self {
+        Self::Resource(value)
+    }
+}
+
+impl From<ResourceFailure> for StructuralReadError {
+    fn from(value: ResourceFailure) -> Self {
+        Self::Resource(value)
+    }
+}
+
+impl From<FieldError> for ConstructError {
+    fn from(value: FieldError) -> Self {
+        Self::Fields(value)
+    }
+}
+
+impl From<FieldError> for StructuralReadError {
+    fn from(value: FieldError) -> Self {
+        Self::Fields(value)
+    }
+}
+
+impl fmt::Display for FieldError {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(out, "declared field refusal: {self:?}")
+    }
+}
+impl std::error::Error for FieldError {}
+
+impl fmt::Display for ConstructError {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(out, "document construction refusal: {self:?}")
+    }
+}
+impl std::error::Error for ConstructError {}
+
+impl fmt::Display for StructuralReadError {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(out, "structural read refusal: {self:?}")
+    }
+}
+impl std::error::Error for StructuralReadError {}

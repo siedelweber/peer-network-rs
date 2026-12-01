@@ -1,0 +1,642 @@
+//! Precharged storage and one retained byte publication.
+
+use crate::ResourceFailure;
+use crate::binding::{InstanceLimits, StructuralReadError};
+use crate::internal::budget::AllocationLedger;
+use pn_cbor_serde::Frame;
+use std::alloc::Layout;
+use std::convert::Infallible;
+use std::fmt;
+use std::sync::atomic::AtomicUsize;
+use std::sync::{Arc, Mutex, Once, OnceLock, PoisonError};
+
+/// A complete immutable byte lease that may outlive its document.
+#[derive(Clone)]
+pub struct ByteLease(Arc<Vec<u8>>);
+
+impl AsRef<[u8]> for ByteLease {
+    fn as_ref(&self) -> &[u8] {
+        self.0.as_slice()
+    }
+}
+
+impl fmt::Debug for ByteLease {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.debug_struct("ByteLease").field("len", &self.0.len()).finish()
+    }
+}
+
+/// A caller-supplied support writer failed; a generated document's writer has a stronger contract.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PublicationWriteError {
+    /// The one-shot demand found no pre-seal reservation.
+    Reservation { present: bool },
+    /// The supplied writer refused.
+    Writer { succeeded: bool },
+    /// The supplied writer reported another extent or lost its admitted storage.
+    Extent {
+        written: usize,
+        expected: usize,
+        length: usize,
+        frames: usize,
+        expected_frames: usize,
+    },
+}
+
+impl fmt::Display for PublicationWriteError {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(out, "document publication refused: {self:?}")
+    }
+}
+impl std::error::Error for PublicationWriteError {}
+
+/// A typed contribution to a finite map's canonical output.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug)]
+pub enum ScalarContribution {
+    /// Unsigned integer whose width follows its value.
+    Unsigned(u64),
+    /// One boolean simple value.
+    Boolean,
+    /// Byte string of this byte length.
+    Bytes(usize),
+    /// UTF-8 string of this byte length.
+    Text(usize),
+    /// Known 32-byte reference word.
+    Reference,
+}
+
+/// One declared map key and its typed contribution.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug)]
+pub struct MapContribution {
+    /// Canonically ordered unsigned key.
+    pub key: u64,
+    /// Typed value contribution.
+    pub value: ScalarContribution,
+}
+
+/// Exact requirements derived before a document escapes.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug)]
+pub struct PublicationPlan {
+    output: usize,
+    items: usize,
+    frames: usize,
+    work: usize,
+    depth: usize,
+}
+
+fn checked_add(a: usize, b: usize) -> Result<usize, ResourceFailure> {
+    a.checked_add(b).ok_or(ResourceFailure::Representation)
+}
+
+fn head_width(argument: u64) -> usize {
+    let mut width = 0;
+    let result: Result<(), Infallible> = pn_cbor_serde::encode::write_head_with(0, argument, |head| {
+        width = head.len();
+        Ok(())
+    });
+    match result {
+        Ok(()) => width,
+        Err(never) => match never {},
+    }
+}
+
+fn value_width(value: ScalarContribution) -> Result<usize, ResourceFailure> {
+    match value {
+        ScalarContribution::Unsigned(value) => Ok(head_width(value)),
+        ScalarContribution::Boolean => Ok(1),
+        ScalarContribution::Bytes(length) | ScalarContribution::Text(length) => {
+            let argument =
+                u64::try_from(length).unwrap_or_else(|_| unreachable!("supported pointer widths fit a CBOR byte length in u64"));
+            checked_add(head_width(argument), length)
+        }
+        ScalarContribution::Reference => value_width(ScalarContribution::Bytes(32)),
+    }
+}
+
+const SHARED_OWNER_SIZE: usize = {
+    let first = Layout::new::<AtomicUsize>();
+    let Ok((counts, _)) = first.extend(Layout::new::<AtomicUsize>()) else {
+        panic!("shared owner counters fit target layout")
+    };
+    let Ok((owner, _)) = counts.extend(Layout::new::<Vec<u8>>()) else {
+        panic!("shared owner value fits target layout")
+    };
+    owner.pad_to_align().size()
+};
+
+fn admitted_reservation(result: Result<(), ResourceFailure>) -> Result<(), ResourceFailure> {
+    match result {
+        Ok(()) => Ok(()),
+        Err(ResourceFailure::Allocation) => Err(ResourceFailure::Allocation),
+        Err(ResourceFailure::Reservation | ResourceFailure::Limit | ResourceFailure::Representation) => {
+            unreachable!("the ledger has no reservation callback, and admitted held requests fit its unbounded account")
+        }
+    }
+}
+
+impl PublicationPlan {
+    /// Derive the map head, keys and typed scalar lengths with checked arithmetic before allocation.
+    ///
+    /// # Errors
+    /// Returns `Representation` on arithmetic overflow or `Limit` when a supplied allowance is too small.
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        skip(fields, limits),
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "ROOT",
+            claim_label = "rule:observe:spans",
+            source_item = "PublicationPlan::derive"
+        ),
+        ret
+    )]
+    pub fn derive(fields: &[MapContribution], typed: usize, limits: &InstanceLimits) -> Result<Self, ResourceFailure> {
+        let count = u64::try_from(fields.len())
+            .unwrap_or_else(|_| unreachable!("a held field slice fits its count in u64 on supported pointer widths"));
+        let mut output = head_width(count);
+        for field in fields {
+            output = checked_add(output, head_width(field.key))?;
+            output = checked_add(output, value_width(field.value)?)?;
+        }
+        let members = fields
+            .len()
+            .checked_mul(2)
+            .unwrap_or_else(|| unreachable!("each held map contribution occupies more than two bytes"));
+        let items = members
+            .checked_add(1)
+            .unwrap_or_else(|| unreachable!("the held contribution slice bounds its map head and child count"));
+        let frames = 1;
+        let depth = 2;
+        let work = checked_add(output, items)?;
+        let typed_with_owner = checked_add(typed, SHARED_OWNER_SIZE)?;
+        if output > limits.output_bytes
+            || output > limits.codec.bytes
+            || items > limits.codec.items
+            || frames > limits.codec.scratch
+            || depth > limits.codec.depth
+            || depth > limits.depth
+            || work > limits.codec.work
+            || std::mem::size_of::<Frame>() > limits.scratch_bytes
+            || typed_with_owner > limits.typed_bytes
+        {
+            return Err(ResourceFailure::Limit);
+        }
+        Ok(Self {
+            output,
+            items,
+            frames,
+            work,
+            depth,
+        })
+    }
+
+    const fn codec_limits(self) -> pn_cbor_serde::Limits {
+        pn_cbor_serde::Limits {
+            bytes: self.output,
+            items: self.items,
+            depth: self.depth,
+            scratch: self.frames,
+            work: self.work,
+        }
+    }
+
+    /// Exact output bytes admitted for publication.
+    #[must_use]
+    pub const fn output(self) -> usize {
+        self.output
+    }
+}
+
+struct Reservations {
+    output: Arc<Vec<u8>>,
+    frames: Vec<Frame>,
+}
+
+#[doc(hidden)]
+pub const fn complete_extent(written: usize, expected: usize, length: usize, frames: usize, expected_frames: usize) -> bool {
+    written == expected && length == expected && frames >= expected_frames
+}
+
+#[tracing::instrument(
+    name = "rule:observe:spans",
+    skip(writer, output, frames, limits),
+    fields(
+        execution_owner = "DOCMODEL",
+        claim_owner = "ROOT",
+        claim_label = "rule:observe:spans",
+        source_item = "Publication::write_once"
+    ),
+    ret
+)]
+fn write_once(
+    writer: impl FnOnce(&mut [u8], &mut [Frame], pn_cbor_serde::Limits) -> Result<usize, pn_cbor_serde::Error>,
+    output: &mut [u8],
+    frames: &mut [Frame],
+    limits: pn_cbor_serde::Limits,
+) -> Result<usize, pn_cbor_serde::Error> {
+    writer(output, frames, limits)
+}
+
+/// One document's reserved storage and retained first publication result.
+#[doc(hidden)]
+pub struct Publication {
+    plan: PublicationPlan,
+    result: OnceLock<ByteLease>,
+    failure: OnceLock<PublicationWriteError>,
+    execution: Once,
+    reserved: Mutex<Option<Reservations>>,
+}
+
+impl fmt::Debug for Publication {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.debug_struct("Publication")
+            .field("plan", &self.plan)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Publication {
+    /// Reserve output, writer frames and shared ownership before the document escapes.
+    ///
+    /// # Errors
+    /// Returns a resource refusal when a supplied class cannot be admitted or its allocation fails.
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "ROOT",
+            claim_label = "rule:observe:spans",
+            source_item = "Publication::reserve"
+        ),
+        ret
+    )]
+    pub fn reserve(plan: PublicationPlan) -> Result<Self, ResourceFailure> {
+        let mut ledger = AllocationLedger::new(usize::MAX);
+        let mut bytes = Vec::new();
+        admitted_reservation(ledger.reserve(&mut bytes, plan.output))?;
+        bytes.resize(plan.output, 0);
+        let mut frames = Vec::new();
+        admitted_reservation(ledger.reserve(&mut frames, plan.frames))?;
+        frames.resize(plan.frames, Frame::empty());
+        admitted_reservation(ledger.admit_shared(SHARED_OWNER_SIZE))?;
+        Ok(Self {
+            plan,
+            result: OnceLock::new(),
+            failure: OnceLock::new(),
+            execution: Once::new(),
+            reserved: Mutex::new(Some(Reservations {
+                output: Arc::new(bytes),
+                frames,
+            })),
+        })
+    }
+
+    /// Retain accepted input and materialize its fields before a document escapes.
+    ///
+    /// # Errors
+    /// Returns supplied resource and field refusals; reading never invokes a serializer.
+    pub fn retained_with<T>(
+        bytes: &[u8],
+        typed: usize,
+        limits: &InstanceLimits,
+        materialize: impl FnOnce(&mut AllocationLedger) -> Result<T, StructuralReadError>,
+    ) -> Result<(Self, T), StructuralReadError> {
+        if bytes.len() > limits.output_bytes {
+            return Err(ResourceFailure::Limit.into());
+        }
+        let typed_with_owner = checked_add(typed, SHARED_OWNER_SIZE)?;
+        if typed_with_owner > limits.typed_bytes {
+            return Err(ResourceFailure::Limit.into());
+        }
+        let mut ledger = AllocationLedger::new(usize::MAX);
+        admitted_reservation(ledger.admit_shared(SHARED_OWNER_SIZE))?;
+        let mut retained = Vec::new();
+        admitted_reservation(ledger.reserve(&mut retained, bytes.len()))?;
+        retained.extend_from_slice(bytes);
+        let fields = materialize(&mut ledger)?;
+        let lease = ByteLease(Arc::new(retained));
+        Ok((
+            Self {
+                plan: PublicationPlan {
+                    output: bytes.len(),
+                    items: 0,
+                    frames: 0,
+                    work: 0,
+                    depth: 0,
+                },
+                result: OnceLock::from(lease),
+                failure: OnceLock::new(),
+                execution: Once::new(),
+                reserved: Mutex::new(None),
+            },
+            fields,
+        ))
+    }
+
+    /// Demand one complete result through an expansion-support writer.
+    ///
+    /// An error completes the one-shot latch with an empty byte cell and a retained closed cause.
+    /// Later demands return that cause without retrying the writer. A generated Doc supplies only its fixed writer.
+    ///
+    /// # Errors
+    /// Returns the reservation, writer, or extent cause of a refused first demand.
+    ///
+    /// # Panics
+    /// A caller's panicking writer propagates and poisons the latch; later demands also panic.
+    pub fn bytes(
+        &self,
+        writer: impl FnOnce(&mut [u8], &mut [Frame], pn_cbor_serde::Limits) -> Result<usize, pn_cbor_serde::Error>,
+    ) -> Result<ByteLease, PublicationWriteError> {
+        if let Some(lease) = self.result.get() {
+            return Ok(lease.clone());
+        }
+        if let Some(error) = self.failure.get() {
+            return Err(*error);
+        }
+        self.execution.call_once(|| {
+            let record_failure = |error| {
+                if self.failure.set(error).is_err() {
+                    unreachable!("one publication latch records at most one closed failure");
+                }
+            };
+            let mut slot = self.reserved.lock().unwrap_or_else(PoisonError::into_inner);
+            let present = slot.is_some();
+            let Some(mut reservation) = slot.take() else {
+                record_failure(PublicationWriteError::Reservation { present });
+                return;
+            };
+            drop(slot);
+            // Private ownership has not escaped; make_mut cannot need a clone allocation.
+            let output = Arc::make_mut(&mut reservation.output);
+            let result = write_once(
+                writer,
+                output.as_mut_slice(),
+                reservation.frames.as_mut_slice(),
+                self.plan.codec_limits(),
+            );
+            let succeeded = result.is_ok();
+            let Ok(written) = result else {
+                record_failure(PublicationWriteError::Writer { succeeded });
+                return;
+            };
+            let complete = complete_extent(
+                written,
+                self.plan.output,
+                output.len(),
+                reservation.frames.len(),
+                self.plan.frames,
+            );
+            if !complete {
+                record_failure(PublicationWriteError::Extent {
+                    written,
+                    expected: self.plan.output,
+                    length: output.len(),
+                    frames: reservation.frames.len(),
+                    expected_frames: self.plan.frames,
+                });
+                return;
+            }
+            // Only this one-shot closure initializes the empty result cell.
+            if self.result.set(ByteLease(reservation.output)).is_err() {
+                unreachable!("publication result has one initializer under its one-shot latch");
+            }
+        });
+        if let Some(lease) = self.result.get() {
+            return Ok(lease.clone());
+        }
+        match self.failure.get() {
+            Some(error) => Err(*error),
+            None => unreachable!("a completed publication latch records bytes or a closed failure"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn plan() -> PublicationPlan {
+        PublicationPlan::derive(
+            &[MapContribution {
+                key: 2,
+                value: ScalarContribution::Unsigned(42),
+            }],
+            0,
+            &limits(),
+        )
+        .expect("plan")
+    }
+
+    fn limits() -> InstanceLimits {
+        InstanceLimits {
+            input_bytes: 8,
+            canonical_allocation_bytes: 8,
+            typed_bytes: 1024,
+            output_bytes: 8,
+            scratch_bytes: 1024,
+            validation_work: 8,
+            depth: 2,
+            codec: pn_cbor_serde::Limits {
+                bytes: 8,
+                items: 3,
+                depth: 2,
+                scratch: 1,
+                work: 11,
+            },
+        }
+    }
+
+    /// ´test:unit:exact-publication-class-allowances´
+    #[test]
+    fn exact_publication_class_allowances() {
+        let fields = [MapContribution {
+            key: 2,
+            value: ScalarContribution::Unsigned(42),
+        }];
+        let mut allowed = limits();
+        allowed.output_bytes = 4;
+        allowed.codec.bytes = 4;
+        allowed.codec.work = 7;
+        allowed.scratch_bytes = std::mem::size_of::<Frame>();
+        allowed.typed_bytes = SHARED_OWNER_SIZE + 8;
+        let plan = PublicationPlan::derive(&fields, 8, &allowed).expect("exact plan");
+        assert_eq!(plan.output(), 4);
+        assert!(Publication::reserve(plan).is_ok());
+        let mut short = allowed;
+        short.output_bytes -= 1;
+        assert!(matches!(
+            PublicationPlan::derive(&fields, 8, &short),
+            Err(ResourceFailure::Limit)
+        ));
+        let mut short = allowed;
+        short.scratch_bytes -= 1;
+        assert!(matches!(
+            PublicationPlan::derive(&fields, 8, &short),
+            Err(ResourceFailure::Limit)
+        ));
+        let mut short = allowed;
+        short.typed_bytes -= 1;
+        assert!(matches!(
+            PublicationPlan::derive(&fields, 8, &short),
+            Err(ResourceFailure::Limit)
+        ));
+    }
+
+    /// ´test:unit:publication-writer-stops-early´
+    #[test]
+    fn publication_writer_stops_early() {
+        let publication = Publication::reserve(plan()).expect("reserve");
+        let first = publication.bytes(|_, _, _| {
+            pn_cbor_serde::to_slice(
+                &42u64,
+                &pn_cbor_serde::Profile::new(
+                    pn_cbor_serde::Mode::Canonical,
+                    pn_cbor_serde::Repr::Map,
+                    pn_cbor_serde::NonePolicy::Explicit,
+                ),
+                &mut [],
+                &mut [],
+                pn_cbor_serde::Limits {
+                    bytes: 0,
+                    items: 1,
+                    depth: 1,
+                    scratch: 0,
+                    work: 1,
+                },
+            )
+        });
+        assert!(matches!(first, Err(PublicationWriteError::Writer { succeeded: false })));
+        assert!(matches!(
+            publication.bytes(|_, _, _| panic!("writer must not retry")),
+            Err(PublicationWriteError::Writer { succeeded: false })
+        ));
+    }
+
+    /// ´test:unit:publication-missing-reservation´
+    #[test]
+    fn publication_missing_reservation() {
+        let publication = Publication::reserve(plan()).expect("reserve");
+        *publication.reserved.lock().expect("test-owned slot") = None;
+        assert!(matches!(
+            publication.bytes(|_, _, _| panic!("writer must not start")),
+            Err(PublicationWriteError::Reservation { present: false })
+        ));
+        assert!(matches!(
+            publication.bytes(|_, _, _| panic!("writer must not retry")),
+            Err(PublicationWriteError::Reservation { present: false })
+        ));
+    }
+
+    /// ´test:unit:publication-length-differs´
+    #[test]
+    fn publication_length_differs() {
+        let publication = Publication::reserve(plan()).expect("reserve");
+        assert!(matches!(
+            publication.bytes(|_, _, _| Ok(0)),
+            Err(PublicationWriteError::Extent {
+                written: 0,
+                expected: 4,
+                ..
+            })
+        ));
+        assert!(matches!(
+            publication.bytes(|_, _, _| panic!("writer must not retry")),
+            Err(PublicationWriteError::Extent {
+                written: 0,
+                expected: 4,
+                ..
+            })
+        ));
+    }
+
+    /// ´test:unit:reservation-short-at-seal´
+    #[test]
+    fn reservation_short_at_seal() {
+        let publication = Publication::reserve(plan()).expect("reserve");
+        publication
+            .reserved
+            .lock()
+            .expect("test-owned slot")
+            .as_mut()
+            .expect("reservation")
+            .output = Arc::new(vec![0]);
+        assert!(matches!(
+            publication.bytes(|_, _, _| Ok(plan().output())),
+            Err(PublicationWriteError::Extent {
+                length: 1,
+                expected: 4,
+                ..
+            })
+        ));
+    }
+
+    /// ´test:unit:publication-unwinding-writer-poisons-latch´
+    #[test]
+    fn publication_unwinding_writer_poisons_latch() {
+        let publication = Publication::reserve(plan()).expect("reserve");
+        let first = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            drop(publication.bytes(|_, _, _| panic!("writer unwound")));
+        }));
+        assert!(first.is_err());
+        let later = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            drop(publication.bytes(|_, _, _| panic!("writer must not retry")));
+        }));
+        assert!(later.is_err());
+    }
+
+    /// ´test:unit:publication-once-and-lease-survives-doc´
+    #[test]
+    fn publication_once_and_lease_survives_doc() {
+        let publication = Arc::new(Publication::reserve(plan()).expect("reserve"));
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let threads: Vec<_> = (0..4)
+            .map(|_| {
+                let publication = Arc::clone(&publication);
+                let calls = Arc::clone(&calls);
+                std::thread::spawn(move || {
+                    publication.bytes(|out, _, _| {
+                        calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                        out.copy_from_slice(&[0xa1, 0x02, 0x18, 0x2a]);
+                        Ok(out.len())
+                    })
+                })
+            })
+            .collect();
+        let leases: Vec<_> = threads
+            .into_iter()
+            .map(|thread| thread.join().expect("worker").expect("complete lease"))
+            .collect();
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+        drop(publication);
+        assert!(leases.iter().all(|lease| lease.as_ref() == [0xa1, 0x02, 0x18, 0x2a]));
+    }
+
+    /// ´test:unit:retained-input-never-writes´
+    #[test]
+    fn retained_input_never_writes() {
+        let (publication, ()): (_, ()) = Publication::retained_with(&[0xa0], 0, &limits(), |_| Ok(())).expect("retained");
+        let lease = publication
+            .bytes(|_, _, _| panic!("retained input must not write"))
+            .expect("lease");
+        assert_eq!(lease.as_ref(), [0xa0]);
+    }
+
+    /// ´test:unit:retained-owner-admitted-before-materialization´
+    #[test]
+    fn retained_owner_admitted_before_materialization() {
+        let (publication, ()): (_, ()) = Publication::retained_with(&[], 0, &limits(), |ledger| {
+            let mut scratch = String::new();
+            assert!(matches!(
+                ledger.reserve_string(&mut scratch, usize::MAX - SHARED_OWNER_SIZE),
+                Err(ResourceFailure::Allocation)
+            ));
+            Ok(())
+        })
+        .expect("owner already charged before a caller's materialization attempt");
+        assert!(publication.bytes(|_, _, _| panic!("retained input cannot write")).is_ok());
+    }
+}

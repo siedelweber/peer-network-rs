@@ -1,12 +1,31 @@
 //! Bounded document membership over validated CBOR and resolved CDDL.
 //!
-//! Family construction and public document types await the upper layers.
+//! One-case structural declarations can build sealed documents; family bindings await upper layers.
 
 #![warn(missing_docs, missing_debug_implementations)]
 
+mod binding;
+mod declaration;
 #[doc(hidden)]
 pub mod evaluation;
 #[doc(hidden)]
 pub mod internal;
+mod publication;
 
+pub use binding::{
+    BodyRule, ConstructError, FieldError, FieldValue, InstanceLimits, PredicateFailure, PredicateWork, RuleCause, ShapeCause,
+    ShapeKind, StructuralReadError,
+};
 pub use evaluation::{MismatchKind, PrepareError, PreparedTheory, RegexpError};
+pub use internal::budget::ResourceFailure;
+pub use publication::ByteLease;
+
+/// Expansion support shared by the declared document attribute.
+#[doc(hidden)]
+pub mod __private {
+    pub use crate::binding::{BindingSpec, FieldKind, FieldPlace, FieldSpec};
+    pub use crate::declaration::{borrow_boolean, borrow_bytes, borrow_reference, borrow_text, borrow_unsigned, validate_field};
+    pub use crate::publication::{MapContribution, Publication, PublicationPlan, ScalarContribution};
+    pub use pn_cbor_serde;
+    pub use tracing;
+}

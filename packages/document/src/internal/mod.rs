@@ -1,7 +1,5 @@
-//! Reservation and private canonical bridge primitives.
+//! Reservation and bounded structural primitives.
 
-#[doc(hidden)]
-pub mod bridge;
 #[doc(hidden)]
 pub mod budget;
 #[doc(hidden)]
