@@ -1,6 +1,7 @@
 //! Credential-bearing connection JSON is acquired in a container, with separate environment fields.
 use crate::{
     Refusal,
+    database_observation::{Failure, FailureKind, Place, map_lent, raw_failure},
     secret::{Buffer, LIMIT},
 };
 use cli_common::observation::{EnvironmentSelection, EnvironmentValue};
@@ -73,6 +74,9 @@ pub(crate) enum EnvironmentField {
 }
 
 impl Configuration {
+    pub(crate) fn selection(&self) -> EnvironmentSelection {
+        self.selection
+    }
     pub(crate) fn into_cancellation_endpoint(self) -> CancellationEndpoint {
         let Self {
             environment: [transport, endpoint, port, _user, _database],
@@ -146,9 +150,11 @@ impl Configuration {
             if length == LIMIT {
                 return Err(Refusal::RepresentationLimit);
             }
+            let io_failure_kind = |error: &std::io::Error| FailureKind::Io(error.kind());
+            let read = map_lent(Place::ConfigurationRead, io_failure_kind, Refusal::ConfigurationIo);
             let count = reader
                 .read(&mut input.expose_storage(/* (´[ROOT-cav:observe:secret-host-config-read-buffer-1]´) */)[length..])
-                .map_err(|_| Refusal::ConfigurationIo)?;
+                .map_err(read)?;
             if count == 0 {
                 break;
             }
@@ -214,11 +220,15 @@ impl Configuration {
         {
             return Err(Refusal::ConfigurationSyntax);
         }
-        let port = std::str::from_utf8(field(2)).map_err(|_| Refusal::ConfigurationSyntax)?;
-        port.parse::<u16>()
-            .ok()
-            .filter(|port| *port != 0)
-            .ok_or(Refusal::ConfigurationSyntax)?;
+        let syntax = Refusal::ConfigurationSyntax;
+        let place = Place::ConfigurationParse;
+        let utf8 = map_lent(place, |_| FailureKind::Utf8, syntax);
+        let port = std::str::from_utf8(field(2)).map_err(utf8)?;
+        let parse = map_lent(place, |_| FailureKind::Parse, syntax);
+        let parsed = port.parse::<u16>().map_err(parse)?;
+        if parsed == 0 {
+            return Err(Refusal::ConfigurationSyntax);
+        }
         let password = Buffer::from_bytes(field(4))?;
         let environment = [0, 1, 2, 3, 5].map(|index| selection.value(field(index).to_vec()));
         Ok(Self {
@@ -293,8 +303,15 @@ impl Json<'_> {
     fn string(&mut self) -> Result<Buffer, Refusal> {
         let mut value = Buffer::new();
         self.string_into(|bytes| value.append(bytes), true)?;
-        std::str::from_utf8(value.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-string-buffer-1]´) */))
-            .map_err(|_| Refusal::ConfigurationSyntax)?;
+        std::str::from_utf8(value.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-string-buffer-1]´) */)).map_err(
+            |_| {
+                raw_failure(Failure::Lent {
+                    place: Place::ConfigurationParse,
+                    kind: FailureKind::Utf8,
+                });
+                Refusal::ConfigurationSyntax
+            },
+        )?;
         Ok(value)
     }
     fn key(&mut self) -> Result<([u8; 9], usize), Refusal> {
@@ -310,7 +327,13 @@ impl Json<'_> {
             },
             false,
         )?;
-        std::str::from_utf8(&value[..length]).map_err(|_| Refusal::ConfigurationSyntax)?;
+        std::str::from_utf8(&value[..length]).map_err(|_| {
+            raw_failure(Failure::Lent {
+                place: Place::ConfigurationParse,
+                kind: FailureKind::Utf8,
+            });
+            Refusal::ConfigurationSyntax
+        })?;
         Ok((value, length))
     }
     fn ordinary_string(&mut self) -> Result<Vec<u8>, Refusal> {
@@ -326,7 +349,13 @@ impl Json<'_> {
             },
             false,
         )?;
-        std::str::from_utf8(&value).map_err(|_| Refusal::ConfigurationSyntax)?;
+        std::str::from_utf8(&value).map_err(|_| {
+            raw_failure(Failure::Lent {
+                place: Place::ConfigurationParse,
+                kind: FailureKind::Utf8,
+            });
+            Refusal::ConfigurationSyntax
+        })?;
         Ok(value)
     }
     // Caveat: The Unicode encoder writes password-bearing configuration text into protected storage; its API requires a mutable byte array.

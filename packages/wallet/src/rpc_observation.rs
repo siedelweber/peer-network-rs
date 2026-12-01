@@ -117,6 +117,18 @@ fn emit(failure: &RpcFailureObservation<'_>) {
                 outcome = "refusal"
             );
         }
+        RpcFailureObservation::Lent {
+            kind: RpcFailureKind::Panic,
+            place,
+        } => {
+            tracing::error!(
+                name: "sig:design:devnet",
+                execution_owner = "WALLET", claim_owner = "ROOT", claim_label = "sig:design:devnet",
+                operation = "rpc-read", event_kind = "completion", source_item = "rpc_observation::emit",
+                failure_form = "lent", failure_kind = "panic", failure_place = place.name(),
+                outcome = "error"
+            );
+        }
         RpcFailureObservation::Lent { kind, place } => {
             tracing::warn!(
                 name: "sig:design:devnet",
@@ -195,6 +207,7 @@ mod tests {
                 RpcFailureKind::Io(io::ErrorKind::PermissionDenied),
                 RpcFailurePlace::CookieRead,
             );
+            observe_lent(RpcFailureKind::Panic, RpcFailurePlace::WorkerJoin);
             drop(guard);
             return;
         }
@@ -202,6 +215,14 @@ mod tests {
         assert!(records.contains("\"failure_form\":\"lent\""));
         assert!(records.contains("\"failure_kind\":\"io_permission_denied\""));
         assert!(records.contains("\"failure_place\":\"cookie_read\""));
+        let panic = records
+            .lines()
+            .find(|line| line.contains("\"failure_place\":\"worker_join\""))
+            .unwrap();
+        assert!(panic.contains("\"level\":\"ERROR\""));
+        assert!(panic.contains("\"failure_kind\":\"panic\""));
+        assert!(panic.contains("\"outcome\":\"error\""));
+        assert!(!panic.contains("\"error\":"));
         assert!(!records.contains("\"error\":"));
     }
 

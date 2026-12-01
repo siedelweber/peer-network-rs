@@ -2,8 +2,10 @@
 use crate::{
     Configuration, Refusal,
     config::{CancellationEndpoint, EndpointField, EnvironmentField},
+    database_observation::{FailureKind, Place, environment, lent},
     secret::{Buffer, LIMIT},
 };
+use cli_common::observation::EnvironmentSelection;
 use std::{
     fmt,
     net::IpAddr,
@@ -41,6 +43,7 @@ impl Socket {
             config.environment_field(EnvironmentField::Transport),
             config.environment_field(EnvironmentField::Endpoint),
             config.environment_field(EnvironmentField::Port),
+            config.selection(),
         )
         .await
     }
@@ -50,30 +53,61 @@ impl Socket {
             endpoint.field(EndpointField::Transport),
             endpoint.field(EndpointField::Endpoint),
             endpoint.field(EndpointField::Port),
+            endpoint.selection(),
         )
         .await
     }
 
-    async fn open_fields(transport: &[u8], endpoint: &[u8], port: &[u8]) -> Result<Self, Refusal> {
+    async fn open_fields(
+        transport: &[u8],
+        endpoint: &[u8],
+        port: &[u8],
+        selection: EnvironmentSelection,
+    ) -> Result<Self, Refusal> {
         match transport {
-            b"unix" => UnixStream::connect(std::str::from_utf8(endpoint).map_err(|_| Refusal::ConfigurationSyntax)?)
-                .await
-                .map(|s| Self(Transport::Unix(s)))
-                .map_err(|_| Refusal::Transport),
+            b"unix" => UnixStream::connect(std::str::from_utf8(endpoint).map_err(|error| {
+                environment(selection, Place::EndpointText, FailureKind::Utf8, &error);
+                Refusal::ConfigurationSyntax
+            })?)
+            .await
+            .map(|s| Self(Transport::Unix(s)))
+            .map_err(|error| {
+                environment(selection, Place::Connect, FailureKind::Io(error.kind()), &error);
+                Refusal::Transport
+            }),
             b"tcp" => {
                 // This first route accepts numeric endpoints; no resolver is called.
                 let address = std::str::from_utf8(endpoint)
-                    .map_err(|_| Refusal::ConfigurationSyntax)?
+                    .map_err(|error| {
+                        environment(selection, Place::EndpointText, FailureKind::Utf8, &error);
+                        Refusal::ConfigurationSyntax
+                    })?
                     .parse::<IpAddr>()
-                    .map_err(|_| Refusal::NumericEndpointRequired)?;
+                    .map_err(|error| {
+                        environment(selection, Place::EndpointParse, FailureKind::Parse, &error);
+                        Refusal::NumericEndpointRequired
+                    })?;
                 let port = std::str::from_utf8(port)
-                    .map_err(|_| Refusal::ConfigurationSyntax)?
+                    .map_err(|error| {
+                        environment(selection, Place::PortParse, FailureKind::Utf8, &error);
+                        Refusal::ConfigurationSyntax
+                    })?
                     .parse::<u16>()
-                    .ok()
-                    .filter(|port| *port != 0)
-                    .ok_or(Refusal::ConfigurationSyntax)?;
-                let socket = TcpStream::connect((address, port)).await.map_err(|_| Refusal::Transport)?;
-                socket.set_nodelay(true).map_err(|_| Refusal::Transport)?;
+                    .map_err(|error| {
+                        environment(selection, Place::PortParse, FailureKind::Parse, &error);
+                        Refusal::ConfigurationSyntax
+                    })?;
+                if port == 0 {
+                    return Err(Refusal::ConfigurationSyntax);
+                }
+                let socket = TcpStream::connect((address, port)).await.map_err(|error| {
+                    environment(selection, Place::Connect, FailureKind::Io(error.kind()), &error);
+                    Refusal::Transport
+                })?;
+                socket.set_nodelay(true).map_err(|error| {
+                    environment(selection, Place::TcpNoDelay, FailureKind::Io(error.kind()), &error);
+                    Refusal::Transport
+                })?;
                 Ok(Self(Transport::Tcp(socket)))
             }
             _ => Err(Refusal::ConfigurationSyntax),
@@ -128,9 +162,15 @@ pub(crate) enum Inbound {
     BackendKey(Buffer),
 }
 
-async fn read_header(stream: &mut (impl AsyncRead + Unpin)) -> Result<(u8, usize), Refusal> {
-    let kind = stream.read_u8().await.map_err(|_| Refusal::Transport)?;
-    let length = stream.read_u32().await.map_err(|_| Refusal::Transport)?;
+async fn read_header(stream: &mut (impl AsyncRead + Unpin), selection: EnvironmentSelection) -> Result<(u8, usize), Refusal> {
+    let kind = stream.read_u8().await.map_err(|error| {
+        environment(selection, Place::FrameKind, FailureKind::Io(error.kind()), &error);
+        Refusal::Transport
+    })?;
+    let length = stream.read_u32().await.map_err(|error| {
+        environment(selection, Place::FrameLength, FailureKind::Io(error.kind()), &error);
+        Refusal::Transport
+    })?;
     let length = usize::try_from(length).map_err(|_| Refusal::RepresentationLimit)?;
     if !(4..=LIMIT + 4).contains(&length) {
         return Err(Refusal::RepresentationLimit);
@@ -138,9 +178,16 @@ async fn read_header(stream: &mut (impl AsyncRead + Unpin)) -> Result<(u8, usize
     Ok((kind, length - 4))
 }
 
-async fn read_ordinary(stream: &mut (impl AsyncRead + Unpin), length: usize) -> Result<Vec<u8>, Refusal> {
+async fn read_ordinary(
+    stream: &mut (impl AsyncRead + Unpin),
+    length: usize,
+    selection: EnvironmentSelection,
+) -> Result<Vec<u8>, Refusal> {
     let mut payload = vec![0; length];
-    stream.read_exact(&mut payload).await.map_err(|_| Refusal::Transport)?;
+    stream.read_exact(&mut payload).await.map_err(|error| {
+        environment(selection, Place::FramePayload, FailureKind::Io(error.kind()), &error);
+        Refusal::Transport
+    })?;
     Ok(payload)
 }
 
@@ -153,41 +200,52 @@ async fn read_buffer(stream: &mut (impl AsyncRead + Unpin), length: usize) -> Re
     stream
         .read_exact(&mut payload.expose_storage(/* (´[ROOT-cav:observe:secret-host-wire-read-buffer-1]´) */)[..length])
         .await
-        .map_err(|_| Refusal::Transport)?;
+        .map_err(|error| {
+            lent(Place::BackendKeyRead, FailureKind::Io(error.kind()));
+            Refusal::Transport
+        })?;
     payload.set_length(length)?;
     Ok(payload)
 }
 
-pub(crate) async fn read(stream: &mut (impl AsyncRead + Unpin)) -> Result<Inbound, Refusal> {
-    let (kind, length) = read_header(stream).await?;
+pub(crate) async fn read(stream: &mut (impl AsyncRead + Unpin), selection: EnvironmentSelection) -> Result<Inbound, Refusal> {
+    let (kind, length) = read_header(stream, selection).await?;
     if kind == b'K' {
         Ok(Inbound::BackendKey(read_buffer(stream, length).await?))
     } else {
         Ok(Inbound::Exchange(Frame {
             kind,
-            payload: read_ordinary(stream, length).await?,
+            payload: read_ordinary(stream, length, selection).await?,
         }))
     }
 }
 
-pub(crate) async fn read_exchange(stream: &mut (impl AsyncRead + Unpin)) -> Result<ExchangeFrame, Refusal> {
-    let (kind, length) = read_header(stream).await?;
+pub(crate) async fn read_exchange(
+    stream: &mut (impl AsyncRead + Unpin),
+    selection: EnvironmentSelection,
+) -> Result<ExchangeFrame, Refusal> {
+    let (kind, length) = read_header(stream, selection).await?;
     Ok(Frame {
         kind,
-        payload: read_ordinary(stream, length).await?,
+        payload: read_ordinary(stream, length, selection).await?,
     })
 }
 
 #[cfg(test)]
 pub(crate) async fn read_protected(stream: &mut (impl AsyncRead + Unpin)) -> Result<ProtectedFrame, Refusal> {
-    let (kind, length) = read_header(stream).await?;
+    let (kind, length) = read_header(stream, EnvironmentSelection::denied()).await?;
     Ok(Frame {
         kind,
         payload: read_buffer(stream, length).await?,
     })
 }
 
-pub(crate) async fn send(stream: &mut (impl AsyncWrite + Unpin), kind: u8, payload: &[u8]) -> Result<(), Refusal> {
+pub(crate) async fn send(
+    stream: &mut (impl AsyncWrite + Unpin),
+    kind: u8,
+    payload: &[u8],
+    selection: EnvironmentSelection,
+) -> Result<(), Refusal> {
     if payload.len() > LIMIT {
         return Err(Refusal::RepresentationLimit);
     }
@@ -196,8 +254,14 @@ pub(crate) async fn send(stream: &mut (impl AsyncWrite + Unpin), kind: u8, paylo
     frame.push(kind);
     frame.extend_from_slice(&length.to_be_bytes());
     frame.extend_from_slice(payload);
-    stream.write_all(&frame).await.map_err(|_| Refusal::Transport)?;
-    stream.flush().await.map_err(|_| Refusal::Transport)
+    stream.write_all(&frame).await.map_err(|error| {
+        environment(selection, Place::FrameWrite, FailureKind::Io(error.kind()), &error);
+        Refusal::Transport
+    })?;
+    stream.flush().await.map_err(|error| {
+        environment(selection, Place::FrameFlush, FailureKind::Io(error.kind()), &error);
+        Refusal::Transport
+    })
 }
 
 #[cfg(test)]
@@ -259,7 +323,16 @@ pub(crate) async fn startup(stream: &mut Socket, config: &Configuration) -> Resu
     stream
         .write_u32(u32::try_from(payload.len() + 4).map_err(|_| Refusal::RepresentationLimit)?)
         .await
-        .map_err(|_| Refusal::Transport)?;
-    stream.write_all(&payload).await.map_err(|_| Refusal::Transport)?;
-    stream.flush().await.map_err(|_| Refusal::Transport)
+        .map_err(|error| {
+            environment(config.selection(), Place::StartupWrite, FailureKind::Io(error.kind()), &error);
+            Refusal::Transport
+        })?;
+    stream.write_all(&payload).await.map_err(|error| {
+        environment(config.selection(), Place::StartupWrite, FailureKind::Io(error.kind()), &error);
+        Refusal::Transport
+    })?;
+    stream.flush().await.map_err(|error| {
+        environment(config.selection(), Place::StartupWrite, FailureKind::Io(error.kind()), &error);
+        Refusal::Transport
+    })
 }

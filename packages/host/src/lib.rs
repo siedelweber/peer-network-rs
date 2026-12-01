@@ -20,6 +20,7 @@ pub mod boundary_components;
 mod config;
 #[cfg(test)]
 mod credential_fixture;
+mod database_observation;
 pub mod publication;
 mod scram;
 mod secret;
@@ -27,8 +28,10 @@ pub mod storage;
 mod storage_payload;
 mod wire;
 
+use cli_common::observation::EnvironmentSelection;
 use config::CancellationEndpoint;
 pub use config::Configuration;
+use database_observation::{FailureKind, Place, environment, join, lent, map_lent};
 
 use secret::Buffer;
 use std::{
@@ -476,6 +479,7 @@ impl Session {
     )]
     pub async fn connect(config: Configuration) -> Result<Self, Refusal> {
         let result = async {
+            let selection = config.selection();
             let mut socket = wire::Socket::open(&config).await?;
             scram::login(&mut socket, &config).await?;
             let endpoint = config.into_cancellation_endpoint();
@@ -486,7 +490,7 @@ impl Session {
             let server_error = Arc::new(Mutex::new(None));
             let mut startup = Vec::new();
             loop {
-                let frame = wire::read(&mut socket).await?;
+                let frame = wire::read(&mut socket, selection).await?;
                 if let wire::Inbound::Exchange(exchange) = &frame {
                     if exchange.kind == b'E' {
                         return Err(Refusal::Server(crate::server_error(exchange)));
@@ -498,32 +502,30 @@ impl Session {
                         break;
                     }
                 }
-                if let Some(frame) = filter(frame, &key, &diagnostics, &server_error)? {
+                if let Some(frame) = filter(frame, &key, &diagnostics, &server_error, selection)? {
                     startup.push(frame);
                 }
             }
-            if key.lock().map_err(|_| Refusal::Cancellation)?.is_none() {
+            let ownership = Place::ConnectionKeyOwnership;
+            let map_ownership = map_lent(ownership, |_| FailureKind::Ownership, Refusal::Cancellation);
+            if key.lock().map_err(map_ownership)?.is_none() {
                 return Err(Refusal::Cancellation);
             }
             let (driver, shim) = tokio::io::duplex(65_536);
-            let bridge_key = Arc::clone(&key);
-            let bridge_diagnostics = Arc::clone(&diagnostics);
-            let bridge_refusal = Arc::clone(&last_refusal);
-            let bridge_error = Arc::clone(&server_error);
             let bridge_end = end.clone();
+            let bridge_state = Relay {
+                shim,
+                socket,
+                startup,
+                key: Arc::clone(&key),
+                diagnostics: Arc::clone(&diagnostics),
+                refusal: Arc::clone(&last_refusal),
+                server_error: Arc::clone(&server_error),
+                selection,
+            };
             let bridge = tokio::spawn(async move {
-                let mut task_end = TaskEnd::new(bridge_end, Arc::clone(&bridge_refusal));
-                let result = relay(Relay {
-                    shim,
-                    socket,
-                    startup,
-                    key: bridge_key,
-                    diagnostics: bridge_diagnostics,
-                    refusal: bridge_refusal,
-                    server_error: bridge_error,
-                })
-                .await;
-                task_end.cause = result.err();
+                let mut task_end = TaskEnd::new(bridge_end, Arc::clone(&bridge_state.refusal));
+                task_end.cause = relay(bridge_state).await.err();
             });
             let mut placeholder = tokio_postgres::Config::new();
             placeholder
@@ -531,7 +533,11 @@ impl Session {
                 .dbname("pn_public_placeholder")
                 .ssl_mode(tokio_postgres::config::SslMode::Disable)
                 .channel_binding(tokio_postgres::config::ChannelBinding::Disable);
-            let Ok((client, connection)) = placeholder.connect_raw(driver, tokio_postgres::NoTls).await else {
+            let Ok((client, connection)) = placeholder
+                .connect_raw(driver, tokio_postgres::NoTls)
+                .await
+                .inspect_err(|error| environment(selection, Place::DriverHandoff, FailureKind::Driver, error))
+            else {
                 bridge.abort();
                 return Err(Refusal::DriverHandoff);
             };
@@ -539,7 +545,9 @@ impl Session {
             let driver_refusal = Arc::clone(&last_refusal);
             let connection = tokio::spawn(async move {
                 let _task_end = TaskEnd::new(driver_end, driver_refusal);
-                let _result = connection.await;
+                let _result = connection
+                    .await
+                    .inspect_err(|error| environment(selection, Place::DriverConnection, FailureKind::Driver, error));
             });
             Ok(Self {
                 client: storage::StatementClient::new(client),
@@ -622,7 +630,10 @@ impl Session {
         packet.append(&16_u32.to_be_bytes())?;
         packet.append(&80_877_102_u32.to_be_bytes())?;
         {
-            let capability = self.backend_key.lock().map_err(|_| Refusal::Cancellation)?;
+            let capability = self.backend_key.lock().map_err(|_| {
+                lent(Place::CancellationKeyOwnership, FailureKind::Ownership);
+                Refusal::Cancellation
+            })?;
             packet.append(capability.as_ref().ok_or(Refusal::Cancellation)?.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-cancel-inner-buffer-1]´) */))?;
         }
         let mut socket = wire::Socket::open_cancellation(&self.endpoint).await?;
@@ -638,7 +649,15 @@ impl Session {
             .diagnostics
             .lock()
             .map(|mut values| std::mem::take(&mut *values))
-            .map_err(|_| Refusal::PrivateDiagnostic);
+            .map_err(|error| {
+                environment(
+                    self.endpoint.selection(),
+                    Place::SessionDiagnosticOwnership,
+                    FailureKind::Ownership,
+                    &error,
+                );
+                Refusal::PrivateDiagnostic
+            });
         operation.finish(&result);
         result
     }
@@ -667,52 +686,67 @@ impl Session {
 async fn write_cancellation(
     stream: &mut (impl tokio::io::AsyncWrite + Unpin),
     packet: &Buffer,
-    _selection: cli_common::observation::EnvironmentSelection,
+    selection: cli_common::observation::EnvironmentSelection,
 ) -> Result<(), Refusal> {
     stream
         .write_all(packet.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-cancel-inner-buffer-2]´) */))
         .await
-        .map_err(|_| Refusal::Transport)?;
-    stream.shutdown().await.map_err(|_| Refusal::Transport)
+        .map_err(|error| {
+            lent(Place::CancellationWrite, FailureKind::Io(error.kind()));
+            Refusal::Transport
+        })?;
+    stream.shutdown().await.map_err(|error| {
+        environment(selection, Place::CancellationShutdown, FailureKind::Io(error.kind()), &error);
+        Refusal::Transport
+    })
 }
 
-async fn forward(
-    mut shim: tokio::io::DuplexStream,
-    socket: wire::Socket,
-    startup: Vec<wire::ExchangeFrame>,
-    bridge_key: Arc<Mutex<Option<Buffer>>>,
-    bridge_diagnostics: Arc<Mutex<Vec<PrivateDiagnostic>>>,
-    refusal: Arc<Mutex<Option<Refusal>>>,
-    server_error: Arc<Mutex<Option<ServerError>>>,
-) -> Result<(), Refusal> {
-    let length = shim.read_u32().await.map_err(|_| Refusal::DriverHandoff)?;
+async fn forward(state: Relay) -> Result<(), Refusal> {
+    let Relay {
+        mut shim,
+        socket,
+        startup,
+        key: bridge_key,
+        diagnostics: bridge_diagnostics,
+        refusal,
+        server_error,
+        selection,
+    } = state;
+    let length = shim.read_u32().await.map_err(|error| {
+        environment(selection, Place::PlaceholderRead, FailureKind::Io(error.kind()), &error);
+        Refusal::DriverHandoff
+    })?;
     let length = usize::try_from(length).map_err(|_| Refusal::DriverHandoff)?;
     if !(4..=1024).contains(&length) {
         return Err(Refusal::DriverHandoff);
     }
     let mut placeholder = vec![0; length - 4];
-    shim.read_exact(&mut placeholder).await.map_err(|_| Refusal::DriverHandoff)?;
+    shim.read_exact(&mut placeholder).await.map_err(|error| {
+        environment(selection, Place::PlaceholderRead, FailureKind::Io(error.kind()), &error);
+        Refusal::DriverHandoff
+    })?;
     if placeholder != b"\0\x03\0\0client_encoding\0UTF8\0user\0pn_public_placeholder\0database\0pn_public_placeholder\0\0" {
         return Err(Refusal::DriverHandoff);
     }
-    wire::send(&mut shim, b'R', &0_u32.to_be_bytes()).await?;
+    wire::send(&mut shim, b'R', &0_u32.to_be_bytes(), selection).await?;
     for frame in startup {
-        wire::send(&mut shim, frame.kind, &frame.payload).await?;
+        wire::send(&mut shim, frame.kind, &frame.payload, selection).await?;
     }
-    wire::send(&mut shim, b'Z', b"I").await?;
+    wire::send(&mut shim, b'Z', b"I", selection).await?;
     let (client_read, mut client_write) = tokio::io::split(shim);
     let (mut server_read, server_write) = tokio::io::split(socket);
     let mut outbound = ForwardingTask(tokio::spawn(relay_outbound(Outbound {
         client: client_read,
         server: server_write,
         refusal: Arc::clone(&refusal),
+        selection,
     })));
     let inbound = async {
         loop {
-            let frame = wire::read(&mut server_read).await?;
-            if let Some(frame) = filter(frame, &bridge_key, &bridge_diagnostics, &server_error)? {
+            let frame = wire::read(&mut server_read, selection).await?;
+            if let Some(frame) = filter(frame, &bridge_key, &bridge_diagnostics, &server_error, selection)? {
                 observe_public_frame(&frame);
-                wire::send(&mut client_write, frame.kind, &frame.payload).await?;
+                wire::send(&mut client_write, frame.kind, &frame.payload, selection).await?;
             }
         }
     };
@@ -722,7 +756,10 @@ async fn forward(
         use std::future::Future as _;
         if let std::task::Poll::Ready(result) = std::pin::Pin::new(&mut outbound.0).poll(cx) {
             outbound_finished = true;
-            return std::task::Poll::Ready(result.unwrap_or(Err(Refusal::Transport)));
+            return std::task::Poll::Ready(result.unwrap_or_else(|error| {
+                join(selection, Place::RelayJoin, &error);
+                Err(Refusal::Transport)
+            }));
         }
         inbound.as_mut().poll(cx)
     })
@@ -749,6 +786,7 @@ struct Relay {
     diagnostics: Arc<Mutex<Vec<PrivateDiagnostic>>>,
     refusal: Arc<Mutex<Option<Refusal>>>,
     server_error: Arc<Mutex<Option<ServerError>>>,
+    selection: EnvironmentSelection,
 }
 impl fmt::Debug for Relay {
     /// Justified: Protocol and secret-carrier trait plumbing inherits the enclosing host operation; re-observation would duplicate content or format secret state.
@@ -761,6 +799,7 @@ impl fmt::Debug for Relay {
             .field("diagnostics", &self.diagnostics)
             .field("refusal", &self.refusal)
             .field("server_error", &self.server_error)
+            .field("selection", &self.selection)
             .finish()
     }
 }
@@ -768,6 +807,7 @@ struct Outbound {
     client: tokio::io::ReadHalf<tokio::io::DuplexStream>,
     server: tokio::io::WriteHalf<wire::Socket>,
     refusal: Arc<Mutex<Option<Refusal>>>,
+    selection: EnvironmentSelection,
 }
 impl fmt::Debug for Outbound {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -775,6 +815,7 @@ impl fmt::Debug for Outbound {
             .field("client", &self.client)
             .field("server", &self.server)
             .field("refusal", &self.refusal)
+            .field("selection", &self.selection)
             .finish()
     }
 }
@@ -792,16 +833,7 @@ impl fmt::Debug for Outbound {
     ret
 )]
 async fn relay(state: Relay) -> Result<(), Refusal> {
-    let Relay {
-        shim,
-        socket,
-        startup,
-        key,
-        diagnostics,
-        refusal,
-        server_error,
-    } = state;
-    let result = forward(shim, socket, startup, key, diagnostics, refusal, server_error).await;
+    let result = forward(state).await;
     if let Err(cause) = &result {
         tracing::warn!(cause = ?cause, outcome = if matches!(cause, Refusal::Transport) { "error" } else { "refusal" }, "store relay refused");
     }
@@ -825,12 +857,13 @@ async fn relay_outbound(state: Outbound) -> Result<(), Refusal> {
         mut client,
         mut server,
         refusal,
+        selection,
     } = state;
     let result = async {
         loop {
-            let frame = wire::read_exchange(&mut client).await?;
+            let frame = wire::read_exchange(&mut client, selection).await?;
             observe_public_frame(&frame);
-            wire::send(&mut server, frame.kind, &frame.payload).await?;
+            wire::send(&mut server, frame.kind, &frame.payload, selection).await?;
             if frame.kind == b'X' {
                 return Ok(());
             }
@@ -934,6 +967,7 @@ fn filter(
     key: &Mutex<Option<Buffer>>,
     diagnostics: &Mutex<Vec<PrivateDiagnostic>>,
     answer: &Mutex<Option<ServerError>>,
+    selection: EnvironmentSelection,
 ) -> Result<Option<wire::ExchangeFrame>, Refusal> {
     let frame = match frame {
         wire::Inbound::Exchange(frame) => frame,
@@ -941,7 +975,10 @@ fn filter(
             if payload.len() != 8 {
                 return Err(Refusal::Protocol);
             }
-            *key.lock().map_err(|_| Refusal::Cancellation)? = Some(payload);
+            *key.lock().map_err(|_| {
+                lent(Place::FilterKeyOwnership, FailureKind::Ownership);
+                Refusal::Cancellation
+            })? = Some(payload);
             return Ok(Some(wire::Frame {
                 kind: b'K',
                 payload: vec![0, 0, 0, 1, 0, 0, 0, 2],
@@ -962,14 +999,20 @@ fn filter(
         b'S' if !public_parameter(&frame.payload) => {
             diagnostics
                 .lock()
-                .map_err(|_| Refusal::PrivateDiagnostic)?
+                .map_err(|error| {
+                    environment(selection, Place::FilterDiagnosticOwnership, FailureKind::Ownership, &error);
+                    Refusal::PrivateDiagnostic
+                })?
                 .push(PrivateDiagnostic(frame.payload));
             return Err(Refusal::UnclassifiedParameter);
         }
         b'E' | b'N' if !public_diagnostic(&frame.payload) => {
             diagnostics
                 .lock()
-                .map_err(|_| Refusal::PrivateDiagnostic)?
+                .map_err(|error| {
+                    environment(selection, Place::FilterDiagnosticOwnership, FailureKind::Ownership, &error);
+                    Refusal::PrivateDiagnostic
+                })?
                 .push(PrivateDiagnostic(frame.payload));
             return Err(value.map_or(Refusal::PrivateDiagnostic, Refusal::Server));
         }
@@ -995,10 +1038,15 @@ fn public_parameter(bytes: &[u8]) -> bool {
         b"DateStyle" => value == b"ISO, MDY",
         b"IntervalStyle" => value == b"postgres",
         b"search_path" => value == br#""$user", public"#,
-        b"scram_iterations" => std::str::from_utf8(value)
-            .ok()
-            .and_then(|value| value.parse::<u32>().ok())
-            .is_some_and(|value| scram::ITERATIONS.contains(&value)),
+        b"scram_iterations" => {
+            let Ok(text) = std::str::from_utf8(value) else {
+                return false;
+            };
+            match text.parse::<u32>() {
+                Ok(number) => scram::ITERATIONS.contains(&number),
+                Err(_) => false,
+            }
+        }
         b"integer_datetimes"
         | b"standard_conforming_strings"
         | b"is_superuser"
@@ -1043,8 +1091,114 @@ fn public_diagnostic(bytes: &[u8]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Buffer, Refusal, filter};
+    use super::{Buffer, EnvironmentSelection, Refusal, filter};
     use std::sync::Mutex;
+
+    struct FaultWriter {
+        fail_write: bool,
+        fail_shutdown: bool,
+        written: Vec<u8>,
+    }
+    impl tokio::io::AsyncWrite for FaultWriter {
+        fn poll_write(
+            mut self: std::pin::Pin<&mut Self>,
+            _: &mut std::task::Context<'_>,
+            bytes: &[u8],
+        ) -> std::task::Poll<std::io::Result<usize>> {
+            if self.fail_write {
+                return std::task::Poll::Ready(Err(std::io::ErrorKind::BrokenPipe.into()));
+            }
+            self.written.extend_from_slice(bytes);
+            std::task::Poll::Ready(Ok(bytes.len()))
+        }
+        fn poll_flush(self: std::pin::Pin<&mut Self>, _: &mut std::task::Context<'_>) -> std::task::Poll<std::io::Result<()>> {
+            std::task::Poll::Ready(Ok(()))
+        }
+        fn poll_shutdown(self: std::pin::Pin<&mut Self>, _: &mut std::task::Context<'_>) -> std::task::Poll<std::io::Result<()>> {
+            if self.fail_shutdown {
+                std::task::Poll::Ready(Err(std::io::ErrorKind::BrokenPipe.into()))
+            } else {
+                std::task::Poll::Ready(Ok(()))
+            }
+        }
+    }
+
+    /// The packet write and a later shutdown retain separate failure origins and the same closed transport refusal.
+    /// ´test:unit:cancellation-failure-origin´
+    #[test]
+    fn cancellation_failure_origin() {
+        if std::env::var_os("PN_HOST_CANCEL_FAILURE_CHILD").is_none() {
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "tests::cancellation_failure_origin", "--nocapture"])
+                .env("PN_HOST_CANCEL_FAILURE_CHILD", "1")
+                .env("PN_OBSERVE_LEVEL", "default")
+                .env_remove("PN_OBSERVE_DISABLE")
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+            let emitted = String::from_utf8_lossy(&output.stderr);
+            let write = emitted
+                .lines()
+                .find(|line| line.contains("\"failure_place\":\"cancellation_write\""))
+                .unwrap();
+            assert!(write.contains("\"failure_form\":\"lent\""));
+            assert!(write.contains("\"failure_kind\":\"io_broken_pipe\""));
+            assert!(!write.contains("\"error\":"), "a lent write recorded an error operand");
+            let shutdown = emitted
+                .lines()
+                .find(|line| line.contains("\"failure_place\":\"cancellation_shutdown\""))
+                .unwrap();
+            assert!(shutdown.contains("\"failure_form\":\"environment\""));
+            assert!(shutdown.contains("[environment withheld]"));
+            return;
+        }
+        let _guard = cli_common::init_json_tracing(tracing::Level::WARN).unwrap();
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(async {
+                let packet = Buffer::from_bytes(b"public-fixture-packet").unwrap();
+                let mut write = FaultWriter {
+                    fail_write: true,
+                    fail_shutdown: false,
+                    written: Vec::new(),
+                };
+                assert_eq!(
+                    super::write_cancellation(&mut write, &packet, EnvironmentSelection::denied()).await,
+                    Err(Refusal::Transport)
+                );
+                assert_eq!(write.written.len(), 0);
+                let mut shutdown = FaultWriter {
+                    fail_write: false,
+                    fail_shutdown: true,
+                    written: Vec::new(),
+                };
+                assert_eq!(
+                    super::write_cancellation(&mut shutdown, &packet, EnvironmentSelection::denied()).await,
+                    Err(Refusal::Transport)
+                );
+                assert_eq!(shutdown.written, b"public-fixture-packet");
+            });
+    }
+
+    /// Backend keys retain protected payload storage, ordinary parameters do not, and a short key is refused by the filter after receipt.
+    /// ´test:unit:backend-key-storage-choice´
+    #[test]
+    fn backend_key_storage_choice() {
+        tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async {
+            let (mut writer, mut reader) = tokio::io::duplex(128);
+            crate::wire::send(&mut writer, b'K', b"12345678", EnvironmentSelection::denied()).await.unwrap();
+            crate::wire::send(&mut writer, b'S', b"application_name\0\0", EnvironmentSelection::denied()).await.unwrap();
+            let key_frame = crate::wire::read(&mut reader, EnvironmentSelection::denied()).await.unwrap();
+            assert!(matches!(key_frame, crate::wire::Inbound::BackendKey(ref key) if key.len() == 8));
+            let ordinary = crate::wire::read(&mut reader, EnvironmentSelection::denied()).await.unwrap();
+            assert!(matches!(ordinary, crate::wire::Inbound::Exchange(ref frame) if frame.kind == b'S' && frame.payload == b"application_name\0\0"));
+            crate::wire::send(&mut writer, b'K', b"bad", EnvironmentSelection::denied()).await.unwrap();
+            let short = crate::wire::read(&mut reader, EnvironmentSelection::denied()).await.unwrap();
+            assert_eq!(filter(short, &Mutex::new(None), &Mutex::new(Vec::new()), &Mutex::new(None), EnvironmentSelection::denied()).err(), Some(Refusal::Protocol));
+        });
+    }
 
     /// Claim: Backend keys and session authorization are intercepted before driver allocation; unclassified parameters and diagnostics are retained whole, while fixed public diagnostics retain their exact bytes.
     /// ´claim:host:wire-filter-precedes-ordinary-driver-storage´
@@ -1068,9 +1222,15 @@ mod tests {
                 })
             }
         };
-        let dummy = filter(frame(b'K', b"private!"), &key, &diagnostics, &Mutex::new(None))
-            .unwrap()
-            .unwrap();
+        let dummy = filter(
+            frame(b'K', b"private!"),
+            &key,
+            &diagnostics,
+            &Mutex::new(None),
+            EnvironmentSelection::denied(),
+        )
+        .unwrap()
+        .unwrap();
         assert_eq!(dummy.payload, [0, 0, 0, 1, 0, 0, 0, 2]);
         assert_eq!(
             key.lock().unwrap().as_ref().unwrap().expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-wire-filter-boundary-buffer-2]´) */),
@@ -1081,7 +1241,8 @@ mod tests {
                 frame(b'S', b"session_authorization\0private_role\0"),
                 &key,
                 &diagnostics,
-                &Mutex::new(None)
+                &Mutex::new(None),
+                EnvironmentSelection::denied()
             )
             .unwrap()
             .is_none()
@@ -1099,7 +1260,14 @@ mod tests {
             ),
         ] {
             assert_eq!(
-                filter(frame(kind, bytes), &key, &diagnostics, &Mutex::new(None)).err(),
+                filter(
+                    frame(kind, bytes),
+                    &key,
+                    &diagnostics,
+                    &Mutex::new(None),
+                    EnvironmentSelection::denied()
+                )
+                .err(),
                 Some(expected)
             );
         }
@@ -1110,10 +1278,16 @@ mod tests {
         drop(retained);
         let public = [b"SERROR\0VERROR\0C".as_slice(), b"22012\0Mdivision by zero\0\0"].concat();
         assert_eq!(
-            filter(frame(b'E', &public), &key, &diagnostics, &Mutex::new(None))
-                .unwrap()
-                .unwrap()
-                .payload,
+            filter(
+                frame(b'E', &public),
+                &key,
+                &diagnostics,
+                &Mutex::new(None),
+                EnvironmentSelection::denied()
+            )
+            .unwrap()
+            .unwrap()
+            .payload,
             public
         );
     }
@@ -1139,21 +1313,46 @@ mod tests {
                 diagnostics,
                 refusal: std::sync::Arc::new(Mutex::new(None)),
                 server_error: std::sync::Arc::new(Mutex::new(None)),
+                selection: EnvironmentSelection::denied(),
             }));
             let startup = b"\0\x03\0\0client_encoding\0UTF8\0user\0pn_public_placeholder\0database\0pn_public_placeholder\0\0";
             driver.write_u32(u32::try_from(startup.len()).unwrap() + 4).await.unwrap();
             driver.write_all(startup).await.unwrap();
-            assert_eq!(crate::wire::read_exchange(&mut driver).await.unwrap().kind, b'R');
-            assert_eq!(crate::wire::read_exchange(&mut driver).await.unwrap().kind, b'Z');
+            assert_eq!(
+                crate::wire::read_exchange(&mut driver, EnvironmentSelection::denied())
+                    .await
+                    .unwrap()
+                    .kind,
+                b'R'
+            );
+            assert_eq!(
+                crate::wire::read_exchange(&mut driver, EnvironmentSelection::denied())
+                    .await
+                    .unwrap()
+                    .kind,
+                b'Z'
+            );
             match cause {
                 Refusal::RepresentationLimit => server.write_all(&[b'D', 0, 16, 0, 5]).await.unwrap(),
-                Refusal::Protocol => crate::wire::send(&mut server, b'K', b"bad").await.unwrap(),
-                Refusal::PrivateDiagnostic => crate::wire::send(&mut server, b'N', b"Mprivate_relay_fixture\0\0")
+                Refusal::Protocol => crate::wire::send(&mut server, b'K', b"bad", EnvironmentSelection::denied())
                     .await
                     .unwrap(),
-                Refusal::Server(_) => crate::wire::send(&mut server, b'E', b"Mprivate_relay_fixture\0\0")
-                    .await
-                    .unwrap(),
+                Refusal::PrivateDiagnostic => crate::wire::send(
+                    &mut server,
+                    b'N',
+                    b"Mprivate_relay_fixture\0\0",
+                    EnvironmentSelection::denied(),
+                )
+                .await
+                .unwrap(),
+                Refusal::Server(_) => crate::wire::send(
+                    &mut server,
+                    b'E',
+                    b"Mprivate_relay_fixture\0\0",
+                    EnvironmentSelection::denied(),
+                )
+                .await
+                .unwrap(),
                 Refusal::Transport => server.shutdown().await.unwrap(),
                 _ => unreachable!(),
             }
@@ -1351,7 +1550,7 @@ mod server_error_value_tests {
 
 #[cfg(test)]
 mod server_error_classification_tests {
-    use super::{Cause, Refusal, ServerError, filter, server_error};
+    use super::{Cause, EnvironmentSelection, Refusal, ServerError, filter, server_error};
     use std::sync::Mutex;
 
     fn frame(severity: Option<&str>, code: Option<&str>, message: &str) -> crate::wire::Frame {
@@ -1568,9 +1767,15 @@ mod server_error_classification_tests {
         let first = ServerError::Failed(Cause::StatementRejected);
         let public = frame(Some("ERROR"), Some("22012"), "division by zero");
         assert!(
-            filter(crate::wire::Inbound::Exchange(public), &key, &diagnostics, &answer)
-                .unwrap()
-                .is_some()
+            filter(
+                crate::wire::Inbound::Exchange(public),
+                &key,
+                &diagnostics,
+                &answer,
+                EnvironmentSelection::denied()
+            )
+            .unwrap()
+            .is_some()
         );
         assert_eq!(*answer.lock().unwrap(), Some(first), "answer recorded before forwarding");
         let second = ServerError::Uncertain(Cause::Unavailable);
@@ -1579,7 +1784,8 @@ mod server_error_classification_tests {
                 crate::wire::Inbound::Exchange(frame(Some("FATAL"), Some("57P01"), "private later error")),
                 &key,
                 &diagnostics,
-                &answer
+                &answer,
+                EnvironmentSelection::denied()
             )
             .err(),
             Some(Refusal::Server(second))
@@ -1592,7 +1798,8 @@ mod server_error_classification_tests {
                 crate::wire::Inbound::Exchange(frame(Some("ERROR"), Some("23505"), "private constraint")),
                 &key,
                 &diagnostics,
-                &answer
+                &answer,
+                EnvironmentSelection::denied()
             )
             .err(),
             Some(Refusal::Server(private))
@@ -1606,7 +1813,14 @@ mod server_error_classification_tests {
         let mut notice = frame(Some("NOTICE"), Some("23505"), "private notice");
         notice.kind = b'N';
         assert_eq!(
-            filter(crate::wire::Inbound::Exchange(notice), &key, &diagnostics, &answer).err(),
+            filter(
+                crate::wire::Inbound::Exchange(notice),
+                &key,
+                &diagnostics,
+                &answer,
+                EnvironmentSelection::denied()
+            )
+            .err(),
             Some(Refusal::PrivateDiagnostic)
         );
         assert_eq!(*answer.lock().unwrap(), None, "notice is not an error answer");

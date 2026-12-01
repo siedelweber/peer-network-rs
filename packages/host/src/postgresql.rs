@@ -84,12 +84,12 @@ fn server_error_private_answer() {
     });
 }
 
-/// A real private server error retains its public result under both observation selections, with no error-only private diagnostic in the external stream.
+/// A real private server error retains its public result under both observation levels; raw failure records do not copy retained diagnostic content under a denied environment selection.
 /// ´test:unit:server-error-private-stream´
 #[test]
 fn server_error_private_stream() {
-    // The relation name is also an authored SQL query operand, which the trace may record.
-    // Constraint and detail are the error-only values tested on the external stream.
+    // The SQL query and the ordinary retained diagnostic may appear in trace.
+    // Raw failure records are limited to their closed kind and place while selection is denied.
     const SENTINELS: [&str; 2] = ["private_error_constraint_284", "private_error_detail_692"];
     for level in ["default", "trace"] {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -106,20 +106,39 @@ fn server_error_private_stream() {
                 .any(|part| part == b"PUBLIC-CAUSE constraint-violation")
         );
         let emitted = String::from_utf8(output.stderr).unwrap();
-        let mut decoded = String::new();
-        for line in emitted.lines() {
-            if let Ok(record) = serde_json::from_str::<serde_json::Value>(line) {
-                append_observation_content(&record, &mut decoded);
-            } else {
-                decoded.push_str(line);
-            }
+        let records: Vec<serde_json::Value> = emitted.lines().filter_map(|line| serde_json::from_str(line).ok()).collect();
+        let failures: Vec<_> = records
+            .iter()
+            .filter(|record| record["fields"]["failure_form"] == "environment")
+            .collect();
+        assert!(
+            failures
+                .iter()
+                .any(|record| record["fields"]["failure_place"] == "driver_connection"),
+            "the driver connection failure was not observed"
+        );
+        let mut failure_content = String::new();
+        for record in failures {
+            append_observation_content(record, &mut failure_content);
         }
         assert!(
-            SENTINELS.iter().all(|value| !decoded.contains(value)),
-            "private diagnostic reached observation"
+            SENTINELS.iter().all(|value| !failure_content.contains(value)),
+            "a raw failure copied retained diagnostic content"
         );
+        let mut decoded = String::new();
+        for record in &records {
+            append_observation_content(record, &mut decoded);
+        }
         if level == "trace" {
-            assert!(decoded.contains("ConstraintViolation"), "trace omits the classified cause");
+            assert!(
+                SENTINELS.iter().all(|value| decoded.contains(value)),
+                "ordinary trace lost its diagnostic control"
+            );
+        } else {
+            assert!(
+                SENTINELS.iter().all(|value| !decoded.contains(value)),
+                "default records contained trace-only diagnostics"
+            );
         }
     }
 }

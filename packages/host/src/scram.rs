@@ -2,10 +2,12 @@
 use crate::secret::LIMIT;
 use crate::{
     Configuration, Refusal,
+    database_observation::{FailureKind, Place, environment, lent, panic_lent},
     secret::Buffer,
     wire::{self, Socket},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
+use cli_common::observation::EnvironmentSelection;
 use hmac::{Hmac, KeyInit, Mac};
 use pn_credential_derivation::{Input, Output};
 use secrecy::{ExposeSecret, ExposeSecretMut, SecretBox};
@@ -101,14 +103,17 @@ fn attribute(message: &[u8], key: u8) -> Result<&[u8], Refusal> {
 // (´[ROOT-cav:observe:secret-host-scram-mac-1]´)
 // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
 #[allow(clippy::disallowed_methods)]
-fn mac(key: &[u8], bytes: &[u8]) -> Result<SecretBox<[u8; 32]>, Refusal> {
+fn mac(key: &[u8], bytes: &[u8], place: Place) -> Result<SecretBox<[u8; 32]>, Refusal> {
     let mut output = SecretBox::new(Box::new([0; 32]));
     pn_credential_derivation::mac(
         Input(key),
         Input(bytes),
         Output(output.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-scram-mac-1]´) */)),
     )
-    .map_err(|_| Refusal::ScramFormat)?;
+    .map_err(|_| {
+        lent(place, FailureKind::Mac);
+        Refusal::ScramFormat
+    })?;
     Ok(output)
 }
 fn authentication_payload(frame: &wire::Inbound, expected: u32) -> Result<&[u8], Refusal> {
@@ -135,8 +140,16 @@ fn authentication_payload(frame: &wire::Inbound, expected: u32) -> Result<&[u8],
 // (´[ROOT-cav:observe:secret-host-scram-derive-1]´)
 // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
 #[allow(clippy::disallowed_methods)]
-async fn derive(password: Buffer, salt: Exchange, iterations: u32) -> Result<SecretBox<[u8; 32]>, Refusal> {
-    let permit = DERIVATIONS.acquire().await.map_err(|_| Refusal::ScramFormat)?;
+async fn derive(
+    password: Buffer,
+    salt: Exchange,
+    iterations: u32,
+    selection: EnvironmentSelection,
+) -> Result<SecretBox<[u8; 32]>, Refusal> {
+    let permit = DERIVATIONS.acquire().await.map_err(|error| {
+        environment(selection, Place::DerivationPermit, FailureKind::Derivation, &error);
+        Refusal::ScramFormat
+    })?;
     tokio::task::spawn_blocking(move || {
         let _permit = permit;
         // Locals drop in reverse order, so the password owner ends before its permit returns.
@@ -152,11 +165,21 @@ async fn derive(password: Buffer, salt: Exchange, iterations: u32) -> Result<Sec
             iterations,
             Output(salted.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-scram-derive-1]´) */)),
         )
-        .map_err(|_| Refusal::ScramFormat)?;
+        .map_err(|_| {
+            lent(Place::Derivation, FailureKind::Derivation);
+            Refusal::ScramFormat
+        })?;
         Ok(salted)
     })
     .await
-    .map_err(|_| Refusal::ScramFormat)?
+    .map_err(|error| {
+        if error.is_panic() {
+            panic_lent(Place::DerivationJoin);
+        } else {
+            lent(Place::DerivationJoin, FailureKind::Join);
+        }
+        Refusal::ScramFormat
+    })?
 }
 
 #[cfg(test)]
@@ -198,6 +221,33 @@ fn derive_progress_probe(password: &Buffer) {
         }
     }
 }
+async fn send_initial(socket: &mut Socket, config: &Configuration) -> Result<(Exchange, Exchange), Refusal> {
+    let selection = config.selection();
+    wire::startup(socket, config).await?;
+    let mechanisms = wire::read(socket, selection).await?;
+    let offered = authentication_payload(&mechanisms, 10)?;
+    if !offered.ends_with(&[0, 0]) || !offered.split(|v| *v == 0).any(|v| v == b"SCRAM-SHA-256") {
+        return Err(Refusal::UnsupportedAuthentication);
+    }
+    let mut random = [0; 32];
+    getrandom::fill(&mut random).map_err(|error| {
+        environment(selection, Place::LoginEntropy, FailureKind::Entropy, &error);
+        Refusal::Entropy
+    })?;
+    let nonce = encode(&random)?;
+    let mut bare = Exchange::from_bytes(b"n=,r=")?;
+    bare.append(nonce.as_bytes())?;
+    let mut initial = Exchange::from_bytes(b"SCRAM-SHA-256\0")?;
+    initial.append(
+        &u32::try_from(bare.len() + 3)
+            .map_err(|_| Refusal::RepresentationLimit)?
+            .to_be_bytes(),
+    )?;
+    initial.append(b"n,,")?;
+    initial.append(bare.as_bytes())?;
+    wire::send(socket, b'p', initial.as_bytes(), selection).await?;
+    Ok((nonce, bare))
+}
 // Caveat: The configured password is lent to Buffer::from_bytes for the owned derivation input; the borrow ends when that protected copy is constructed because the buffer constructor accepts bytes. The role is role-password-material; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-password]´)
 // Caveat: The salted password is borrowed by the Client Key MAC; the MAC API requires bytes and its ordinary keyed state lasts until finalization. The role is salted-password-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
@@ -219,55 +269,42 @@ fn derive_progress_probe(password: &Buffer) {
 // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
 #[allow(clippy::disallowed_methods)]
 pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result<(), Refusal> {
-    wire::startup(socket, config).await?;
-    let mechanisms = wire::read(socket).await?;
-    let offered = authentication_payload(&mechanisms, 10)?;
-    if !offered.ends_with(&[0, 0]) || !offered.split(|v| *v == 0).any(|v| v == b"SCRAM-SHA-256") {
-        return Err(Refusal::UnsupportedAuthentication);
-    }
-    let mut random = [0; 32];
-    getrandom::fill(&mut random).map_err(|_| Refusal::Entropy)?;
-    let nonce = encode(&random)?;
-    let mut bare = Exchange::from_bytes(b"n=,r=")?;
-    bare.append(nonce.as_bytes())?;
-    let mut initial = Exchange::from_bytes(b"SCRAM-SHA-256\0")?;
-    initial.append(
-        &u32::try_from(bare.len() + 3)
-            .map_err(|_| Refusal::RepresentationLimit)?
-            .to_be_bytes(),
-    )?;
-    initial.append(b"n,,")?;
-    initial.append(bare.as_bytes())?;
-    let initial_bytes = initial.as_bytes();
-    wire::send(socket, b'p', initial_bytes).await?;
-    let continuation = wire::read(socket).await?;
+    let selection = config.selection();
+    let (nonce, bare) = send_initial(socket, config).await?;
+    let continuation = wire::read(socket, selection).await?;
     let server_first = authentication_payload(&continuation, 11)?;
     let server_nonce = attribute(server_first, b'r')?;
     if !server_nonce.starts_with(nonce.as_bytes()) || server_nonce.len() <= nonce.len() {
         return Err(Refusal::ServerNonce);
     }
     let salt = decode(attribute(server_first, b's')?)?;
-    let iterations = std::str::from_utf8(attribute(server_first, b'i')?)
-        .ok()
-        .and_then(|v| v.parse::<u32>().ok())
-        .filter(|v| ITERATIONS.contains(v))
-        .ok_or(Refusal::ScramIterations)?;
+    let iteration_bytes = attribute(server_first, b'i')?;
+    let iteration_text = std::str::from_utf8(iteration_bytes).map_err(|_| Refusal::ScramIterations)?;
+    let iterations = iteration_text.parse::<u32>().map_err(|_| Refusal::ScramIterations)?;
+    if !ITERATIONS.contains(&iterations) {
+        return Err(Refusal::ScramIterations);
+    }
     tracing::info!(nonce = ?nonce.as_bytes(), salt = ?salt.as_bytes(), iterations, server_first = ?server_first, "SCRAM server exchange");
     let password = Buffer::from_bytes(config.expose_field(/* (´[ROOT-cav:observe:secret-host-password]´) */))?;
-    let salted = derive(password, salt, iterations).await?;
+    let salted = derive(password, salt, iterations, selection).await?;
     let client_key = mac(
         salted.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-3]´) */),
         b"Client Key",
+        Place::ClientKey,
     )?;
     let mut stored = SecretBox::new(Box::new([0; 32]));
     pn_credential_derivation::stored_key(
         Input(client_key.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-4]´) */)),
         Output(stored.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-scram-login-5]´) */)),
     )
-    .map_err(|_| Refusal::ScramFormat)?;
+    .map_err(|_| {
+        lent(Place::StoredKey, FailureKind::Mac);
+        Refusal::ScramFormat
+    })?;
     let server_key = mac(
         salted.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-6]´) */),
         b"Server Key",
+        Place::ServerKey,
     )?;
     let mut final_without_proof = Exchange::from_bytes(b"c=biws,r=")?;
     final_without_proof.append(server_nonce)?;
@@ -280,6 +317,7 @@ pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result
     let signature = mac(
         stored.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-7]´) */),
         transcript.as_bytes(),
+        Place::ClientSignature,
     )?;
     let mut proof = [0; 32];
     for ((output, key), sig) in proof
@@ -295,19 +333,23 @@ pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result
     final_message.append(encoded_proof.as_bytes())?;
     let final_bytes = final_message.as_bytes();
     tracing::info!(transcript = ?transcript.as_bytes(), proof = ?proof, client_final = ?final_bytes, "SCRAM client exchange");
-    wire::send(socket, b'p', final_bytes).await?;
-    let server_final = wire::read(socket).await?;
+    wire::send(socket, b'p', final_bytes, selection).await?;
+    let server_final = wire::read(socket, selection).await?;
     let payload = authentication_payload(&server_final, 12)?;
     let signature = decode(attribute(payload, b'v')?)?;
     tracing::info!(server_signature = ?signature.as_bytes(), "SCRAM server signature");
     let mut verifier =
         Hmac::<Sha256>::new_from_slice(server_key.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-12]´) */))
-            .map_err(|_| Refusal::ScramFormat)?;
+            .map_err(|_| {
+                lent(Place::ServerVerification, FailureKind::Mac);
+                Refusal::ScramFormat
+            })?;
     verifier.update(transcript.as_bytes());
-    verifier
-        .verify_slice(signature.as_bytes())
-        .map_err(|_| Refusal::ServerSignature)?;
-    let success = wire::read(socket).await?;
+    verifier.verify_slice(signature.as_bytes()).map_err(|_| {
+        lent(Place::ServerVerification, FailureKind::Mac);
+        Refusal::ServerSignature
+    })?;
+    let success = wire::read(socket, selection).await?;
     if !authentication_payload(&success, 0)?.is_empty() {
         return Err(Refusal::Protocol);
     }
@@ -374,7 +416,7 @@ mod tests {
                 PERMIT_HOOK.lock().unwrap().push((started, receive));
                 let mut password = Buffer::from_bytes(b"public-permit-password").unwrap();
                 password.count_drop(std::sync::Arc::clone(&completed));
-                jobs.push(tokio::spawn(derive(password, Exchange::from_bytes(b"salt").unwrap(), 4096)));
+                jobs.push(tokio::spawn(derive(password, Exchange::from_bytes(b"salt").unwrap(), 4096, EnvironmentSelection::denied())));
                 tokio::time::timeout(std::time::Duration::from_secs(600), ready).await.expect("HANG awaiting initial derivation hook acknowledgement; last state=permit acquired, hook pending").unwrap();
                 releases.push(release);
             }
@@ -382,7 +424,7 @@ mod tests {
             let (started, mut ready) = tokio::sync::oneshot::channel();
             let (release_excess, receive) = std::sync::mpsc::channel();
             PERMIT_HOOK.lock().unwrap().push((started, receive));
-            let mut excess = Box::pin(derive(Buffer::from_bytes(b"public-permit-password").unwrap(), Exchange::from_bytes(b"salt").unwrap(), 4096));
+            let mut excess = Box::pin(derive(Buffer::from_bytes(b"public-permit-password").unwrap(), Exchange::from_bytes(b"salt").unwrap(), 4096, EnvironmentSelection::denied()));
             assert!(matches!(ready.try_recv(), Err(tokio::sync::oneshot::error::TryRecvError::Empty)));
             std::future::poll_fn(|cx| {
                 assert!(std::future::Future::poll(excess.as_mut(), cx).is_pending(), "excess derivation remains pending before a permit is released");
@@ -404,7 +446,7 @@ mod tests {
             drop(excess);
             assert!(matches!(ready.try_recv(), Err(tokio::sync::oneshot::error::TryRecvError::Empty)), "cancelled excess never enters the blocking pool");
             assert_eq!(PERMIT_HOOK.lock().unwrap().len(), 1, "cancelled excess leaves its hook queued");
-            let excess = tokio::spawn(derive(Buffer::from_bytes(b"public-permit-password").unwrap(), Exchange::from_bytes(b"salt").unwrap(), 4096));
+            let excess = tokio::spawn(derive(Buffer::from_bytes(b"public-permit-password").unwrap(), Exchange::from_bytes(b"salt").unwrap(), 4096, EnvironmentSelection::denied()));
             for release in releases { release.send(()).unwrap(); }
             tokio::time::timeout(std::time::Duration::from_secs(600), ready).await.expect("HANG awaiting excess derivation hook acknowledgement; last state=hook queued").unwrap();
             release_excess.send(()).unwrap();
@@ -441,21 +483,21 @@ mod tests {
                 let size = server.read_u32().await.unwrap();
                 let mut startup = vec![0; usize::try_from(size).unwrap()-4];
                 server.read_exact(&mut startup).await.unwrap();
-                wire::send(&mut server, b'R', b"\0\0\0\x0aSCRAM-SHA-256\0\0").await.unwrap();
-                let initial = wire::read_exchange(&mut server).await.unwrap();
+                wire::send(&mut server, b'R', b"\0\0\0\x0aSCRAM-SHA-256\0\0", EnvironmentSelection::denied()).await.unwrap();
+                let initial = wire::read_exchange(&mut server, EnvironmentSelection::denied()).await.unwrap();
                 let offset = initial.payload.windows(2).position(|v| v == b"r=").unwrap()+2;
                 let mut first = Vec::from(b"\0\0\0\x0br=".as_slice());
                 first.extend_from_slice(&initial.payload[offset..]);
                 first.extend_from_slice(b"-server,s=c2FsdA==,i=600000");
-                wire::send(&mut server, b'R', &first).await.unwrap();
-                let proof = wire::read_exchange(&mut server).await.unwrap();
+                wire::send(&mut server, b'R', &first, EnvironmentSelection::denied()).await.unwrap();
+                let proof = wire::read_exchange(&mut server, EnvironmentSelection::denied()).await.unwrap();
                 assert_eq!(proof.kind,b'p');
-                wire::send(&mut server,b'E',b"public fixture ends after proof").await.unwrap();
+                wire::send(&mut server,b'E',b"public fixture ends after proof", EnvironmentSelection::denied()).await.unwrap();
             });
             ready.await.unwrap();
             let (mut sending, mut receiving) = tokio::io::duplex(64);
-            let relay = tokio::spawn(async move { wire::send(&mut sending,b'D',b"public-progress").await.unwrap(); });
-            assert_eq!(wire::read_exchange(&mut receiving).await.unwrap().payload,b"public-progress");
+            let relay = tokio::spawn(async move { wire::send(&mut sending,b'D',b"public-progress", EnvironmentSelection::denied()).await.unwrap(); });
+            assert_eq!(wire::read_exchange(&mut receiving, EnvironmentSelection::denied()).await.unwrap().payload,b"public-progress");
             progress.send(()).unwrap();
             relay.await.unwrap();
             assert_eq!(login.await.unwrap(),Err(Refusal::Server(crate::ServerError::Uncertain(crate::Cause::Unrecognized))));
@@ -498,6 +540,7 @@ mod tests {
                     crate::secret::Buffer::from_bytes(b"public-fixture-password").unwrap(),
                     super::Exchange::from_bytes(b"public-fixture-salt").unwrap(),
                     600_000,
+                    super::EnvironmentSelection::denied(),
                 )
                 .await
                 .unwrap();
