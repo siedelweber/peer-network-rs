@@ -251,30 +251,9 @@
         },
         {
           "dependencies": [
-            "pn-document",
-            "pn-envelope",
-            "pn-cbor-serde",
-            "pn-cddl-serde"
-          ],
-          "name": "pn-oracle-types",
-          "optional": [
-            "pn-envelope/naming"
-          ],
-          "role": "Origin/Entry Docs, prefix names, display-order asset values and one-edge association; designed, implementation admission remains held"
-        },
-        {
-          "dependencies": [
             "pn-domain-types",
-            "pn-oracle-types"
-          ],
-          "name": "pn-oracle-reading",
-          "optional": [],
-          "role": "Pure fold, state, transition, preparation and four comparisons; designed, composition acquires and holds values"
-        },
-        {
-          "dependencies": [
-            "pn-domain-types",
-            "pn-oracle-types",
+            "imported oracle reading types",
+            "imported oracle witness types",
             "pn-document",
             "pn-cbor-serde",
             "pn-cddl-serde"
