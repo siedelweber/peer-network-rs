@@ -5,7 +5,9 @@ use std::fmt;
 
 use crate::comments::{Comment, CommentPosition, CommentValue};
 use crate::printer;
-use crate::schema::{Schema, SchemaBuildError, SchemaDraft, SchemaLimits, SchemaResource, Shape, parse_schema};
+#[cfg(debug_assertions)]
+use crate::schema::parse_schema;
+use crate::schema::{Schema, SchemaBuildError, SchemaDraft, SchemaLimits, SchemaResource, Shape};
 
 /// A refusal while writing a schema text projection.
 #[derive(Debug, thiserror::Error)]
@@ -125,6 +127,7 @@ pub(crate) fn frozen_text(shape: &Shape, comments: &[Comment], limits: SchemaLim
 /// # Errors
 /// Reports inability to read or compare the generated publication; it does not
 /// turn such inability into a mismatch.
+#[cfg(debug_assertions)]
 pub(crate) fn schema_publication_matches(schema: &Schema, text: &str) -> Result<bool, SchemaBuildError> {
     // Comments change the lexical work but not the grammar visits of the
     // already checked shape. Keep those visits and charge the actual text.
@@ -159,7 +162,7 @@ fn write_schema_inner(
         }
         Cow::Borrowed(schema.publication.as_str())
     };
-    #[cfg(any(test, debug_assertions))]
+    #[cfg(debug_assertions)]
     {
         let matches = schema_publication_matches(schema, &text)?;
         // (´[ROOT-inv:xchg:schema-publication]´) A checked publication reads as its held value.
@@ -218,6 +221,7 @@ mod tests {
     }
 
     /// ´test:unit:publication-comment-loss-panics´
+    #[cfg(debug_assertions)]
     #[test]
     #[should_panic(expected = "inv:xchg:schema-publication")]
     fn publication_comment_loss_panics() {
@@ -235,6 +239,7 @@ mod tests {
     }
 
     /// ´test:unit:readback-inability-returns-its-error´
+    #[cfg(debug_assertions)]
     #[test]
     fn readback_inability_returns_its_error() {
         let mut builder = SchemaBuilder::new(generous());

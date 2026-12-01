@@ -217,6 +217,7 @@ step test-cbor-profiles cargo test -p pn-cbor-serde --no-default-features --feat
 step lint-document cargo clippy -p pn-document --all-targets --no-deps --offline --locked --profile gate -- -D warnings
 step lint-envelope cargo clippy -p pn-envelope --all-targets --no-deps --offline --locked --profile gate -- -D warnings
 step build-workspace cargo build --workspace --offline --locked --profile gate
+step check-workspace-release cargo check --workspace --release --offline --locked
 step build-node-default cargo build -p pn --offline --locked --profile gate
 step build-node-no-default cargo build -p pn --no-default-features --offline --locked --profile gate
 step build-node-debug cargo build -p pn --no-default-features --features debug-observation \

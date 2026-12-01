@@ -156,7 +156,9 @@ impl From<PrintFailure> for SchemaBuildError {
 pub struct Shape {
     resolved: ResolvedSyntax,
     rules_text: String,
+    #[cfg(debug_assertions)]
     pub(crate) normalized: String,
+    #[cfg(debug_assertions)]
     pub(crate) parse_visits: usize,
 }
 
@@ -186,7 +188,9 @@ pub struct Schema {
     pub(crate) shape: Arc<Shape>,
     pub(crate) comments: Vec<Comment>,
     pub(crate) publication: String,
+    #[cfg(debug_assertions)]
     pub(crate) limits: SchemaLimits,
+    #[cfg(debug_assertions)]
     pub(crate) readback_allocation_bytes: usize,
 }
 
@@ -503,7 +507,9 @@ impl SchemaBuilder {
         Ok(Arc::new(Shape {
             resolved,
             rules_text: text,
+            #[cfg(debug_assertions)]
             normalized,
+            #[cfg(debug_assertions)]
             parse_visits,
         }))
     }
@@ -540,7 +546,9 @@ impl SchemaBuilder {
             shape,
             comments: std::mem::take(&mut self.comments),
             publication,
+            #[cfg(debug_assertions)]
             limits: self.limits,
+            #[cfg(debug_assertions)]
             readback_allocation_bytes,
         })
     }
