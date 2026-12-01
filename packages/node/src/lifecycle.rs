@@ -187,7 +187,7 @@ impl EditionInspection {
         command(facts.arguments, "edition")?;
         let (edition, source) = select_edition(facts)?;
         reserved_input(facts)?;
-        let supported = crate::admission::embedded_edition().is_ok_and(|embedded_pair| edition == embedded_pair);
+        let supported = edition == crate::admission::embedded_edition();
         Ok(Self {
             edition: edition.to_owned(),
             source,
@@ -682,7 +682,7 @@ impl Controller {
         #[cfg(not(test))]
         let result = ExecutionContext::checked_from_bootstrap(checked, self.cancelled.clone());
         let result = result.and_then(|context| {
-            let caps = context.lifecycle_caps()?;
+            let caps = context.lifecycle_caps();
             let started = self.preparation_at.ok_or(EntryError::Configuration)?;
             let deadline = started.checked_add(caps.shell_start).ok_or(EntryError::Configuration)?;
             self.caps = Some(caps);
@@ -1050,7 +1050,6 @@ impl Controller {
 
 fn entry_name(error: EntryError) -> &'static str {
     match error {
-        EntryError::LimitsUnadmitted => "LimitsUnadmitted",
         EntryError::Configuration => "Configuration",
         EntryError::DecoderContract => "DecoderContract",
         EntryError::ResponseLimit(_) => "ResponseLimit",
@@ -1218,6 +1217,7 @@ fn known_ceiling(key: &str) -> Option<&'static str> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::executor::DraftRefusal;
     use async_graphql::futures_util::FutureExt;
     use pn_interchange::{ResponseView, write_transport_response};
 
@@ -1634,7 +1634,7 @@ pub(crate) mod tests {
         };
         let embedded = format!("schema={};register={}", coordinate(&schema), coordinate(&register));
         assert_eq!(inspection.edition(), embedded);
-        assert_eq!(crate::admission::embedded_edition(), Ok(embedded));
+        assert_eq!(crate::admission::embedded_edition(), embedded);
         assert_eq!(
             (inspection.edition(), inspection.source()),
             (EDITION, EditionSource::Environment)
@@ -1837,12 +1837,15 @@ pub(crate) mod tests {
         let mut unsuccessful = prepared(false);
         assert!(unsuccessful.advance(Event::EndpointSetupFailed { at: 1 }).is_err());
         let pending = ExecutionContext::pending_unserved();
-        assert!(matches!(pending, Err(EntryError::LimitsUnadmitted)));
+        assert!(matches!(pending, Err(DraftRefusal::LimitsUnadmitted)));
         unsuccessful.construction_attempted = true;
         assert!(unsuccessful.advance(Event::EndpointSetupFailed { at: 1 }).is_err());
         assert_eq!(unsuccessful.state(), State::Constructing);
         let actions = unsuccessful
-            .advance(Event::Constructed { result: pending, at: 1 })
+            .advance(Event::Constructed {
+                result: Err(EntryError::Configuration),
+                at: 1,
+            })
             .expect("pending construction refusal");
         assert!(matches!(actions.first(), Some(Action::Close)));
         let mut constructing = prepared(true);
@@ -1893,23 +1896,26 @@ pub(crate) mod tests {
         }
     }
 
-    /// Claim: A pending build-owned register refuses construction before any byte entry or notification and yields runtime failure with empty stdout.
+    /// Claim: A test-only pending draft is privately refused, while a public construction refusal retires before byte dispatch or notification.
     /// ´claim:lifecycle:pending-lifecycle-cannot-start´
     /// ´test:unit:pending-lifecycle-cannot-start´
     #[test]
     fn pending_lifecycle_cannot_start() {
         let mut controller = prepared(false);
         let pending = ExecutionContext::pending_unserved();
-        assert!(matches!(pending, Err(EntryError::LimitsUnadmitted)));
+        assert!(matches!(pending, Err(DraftRefusal::LimitsUnadmitted)));
         controller.construction_attempted = true;
         let actions = controller
-            .advance(Event::Constructed { result: pending, at: 1 })
+            .advance(Event::Constructed {
+                result: Err(EntryError::Configuration),
+                at: 1,
+            })
             .expect("construction refusal");
         assert!(matches!(actions.first(), Some(Action::Close)));
         assert!(!actions.iter().any(|a| matches!(a, Action::Dispatch(_) | Action::Notify(_))));
         assert_eq!(
             retire_to_completion(&mut controller, 1, false),
-            (1, Some(Cause::EntryFailure("LimitsUnadmitted")), false)
+            (1, Some(Cause::EntryFailure("Configuration")), false)
         );
     }
 
@@ -2169,10 +2175,7 @@ pub(crate) mod tests {
         let mut capped = caps();
         capped.cancellation_drain = 200;
         let (mut controller, context, _) = starting_with_caps(capped);
-        assert_eq!(
-            context.lifecycle_caps().expect("admitted fixture").shell_start,
-            caps().shell_start
-        );
+        assert_eq!(context.lifecycle_caps().shell_start, caps().shell_start);
         controller.advance(Event::Stop { at: 10 }).expect("retirement");
         assert_eq!(controller.stop_deadline, Some(110));
         assert_eq!(controller.drain_deadline, Some(110));

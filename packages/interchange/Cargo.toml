@@ -10,6 +10,10 @@ workspace = true
 [features]
 naming = ["dep:blake3"]
 
+[[example]]
+name = "control_register"
+test = true
+
 [[bench]]
 name = "workload-transport"
 harness = false
@@ -33,6 +37,8 @@ criterion.workspace = true
 proptest.workspace = true
 # Test, bench and example JSON: independent vectors, evidence records and receipts; the document bridge carries no JSON codec.
 serde_json = { workspace = true }
+# The control-register publisher reads the authored TOML when generating its checked Rust projection.
+toml.workspace = true
 
 [[bench]]
 name = "foundation"

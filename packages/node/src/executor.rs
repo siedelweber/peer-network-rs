@@ -30,9 +30,7 @@ use crate::admission as admitted_source;
 /// the start outcome is unknown, and neither readiness nor rollback can be inferred.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryError {
-    /// The build-owned register still has a pending required value.
-    LimitsUnadmitted,
-    /// The build-owned schema and register cannot be agreed or selected.
+    /// A served context cannot be constructed without its checked bootstrap and controller.
     Configuration,
     /// A new decoder refusal has no decided message class.
     DecoderContract,
@@ -44,35 +42,14 @@ pub enum EntryError {
     ResponseValueUnsupported,
 }
 
-#[derive(Clone, Debug)]
-struct Limits {
-    #[cfg(test)]
-    schema_source: usize,
-    #[cfg(test)]
-    register_source: usize,
-    graphql_source: usize,
-    transport: usize,
-    decoded_bytes: usize,
-    decoded_items: usize,
-    cbor_nesting: usize,
-    input_nesting: usize,
-    decoding_work: usize,
-    lexical_tokens: usize,
-    source_nesting: usize,
-    selection_depth: usize,
-    root_selections: usize,
-    fields: usize,
-    aliases: usize,
-    fragment_work: usize,
-    resolver_work: usize,
-    response: usize,
-    concurrency: usize,
-    execution: usize,
-    cancellation_drain: usize,
-    shell_start: usize,
-    shell_stop: usize,
-    start_weight: usize,
+#[cfg(test)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DraftRefusal {
+    LimitsUnadmitted,
+    Configuration,
 }
+
+type Limits = crate::admission::Admitted;
 
 impl Limits {
     #[cfg(test)]
@@ -97,14 +74,14 @@ impl Limits {
             self.resolver_work,
             self.response,
             self.concurrency,
-            self.execution,
-            self.cancellation_drain,
-            self.shell_start,
-            self.shell_stop,
             self.start_weight,
         ]
         .into_iter()
         .all(|value| value > 0)
+            && self.execution > 0
+            && self.cancellation_drain > 0
+            && self.shell_start > 0
+            && self.shell_stop > 0
     }
 
     fn transport_limits(&self) -> TransportLimits {
@@ -177,8 +154,8 @@ impl ExecutionContext {
         self.dependency_validation_entered.load(Ordering::Acquire)
     }
 
-    pub(crate) fn lifecycle_caps(&self) -> Result<crate::lifecycle::Caps, EntryError> {
-        Ok(crate::lifecycle::Caps {
+    pub(crate) fn lifecycle_caps(&self) -> crate::lifecycle::Caps {
+        crate::lifecycle::Caps {
             transport: self.limits.transport,
             response: self.limits.response,
             decoded_bytes: self.limits.decoded_bytes,
@@ -186,17 +163,17 @@ impl ExecutionContext {
             input_nesting: self.limits.input_nesting,
             cbor_nesting: self.limits.cbor_nesting,
             decoding_work: self.limits.decoding_work,
-            shell_start: u64::try_from(self.limits.shell_start).map_err(|_| EntryError::Configuration)?,
-            shell_stop: u64::try_from(self.limits.shell_stop).map_err(|_| EntryError::Configuration)?,
-            cancellation_drain: u64::try_from(self.limits.cancellation_drain).map_err(|_| EntryError::Configuration)?,
-        })
+            shell_start: self.limits.shell_start,
+            shell_stop: self.limits.shell_stop,
+            cancellation_drain: self.limits.cancellation_drain,
+        }
     }
 
-    /// Validate the build-owned schema and register before constructing a served context.
+    /// A no-argument call has no checked bootstrap or controller and cannot construct a served context.
     /// (´[ROOT-amend:api:test-schema-plan]´)
     ///
     /// # Errors
-    /// Returns `LimitsUnadmitted` while a required register value is pending, or `Configuration` for a disagreement.
+    /// Returns `Configuration` because the required construction inputs are absent.
     #[tracing::instrument(
         name = "rule:observe:spans",
         fields(
@@ -208,7 +185,8 @@ impl ExecutionContext {
         ret
     )]
     pub fn served() -> Result<Self, EntryError> {
-        drop(admitted_source::embedded_limits().map_err(|()| EntryError::Configuration)?);
+        #[cfg(debug_assertions)]
+        let _ = admitted_source::embedded_limits();
         Err(EntryError::Configuration)
     }
 
@@ -217,35 +195,7 @@ impl ExecutionContext {
         cancelled: Arc<AtomicBool>,
     ) -> Result<Self, EntryError> {
         let admitted = admitted_source::embedded_limits().map_err(|()| EntryError::Configuration)?;
-        let value = |name| admitted.value(name).map_err(|()| EntryError::Configuration);
-        let limits = Limits {
-            #[cfg(test)]
-            schema_source: value("schema_source")?,
-            #[cfg(test)]
-            register_source: value("register_source")?,
-            graphql_source: value("graphql_source")?,
-            transport: value("transport")?,
-            decoded_bytes: value("decoded_bytes")?,
-            decoded_items: value("decoded_items")?,
-            cbor_nesting: value("cbor_nesting")?,
-            input_nesting: value("input_nesting")?,
-            decoding_work: value("decoding_work")?,
-            lexical_tokens: value("lexical_tokens")?,
-            source_nesting: value("source_nesting")?,
-            selection_depth: value("selection_depth")?,
-            root_selections: value("root_selections")?,
-            fields: value("fields")?,
-            aliases: value("aliases")?,
-            fragment_work: value("fragment_work")?,
-            resolver_work: value("resolver_work")?,
-            response: value("response")?,
-            concurrency: value("concurrency")?,
-            execution: value("execution")?,
-            cancellation_drain: value("cancellation_drain")?,
-            shell_start: value("shell_start")?,
-            shell_stop: value("shell_stop")?,
-            start_weight: admitted.start_weight(),
-        };
+        let limits = admitted;
         let start = StartInputs {
             selected_edition: bootstrap.edition().to_owned(),
             #[cfg(test)]
@@ -267,17 +217,17 @@ impl ExecutionContext {
             start,
             cancelled,
             active: AtomicUsize::new(0),
-            edition: admitted_source::embedded_edition().map_err(|()| EntryError::Configuration)?,
+            edition: admitted_source::embedded_edition(),
             #[cfg(test)]
             dependency_validation_entered: AtomicBool::new(false),
         })
     }
 
     #[cfg(test)]
-    pub(crate) fn pending_unserved() -> Result<(), EntryError> {
+    pub(crate) fn pending_unserved() -> Result<(), DraftRefusal> {
         match crate::admission::synthetic_pending(include_str!("../schema/control-register-draft.toml")) {
-            Ok(true) => Err(EntryError::LimitsUnadmitted),
-            Ok(false) | Err(()) => Err(EntryError::Configuration),
+            Ok(true) => Err(DraftRefusal::LimitsUnadmitted),
+            Ok(false) | Err(()) => Err(DraftRefusal::Configuration),
         }
     }
 
@@ -319,9 +269,9 @@ impl ExecutionContext {
             response: caps.response,
             concurrency: 1,
             execution: 1_000_000_000,
-            cancellation_drain: usize::try_from(caps.cancellation_drain).map_err(|_| EntryError::Configuration)?,
-            shell_start: usize::try_from(caps.shell_start).map_err(|_| EntryError::Configuration)?,
-            shell_stop: usize::try_from(caps.shell_stop).map_err(|_| EntryError::Configuration)?,
+            cancellation_drain: caps.cancellation_drain,
+            shell_start: caps.shell_start,
+            shell_stop: caps.shell_stop,
             start_weight: 1,
         };
         let mut context = Self::unserved(limits, start)?;
@@ -342,17 +292,17 @@ impl ExecutionContext {
             start,
             cancelled: Arc::new(AtomicBool::new(false)),
             active: AtomicUsize::new(0),
-            edition: admitted_source::embedded_edition().map_err(|()| EntryError::Configuration)?,
+            edition: admitted_source::embedded_edition(),
             dependency_validation_entered: AtomicBool::new(false),
         })
     }
 
     #[cfg(test)]
-    fn checked_unserved(draft: &str, limits: Limits, start: StartInputs) -> Result<Self, EntryError> {
+    fn checked_unserved(draft: &str, limits: Limits, start: StartInputs) -> Result<Self, DraftRefusal> {
         match crate::admission::synthetic_pending(draft) {
-            Ok(true) => Err(EntryError::LimitsUnadmitted),
-            Ok(false) => Self::unserved(limits, start),
-            Err(()) => Err(EntryError::Configuration),
+            Ok(true) => Err(DraftRefusal::LimitsUnadmitted),
+            Ok(false) => Self::unserved(limits, start).map_err(|_| DraftRefusal::Configuration),
+            Err(()) => Err(DraftRefusal::Configuration),
         }
     }
 }
@@ -1209,7 +1159,7 @@ async fn dispatch_graphql(
     ret
 )]
 pub async fn execute(bytes: &[u8], context: &ExecutionContext) -> Result<TransportMessage, EntryError> {
-    let nanoseconds = u64::try_from(context.limits.execution).map_err(|_| EntryError::Configuration)?;
+    let nanoseconds = context.limits.execution;
     let deadline = Instant::now()
         .checked_add(Duration::from_nanos(nanoseconds))
         .ok_or(EntryError::Configuration)?;
@@ -1912,7 +1862,7 @@ pub(crate) mod tests {
     fn pending_configuration_refuses() {
         assert!(matches!(
             ExecutionContext::pending_unserved(),
-            Err(EntryError::LimitsUnadmitted)
+            Err(DraftRefusal::LimitsUnadmitted)
         ));
         assert!(matches!(ExecutionContext::served(), Err(EntryError::Configuration)));
         let complete = DRAFT.replace("status = \"not-yet-admitted\"", "status = \"admitted\", value = 1");
@@ -1926,7 +1876,7 @@ pub(crate) mod tests {
             pending.replace_range(at..at + marker.len(), "status = \"not-yet-admitted\"");
             assert!(matches!(
                 ExecutionContext::checked_unserved(&pending, limits(), start()),
-                Err(EntryError::LimitsUnadmitted)
+                Err(DraftRefusal::LimitsUnadmitted)
             ));
         }
     }
@@ -1939,7 +1889,7 @@ pub(crate) mod tests {
         let bytes = request("mutation { start { ready edition failure } }");
         let mut limits = limits();
         limits.decoded_bytes = 1;
-        let context = context(limits.clone(), start());
+        let context = context(limits, start());
         let message = run(&bytes, &context).expect("bounded decoder error");
         assert_eq!(
             error_class(&message),
@@ -2182,7 +2132,7 @@ pub(crate) mod tests {
 
     pub(super) fn register_fixed_messages_fit_inner() {
         let caps = fixed_limits();
-        let context = context(caps.clone(), start());
+        let context = context(caps, start());
         let read_fixed = |bytes: &[u8]| {
             let mut usage = TransportUsage::default();
             Value::from_transport_bytes(bytes, caps.transport_limits(), &mut usage).expect("six-budget read-back")

@@ -252,6 +252,7 @@ step tests-node-fixture-debug cargo test -p pn --no-default-features --features 
 printf 'TESTS-OMITTED=pn-host:lib,doctests:service-or-unreviewed;pn-wallet:test-rpc:elements-service\n'
 step documents-generate cargo run -p documents --offline --locked --profile gate -- generate check
 step documents-render cargo run -p documents --offline --locked --profile gate -- render check
+step control-register-publication cargo run -p pn-interchange --example control_register --offline --locked --profile gate -- . check
 step labels-check "$LINTER_BIN" check --root .
 
 run_end=$(date -u +%s%N)

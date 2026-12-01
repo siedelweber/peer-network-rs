@@ -2219,6 +2219,7 @@ dependencies = [
  "proptest",
  "serde_json",
  "thiserror",
+ "toml",
  "tracing",
 ]
 

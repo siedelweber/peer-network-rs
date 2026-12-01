@@ -1,20 +1,28 @@
 // Build-owned schema and register admission for the checked construction route.
 // (´verif:node:admission´)
 
+#[cfg(any(test, debug_assertions))]
 use async_graphql_parser::{
     parse_schema,
     types::{TypeKind, TypeSystemDefinition},
 };
+#[cfg(any(test, debug_assertions))]
 use std::collections::{BTreeMap, BTreeSet};
+#[cfg(any(test, debug_assertions))]
 use toml::Value;
 
+#[cfg(any(test, debug_assertions))]
 const ARTIFACT: &[u8] = include_bytes!("../../interchange/schema/control.cbor");
+#[cfg(any(test, debug_assertions))]
 const SOURCE: &str = include_str!("../../interchange/schema/control.graphql");
+#[cfg(any(test, debug_assertions))]
 const REGISTER_SOURCE: &str = include_str!("../schema/control-register.toml");
+#[cfg(any(test, debug_assertions))]
 const REGISTER_ARTIFACT: &[u8] = include_bytes!("../../interchange/schema/control-register.cbor");
 #[cfg(test)]
 const DRAFT: &str = include_str!("../schema/control-register-draft.toml");
 
+#[cfg(any(test, debug_assertions))]
 #[derive(Debug, PartialEq, Eq)]
 enum Refusal {
     #[cfg(test)]
@@ -34,6 +42,7 @@ enum Refusal {
     Unserved,
 }
 
+#[cfg(any(test, debug_assertions))]
 #[derive(Debug, PartialEq, Eq)]
 struct Shape {
     query: String,
@@ -41,6 +50,7 @@ struct Shape {
     objects: BTreeMap<String, Vec<String>>,
 }
 
+#[cfg(any(test, debug_assertions))]
 fn schema(source: &str) -> Result<Shape, Refusal> {
     let parsed = parse_schema(source).map_err(|_| Refusal::SchemaSyntax)?;
     let mut roots = None;
@@ -92,6 +102,7 @@ fn schema(source: &str) -> Result<Shape, Refusal> {
     })
 }
 
+#[cfg(any(test, debug_assertions))]
 fn keys(table: &toml::Table, expected: &[&str]) -> Result<(), Refusal> {
     if table.keys().any(|key| !expected.contains(&key.as_str())) {
         return Err(Refusal::UnknownKey);
@@ -102,10 +113,12 @@ fn keys(table: &toml::Table, expected: &[&str]) -> Result<(), Refusal> {
     Ok(())
 }
 
+#[cfg(any(test, debug_assertions))]
 fn text<'a>(table: &'a toml::Table, name: &str) -> Result<&'a str, Refusal> {
     table.get(name).and_then(Value::as_str).ok_or(Refusal::RegisterShape)
 }
 
+#[cfg(any(test, debug_assertions))]
 fn strings(table: &toml::Table, name: &str) -> Result<Vec<String>, Refusal> {
     table
         .get(name)
@@ -116,6 +129,7 @@ fn strings(table: &toml::Table, name: &str) -> Result<Vec<String>, Refusal> {
         .collect()
 }
 
+#[cfg(any(test, debug_assertions))]
 fn fixed(table: &toml::Table, name: &str, value: &str) -> Result<(), Refusal> {
     if text(table, name)? != value {
         return Err(Refusal::RegisterShape);
@@ -123,6 +137,7 @@ fn fixed(table: &toml::Table, name: &str, value: &str) -> Result<(), Refusal> {
     Ok(())
 }
 
+#[cfg(any(test, debug_assertions))]
 fn limit(value: &Value, unit: &str) -> Result<bool, Refusal> {
     let table = value.as_table().ok_or(Refusal::RegisterShape)?;
     fixed(table, "unit", unit)?;
@@ -145,6 +160,7 @@ fn limit(value: &Value, unit: &str) -> Result<bool, Refusal> {
     }
 }
 
+#[cfg(any(test, debug_assertions))]
 fn operation_metadata(operation: &toml::Table) -> Result<(), Refusal> {
     keys(
         operation,
@@ -185,6 +201,7 @@ fn operation_metadata(operation: &toml::Table) -> Result<(), Refusal> {
     Ok(())
 }
 
+#[cfg(any(test, debug_assertions))]
 fn failure_metadata(operation: &toml::Table, conditions: &toml::Table) -> Result<(), Refusal> {
     let failures = [
         ("BootstrapInvalid", "public-bootstrap-validation"),
@@ -203,6 +220,7 @@ fn failure_metadata(operation: &toml::Table, conditions: &toml::Table) -> Result
     Ok(())
 }
 
+#[cfg(any(test, debug_assertions))]
 fn ceiling_metadata(ceilings: &toml::Table) -> Result<bool, Refusal> {
     let units = [
         ("schema_source", "utf8-bytes"),
@@ -246,6 +264,7 @@ fn ceiling_metadata(ceilings: &toml::Table) -> Result<bool, Refusal> {
     Ok(pending)
 }
 
+#[cfg(any(test, debug_assertions))]
 fn register(source: &str) -> Result<(Shape, bool), Refusal> {
     let table = source.parse::<toml::Table>().map_err(|_| Refusal::RegisterSyntax)?;
     keys(
@@ -309,6 +328,7 @@ fn register(source: &str) -> Result<(Shape, bool), Refusal> {
     ))
 }
 
+#[cfg(any(test, debug_assertions))]
 fn agree(source: &str, draft: &str) -> Result<bool, Refusal> {
     let schema = schema(source)?;
     let (register, pending) = register(draft)?;
@@ -318,41 +338,43 @@ fn agree(source: &str, draft: &str) -> Result<bool, Refusal> {
     Ok(pending)
 }
 
-const DECLARED: [(&str, i64); 23] = [
-    ("schema_source", 246),
-    ("register_source", 3107),
-    ("graphql_source", 512),
-    ("transport", 4096),
-    ("decoded_bytes", 65536),
-    ("decoded_items", 128),
-    ("input_nesting", 8),
-    ("cbor_nesting", 8),
-    ("decoding_work", 65536),
-    ("lexical_tokens", 128),
-    ("source_nesting", 8),
-    ("selection_depth", 2),
-    ("root_selections", 1),
-    ("fields", 16),
-    ("aliases", 8),
-    ("fragment_work", 8),
-    ("resolver_work", 1),
-    ("response", 4096),
-    ("concurrency", 1),
-    ("execution", 1_000_000_000),
-    ("cancellation_drain", 1_000_000_000),
-    ("shell_start", 5_000_000_000),
-    ("shell_stop", 5_000_000_000),
-];
+mod generated_control;
+use generated_control::ADMITTED;
+pub(crate) use generated_control::Admitted;
+#[cfg(debug_assertions)]
+use generated_control::{REGISTER_COORDINATE, SCHEMA_COORDINATE};
+#[cfg(debug_assertions)]
+static FIRST_USE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 
-#[derive(Debug)]
-pub(super) struct Admitted {
-    values: BTreeMap<String, usize>,
-    start_weight: usize,
-}
-
+#[cfg(test)]
 impl Admitted {
-    pub(super) fn value(&self, name: &str) -> Result<usize, ()> {
-        self.values.get(name).copied().ok_or(())
+    pub(super) fn value(&self, name: &str) -> Option<usize> {
+        Some(match name {
+            "schema_source" => self.schema_source,
+            "register_source" => self.register_source,
+            "graphql_source" => self.graphql_source,
+            "transport" => self.transport,
+            "decoded_bytes" => self.decoded_bytes,
+            "decoded_items" => self.decoded_items,
+            "cbor_nesting" => self.cbor_nesting,
+            "input_nesting" => self.input_nesting,
+            "decoding_work" => self.decoding_work,
+            "lexical_tokens" => self.lexical_tokens,
+            "source_nesting" => self.source_nesting,
+            "selection_depth" => self.selection_depth,
+            "root_selections" => self.root_selections,
+            "fields" => self.fields,
+            "aliases" => self.aliases,
+            "fragment_work" => self.fragment_work,
+            "resolver_work" => self.resolver_work,
+            "response" => self.response,
+            "concurrency" => self.concurrency,
+            "execution" => usize::try_from(self.execution).ok()?,
+            "cancellation_drain" => usize::try_from(self.cancellation_drain).ok()?,
+            "shell_start" => usize::try_from(self.shell_start).ok()?,
+            "shell_stop" => usize::try_from(self.shell_stop).ok()?,
+            _ => return None,
+        })
     }
 
     pub(super) fn start_weight(&self) -> usize {
@@ -360,6 +382,7 @@ impl Admitted {
     }
 }
 
+#[cfg(any(test, debug_assertions))]
 fn capacities(source: &str) -> Result<Admitted, Refusal> {
     if agree(SOURCE, source)? {
         return Err(Refusal::Capacity);
@@ -375,73 +398,99 @@ fn capacities(source: &str) -> Result<Admitted, Refusal> {
         let signed = row.get("value").and_then(Value::as_integer).ok_or(Refusal::Capacity)?;
         usize::try_from(signed).map_err(|_| Refusal::Capacity)
     };
-    let mut values = BTreeMap::new();
-    for (name, _) in DECLARED {
+    let get = |name: &str| -> Result<usize, Refusal> {
         let row = ceilings.get(name).and_then(Value::as_table).ok_or(Refusal::Capacity)?;
-        values.insert(name.to_owned(), read(row)?);
-    }
-    let start_weight = read(operation["work_weights"].as_table().ok_or(Refusal::Capacity)?)?;
-    let get = |name: &str| -> Result<usize, Refusal> { values.get(name).copied().ok_or(Refusal::Capacity) };
-    if get("decoded_bytes")? != get("transport")?.checked_mul(16).ok_or(Refusal::Capacity)?
-        || get("response")? != get("transport")?
-        || get("resolver_work")? < start_weight
-        || get("execution")? > get("shell_start")?
-        || get("cancellation_drain")? > get("shell_stop")?
+        read(row)
+    };
+    let get_duration = |name: &str| -> Result<u64, Refusal> {
+        let row = ceilings.get(name).and_then(Value::as_table).ok_or(Refusal::Capacity)?;
+        let signed = row.get("value").and_then(Value::as_integer).ok_or(Refusal::Capacity)?;
+        u64::try_from(signed).map_err(|_| Refusal::Capacity)
+    };
+    let admitted = Admitted {
+        schema_source: get("schema_source")?,
+        register_source: get("register_source")?,
+        graphql_source: get("graphql_source")?,
+        transport: get("transport")?,
+        decoded_bytes: get("decoded_bytes")?,
+        decoded_items: get("decoded_items")?,
+        input_nesting: get("input_nesting")?,
+        cbor_nesting: get("cbor_nesting")?,
+        decoding_work: get("decoding_work")?,
+        lexical_tokens: get("lexical_tokens")?,
+        source_nesting: get("source_nesting")?,
+        selection_depth: get("selection_depth")?,
+        root_selections: get("root_selections")?,
+        fields: get("fields")?,
+        aliases: get("aliases")?,
+        fragment_work: get("fragment_work")?,
+        resolver_work: get("resolver_work")?,
+        response: get("response")?,
+        concurrency: get("concurrency")?,
+        execution: get_duration("execution")?,
+        cancellation_drain: get_duration("cancellation_drain")?,
+        shell_start: get_duration("shell_start")?,
+        shell_stop: get_duration("shell_stop")?,
+        start_weight: read(operation["work_weights"].as_table().ok_or(Refusal::Capacity)?)?,
+    };
+    if admitted.decoded_bytes != admitted.transport.checked_mul(16).ok_or(Refusal::Capacity)?
+        || admitted.response != admitted.transport
+        || admitted.resolver_work < admitted.start_weight
+        || admitted.execution > admitted.shell_start
+        || admitted.cancellation_drain > admitted.shell_stop
+        || admitted.resolver_work
+            < admitted
+                .start_weight
+                .checked_mul(admitted.root_selections)
+                .ok_or(Refusal::Capacity)?
     {
         return Err(Refusal::Capacity);
-    }
-    if get("resolver_work")? < start_weight.checked_mul(get("root_selections")?).ok_or(Refusal::Capacity)? {
-        return Err(Refusal::Capacity);
-    }
-    for name in ["execution", "cancellation_drain", "shell_start", "shell_stop"] {
-        let nanos = u64::try_from(get(name)?).map_err(|_| Refusal::Capacity)?;
-        std::time::Instant::now()
-            .checked_add(std::time::Duration::from_nanos(nanos))
-            .ok_or(Refusal::Capacity)?;
-    }
-    Ok(Admitted { values, start_weight })
-}
-
-pub(super) fn embedded_limits() -> Result<Admitted, ()> {
-    let schema = pn_interchange::control_schema::decode(ARTIFACT).map_err(|_| ())?;
-    let source = pn_interchange::control_register::decode(REGISTER_ARTIFACT).map_err(|_| ())?;
-    if schema != SOURCE
-        || source != REGISTER_SOURCE
-        || pn_interchange::control_register::encode(&source).map_err(|_| ())? != REGISTER_ARTIFACT
-        || REGISTER_SOURCE.len() != 3107
-    {
-        return Err(());
-    }
-    let admitted = capacities(&source).map_err(|_| ())?;
-    let table = source.parse::<toml::Table>().map_err(|_| ())?;
-    let ceilings = table["ceilings"].as_table().ok_or(())?;
-    for (name, expected) in DECLARED {
-        let actual = ceilings
-            .get(name)
-            .and_then(Value::as_table)
-            .and_then(|row| row.get("value"))
-            .and_then(Value::as_integer)
-            .ok_or(())?;
-        if actual != expected {
-            return Err(());
-        }
-    }
-    if admitted.value("schema_source")? != SOURCE.len()
-        || admitted.value("register_source")? != REGISTER_SOURCE.len()
-        || admitted.start_weight != 1
-        || admitted.value("root_selections")? != 1
-        || admitted.value("concurrency")? != 1
-        || admitted.value("resolver_work")? != admitted.start_weight
-    {
-        return Err(());
     }
     Ok(admitted)
 }
 
-pub(super) fn embedded_edition() -> Result<String, ()> {
-    embedded_limits()?;
-    let schema = pn_interchange::Document::from_canonical_bytes(ARTIFACT).map_err(|_| ())?;
-    let register = pn_interchange::Document::from_canonical_bytes(REGISTER_ARTIFACT).map_err(|_| ())?;
+#[cfg(debug_assertions)]
+#[derive(Clone, Copy)]
+struct AgreementSources<'a> {
+    schema_source: &'a str,
+    register_source: &'a str,
+    schema_artifact: &'a [u8],
+    register_artifact: &'a [u8],
+}
+
+#[cfg(debug_assertions)]
+const EMBEDDED_SOURCES: AgreementSources<'static> = AgreementSources {
+    schema_source: SOURCE,
+    register_source: REGISTER_SOURCE,
+    schema_artifact: ARTIFACT,
+    register_artifact: REGISTER_ARTIFACT,
+};
+
+#[cfg(debug_assertions)]
+fn compiled_agreement(
+    compiled: Admitted,
+    schema_coordinate: &str,
+    register_coordinate: &str,
+    sources: AgreementSources<'_>,
+) -> bool {
+    let Ok(schema) = pn_interchange::control_schema::decode(sources.schema_artifact) else {
+        return false;
+    };
+    let Ok(source) = pn_interchange::control_register::decode(sources.register_artifact) else {
+        return false;
+    };
+    let Ok(reencoded) = pn_interchange::control_register::encode(&source) else {
+        return false;
+    };
+    let Ok(admitted) = capacities(&source) else {
+        return false;
+    };
+    let Ok(schema_document) = pn_interchange::Document::from_canonical_bytes(sources.schema_artifact) else {
+        return false;
+    };
+    let Ok(register_document) = pn_interchange::Document::from_canonical_bytes(sources.register_artifact) else {
+        return false;
+    };
     let coordinate = |document: &pn_interchange::Document| {
         let envelope = document.envelope();
         let version = envelope.version();
@@ -453,7 +502,53 @@ pub(super) fn embedded_edition() -> Result<String, ()> {
             version.patch()
         )
     };
-    Ok(format!("schema={};register={}", coordinate(&schema), coordinate(&register)))
+    schema == sources.schema_source
+        && source == sources.register_source
+        && reencoded == sources.register_artifact
+        && admitted == compiled
+        && admitted.schema_source == sources.schema_source.len()
+        && admitted.register_source == sources.register_source.len()
+        && admitted.root_selections == 1
+        && admitted.concurrency == 1
+        && admitted.start_weight == 1
+        && admitted.resolver_work == admitted.start_weight
+        && coordinate(&schema_document) == schema_coordinate
+        && coordinate(&register_document) == register_coordinate
+}
+
+#[cfg(debug_assertions)]
+fn check_compiled_once(
+    latch: &std::sync::OnceLock<bool>,
+    compiled: Admitted,
+    schema_coordinate: &str,
+    register_coordinate: &str,
+    sources: AgreementSources<'_>,
+) {
+    // (´[ROOT-inv:api:compiled-control-agreement]´)
+    let agrees = latch.get_or_init(|| compiled_agreement(compiled, schema_coordinate, register_coordinate, sources));
+    debug_assert!(*agrees, "inv:api:compiled-control-agreement");
+}
+
+pub(super) fn embedded_limits() -> Result<Admitted, ()> {
+    #[cfg(debug_assertions)]
+    {
+        check_compiled_once(&FIRST_USE, ADMITTED, SCHEMA_COORDINATE, REGISTER_COORDINATE, EMBEDDED_SOURCES);
+    }
+    for duration in [
+        generated_control::EXECUTION,
+        generated_control::CANCELLATION_DRAIN,
+        generated_control::SHELL_START,
+        generated_control::SHELL_STOP,
+    ] {
+        std::time::Instant::now().checked_add(duration).ok_or(())?;
+    }
+    Ok(ADMITTED)
+}
+
+pub(super) fn embedded_edition() -> String {
+    #[cfg(debug_assertions)]
+    check_compiled_once(&FIRST_USE, ADMITTED, SCHEMA_COORDINATE, REGISTER_COORDINATE, EMBEDDED_SOURCES);
+    generated_control::EDITION.to_owned()
 }
 
 #[cfg(test)]
@@ -789,4 +884,100 @@ fn register_generation_requires_complete_source() {
         REGISTER_ARTIFACT
     );
     assert_ne!(synthetic.as_bytes(), REGISTER_SOURCE.as_bytes());
+}
+
+/// The agreeing and changed projections reach the first-use predicate.
+/// ´test:unit:compiled-control-agreement´
+#[cfg(debug_assertions)]
+#[test]
+fn compiled_control_agreement() {
+    check_compiled_once(
+        &std::sync::OnceLock::new(),
+        ADMITTED,
+        SCHEMA_COORDINATE,
+        REGISTER_COORDINATE,
+        EMBEDDED_SOURCES,
+    );
+    assert!(embedded_limits().is_ok());
+}
+
+#[cfg(debug_assertions)]
+/// A changed capacity must reach the first-use agreement invariant.
+/// ´test:unit:changed-capacity-reaches-first-use´
+#[test]
+#[should_panic(expected = "inv:api:compiled-control-agreement")]
+fn changed_capacity_reaches_first_use() {
+    check_compiled_once(
+        &std::sync::OnceLock::new(),
+        Admitted { aliases: 9, ..ADMITTED },
+        SCHEMA_COORDINATE,
+        REGISTER_COORDINATE,
+        EMBEDDED_SOURCES,
+    );
+}
+
+#[cfg(debug_assertions)]
+/// A changed coordinate must reach the first-use agreement invariant.
+/// ´test:unit:changed-coordinate-reaches-first-use´
+#[test]
+#[should_panic(expected = "inv:api:compiled-control-agreement")]
+fn changed_coordinate_reaches_first_use() {
+    check_compiled_once(
+        &std::sync::OnceLock::new(),
+        ADMITTED,
+        "other@1.0.0",
+        REGISTER_COORDINATE,
+        EMBEDDED_SOURCES,
+    );
+}
+
+#[cfg(debug_assertions)]
+/// A changed weight must reach the first-use agreement invariant.
+/// ´test:unit:changed-weight-reaches-first-use´
+#[test]
+#[should_panic(expected = "inv:api:compiled-control-agreement")]
+fn changed_weight_reaches_first_use() {
+    let source = REGISTER_SOURCE
+        .replacen(
+            "work_weights = { status = \"admitted\", value = 1",
+            "work_weights = { status = \"admitted\", value = 2",
+            1,
+        )
+        .replacen(
+            "resolver_work = { status = \"admitted\", value = 1",
+            "resolver_work = { status = \"admitted\", value = 2",
+            1,
+        );
+    let artifact = pn_interchange::control_register::encode(&source).unwrap();
+    let sources = AgreementSources {
+        register_source: &source,
+        register_artifact: &artifact,
+        ..EMBEDDED_SOURCES
+    };
+    check_compiled_once(
+        &std::sync::OnceLock::new(),
+        Admitted {
+            start_weight: 2,
+            resolver_work: 2,
+            ..ADMITTED
+        },
+        SCHEMA_COORDINATE,
+        REGISTER_COORDINATE,
+        sources,
+    );
+}
+
+#[cfg(debug_assertions)]
+/// A changed register coordinate must reach the first-use agreement invariant.
+/// ´test:unit:changed-register-coordinate-reaches-first-use´
+#[test]
+#[should_panic(expected = "inv:api:compiled-control-agreement")]
+fn changed_register_coordinate_reaches_first_use() {
+    check_compiled_once(
+        &std::sync::OnceLock::new(),
+        ADMITTED,
+        SCHEMA_COORDINATE,
+        "other@1.0.0",
+        EMBEDDED_SOURCES,
+    );
 }
