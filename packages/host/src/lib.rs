@@ -1,4 +1,4 @@
-//! Secret-terminating transport under (´[ROOT-dec:storage:secret-shim]´).
+//! Database proxy transport under (´[ROOT-dec:storage:secret-shim]´).
 //! Persistence remains disabled pending independent integration review.
 
 #[cfg(test)]
@@ -325,19 +325,19 @@ pub enum Refusal {
     UnknownCase,
     /// Guarded transport remains held.
     HeldCase,
-    /// Private acquisition failed.
+    /// Connection-input acquisition failed.
     ConfigurationIo,
     /// The connection-only JSON did not satisfy its schema.
     ConfigurationSyntax,
     /// A fixed protocol representation bound was exceeded.
     RepresentationLimit,
-    /// This route avoids ordinary hostname storage in a resolver.
+    /// This first route accepts only numeric TCP endpoints.
     NumericEndpointRequired,
     /// Transport failure; the operating-system error is not retained.
     Transport,
     /// Invalid framing or message order.
     Protocol,
-    /// The server answered with a closed value translated inside the secret boundary.
+    /// The server answered with a closed value translated by the database proxy.
     /// During login before proof verification, the value is the configured peer's claim, not an authenticated server's fact.
     Server(ServerError),
     /// Cleartext password requests are forbidden.
@@ -366,7 +366,7 @@ pub enum Refusal {
     Entropy,
     /// The public placeholder driver handoff failed.
     DriverHandoff,
-    /// A private notice or quarantine ownership failure terminates the driver stream.
+    /// A diagnostic or diagnostic-ownership failure terminates the driver stream.
     PrivateDiagnostic,
     /// A server parameter is outside the declared public configuration.
     UnclassifiedParameter,
@@ -394,13 +394,11 @@ impl fmt::Display for Refusal {
 }
 impl std::error::Error for Refusal {}
 
-/// A whole, secret-typed server diagnostic; no string or serialization accessor.
+/// A proxy-retained decoded server diagnostic with ordinary Debug and no string or serialization accessor.
 /// (´def:host:private-server-diagnostic´)
-pub struct PrivateDiagnostic(Buffer);
+pub struct PrivateDiagnostic(Vec<u8>);
 impl fmt::Debug for PrivateDiagnostic {
-    /// Justified: Protocol and secret-carrier trait plumbing inherits the enclosing host operation; re-observation would duplicate content or format secret state.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // Borrow the buffer only through its role-only formatter.
         f.debug_tuple("PrivateDiagnostic").field(&self.0).finish()
     }
 }
@@ -411,7 +409,7 @@ impl fmt::Debug for PrivateDiagnostic {
 /// ```compile_fail
 /// fn raw(session: &pn_host::Session) { let _ = session.client(); }
 /// ```
-/// Unclassified server diagnostics stay secret-typed and close this stream.
+/// Diagnostic handling preserves the driver's continuation and refusal behavior.
 pub struct Session {
     client: storage::StatementClient,
     endpoint: CancellationEndpoint,
@@ -427,11 +425,17 @@ impl fmt::Debug for Session {
     /// Justified: Protocol and secret-carrier trait plumbing inherits the enclosing host operation; re-observation would duplicate content or format secret state.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Session")
-            .field("store_link_case", &"host-secured")
+            .field("client", &self.client)
             .field("connected", &!self.client.is_closed())
-            .field("private_state", &"[REDACTED]")
-            .field("persistence", &"disabled")
-            .finish_non_exhaustive()
+            .field("endpoint", &self.endpoint)
+            .field("backend_key", &self.backend_key)
+            .field("diagnostics", &self.diagnostics)
+            .field("last_refusal", &self.last_refusal)
+            .field("server_error", &self.server_error)
+            .field("store_requests", &self.store_requests)
+            .field("tasks", &self.tasks)
+            .field("end", &self.end)
+            .finish()
     }
 }
 impl Drop for Session {
@@ -470,10 +474,6 @@ impl Session {
         ),
         ret
     )]
-    // Caveat: Private startup-frame bytes are borrowed only for the ready-state check until comparison returns; the protocol check requires a slice.
-    // (´[ROOT-cav:observe:secret-host-lib-connect-buffer-1]´)
-    // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-    #[allow(clippy::disallowed_methods)]
     pub async fn connect(config: Configuration) -> Result<Self, Refusal> {
         let result = async {
             let mut socket = wire::Socket::open(&config).await?;
@@ -487,14 +487,16 @@ impl Session {
             let mut startup = Vec::new();
             loop {
                 let frame = wire::read(&mut socket).await?;
-                if frame.kind == b'E' {
-                    return Err(Refusal::Server(crate::server_error(&frame)));
-                }
-                if frame.kind == b'Z' {
-                    if frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-connect-buffer-1]´) */) != b"I" {
-                        return Err(Refusal::Protocol);
+                if let wire::Inbound::Exchange(exchange) = &frame {
+                    if exchange.kind == b'E' {
+                        return Err(Refusal::Server(crate::server_error(exchange)));
                     }
-                    break;
+                    if exchange.kind == b'Z' {
+                        if exchange.payload != b"I" {
+                            return Err(Refusal::Protocol);
+                        }
+                        break;
+                    }
                 }
                 if let Some(frame) = filter(frame, &key, &diagnostics, &server_error)? {
                     startup.push(frame);
@@ -626,7 +628,7 @@ impl Session {
         let mut socket = wire::Socket::open_cancellation(&self.endpoint).await?;
         write_cancellation(&mut socket, &packet, self.endpoint.selection()).await
     }
-    /// Take quarantined whole diagnostics without exposing their private bytes.
+    /// Take proxy-retained decoded service diagnostics through their retained capability.
     /// (´sig:host:private-diagnostics´)
     /// # Errors
     /// Refuses poisoned diagnostic ownership instead of formatting its contents.
@@ -674,48 +676,28 @@ async fn write_cancellation(
     stream.shutdown().await.map_err(|_| Refusal::Transport)
 }
 
-// Caveat: The placeholder buffer storage is lent to the shim read_exact for the bounded startup read; the mutable borrow ends when that awaited read completes because the reader requires a slice.
-// (´[ROOT-cav:observe:secret-host-lib-forward-buffer-1]´)
-// Caveat: The captured startup placeholder is lent to the exact public-placeholder equality check; the borrow ends at comparison because validating the driver handoff requires bytes.
-// (´[ROOT-cav:observe:secret-host-lib-forward-buffer-2]´)
-// Caveat: The retained classified-public startup frame is lent to wire::send toward the shim; the borrow ends when that awaited startup-frame send completes because wire framing requires bytes.
-// (´[ROOT-cav:observe:secret-host-lib-forward-buffer-3]´)
-// Caveat: The classified-public inbound frame is lent to wire::send toward the client after filtering; the borrow ends when that awaited relay send completes because wire framing requires bytes.
-// (´[ROOT-cav:observe:secret-host-lib-forward-buffer-4]´)
-// Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-#[allow(clippy::disallowed_methods)]
 async fn forward(
     mut shim: tokio::io::DuplexStream,
     socket: wire::Socket,
-    startup: Vec<wire::Frame>,
+    startup: Vec<wire::ExchangeFrame>,
     bridge_key: Arc<Mutex<Option<Buffer>>>,
     bridge_diagnostics: Arc<Mutex<Vec<PrivateDiagnostic>>>,
     refusal: Arc<Mutex<Option<Refusal>>>,
     server_error: Arc<Mutex<Option<ServerError>>>,
 ) -> Result<(), Refusal> {
     let length = shim.read_u32().await.map_err(|_| Refusal::DriverHandoff)?;
-    let mut placeholder = Buffer::new();
     let length = usize::try_from(length).map_err(|_| Refusal::DriverHandoff)?;
     if !(4..=1024).contains(&length) {
         return Err(Refusal::DriverHandoff);
     }
-    shim.read_exact(&mut placeholder.expose_storage(/* (´[ROOT-cav:observe:secret-host-lib-forward-buffer-1]´) */)[..length - 4])
-        .await
-        .map_err(|_| Refusal::DriverHandoff)?;
-    placeholder.set_length(length - 4)?;
-    if placeholder.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-forward-buffer-2]´) */)
-        != b"\0\x03\0\0client_encoding\0UTF8\0user\0pn_public_placeholder\0database\0pn_public_placeholder\0\0"
-    {
+    let mut placeholder = vec![0; length - 4];
+    shim.read_exact(&mut placeholder).await.map_err(|_| Refusal::DriverHandoff)?;
+    if placeholder != b"\0\x03\0\0client_encoding\0UTF8\0user\0pn_public_placeholder\0database\0pn_public_placeholder\0\0" {
         return Err(Refusal::DriverHandoff);
     }
     wire::send(&mut shim, b'R', &0_u32.to_be_bytes()).await?;
     for frame in startup {
-        wire::send(
-            &mut shim,
-            frame.kind,
-            frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-forward-buffer-3]´) */),
-        )
-        .await?;
+        wire::send(&mut shim, frame.kind, &frame.payload).await?;
     }
     wire::send(&mut shim, b'Z', b"I").await?;
     let (client_read, mut client_write) = tokio::io::split(shim);
@@ -730,12 +712,7 @@ async fn forward(
             let frame = wire::read(&mut server_read).await?;
             if let Some(frame) = filter(frame, &bridge_key, &bridge_diagnostics, &server_error)? {
                 observe_public_frame(&frame);
-                wire::send(
-                    &mut client_write,
-                    frame.kind,
-                    frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-forward-buffer-4]´) */),
-                )
-                .await?;
+                wire::send(&mut client_write, frame.kind, &frame.payload).await?;
             }
         }
     };
@@ -767,7 +744,7 @@ async fn forward(
 struct Relay {
     shim: tokio::io::DuplexStream,
     socket: wire::Socket,
-    startup: Vec<wire::Frame>,
+    startup: Vec<wire::ExchangeFrame>,
     key: Arc<Mutex<Option<Buffer>>>,
     diagnostics: Arc<Mutex<Vec<PrivateDiagnostic>>>,
     refusal: Arc<Mutex<Option<Refusal>>>,
@@ -776,7 +753,15 @@ struct Relay {
 impl fmt::Debug for Relay {
     /// Justified: Protocol and secret-carrier trait plumbing inherits the enclosing host operation; re-observation would duplicate content or format secret state.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Relay { role: store-session, value: [REDACTED] }")
+        f.debug_struct("Relay")
+            .field("shim", &self.shim)
+            .field("socket", &self.socket)
+            .field("startup", &self.startup)
+            .field("key", &self.key)
+            .field("diagnostics", &self.diagnostics)
+            .field("refusal", &self.refusal)
+            .field("server_error", &self.server_error)
+            .finish()
     }
 }
 struct Outbound {
@@ -785,9 +770,12 @@ struct Outbound {
     refusal: Arc<Mutex<Option<Refusal>>>,
 }
 impl fmt::Debug for Outbound {
-    /// Justified: Protocol and secret-carrier trait plumbing inherits the enclosing host operation; re-observation would duplicate content or format secret state.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Outbound { role: store-session, value: [REDACTED] }")
+        f.debug_struct("Outbound")
+            .field("client", &self.client)
+            .field("server", &self.server)
+            .field("refusal", &self.refusal)
+            .finish()
     }
 }
 
@@ -832,10 +820,6 @@ async fn relay(state: Relay) -> Result<(), Refusal> {
     ),
     ret
 )]
-// Caveat: Private outbound frame storage is borrowed for the authenticated socket write until it completes; the socket API requires a slice.
-// (´[ROOT-cav:observe:secret-host-lib-relay-outbound-buffer-1]´)
-// Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-#[allow(clippy::disallowed_methods)]
 async fn relay_outbound(state: Outbound) -> Result<(), Refusal> {
     let Outbound {
         mut client,
@@ -844,14 +828,9 @@ async fn relay_outbound(state: Outbound) -> Result<(), Refusal> {
     } = state;
     let result = async {
         loop {
-            let frame = wire::read(&mut client).await?;
+            let frame = wire::read_exchange(&mut client).await?;
             observe_public_frame(&frame);
-            wire::send(
-                &mut server,
-                frame.kind,
-                frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-relay-outbound-buffer-1]´) */),
-            )
-            .await?;
+            wire::send(&mut server, frame.kind, &frame.payload).await?;
             if frame.kind == b'X' {
                 return Ok(());
             }
@@ -866,22 +845,13 @@ async fn relay_outbound(state: Outbound) -> Result<(), Refusal> {
     result
 }
 
-// Caveat: Classified-public frame bytes are borrowed only to construct the full public observation after classification, ending when public_bytes returns; that representation API requires a slice.
-// (´[ROOT-cav:observe:secret-host-lib-observe-public-frame-buffer-1]´)
-// Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-#[allow(clippy::disallowed_methods)]
-fn observe_public_frame(frame: &wire::Frame) {
+fn observe_public_frame(frame: &wire::ExchangeFrame) {
     let operation = cli_common::observation::scope(
         "HOST",
         "sig:design:storage",
         "observe_public_frame",
         &if cli_common::observation::trace_enabled() {
-            Some((
-                frame.kind,
-                cli_common::observation::public_bytes(
-                    frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-observe-public-frame-buffer-1]´) */),
-                ),
-            ))
+            Some((frame.kind, cli_common::observation::public_bytes(&frame.payload)))
         } else {
             None
         },
@@ -890,13 +860,9 @@ fn observe_public_frame(frame: &wire::Frame) {
     operation.finish(&result);
 }
 
-// Caveat: The diagnostic frame is lent only to the severity-and-code classifier until its closed value is returned; the field parser requires bytes and retains neither a field nor a diagnostic copy.
-// (´[ROOT-cav:observe:secret-host-lib-server-error-buffer-1]´)
-// Justified: The private field parser requires a byte slice; only the closed error value leaves this borrow.
-#[allow(clippy::disallowed_methods)]
-fn server_error(frame: &wire::Frame) -> ServerError {
+fn server_error(frame: &wire::ExchangeFrame) -> ServerError {
     let operation = cli_common::observation::scope("HOST", "sig:design:storage", "server_error", &frame.kind);
-    let bytes = frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-server-error-buffer-1]´) */);
+    let bytes = frame.payload.as_slice();
     let mut severity = None;
     let mut code = None;
     let mut rest = bytes;
@@ -963,20 +929,25 @@ fn server_error(frame: &wire::Frame) -> ServerError {
     result
 }
 
-// Caveat: The parameter frame is lent to the session_authorization prefix predicate; the borrow ends when starts_with returns because private-role classification requires bytes.
-// (´[ROOT-cav:observe:secret-host-lib-filter-buffer-2]´)
-// Caveat: The parameter frame is lent to public_parameter for classification against its declared public forms; the borrow ends when that predicate returns because classification requires bytes.
-// (´[ROOT-cav:observe:secret-host-lib-filter-buffer-3]´)
-// Caveat: The diagnostic frame is lent to public_diagnostic for classification against its declared public fields; the borrow ends when that predicate returns because classification requires bytes.
-// (´[ROOT-cav:observe:secret-host-lib-filter-buffer-4]´)
-// Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-#[allow(clippy::disallowed_methods)]
 fn filter(
-    mut frame: wire::Frame,
+    frame: wire::Inbound,
     key: &Mutex<Option<Buffer>>,
     diagnostics: &Mutex<Vec<PrivateDiagnostic>>,
     answer: &Mutex<Option<ServerError>>,
-) -> Result<Option<wire::Frame>, Refusal> {
+) -> Result<Option<wire::ExchangeFrame>, Refusal> {
+    let frame = match frame {
+        wire::Inbound::Exchange(frame) => frame,
+        wire::Inbound::BackendKey(payload) => {
+            if payload.len() != 8 {
+                return Err(Refusal::Protocol);
+            }
+            *key.lock().map_err(|_| Refusal::Cancellation)? = Some(payload);
+            return Ok(Some(wire::Frame {
+                kind: b'K',
+                payload: vec![0, 0, 0, 1, 0, 0, 0, 2],
+            }));
+        }
+    };
     let value = (frame.kind == b'E').then(|| server_error(&frame));
     if let Some(value) = value {
         answer
@@ -985,27 +956,17 @@ fn filter(
             .get_or_insert(value);
     }
     match frame.kind {
-        b'K' => {
-            if frame.payload.len() != 8 {
-                return Err(Refusal::Protocol);
-            }
-            *key.lock().map_err(|_| Refusal::Cancellation)? = Some(frame.payload);
-            frame.payload = Buffer::from_bytes(&[0, 0, 0, 1, 0, 0, 0, 2])?;
-        }
-        b'S' if frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-filter-buffer-2]´) */).starts_with(b"session_authorization\0") =>
-        {
+        b'S' if frame.payload.starts_with(b"session_authorization\0") => {
             return Ok(None);
         }
-        b'S' if !public_parameter(frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-filter-buffer-3]´) */)) => {
+        b'S' if !public_parameter(&frame.payload) => {
             diagnostics
                 .lock()
                 .map_err(|_| Refusal::PrivateDiagnostic)?
                 .push(PrivateDiagnostic(frame.payload));
             return Err(Refusal::UnclassifiedParameter);
         }
-        b'E' | b'N'
-            if !public_diagnostic(frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-filter-buffer-4]´) */)) =>
-        {
+        b'E' | b'N' if !public_diagnostic(&frame.payload) => {
             diagnostics
                 .lock()
                 .map_err(|_| Refusal::PrivateDiagnostic)?
@@ -1017,8 +978,8 @@ fn filter(
     Ok(Some(frame))
 }
 
-// Startup GUCs can inherit private per-role configuration. Admit only a bounded
-// public vocabulary before the driver allocates ordinary parameter strings.
+// Preserve the admitted session-parameter vocabulary at the placeholder driver.
+// This continuation predicate does not classify exchange bytes for observation.
 fn public_parameter(bytes: &[u8]) -> bool {
     let Some(split) = bytes.iter().position(|value| *value == 0) else {
         return false;
@@ -1047,8 +1008,8 @@ fn public_parameter(bytes: &[u8]) -> bool {
     }
 }
 
-// Declassification is structural and deliberately closed: no searching for or
-// replacing private substrings. Other diagnostics stay whole and secret-owned.
+// This closed structural grammar decides placeholder-driver continuation.
+// All decoded diagnostics are ordinary proxy exchange, independent of this predicate.
 fn public_diagnostic(bytes: &[u8]) -> bool {
     let mut code: Option<&[u8]> = None;
     let mut message: Option<&[u8]> = None;
@@ -1085,37 +1046,32 @@ mod tests {
     use super::{Buffer, Refusal, filter};
     use std::sync::Mutex;
 
-    /// Claim: Backend keys and private session parameters are intercepted before driver allocation; an unclassified parameter or diagnostic is retained whole behind role-only Debug, while fixed public diagnostics retain their exact bytes.
+    /// Claim: Backend keys and session authorization are intercepted before driver allocation; unclassified parameters and diagnostics are retained whole, while fixed public diagnostics retain their exact bytes.
     /// ´claim:host:wire-filter-precedes-ordinary-driver-storage´
     /// ´test:unit:wire-filter-boundary´
     #[test]
     // Fixture-only secret boundary: Only this test constructs and consumes these fixture secrets.
-    // Caveat: The replacement backend-key fixture is lent to the assertion against the fixed public dummy bytes; the borrow ends at that assertion because exact equality requires a slice.
-    // (´[ROOT-cav:observe:secret-host-lib-wire-filter-boundary-buffer-1]´)
     // Caveat: The retained backend-key fixture is lent to the assertion against private! while its fixture mutex guard is held; the borrow ends at that assertion because exact equality requires a slice.
     // (´[ROOT-cav:observe:secret-host-lib-wire-filter-boundary-buffer-2]´)
-    // Caveat: The retained application-name fixture is lent to its exact preservation assertion; the borrow ends at that assertion because equality requires a slice.
-    // (´[ROOT-cav:observe:secret-host-lib-wire-filter-boundary-buffer-3]´)
-    // Caveat: The retained error-message fixture is lent to its exact preservation assertion; the borrow ends at that assertion because equality requires a slice.
-    // (´[ROOT-cav:observe:secret-host-lib-wire-filter-boundary-buffer-4]´)
-    // Caveat: The classified-public error fixture is lent to the assertion against its original public packet; the borrow ends at that assertion because exact equality requires a slice.
-    // (´[ROOT-cav:observe:secret-host-lib-wire-filter-boundary-buffer-5]´)
-    // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
+    // Justified: The retained backend key is protected and its fixture assertion needs bytes.
     #[allow(clippy::disallowed_methods)]
     fn wire_filter_boundary() {
         let key = Mutex::new(None);
         let diagnostics = Mutex::new(Vec::new());
-        let frame = |kind, bytes: &[u8]| crate::wire::Frame {
-            kind,
-            payload: Buffer::from_bytes(bytes).unwrap(),
+        let frame = |kind, bytes: &[u8]| {
+            if kind == b'K' {
+                crate::wire::Inbound::BackendKey(Buffer::from_bytes(bytes).unwrap())
+            } else {
+                crate::wire::Inbound::Exchange(crate::wire::Frame {
+                    kind,
+                    payload: bytes.to_vec(),
+                })
+            }
         };
         let dummy = filter(frame(b'K', b"private!"), &key, &diagnostics, &Mutex::new(None))
             .unwrap()
             .unwrap();
-        assert_eq!(
-            dummy.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-wire-filter-boundary-buffer-1]´) */),
-            [0, 0, 0, 1, 0, 0, 0, 2]
-        );
+        assert_eq!(dummy.payload, [0, 0, 0, 1, 0, 0, 0, 2]);
         assert_eq!(
             key.lock().unwrap().as_ref().unwrap().expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-wire-filter-boundary-buffer-2]´) */),
             b"private!"
@@ -1148,24 +1104,16 @@ mod tests {
             );
         }
         let retained = diagnostics.lock().unwrap();
-        assert_eq!(
-            retained[0].0.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-wire-filter-boundary-buffer-3]´) */),
-            b"application_name\0private_application\0"
-        );
-        assert_eq!(
-            retained[1].0.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-wire-filter-boundary-buffer-4]´) */),
-            b"Mprivate_error\0\0"
-        );
-        assert!(!format!("{retained:?}").contains("private_application"));
-        assert!(!format!("{retained:?}").contains("private_error"));
+        assert_eq!(retained[0].0, b"application_name\0private_application\0");
+        assert_eq!(retained[1].0, b"Mprivate_error\0\0");
+        assert!(!format!("{retained:?}").contains("[REDACTED]"));
         drop(retained);
         let public = [b"SERROR\0VERROR\0C".as_slice(), b"22012\0Mdivision by zero\0\0"].concat();
         assert_eq!(
             filter(frame(b'E', &public), &key, &diagnostics, &Mutex::new(None))
                 .unwrap()
                 .unwrap()
-                .payload
-                .expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-wire-filter-boundary-buffer-5]´) */),
+                .payload,
             public
         );
     }
@@ -1195,8 +1143,8 @@ mod tests {
             let startup = b"\0\x03\0\0client_encoding\0UTF8\0user\0pn_public_placeholder\0database\0pn_public_placeholder\0\0";
             driver.write_u32(u32::try_from(startup.len()).unwrap() + 4).await.unwrap();
             driver.write_all(startup).await.unwrap();
-            assert_eq!(crate::wire::read(&mut driver).await.unwrap().kind, b'R');
-            assert_eq!(crate::wire::read(&mut driver).await.unwrap().kind, b'Z');
+            assert_eq!(crate::wire::read_exchange(&mut driver).await.unwrap().kind, b'R');
+            assert_eq!(crate::wire::read_exchange(&mut driver).await.unwrap().kind, b'Z');
             match cause {
                 Refusal::RepresentationLimit => server.write_all(&[b'D', 0, 16, 0, 5]).await.unwrap(),
                 Refusal::Protocol => crate::wire::send(&mut server, b'K', b"bad").await.unwrap(),
@@ -1403,7 +1351,7 @@ mod server_error_value_tests {
 
 #[cfg(test)]
 mod server_error_classification_tests {
-    use super::{Buffer, Cause, Refusal, ServerError, filter, server_error};
+    use super::{Cause, Refusal, ServerError, filter, server_error};
     use std::sync::Mutex;
 
     fn frame(severity: Option<&str>, code: Option<&str>, message: &str) -> crate::wire::Frame {
@@ -1418,7 +1366,7 @@ mod server_error_classification_tests {
         bytes.push(0);
         crate::wire::Frame {
             kind: b'E',
-            payload: Buffer::from_bytes(&bytes).unwrap(),
+            payload: bytes,
         }
     }
 
@@ -1535,7 +1483,7 @@ mod server_error_classification_tests {
         fields.extend_from_slice(b"23505\0");
         let malformed = crate::wire::Frame {
             kind: b'E',
-            payload: Buffer::from_bytes(&fields).unwrap(),
+            payload: fields,
         };
         assert_eq!(
             server_error(&malformed),
@@ -1572,7 +1520,7 @@ mod server_error_classification_tests {
         ] {
             let input = crate::wire::Frame {
                 kind: b'E',
-                payload: Buffer::from_bytes(fields.as_bytes()).unwrap(),
+                payload: fields.into_bytes(),
             };
             assert_eq!(server_error(&input), expected, "diagnostic shape: {name}");
         }
@@ -1587,14 +1535,13 @@ mod server_error_classification_tests {
         for sentinel in ["constraint_sentinel_937", "relation_sentinel_684", "detail_sentinel_291"] {
             let input = crate::wire::Frame {
                 kind: b'E',
-                payload: Buffer::from_bytes(
+                payload: Vec::from(
                     format!(
                         "VERROR\0C{code}\0M{sentinel}\0D{sentinel}\0s{sentinel}\0t{sentinel}\0n{sentinel}\0\0",
                         code = "23505"
                     )
                     .as_bytes(),
-                )
-                .unwrap(),
+                ),
             };
             let value = server_error(&input);
             assert!(
@@ -1620,12 +1567,16 @@ mod server_error_classification_tests {
         let answer = Mutex::new(None);
         let first = ServerError::Failed(Cause::StatementRejected);
         let public = frame(Some("ERROR"), Some("22012"), "division by zero");
-        assert!(filter(public, &key, &diagnostics, &answer).unwrap().is_some());
+        assert!(
+            filter(crate::wire::Inbound::Exchange(public), &key, &diagnostics, &answer)
+                .unwrap()
+                .is_some()
+        );
         assert_eq!(*answer.lock().unwrap(), Some(first), "answer recorded before forwarding");
         let second = ServerError::Uncertain(Cause::Unavailable);
         assert_eq!(
             filter(
-                frame(Some("FATAL"), Some("57P01"), "private later error"),
+                crate::wire::Inbound::Exchange(frame(Some("FATAL"), Some("57P01"), "private later error")),
                 &key,
                 &diagnostics,
                 &answer
@@ -1638,7 +1589,7 @@ mod server_error_classification_tests {
         let private = ServerError::Failed(Cause::ConstraintViolation);
         assert_eq!(
             filter(
-                frame(Some("ERROR"), Some("23505"), "private constraint"),
+                crate::wire::Inbound::Exchange(frame(Some("ERROR"), Some("23505"), "private constraint")),
                 &key,
                 &diagnostics,
                 &answer
@@ -1655,7 +1606,7 @@ mod server_error_classification_tests {
         let mut notice = frame(Some("NOTICE"), Some("23505"), "private notice");
         notice.kind = b'N';
         assert_eq!(
-            filter(notice, &key, &diagnostics, &answer).err(),
+            filter(crate::wire::Inbound::Exchange(notice), &key, &diagnostics, &answer).err(),
             Some(Refusal::PrivateDiagnostic)
         );
         assert_eq!(*answer.lock().unwrap(), None, "notice is not an error answer");

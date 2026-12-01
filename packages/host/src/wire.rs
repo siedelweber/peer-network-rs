@@ -1,4 +1,4 @@
-//! Secret-owning wire framing and socket boundary.
+//! Wire framing and socket boundary with separate credential and ordinary exchange paths.
 use crate::{
     Configuration, Refusal,
     config::{CancellationEndpoint, EndpointField, EnvironmentField},
@@ -28,7 +28,11 @@ pub(crate) fn fixture_pair() -> (Socket, UnixStream) {
 impl fmt::Debug for Socket {
     /// Justified: Protocol and secret-carrier trait plumbing inherits the enclosing host operation; re-observation would duplicate content or format secret state.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Socket { role: store-transport, value: [REDACTED] }")
+        let transport = match &self.0 {
+            Transport::Unix(_) => "unix",
+            Transport::Tcp(_) => "tcp",
+        };
+        f.debug_struct("Socket").field("transport", &transport).finish()
     }
 }
 impl Socket {
@@ -109,34 +113,100 @@ impl AsyncWrite for Socket {
     }
 }
 
-pub(crate) struct Frame {
+#[derive(Debug)]
+pub(crate) struct Frame<P = Vec<u8>> {
     pub(crate) kind: u8,
-    pub(crate) payload: Buffer,
+    pub(crate) payload: P,
 }
-// Caveat: Incoming private frame bytes are acquired directly into protected storage until the socket read completes; the read API requires a mutable slice.
-// (´[ROOT-cav:observe:secret-host-wire-read-buffer-1]´)
-// Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-#[allow(clippy::disallowed_methods)]
-pub(crate) async fn read(stream: &mut (impl AsyncRead + Unpin)) -> Result<Frame, Refusal> {
+pub(crate) type ExchangeFrame = Frame<Vec<u8>>;
+#[cfg(test)]
+pub(crate) type ProtectedFrame = Frame<Buffer>;
+
+#[derive(Debug)]
+pub(crate) enum Inbound {
+    Exchange(ExchangeFrame),
+    BackendKey(Buffer),
+}
+
+async fn read_header(stream: &mut (impl AsyncRead + Unpin)) -> Result<(u8, usize), Refusal> {
     let kind = stream.read_u8().await.map_err(|_| Refusal::Transport)?;
     let length = stream.read_u32().await.map_err(|_| Refusal::Transport)?;
     let length = usize::try_from(length).map_err(|_| Refusal::RepresentationLimit)?;
     if !(4..=LIMIT + 4).contains(&length) {
         return Err(Refusal::RepresentationLimit);
     }
-    let mut payload = Buffer::with_capacity(length - 4);
+    Ok((kind, length - 4))
+}
+
+async fn read_ordinary(stream: &mut (impl AsyncRead + Unpin), length: usize) -> Result<Vec<u8>, Refusal> {
+    let mut payload = vec![0; length];
+    stream.read_exact(&mut payload).await.map_err(|_| Refusal::Transport)?;
+    Ok(payload)
+}
+
+// Caveat: The destination for real BackendKeyData, or isolated protected fixture material, is lent to read_exact until its future returns or is dropped with its work ended; the reader requires mutable bytes.
+// (´[ROOT-cav:observe:secret-host-wire-read-buffer-1]´)
+// Justified: The byte-oriented reader cannot accept protected output storage.
+#[allow(clippy::disallowed_methods)]
+async fn read_buffer(stream: &mut (impl AsyncRead + Unpin), length: usize) -> Result<Buffer, Refusal> {
+    let mut payload = Buffer::with_capacity(length);
     stream
-        .read_exact(&mut payload.expose_storage(/* (´[ROOT-cav:observe:secret-host-wire-read-buffer-1]´) */)[..length - 4])
+        .read_exact(&mut payload.expose_storage(/* (´[ROOT-cav:observe:secret-host-wire-read-buffer-1]´) */)[..length])
         .await
         .map_err(|_| Refusal::Transport)?;
-    payload.set_length(length - 4)?;
-    Ok(Frame { kind, payload })
+    payload.set_length(length)?;
+    Ok(payload)
 }
-// Caveat: Private encoded frame bytes are borrowed only for the socket write until it completes; the socket API requires a slice.
-// (´[ROOT-cav:observe:secret-host-wire-send-buffer-1]´)
-// Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-#[allow(clippy::disallowed_methods)]
+
+pub(crate) async fn read(stream: &mut (impl AsyncRead + Unpin)) -> Result<Inbound, Refusal> {
+    let (kind, length) = read_header(stream).await?;
+    if kind == b'K' {
+        Ok(Inbound::BackendKey(read_buffer(stream, length).await?))
+    } else {
+        Ok(Inbound::Exchange(Frame {
+            kind,
+            payload: read_ordinary(stream, length).await?,
+        }))
+    }
+}
+
+pub(crate) async fn read_exchange(stream: &mut (impl AsyncRead + Unpin)) -> Result<ExchangeFrame, Refusal> {
+    let (kind, length) = read_header(stream).await?;
+    Ok(Frame {
+        kind,
+        payload: read_ordinary(stream, length).await?,
+    })
+}
+
+#[cfg(test)]
+pub(crate) async fn read_protected(stream: &mut (impl AsyncRead + Unpin)) -> Result<ProtectedFrame, Refusal> {
+    let (kind, length) = read_header(stream).await?;
+    Ok(Frame {
+        kind,
+        payload: read_buffer(stream, length).await?,
+    })
+}
+
 pub(crate) async fn send(stream: &mut (impl AsyncWrite + Unpin), kind: u8, payload: &[u8]) -> Result<(), Refusal> {
+    if payload.len() > LIMIT {
+        return Err(Refusal::RepresentationLimit);
+    }
+    let length = u32::try_from(payload.len() + 4).map_err(|_| Refusal::RepresentationLimit)?;
+    let mut frame = Vec::with_capacity(payload.len() + 5);
+    frame.push(kind);
+    frame.extend_from_slice(&length.to_be_bytes());
+    frame.extend_from_slice(payload);
+    stream.write_all(&frame).await.map_err(|_| Refusal::Transport)?;
+    stream.flush().await.map_err(|_| Refusal::Transport)
+}
+
+#[cfg(test)]
+// Fixture-only secret boundary: Only this isolated provisioning fixture sends protected verifier material.
+// Caveat: Isolated provisioning fixture material, including the verifier record, is lent to the protected fixture socket write until write_all returns or is cancelled with its work ended; this fixture-only wire path requires bytes.
+// (´[ROOT-cav:observe:secret-host-wire-send-buffer-1]´)
+// Justified: The isolated fixture transport accepts bytes and cannot accept a protected carrier.
+#[allow(clippy::disallowed_methods)]
+pub(crate) async fn send_protected(stream: &mut (impl AsyncWrite + Unpin), kind: u8, payload: &[u8]) -> Result<(), Refusal> {
     if payload.len() > LIMIT {
         return Err(Refusal::RepresentationLimit);
     }
@@ -151,13 +221,19 @@ pub(crate) async fn send(stream: &mut (impl AsyncWrite + Unpin), kind: u8, paylo
         .map_err(|_| Refusal::Transport)?;
     stream.flush().await.map_err(|_| Refusal::Transport)
 }
-// Caveat: The private startup packet is lent to Socket::write_all; the borrow ends when the awaited write completes because the socket API requires a byte slice.
-// (´[ROOT-cav:observe:secret-host-wire-startup-buffer-2]´)
-// Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-#[allow(clippy::disallowed_methods)]
+
+fn append_startup(payload: &mut Vec<u8>, bytes: &[u8]) -> Result<(), Refusal> {
+    let end = payload.len().checked_add(bytes.len()).ok_or(Refusal::RepresentationLimit)?;
+    if end > LIMIT {
+        return Err(Refusal::RepresentationLimit);
+    }
+    payload.extend_from_slice(bytes);
+    Ok(())
+}
+
 pub(crate) async fn startup(stream: &mut Socket, config: &Configuration) -> Result<(), Refusal> {
-    let mut payload = Buffer::new();
-    payload.append(&196_608_u32.to_be_bytes())?;
+    let mut payload = Vec::new();
+    append_startup(&mut payload, &196_608_u32.to_be_bytes())?;
     for (name, value) in [
         (
             b"user".as_slice(),
@@ -174,19 +250,16 @@ pub(crate) async fn startup(stream: &mut Socket, config: &Configuration) -> Resu
         (b"application_name", b""),
         (b"search_path", b"\"$user\", public"),
     ] {
-        payload.append(name)?;
-        payload.append(&[0])?;
-        payload.append(value)?;
-        payload.append(&[0])?;
+        append_startup(&mut payload, name)?;
+        append_startup(&mut payload, &[0])?;
+        append_startup(&mut payload, value)?;
+        append_startup(&mut payload, &[0])?;
     }
-    payload.append(&[0])?;
+    append_startup(&mut payload, &[0])?;
     stream
         .write_u32(u32::try_from(payload.len() + 4).map_err(|_| Refusal::RepresentationLimit)?)
         .await
         .map_err(|_| Refusal::Transport)?;
-    stream
-        .write_all(payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-wire-startup-buffer-2]´) */))
-        .await
-        .map_err(|_| Refusal::Transport)?;
+    stream.write_all(&payload).await.map_err(|_| Refusal::Transport)?;
     stream.flush().await.map_err(|_| Refusal::Transport)
 }

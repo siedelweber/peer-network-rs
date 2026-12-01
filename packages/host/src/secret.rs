@@ -1,4 +1,4 @@
-//! Fixed-capacity secret-owned acquisition and protocol buffers.
+//! Fixed-capacity credential acquisition and cancellation-authority buffers.
 use secrecy::{ExposeSecret, ExposeSecretMut, SecretBox};
 use std::fmt;
 
@@ -49,14 +49,14 @@ impl Buffer {
     pub(crate) fn count_drop(&mut self, counter: std::sync::Arc<std::sync::atomic::AtomicUsize>) {
         self.drop_counter = Some(counter);
     }
-    // Caveat: The protocol-storage borrow is forwarded only through a separately labelled host consumer, including classified-public observation after classification; these reviewed consumers require slices rather than a secret container.
+    // Caveat: Role-owned bytes are lent to the named credential or cancellation consumer until that consumer and its started work complete; the byte-oriented consumer cannot accept Buffer.
     // (´[ROOT-cav:observe:secret-host-secret-bytes-1]´)
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
     pub(crate) fn expose_bytes(&self) -> &[u8] {
         &self.bytes.expose_secret(/* (´[ROOT-cav:observe:secret-host-secret-bytes-1]´) */)[..self.length]
     }
-    // Caveat: The mutable private buffer goes only to acquisition or encoding into protected storage; the byte-oriented APIs cannot accept the container.
+    // Caveat: Role-owned output storage is lent to the named acquisition or derivation consumer until that consumer and its started work complete; the mutable destination API requires bytes.
     // (´[ROOT-cav:observe:secret-host-secret-storage-1]´)
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
@@ -73,7 +73,7 @@ impl Buffer {
         self.length = length;
         Ok(())
     }
-    // Caveat: Incoming private bytes are copied directly into protected storage through a borrow ending when copying returns; the container has no bounded append operation.
+    // Caveat: The destination of a credential or cancellation aggregate is borrowed for the bounded append until copying returns; the copy requires mutable storage and the source keeps its own loan.
     // (´[ROOT-cav:observe:secret-host-secret-append-2]´)
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]

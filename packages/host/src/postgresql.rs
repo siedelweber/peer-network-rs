@@ -57,7 +57,7 @@ async fn constraint_answer() {
     assert!(session.client().is_closed(), "private error ends the stream");
     let diagnostics = session.private_diagnostics().unwrap();
     assert_eq!(diagnostics.len(), 1);
-    let rendered = format!("{expected} {expected:?} {error} {error:?} {session:?} {diagnostics:?}");
+    let rendered = format!("{expected} {expected:?} {error} {error:?} {session:?}");
     for sentinel in [
         "private_error_relation_983",
         "private_error_constraint_284",
@@ -68,6 +68,7 @@ async fn constraint_answer() {
             "no diagnostic content in public representations"
         );
     }
+    assert!(!format!("{diagnostics:?}").contains("[REDACTED]"));
 }
 
 /// Claim: A native private unique-constraint error publishes Failed(ConstraintViolation) before the driver returns, ends the relay with that value, and a take clears it; the driver error and public formatting retain none of the three distinct private diagnostic sentinels.
@@ -241,7 +242,8 @@ async fn notice_answer() {
         .unwrap_err();
     assert_eq!(session.take_server_error(), None, "a private notice is not an error answer");
     assert_eq!(session.last_refusal(), Some(Refusal::PrivateDiagnostic));
-    assert!(!format!("{error:?} {error} {:?}", session.private_diagnostics().unwrap()).contains("private_role_fixture_731"));
+    assert!(!format!("{error:?} {error}").contains("private_role_fixture_731"));
+    assert!(!format!("{:?}", session.private_diagnostics().unwrap()).contains("[REDACTED]"));
 }
 
 /// Claim: A native private notice terminates the relay as `PrivateDiagnostic` and records no server-error value.
@@ -418,8 +420,7 @@ fn private_server_echo() {
             assert!(!format!("{error:?} {error}").contains("private_role_fixture_731"));
             let private = session.private_diagnostics().unwrap();
             assert_eq!(private.len(), 1);
-            assert!(format!("{private:?}").contains("[REDACTED]"));
-            assert!(!format!("{private:?}").contains("private_role_fixture_731"));
+            assert!(!format!("{private:?}").contains("[REDACTED]"));
         }
     });
 }

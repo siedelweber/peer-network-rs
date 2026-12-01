@@ -30,7 +30,7 @@ enum PublicFrame {
 // (´[ROOT-cav:observe:secret-host-credential-inventory-readback]´)
 // Justified: Only the admitted public inventory result and completion classes leave the protected response parser.
 #[allow(clippy::disallowed_methods)]
-fn public_frame(frame: &wire::Frame) -> Result<PublicFrame, Refusal> {
+fn public_frame(frame: &wire::ProtectedFrame) -> Result<PublicFrame, Refusal> {
     let bytes = frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-inventory-readback]´) */);
     match frame.kind {
         b'1' if bytes.is_empty() => Ok(PublicFrame::Parsed),
@@ -64,7 +64,7 @@ impl RawSession {
             scram::login(&mut socket, &config).await.map_err(|_| Refusal::Transport)?;
             let mut key = false;
             loop {
-                let frame = wire::read(&mut socket).await.map_err(|_| Refusal::Transport)?;
+                let frame = wire::read_protected(&mut socket).await.map_err(|_| Refusal::Transport)?;
                 match frame.kind {
                     // Neither startup parameter bytes nor the real cancellation key
                     // leave protected storage. Inventory reads establish public state.
@@ -90,7 +90,7 @@ impl RawSession {
         let mut message = sql.as_bytes().to_vec();
         message.push(0);
         tokio::time::timeout(Duration::from_secs(600), async {
-            wire::send(&mut self.socket, b'Q', &message)
+            wire::send_protected(&mut self.socket, b'Q', &message)
                 .await
                 .map_err(|_| Refusal::Transport)?;
             let mut description = false;
@@ -98,7 +98,7 @@ impl RawSession {
             let mut completion = false;
             let mut error = false;
             loop {
-                let frame = wire::read(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
+                let frame = wire::read_protected(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
                 if frame.kind == b'E' {
                     error = true;
                     continue;
@@ -140,17 +140,17 @@ impl RawSession {
         parse.extend_from_slice(OUTER.as_bytes());
         parse.extend_from_slice(&[0, 0, 1, 0, 0, 0, 25]);
         tokio::time::timeout(Duration::from_secs(600), async {
-            wire::send(&mut self.socket, b'P', &parse)
+            wire::send_protected(&mut self.socket, b'P', &parse)
                 .await
                 .map_err(|_| Refusal::Transport)?;
-            wire::send(&mut self.socket, b'S', &[])
+            wire::send_protected(&mut self.socket, b'S', &[])
                 .await
                 .map_err(|_| Refusal::Transport)?;
-            let parsed = wire::read(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
+            let parsed = wire::read_protected(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
             if public_frame(&parsed)? != PublicFrame::Parsed {
                 return Err(Refusal::Protocol);
             }
-            let ready = wire::read(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
+            let ready = wire::read_protected(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
             if public_frame(&ready)? != PublicFrame::Ready {
                 return Err(Refusal::Protocol);
             }
@@ -161,7 +161,7 @@ impl RawSession {
     }
 
     async fn close(mut self) -> Result<(), Refusal> {
-        tokio::time::timeout(Duration::from_secs(600), wire::send(&mut self.socket, b'X', &[]))
+        tokio::time::timeout(Duration::from_secs(600), wire::send_protected(&mut self.socket, b'X', &[]))
             .await
             .expect("HANG awaiting credential raw termination; last state=public terminate")
             .map_err(|_| Refusal::Transport)
@@ -435,7 +435,7 @@ fn public_facts() {
         (b'E', b"public diagnostic".as_slice(), Err(Refusal::Protocol)),
         (b'K', b"public!!".as_slice(), Err(Refusal::Protocol)),
     ] {
-        let frame = wire::Frame {
+        let frame = wire::ProtectedFrame {
             kind,
             payload: crate::secret::Buffer::from_bytes(bytes).unwrap(),
         };
@@ -567,7 +567,7 @@ fn bind_parameter(verifier: &crate::secret::Buffer) -> Result<crate::secret::Buf
 // Justified: The existing protected wire sender requires a byte slice.
 #[allow(clippy::disallowed_methods)]
 async fn send_parameter(socket: &mut wire::Socket, bind: &crate::secret::Buffer) -> Result<(), Refusal> {
-    wire::send(
+    wire::send_protected(
         socket,
         b'B',
         bind.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-parameter-send]´) */),
@@ -581,7 +581,7 @@ async fn send_parameter(socket: &mut wire::Socket, bind: &crate::secret::Buffer)
 // (´[ROOT-cav:observe:secret-host-credential-error-class]´)
 // Justified: SQLSTATE field classification requires a byte slice.
 #[allow(clippy::disallowed_methods)]
-fn error_class(frame: &wire::Frame) -> Refusal {
+fn error_class(frame: &wire::ProtectedFrame) -> Refusal {
     let bytes = frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-error-class]´) */);
     if frame.kind != b'E' || bytes.last() != Some(&0) {
         return Refusal::Protocol;
@@ -621,7 +621,7 @@ fn error_class(frame: &wire::Frame) -> Refusal {
 // (´[ROOT-cav:observe:secret-host-credential-readback-parse]´)
 // Justified: The protocol field boundary must be checked before a protected copy.
 #[allow(clippy::disallowed_methods)]
-fn verifier_field(frame: &wire::Frame) -> Result<(usize, usize), Refusal> {
+fn verifier_field(frame: &wire::ProtectedFrame) -> Result<(usize, usize), Refusal> {
     let bytes = frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-readback-parse]´) */);
     if frame.kind != b'D' || bytes.len() != 141 || bytes[..6] != [0, 1, 0, 0, 0, 135] {
         return Err(Refusal::Protocol);
@@ -634,7 +634,7 @@ fn verifier_field(frame: &wire::Frame) -> Result<(usize, usize), Refusal> {
 // (´[ROOT-cav:observe:secret-host-credential-readback-copy]´)
 // Justified: The protected append consumer requires the validated field slice.
 #[allow(clippy::disallowed_methods)]
-fn copy_verifier(frame: &wire::Frame) -> Result<crate::secret::Buffer, Refusal> {
+fn copy_verifier(frame: &wire::ProtectedFrame) -> Result<crate::secret::Buffer, Refusal> {
     let (start, length) = verifier_field(frame)?;
     crate::secret::Buffer::from_bytes(
         &frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-readback-copy]´) */)[start..start + length],
@@ -689,18 +689,18 @@ fn contains(buffer: &crate::secret::Buffer, public: &[u8]) -> bool {
 }
 
 impl RawSession {
-    async fn rows(&mut self, sql: &str) -> Result<Vec<wire::Frame>, Refusal> {
+    async fn rows(&mut self, sql: &str) -> Result<Vec<wire::ProtectedFrame>, Refusal> {
         let mut public = sql.as_bytes().to_vec();
         public.push(0);
         tokio::time::timeout(Duration::from_secs(600), async {
-            wire::send(&mut self.socket, b'Q', &public)
+            wire::send_protected(&mut self.socket, b'Q', &public)
                 .await
                 .map_err(|_| Refusal::Transport)?;
             let mut rows = Vec::new();
             let mut error = None;
             let mut complete = false;
             loop {
-                let frame = wire::read(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
+                let frame = wire::read_protected(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
                 match frame.kind {
                     b'T' | b'D' => rows.push(frame),
                     b'E' => error = Some(error_class(&frame)),
@@ -731,14 +731,14 @@ impl RawSession {
                 OUTER.as_bytes()
             });
             parse.extend_from_slice(&[0, 0, 1, 0, 0, 0, 25]);
-            wire::send(&mut self.socket, b'P', &parse)
+            wire::send_protected(&mut self.socket, b'P', &parse)
                 .await
                 .map_err(|_| Refusal::Transport)?;
             send_parameter(&mut self.socket, &bind_parameter(verifier)?).await?;
-            wire::send(&mut self.socket, b'E', &[0, 0, 0, 0, 0])
+            wire::send_protected(&mut self.socket, b'E', &[0, 0, 0, 0, 0])
                 .await
                 .map_err(|_| Refusal::Transport)?;
-            wire::send(&mut self.socket, b'S', &[])
+            wire::send_protected(&mut self.socket, b'S', &[])
                 .await
                 .map_err(|_| Refusal::Transport)?;
             let mut parsed = false;
@@ -746,7 +746,7 @@ impl RawSession {
             let mut completed = false;
             let mut error = None;
             loop {
-                let frame = wire::read(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
+                let frame = wire::read_protected(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
                 match frame.kind {
                     b'1' if !parsed && public_frame(&frame)? == PublicFrame::Parsed => parsed = true,
                     b'2' if parsed && !bound && frame.payload.len() == 0 => bound = true,
@@ -759,20 +759,20 @@ impl RawSession {
             }
             // The unnamed portal and statement have separate explicit Close messages.
             for target in *b"PS" {
-                wire::send(&mut self.socket, b'C', &[target, 0])
+                wire::send_protected(&mut self.socket, b'C', &[target, 0])
                     .await
                     .map_err(|_| Refusal::Transport)?;
             }
-            wire::send(&mut self.socket, b'S', &[])
+            wire::send_protected(&mut self.socket, b'S', &[])
                 .await
                 .map_err(|_| Refusal::Transport)?;
             for _ in 0..2 {
-                let frame = wire::read(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
+                let frame = wire::read_protected(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
                 if frame.kind != b'3' || frame.payload.len() != 0 {
                     return Err(Refusal::Protocol);
                 }
             }
-            let ready = wire::read(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
+            let ready = wire::read_protected(&mut self.socket).await.map_err(|_| Refusal::Transport)?;
             if public_frame(&ready)? != PublicFrame::Ready {
                 return Err(Refusal::Protocol);
             }
@@ -809,7 +809,7 @@ fn public_wire_vectors() {
         let bind = bind_parameter(&value).unwrap();
         let (mut socket, mut peer) = wire::fixture_pair();
         send_parameter(&mut socket, &bind).await.unwrap();
-        let frame = wire::read(&mut peer).await.unwrap();
+        let frame = wire::read_protected(&mut peer).await.unwrap();
         let mut expected = vec![0, 0, 0, 0, 0, 1, 0, 0, 0, 135];
         expected.extend_from_slice(PUBLIC_VERIFIER);
         expected.extend_from_slice(&[0, 0]);
@@ -824,7 +824,7 @@ fn public_wire_vectors() {
 fn readback_vectors() {
     let mut public = vec![0, 1, 0, 0, 0, 135];
     public.extend_from_slice(PUBLIC_VERIFIER);
-    let frame = wire::Frame {
+    let frame = wire::ProtectedFrame {
         kind: b'D',
         payload: crate::secret::Buffer::from_bytes(&public).unwrap(),
     };
@@ -840,7 +840,7 @@ fn readback_vectors() {
         "unequal protected buffers refuse"
     );
     for bytes in [&public[..public.len() - 1], b"\0\x01\xff\xff\xff\xff", b"\0\x02\0\0\0\x00"] {
-        let invalid = wire::Frame {
+        let invalid = wire::ProtectedFrame {
             kind: b'D',
             payload: crate::secret::Buffer::from_bytes(bytes).unwrap(),
         };
@@ -853,7 +853,7 @@ fn readback_vectors() {
     for (offset, value) in [(1, 2), (5, 134)] {
         let mut changed = public.clone();
         changed[offset] = value;
-        let invalid = wire::Frame {
+        let invalid = wire::ProtectedFrame {
             kind: b'D',
             payload: crate::secret::Buffer::from_bytes(&changed).unwrap(),
         };
@@ -863,7 +863,7 @@ fn readback_vectors() {
             "read-back field header refuses"
         );
     }
-    let invalid = wire::Frame {
+    let invalid = wire::ProtectedFrame {
         kind: b'T',
         payload: crate::secret::Buffer::from_bytes(&public).unwrap(),
     };
@@ -876,7 +876,7 @@ fn readback_vectors() {
         (b"C\x32\x32\x30\x32\x33", Refusal::Protocol),
     ] {
         assert_eq!(
-            error_class(&wire::Frame {
+            error_class(&wire::ProtectedFrame {
                 kind: b'E',
                 payload: crate::secret::Buffer::from_bytes(bytes).unwrap()
             }),
@@ -939,7 +939,7 @@ fn custody_vectors() {
     }
 }
 
-fn search_views(frames: Vec<wire::Frame>) {
+fn search_views(frames: Vec<wire::ProtectedFrame>) {
     for frame in frames {
         assert!(
             !contains(&frame.payload, PUBLIC_VERIFIER),

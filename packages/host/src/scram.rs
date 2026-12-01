@@ -111,11 +111,10 @@ fn mac(key: &[u8], bytes: &[u8]) -> Result<SecretBox<[u8; 32]>, Refusal> {
     .map_err(|_| Refusal::ScramFormat)?;
     Ok(output)
 }
-// Caveat: The generic inbound frame may hold backend key data or unclassified server diagnostics until frames are separated; this borrow validates an authentication payload and ends with the caller's use.
-// (´[ROOT-cav:observe:secret-host-scram-authentication-buffer-1]´)
-// Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-#[allow(clippy::disallowed_methods)]
-fn authentication_payload(frame: &wire::Frame, expected: u32) -> Result<&[u8], Refusal> {
+fn authentication_payload(frame: &wire::Inbound, expected: u32) -> Result<&[u8], Refusal> {
+    let wire::Inbound::Exchange(frame) = frame else {
+        return Err(Refusal::Protocol);
+    };
     if frame.kind != b'R' {
         return Err(if frame.kind == b'E' {
             Refusal::Server(crate::server_error(frame))
@@ -123,7 +122,7 @@ fn authentication_payload(frame: &wire::Frame, expected: u32) -> Result<&[u8], R
             Refusal::Protocol
         });
     }
-    let (code, rest) = frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-authentication-buffer-1]´) */).split_at_checked(4).ok_or(Refusal::Protocol)?;
+    let (code, rest) = frame.payload.split_at_checked(4).ok_or(Refusal::Protocol)?;
     let actual = u32::from_be_bytes(code.try_into().map_err(|_| Refusal::Protocol)?);
     if actual != expected {
         return Err(Refusal::authentication(actual));
@@ -422,17 +421,6 @@ mod tests {
     /// ´claim:host:ceiling-login-leaves-relay-progress-independent´
     /// ´test:unit:ceiling-login-progress´
     #[test]
-    // Fixture-only secret boundary: Only this test constructs and consumes these fixture secrets.
-    // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The client initial-response fixture is lent to the fixture server nonce-position search; the borrow ends at that search because the window predicate requires bytes
-    // (´[ROOT-cav:observe:secret-host-scram-ceiling-login-progress-buffer-1]´)
-    // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The client nonce suffix fixture is lent to first.append to construct the server-first response; the borrow ends at append return because protected append accepts bytes
-    // (´[ROOT-cav:observe:secret-host-scram-ceiling-login-progress-buffer-2]´)
-    // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The server-first response fixture is lent to wire::send on the fixture socket; the borrow ends when the awaited send completes because wire framing requires bytes
-    // (´[ROOT-cav:observe:secret-host-scram-ceiling-login-progress-buffer-3]´)
-    // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The independently relayed progress fixture is lent to the exact public-progress assertion; the borrow ends at that assertion because equality requires bytes
-    // (´[ROOT-cav:observe:secret-host-scram-ceiling-login-progress-buffer-4]´)
-    // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
-    #[allow(clippy::disallowed_methods)]
     fn ceiling_login_progress() {
         use super::*;
         use tokio::io::AsyncReadExt;
@@ -454,20 +442,20 @@ mod tests {
                 let mut startup = vec![0; usize::try_from(size).unwrap()-4];
                 server.read_exact(&mut startup).await.unwrap();
                 wire::send(&mut server, b'R', b"\0\0\0\x0aSCRAM-SHA-256\0\0").await.unwrap();
-                let initial = wire::read(&mut server).await.unwrap();
-                let offset = initial.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-ceiling-login-progress-buffer-1]´) */).windows(2).position(|v| v == b"r=").unwrap()+2;
-                let mut first = Buffer::from_bytes(b"\0\0\0\x0br=").unwrap();
-                first.append(&initial.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-ceiling-login-progress-buffer-2]´) */)[offset..]).unwrap();
-                first.append(b"-server,s=c2FsdA==,i=600000").unwrap();
-                wire::send(&mut server, b'R', first.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-ceiling-login-progress-buffer-3]´) */)).await.unwrap();
-                let proof = wire::read(&mut server).await.unwrap();
+                let initial = wire::read_exchange(&mut server).await.unwrap();
+                let offset = initial.payload.windows(2).position(|v| v == b"r=").unwrap()+2;
+                let mut first = Vec::from(b"\0\0\0\x0br=".as_slice());
+                first.extend_from_slice(&initial.payload[offset..]);
+                first.extend_from_slice(b"-server,s=c2FsdA==,i=600000");
+                wire::send(&mut server, b'R', &first).await.unwrap();
+                let proof = wire::read_exchange(&mut server).await.unwrap();
                 assert_eq!(proof.kind,b'p');
                 wire::send(&mut server,b'E',b"public fixture ends after proof").await.unwrap();
             });
             ready.await.unwrap();
             let (mut sending, mut receiving) = tokio::io::duplex(64);
             let relay = tokio::spawn(async move { wire::send(&mut sending,b'D',b"public-progress").await.unwrap(); });
-            assert_eq!(wire::read(&mut receiving).await.unwrap().payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-ceiling-login-progress-buffer-4]´) */),b"public-progress");
+            assert_eq!(wire::read_exchange(&mut receiving).await.unwrap().payload,b"public-progress");
             progress.send(()).unwrap();
             relay.await.unwrap();
             assert_eq!(login.await.unwrap(),Err(Refusal::Server(crate::ServerError::Uncertain(crate::Cause::Unrecognized))));
