@@ -262,7 +262,7 @@ fn check_choice(ty: &Type1, table: &RuleTable, rules: &mut HashMap<String, Optio
             }
             Operator::Control(name) if name.text == "size" => {
                 matches!(&ty.target.kind, Type2Kind::Typename { name, args: None } if name.text == "bstr" || name.text == "tstr")
-                    && unsigned_literal(&operation.operand).is_some()
+                    && size_bounds(&operation.operand).is_some()
             }
             Operator::Control(_) => false,
         };
@@ -306,13 +306,31 @@ fn check_choice(ty: &Type1, table: &RuleTable, rules: &mut HashMap<String, Optio
     }
 }
 
-fn unsigned_literal(ty: &Type2) -> Option<u64> {
+pub(crate) fn unsigned_literal(ty: &Type2) -> Option<u64> {
     let Type2Kind::Value(value) = &ty.kind else { return None };
     let ValueKind::Number(number) = &value.kind else { return None };
     let Some(control::Num::Int(number)) = control::number_literal(number) else {
         return None;
     };
     u64::try_from(number).ok()
+}
+
+/// A finite size control names an exact width or an inclusive range.
+pub(crate) fn size_bounds(operand: &Type2) -> Option<(u64, u64)> {
+    if let Some(width) = unsigned_literal(operand) {
+        return Some((width, width));
+    }
+    let Type2Kind::Parenthesized(inner) = &operand.kind else {
+        return None;
+    };
+    let [only] = inner.choices.as_slice() else { return None };
+    let operation = only.operation.as_ref()?;
+    if !matches!(operation.operator, Operator::RangeInclusive) {
+        return None;
+    }
+    let low = unsigned_literal(&only.target)?;
+    let high = unsigned_literal(&operation.operand)?;
+    (low <= high).then_some((low, high))
 }
 
 #[derive(Clone, Copy)]
@@ -509,12 +527,11 @@ impl Matcher<'_> {
                 }
                 Operator::Control(name) if name.text == "size" => {
                     self.type2(node, &ty.target, table)?;
-                    let (Some(length), Type2Kind::Value(width)) = (finite_byte_length(kind.into()), &operation.operand.kind)
+                    let (Some(length), Some((low, high))) = (finite_byte_length(kind.into()), size_bounds(&operation.operand))
                     else {
                         return Err(self.workspace.cause(ShapeKind::Type));
                     };
-                    finite_literal(width, FiniteAtom::Unsigned(length))
-                        .ok_or_else(|| self.workspace.cause(ShapeKind::Type))?
+                    finite_range(FiniteAtom::Unsigned(length), low, high, true)
                         .then_some(())
                         .ok_or_else(|| self.workspace.cause(ShapeKind::ByteWidth))
                 }
@@ -947,5 +964,39 @@ mod tests {
         ));
         assert_eq!(refused_ledger.usage().allocation_calls, 1);
         pn_cbor_serde::test_support::clear();
+    }
+
+    /// ´test:unit:size-interval-boundaries´
+    #[test]
+    fn size_interval_boundaries() {
+        for (source, values) in [
+            (
+                "e = {2 => bstr .size (1..3)}",
+                [
+                    &b"\xa1\x02\x40"[..],
+                    &b"\xa1\x02\x41a"[..],
+                    &b"\xa1\x02\x43abc"[..],
+                    &b"\xa1\x02\x44abcd"[..],
+                ],
+            ),
+            (
+                "e = {2 => tstr .size (1..3)}",
+                [
+                    &b"\xa1\x02\x60"[..],
+                    &b"\xa1\x02\x61a"[..],
+                    &b"\xa1\x02\x63abc"[..],
+                    &b"\xa1\x02\x64abcd"[..],
+                ],
+            ),
+        ] {
+            let theory = prepared_theory(source).expect("finite theory");
+            let borrowed = prepare_borrowed(&theory).expect("bounded size is supported");
+            for (index, bytes) in values.into_iter().enumerate() {
+                let expected = index == 1 || index == 2;
+                let owned = Value::from_canonical_bytes(bytes).expect("canonical value");
+                assert_eq!(judge_map(&owned, &theory).holds(), expected, "owned {source} {index}");
+                assert_eq!(run(&borrowed, bytes, 4096).is_ok(), expected, "borrowed {source} {index}");
+            }
+        }
     }
 }
