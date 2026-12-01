@@ -296,8 +296,17 @@ fn append_startup(payload: &mut Vec<u8>, bytes: &[u8]) -> Result<(), Refusal> {
 }
 
 pub(crate) async fn startup(stream: &mut Socket, config: &Configuration) -> Result<(), Refusal> {
+    const PROTOCOL_VERSION: u32 = 196_608;
     let mut payload = Vec::new();
-    append_startup(&mut payload, &196_608_u32.to_be_bytes())?;
+    append_startup(&mut payload, &PROTOCOL_VERSION.to_be_bytes())?;
+    let fixed_pairs: [(&[u8], &[u8]); 6] = [
+        (b"client_encoding", b"UTF8"),
+        (b"TimeZone", b"UTC"),
+        (b"DateStyle", b"ISO, MDY"),
+        (b"IntervalStyle", b"postgres"),
+        (b"application_name", b""),
+        (b"search_path", b"\"$user\", public"),
+    ];
     for (name, value) in [
         (
             b"user".as_slice(),
@@ -307,19 +316,22 @@ pub(crate) async fn startup(stream: &mut Socket, config: &Configuration) -> Resu
             b"database",
             config.environment_field(crate::config::EnvironmentField::Database),
         ),
-        (b"client_encoding", b"UTF8"),
-        (b"TimeZone", b"UTC"),
-        (b"DateStyle", b"ISO, MDY"),
-        (b"IntervalStyle", b"postgres"),
-        (b"application_name", b""),
-        (b"search_path", b"\"$user\", public"),
-    ] {
+    ]
+    .into_iter()
+    .chain(fixed_pairs.iter().copied())
+    {
         append_startup(&mut payload, name)?;
         append_startup(&mut payload, &[0])?;
         append_startup(&mut payload, value)?;
         append_startup(&mut payload, &[0])?;
     }
     append_startup(&mut payload, &[0])?;
+    crate::database_observation::startup(
+        PROTOCOL_VERSION,
+        &fixed_pairs,
+        config.environment_value(crate::config::EnvironmentField::User),
+        config.environment_value(crate::config::EnvironmentField::Database),
+    );
     stream
         .write_u32(u32::try_from(payload.len() + 4).map_err(|_| Refusal::RepresentationLimit)?)
         .await

@@ -1,8 +1,155 @@
 //! Origin-owned projection of raw database proxy failures.
 
-use crate::Refusal;
+use crate::{Refusal, wire};
 use cli_common::observation::{EnvironmentSelection, EnvironmentValue};
 use std::{fmt, io};
+
+/// Direction of a complete exchange at the database proxy boundary.
+#[derive(Clone, Copy)]
+pub(crate) enum Direction {
+    ToServer,
+    FromServer,
+}
+
+impl Direction {
+    fn name(self) -> &'static str {
+        match self {
+            Self::ToServer => "to_server",
+            Self::FromServer => "from_server",
+        }
+    }
+}
+
+/// Record one complete ordinary frame at its consumer, before control filtering.
+/// (´[ROOT-amend:storage:proxy-observation-records]´)
+pub(crate) fn exchange(
+    selection: EnvironmentSelection,
+    direction: Direction,
+    operation: &'static str,
+    frame: &wire::ExchangeFrame,
+) {
+    if !cli_common::observation::trace_enabled() {
+        return;
+    }
+    if frame.kind == b'S'
+        && let Some(end) = frame.payload.iter().position(|byte| *byte == 0)
+    {
+        let name = &frame.payload[..end];
+        if name == b"session_authorization" {
+            let value = selection.value(cli_common::observation::public_bytes(&frame.payload[end + 1..]));
+            tracing::trace!(
+                name: "sig:design:storage",
+                execution_owner = "HOST",
+                claim_owner = "ROOT",
+                claim_label = "sig:design:storage",
+                operation,
+                event_kind = "progress",
+                direction = direction.name(),
+                frame_kind = u64::from(frame.kind),
+                parameter_name = ?cli_common::observation::public_bytes(name),
+                parameter_value = ?value
+            );
+            return;
+        }
+    }
+    exchange_bytes(direction, operation, frame.kind, &frame.payload);
+}
+
+/// Record a complete ordinary client authentication or outbound frame.
+/// (´[ROOT-amend:storage:proxy-observation-records]´)
+pub(crate) fn exchange_bytes(direction: Direction, operation: &'static str, kind: u8, payload: &[u8]) {
+    if !cli_common::observation::trace_enabled() {
+        return;
+    }
+    tracing::trace!(
+        name: "sig:design:storage",
+        execution_owner = "HOST",
+        claim_owner = "ROOT",
+        claim_label = "sig:design:storage",
+        operation,
+        event_kind = "progress",
+        direction = direction.name(),
+        frame_kind = u64::from(kind),
+        payload = ?cli_common::observation::public_bytes(payload)
+    );
+}
+
+/// A cancellation capability contributes no bytes or length to observation.
+/// (´[ROOT-amend:storage:proxy-observation-records]´)
+pub(crate) fn backend_key_received() {
+    tracing::trace!(
+        name: "sig:design:storage",
+        execution_owner = "HOST",
+        claim_owner = "ROOT",
+        claim_label = "sig:design:storage",
+        operation = "backend_key",
+        event_kind = "progress",
+        direction = "from_server",
+        frame_kind = u64::from(b'K'),
+        role = "postgres-cancellation",
+        marker = "[REDACTED]"
+    );
+}
+
+/// A cancellation request records its fixed exchange fields without borrowing the capability.
+/// (´[ROOT-amend:storage:server-trust]´)
+pub(crate) fn cancel_request() {
+    tracing::trace!(
+        name: "sig:design:storage",
+        execution_owner = "HOST",
+        claim_owner = "ROOT",
+        claim_label = "sig:design:storage",
+        operation = "cancel_request",
+        event_kind = "progress",
+        direction = "to_server",
+        code = 80_877_102_u64,
+        role = "postgres-cancellation",
+        marker = "[REDACTED]"
+    );
+}
+
+/// Dispatch an already completed inbound frame before its consumer filters it.
+pub(crate) fn inbound(selection: EnvironmentSelection, operation: &'static str, frame: &wire::Inbound) {
+    match frame {
+        wire::Inbound::Exchange(value) => exchange(selection, Direction::FromServer, operation, value),
+        wire::Inbound::BackendKey(_) => backend_key_received(),
+    }
+}
+
+/// Record the public startup declarations and separately guarded accounts.
+/// (´[ROOT-amend:storage:proxy-observation-records]´)
+pub(crate) fn startup(
+    protocol_version: u32,
+    fixed_pairs: &[(&[u8], &[u8])],
+    user: &EnvironmentValue<Vec<u8>>,
+    database: &EnvironmentValue<Vec<u8>>,
+) {
+    if !cli_common::observation::trace_enabled() {
+        return;
+    }
+    let pairs: Vec<_> = fixed_pairs
+        .iter()
+        .map(|(name, value)| {
+            (
+                cli_common::observation::public_bytes(name),
+                cli_common::observation::public_bytes(value),
+            )
+        })
+        .collect();
+    tracing::trace!(
+        name: "sig:design:storage",
+        execution_owner = "HOST",
+        claim_owner = "ROOT",
+        claim_label = "sig:design:storage",
+        operation = "startup",
+        event_kind = "progress",
+        direction = "to_server",
+        protocol_version = u64::from(protocol_version),
+        fixed_pairs = ?pairs,
+        user = ?user,
+        database = ?database
+    );
+}
 
 pub(crate) struct ErrorDebug<'a>(pub(crate) &'a dyn fmt::Debug);
 
@@ -282,10 +429,323 @@ pub(crate) fn join(selection: EnvironmentSelection, place: Place, error: &tokio:
     }
 }
 
+/// Decode every content field of an emitted record, including fields nested in spans.
+#[cfg(test)]
+pub(crate) fn append_observation_content(value: &serde_json::Value, output: &mut String) {
+    use base64::Engine as _;
+    match value {
+        serde_json::Value::Object(fields) => {
+            if let (Some("base64"), Some(data)) = (
+                fields.get("encoding").and_then(serde_json::Value::as_str),
+                fields.get("data").and_then(serde_json::Value::as_str),
+            ) {
+                let mut bytes = vec![0; data.len()];
+                let count = base64::engine::general_purpose::STANDARD
+                    .decode_slice(data, &mut bytes)
+                    .unwrap();
+                bytes.truncate(count);
+                output.push_str(&String::from_utf8_lossy(&bytes));
+            } else {
+                for field in fields.values() {
+                    append_observation_content(field, output);
+                }
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                append_observation_content(item, output);
+            }
+        }
+        serde_json::Value::String(text) => output.push_str(text),
+        _ => {}
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
+
+    fn capture(name: &str, off: bool) -> (String, Vec<serde_json::Value>) {
+        capture_with_selection(name, off, false)
+    }
+
+    fn capture_with_selection(name: &str, off: bool, allowed: bool) -> (String, Vec<serde_json::Value>) {
+        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        command.args(["--exact", name, "--nocapture"]);
+        command.env("PN_HOST_EXCHANGE_CHILD", "1");
+        if allowed {
+            command.env("PN_HOST_EXCHANGE_ALLOWED", "1");
+        } else {
+            command.env_remove("PN_HOST_EXCHANGE_ALLOWED");
+        }
+        if off {
+            command.env("PN_OBSERVE_DISABLE", "1");
+        } else {
+            command.env_remove("PN_OBSERVE_DISABLE");
+            command.env("PN_OBSERVE_LEVEL", "trace");
+        }
+        let output = command.output().unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let text = String::from_utf8(output.stderr).unwrap();
+        let records = text.lines().filter_map(|line| serde_json::from_str(line).ok()).collect();
+        (text, records)
+    }
+
+    fn exchange_records(records: &[serde_json::Value]) -> Vec<&serde_json::Value> {
+        records
+            .iter()
+            .filter(|record| record["fields"]["event_kind"] == "progress" && record["fields"].get("frame_kind").is_some())
+            .collect()
+    }
+
+    fn capture_scram(level: Option<&str>) -> (String, Vec<serde_json::Value>) {
+        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        command.args(["--exact", "scram::tests::ceiling_login_progress", "--nocapture"]);
+        command.env("PN_SCRAM_OBSERVATION_CHILD", "1");
+        if let Some(level) = level {
+            command.env_remove("PN_OBSERVE_DISABLE");
+            command.env("PN_OBSERVE_LEVEL", level);
+        } else {
+            command.env("PN_OBSERVE_DISABLE", "1");
+        }
+        let output = command.output().unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let text = String::from_utf8(output.stderr).unwrap();
+        let records = text.lines().filter_map(|line| serde_json::from_str(line).ok()).collect();
+        (text, records)
+    }
+
+    /// Actual authentication consumers record each complete external frame, without a placeholder duplicate.
+    /// ´test:unit:external-exchange-once´
+    #[test]
+    fn external_exchange_once() {
+        if std::env::var_os("PN_HOST_EXCHANGE_CHILD").is_some() {
+            use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap()
+                .block_on(async {
+                    let (client, mut driver) = tokio::io::duplex(128);
+                    let (socket, mut external) = wire::fixture_pair();
+                    let (_, server) = tokio::io::split(socket);
+                    driver.write_all(&[b'X', 0, 0, 0, 4]).await.unwrap();
+                    drop(driver);
+                    crate::relay_outbound(crate::Outbound {
+                        client: tokio::io::split(client).0,
+                        server,
+                        refusal: std::sync::Arc::new(std::sync::Mutex::new(None)),
+                        selection: EnvironmentSelection::denied(),
+                    })
+                    .await
+                    .unwrap();
+                    let mut transmitted = [0; 5];
+                    external.read_exact(&mut transmitted).await.unwrap();
+                    assert_eq!(transmitted, [b'X', 0, 0, 0, 4]);
+                    let packet = crate::secret::Buffer::from_bytes(&[0; 16]).unwrap();
+                    let (mut cancel, mut peer) = wire::fixture_pair();
+                    crate::write_cancellation(&mut cancel, &packet, EnvironmentSelection::denied())
+                        .await
+                        .unwrap();
+                    let mut received = [0; 16];
+                    peer.read_exact(&mut received).await.unwrap();
+                    assert_eq!(received, [0; 16]);
+                });
+            return;
+        }
+        let (text, records) = capture_scram(Some("trace"));
+        let frames = exchange_records(&records);
+        assert_eq!(frames.len(), 5);
+        let mut distinct = std::collections::HashSet::new();
+        for frame in &frames {
+            let mut payload = String::new();
+            append_observation_content(&frame["fields"]["payload"], &mut payload);
+            assert_ne!(payload, "");
+            assert!(distinct.insert(payload.clone()), "fixture frames must have distinct content");
+            assert_eq!(
+                records
+                    .iter()
+                    .filter(|record| {
+                        let mut content = String::new();
+                        append_observation_content(record, &mut content);
+                        content.contains(&payload)
+                    })
+                    .count(),
+                1,
+                "frame content appears in one event or span"
+            );
+        }
+        assert_eq!(
+            records
+                .iter()
+                .filter(|record| record["fields"]["operation"] == "startup")
+                .count(),
+            1
+        );
+        assert!(!text.contains("observe_public_frame"));
+        assert!(frames.iter().all(|record| record["fields"].get("payload").is_some()));
+        let (_, relay_records) = capture("database_observation::tests::external_exchange_once", false);
+        let outbound: Vec<_> = exchange_records(&relay_records)
+            .into_iter()
+            .filter(|record| record["fields"]["operation"] == "client_exchange")
+            .collect();
+        assert_eq!(outbound.len(), 1);
+        assert_eq!(outbound[0]["fields"]["frame_kind"], u64::from(b'X'));
+        let cancellation: Vec<_> = relay_records
+            .iter()
+            .filter(|record| record["fields"]["operation"] == "cancel_request")
+            .collect();
+        assert_eq!(cancellation.len(), 1);
+        assert_eq!(cancellation[0]["fields"]["direction"], "to_server");
+        assert_eq!(cancellation[0]["fields"]["code"], 80_877_102_u64);
+        assert_eq!(cancellation[0]["fields"]["role"], "postgres-cancellation");
+        assert_eq!(cancellation[0]["fields"]["marker"], "[REDACTED]");
+        assert!(cancellation[0]["fields"].get("payload").is_none());
+    }
+
+    /// Interpreted SCRAM values remain at trace, beside their frame records, and observation Off stays silent.
+    /// ´test:unit:scram-exchange-level´
+    #[test]
+    fn scram_exchange_level() {
+        let (default, _) = capture_scram(Some("default"));
+        assert!(!default.contains("SCRAM server exchange"));
+        assert!(!default.contains("SCRAM client exchange"));
+        let (trace, records) = capture_scram(Some("trace"));
+        assert!(trace.contains("SCRAM server exchange"));
+        assert!(trace.contains("SCRAM client exchange"));
+        assert!(trace.contains("nonce"));
+        assert!(trace.contains("salt"));
+        assert!(trace.contains("iterations"));
+        assert!(trace.contains("transcript"));
+        assert!(trace.contains("proof"));
+        assert!(!trace.contains("server_first"));
+        assert!(!trace.contains("client_final"));
+        assert!(records.iter().all(|record| record["fields"].get("payload_length").is_none()));
+        let (_, off) = capture_scram(None);
+        assert_eq!(off, [] as [serde_json::Value; 0]);
+    }
+
+    /// The actual startup writer keeps its packet bytes and emits fixed and guarded fields separately.
+    /// ´test:unit:startup-exchange-selection´
+    #[test]
+    fn startup_exchange_selection() {
+        if std::env::var_os("PN_HOST_EXCHANGE_CHILD").is_some() {
+            use tokio::io::AsyncReadExt as _;
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            let selection = if std::env::var_os("PN_HOST_EXCHANGE_ALLOWED").is_some() {
+                EnvironmentSelection::allowed_for_test()
+            } else {
+                EnvironmentSelection::denied()
+            };
+            let mut input = br#"{"transport":"unix","endpoint":"fixture","port":"1","user":"account-user-733","password":"password-733","database":"account-database-733"}"#.as_slice();
+            let config = crate::Configuration::acquire_with_environment(Some("host-secured"), &mut input, selection).unwrap();
+            tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async {
+                let (mut client, mut peer) = wire::fixture_pair();
+                let send = tokio::spawn(async move { wire::startup(&mut client, &config).await });
+                let length = peer.read_u32().await.unwrap();
+                let mut payload = vec![0; usize::try_from(length).unwrap() - 4];
+                peer.read_exact(&mut payload).await.unwrap();
+                let expected = b"\0\x03\0\0user\0account-user-733\0database\0account-database-733\0client_encoding\0UTF8\0TimeZone\0UTC\0DateStyle\0ISO, MDY\0IntervalStyle\0postgres\0application_name\0\0search_path\0\"$user\", public\0\0";
+                assert_eq!(payload, expected);
+                send.await.unwrap().unwrap();
+            });
+            return;
+        }
+        let (denied, records) = capture("database_observation::tests::startup_exchange_selection", false);
+        assert_eq!(
+            records
+                .iter()
+                .filter(|record| record["fields"]["operation"] == "startup")
+                .count(),
+            1
+        );
+        assert!(denied.contains("client_encoding"));
+        assert!(!denied.contains("account-user-733"));
+        assert!(!denied.contains("account-database-733"));
+        let (_, allowed) = capture_with_selection("database_observation::tests::startup_exchange_selection", false, true);
+        let startup: Vec<_> = allowed
+            .iter()
+            .filter(|record| record["fields"]["operation"] == "startup")
+            .collect();
+        assert_eq!(startup.len(), 1);
+        assert!(startup[0]["fields"]["user"].to_string().contains("account-user-733"));
+        assert!(startup[0]["fields"]["database"].to_string().contains("account-database-733"));
+        assert_eq!(
+            allowed
+                .iter()
+                .filter(|record| record["fields"]["user"].to_string().contains("account-user-733"))
+                .count(),
+            1
+        );
+        assert_eq!(
+            allowed
+                .iter()
+                .filter(|record| record["fields"]["database"].to_string().contains("account-database-733"))
+                .count(),
+            1
+        );
+    }
+
+    /// An exact account parameter is guarded; other parameters and service diagnostics remain ordinary.
+    /// ´test:unit:account-parameter-projection´
+    #[test]
+    fn account_parameter_projection() {
+        if std::env::var_os("PN_HOST_EXCHANGE_CHILD").is_some() {
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            let selection = if std::env::var_os("PN_HOST_EXCHANGE_ALLOWED").is_some() {
+                EnvironmentSelection::allowed_for_test()
+            } else {
+                EnvironmentSelection::denied()
+            };
+            for (kind, payload) in [
+                (b'S', b"session_authorization\0account-echo-733\0tail".as_slice()),
+                (b'S', b"application_name\0account-echo-733\0"),
+                (b'E', b"Maccount-echo-733\0\0"),
+                (b'N', b"Maccount-echo-733\0\0"),
+            ] {
+                exchange(
+                    selection,
+                    Direction::FromServer,
+                    "server_exchange",
+                    &wire::Frame {
+                        kind,
+                        payload: payload.to_vec(),
+                    },
+                );
+            }
+            return;
+        }
+        let (denied, records) = capture("database_observation::tests::account_parameter_projection", false);
+        let frames = exchange_records(&records);
+        assert_eq!(frames.len(), 4);
+        assert_eq!(
+            frames
+                .iter()
+                .filter(|record| record["fields"].get("parameter_value").is_some())
+                .count(),
+            1
+        );
+        assert!(!frames[0].to_string().contains("account-echo-733"));
+        assert!(denied.contains("account-echo-733"), "ordinary echo must remain visible");
+        let (_, allowed) = capture_with_selection("database_observation::tests::account_parameter_projection", false, true);
+        let frames = exchange_records(&allowed);
+        assert_eq!(frames.len(), 4);
+        assert!(
+            frames[0]["fields"]["parameter_value"]
+                .to_string()
+                .contains("account-echo-733")
+        );
+        assert!(frames[0]["fields"].get("payload").is_none());
+        assert_eq!(
+            frames
+                .iter()
+                .filter(|frame| frame["fields"].get("parameter_value").is_some())
+                .count(),
+            1
+        );
+    }
 
     struct Probe<'a>(&'a AtomicUsize);
     impl fmt::Debug for Probe<'_> {

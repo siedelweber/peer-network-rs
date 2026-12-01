@@ -31,7 +31,7 @@ mod wire;
 use cli_common::observation::EnvironmentSelection;
 use config::CancellationEndpoint;
 pub use config::Configuration;
-use database_observation::{FailureKind, Place, environment, join, lent, map_lent};
+use database_observation::{Direction, FailureKind, Place, environment, exchange_bytes, join, lent, map_lent};
 
 use secret::Buffer;
 use std::{
@@ -432,7 +432,14 @@ impl fmt::Debug for Session {
             .field("connected", &!self.client.is_closed())
             .field("endpoint", &self.endpoint)
             .field("backend_key", &self.backend_key)
-            .field("diagnostics", &self.diagnostics)
+            .field(
+                "diagnostic_count",
+                &self
+                    .diagnostics
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .len(),
+            )
             .field("last_refusal", &self.last_refusal)
             .field("server_error", &self.server_error)
             .field("store_requests", &self.store_requests)
@@ -491,6 +498,7 @@ impl Session {
             let mut startup = Vec::new();
             loop {
                 let frame = wire::read(&mut socket, selection).await?;
+                database_observation::inbound(selection, "server_exchange", &frame);
                 if let wire::Inbound::Exchange(exchange) = &frame {
                     if exchange.kind == b'E' {
                         return Err(Refusal::Server(crate::server_error(exchange)));
@@ -658,7 +666,7 @@ impl Session {
                 );
                 Refusal::PrivateDiagnostic
             });
-        operation.finish(&result);
+        operation.finish(&result.as_ref().map(Vec::len));
         result
     }
 
@@ -688,6 +696,7 @@ async fn write_cancellation(
     packet: &Buffer,
     selection: cli_common::observation::EnvironmentSelection,
 ) -> Result<(), Refusal> {
+    database_observation::cancel_request();
     stream
         .write_all(packet.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-cancel-inner-buffer-2]´) */))
         .await
@@ -744,8 +753,8 @@ async fn forward(state: Relay) -> Result<(), Refusal> {
     let inbound = async {
         loop {
             let frame = wire::read(&mut server_read, selection).await?;
+            database_observation::inbound(selection, "server_exchange", &frame);
             if let Some(frame) = filter(frame, &bridge_key, &bridge_diagnostics, &server_error, selection)? {
-                observe_public_frame(&frame);
                 wire::send(&mut client_write, frame.kind, &frame.payload, selection).await?;
             }
         }
@@ -794,9 +803,16 @@ impl fmt::Debug for Relay {
         f.debug_struct("Relay")
             .field("shim", &self.shim)
             .field("socket", &self.socket)
-            .field("startup", &self.startup)
+            .field("startup_frame_count", &self.startup.len())
             .field("key", &self.key)
-            .field("diagnostics", &self.diagnostics)
+            .field(
+                "diagnostic_count",
+                &self
+                    .diagnostics
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .len(),
+            )
             .field("refusal", &self.refusal)
             .field("server_error", &self.server_error)
             .field("selection", &self.selection)
@@ -862,7 +878,7 @@ async fn relay_outbound(state: Outbound) -> Result<(), Refusal> {
     let result = async {
         loop {
             let frame = wire::read_exchange(&mut client, selection).await?;
-            observe_public_frame(&frame);
+            exchange_bytes(Direction::ToServer, "client_exchange", frame.kind, &frame.payload);
             wire::send(&mut server, frame.kind, &frame.payload, selection).await?;
             if frame.kind == b'X' {
                 return Ok(());
@@ -876,21 +892,6 @@ async fn relay_outbound(state: Outbound) -> Result<(), Refusal> {
         tracing::warn!(cause = ?cause, outcome = if matches!(cause, Refusal::Transport) { "error" } else { "refusal" }, "store outbound relay refused");
     }
     result
-}
-
-fn observe_public_frame(frame: &wire::ExchangeFrame) {
-    let operation = cli_common::observation::scope(
-        "HOST",
-        "sig:design:storage",
-        "observe_public_frame",
-        &if cli_common::observation::trace_enabled() {
-            Some((frame.kind, cli_common::observation::public_bytes(&frame.payload)))
-        } else {
-            None
-        },
-    );
-    let result = ();
-    operation.finish(&result);
 }
 
 fn server_error(frame: &wire::ExchangeFrame) -> ServerError {

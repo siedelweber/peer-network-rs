@@ -245,6 +245,9 @@ impl Configuration {
         self.password.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-field-buffer-1]´) */)
     }
     pub(crate) fn environment_field(&self, field: EnvironmentField) -> &[u8] {
+        self.environment_value(field).borrow_for_use()
+    }
+    pub(crate) fn environment_value(&self, field: EnvironmentField) -> &EnvironmentValue<Vec<u8>> {
         let slot = match field {
             EnvironmentField::Transport => 0,
             EnvironmentField::Endpoint => 1,
@@ -252,7 +255,7 @@ impl Configuration {
             EnvironmentField::User => 3,
             EnvironmentField::Database => 4,
         };
-        self.environment[slot].borrow_for_use()
+        &self.environment[slot]
     }
 }
 impl fmt::Debug for Configuration {

@@ -2,7 +2,7 @@
 use crate::secret::LIMIT;
 use crate::{
     Configuration, Refusal,
-    database_observation::{FailureKind, Place, environment, lent, panic_lent},
+    database_observation::{Direction, FailureKind, Place, environment, exchange_bytes, inbound, lent, panic_lent},
     secret::Buffer,
     wire::{self, Socket},
 };
@@ -225,6 +225,7 @@ async fn send_initial(socket: &mut Socket, config: &Configuration) -> Result<(Ex
     let selection = config.selection();
     wire::startup(socket, config).await?;
     let mechanisms = wire::read(socket, selection).await?;
+    inbound(selection, "authentication", &mechanisms);
     let offered = authentication_payload(&mechanisms, 10)?;
     if !offered.ends_with(&[0, 0]) || !offered.split(|v| *v == 0).any(|v| v == b"SCRAM-SHA-256") {
         return Err(Refusal::UnsupportedAuthentication);
@@ -245,8 +246,60 @@ async fn send_initial(socket: &mut Socket, config: &Configuration) -> Result<(Ex
     )?;
     initial.append(b"n,,")?;
     initial.append(bare.as_bytes())?;
+    exchange_bytes(Direction::ToServer, "authentication", b'p', initial.as_bytes());
     wire::send(socket, b'p', initial.as_bytes(), selection).await?;
     Ok((nonce, bare))
+}
+
+fn record_server_exchange(nonce: &Exchange, salt: &Exchange, iterations: u32) {
+    if !cli_common::observation::trace_enabled() {
+        return;
+    }
+    tracing::trace!(
+        name: "sig:design:storage",
+        execution_owner = "HOST",
+        claim_owner = "ROOT",
+        claim_label = "sig:design:storage",
+        operation = "authentication",
+        event_kind = "progress",
+        nonce = ?cli_common::observation::public_bytes(nonce.as_bytes()),
+        salt = ?cli_common::observation::public_bytes(salt.as_bytes()),
+        iterations = u64::from(iterations),
+        "SCRAM server exchange"
+    );
+}
+
+fn record_client_exchange(transcript: &Exchange, proof: &[u8; 32]) {
+    if !cli_common::observation::trace_enabled() {
+        return;
+    }
+    tracing::trace!(
+        name: "sig:design:storage",
+        execution_owner = "HOST",
+        claim_owner = "ROOT",
+        claim_label = "sig:design:storage",
+        operation = "authentication",
+        event_kind = "progress",
+        transcript = ?cli_common::observation::public_bytes(transcript.as_bytes()),
+        proof = ?cli_common::observation::public_bytes(proof),
+        "SCRAM client exchange"
+    );
+}
+
+fn record_server_signature(signature: &Exchange) {
+    if !cli_common::observation::trace_enabled() {
+        return;
+    }
+    tracing::trace!(
+        name: "sig:design:storage",
+        execution_owner = "HOST",
+        claim_owner = "ROOT",
+        claim_label = "sig:design:storage",
+        operation = "authentication",
+        event_kind = "progress",
+        server_signature = ?cli_common::observation::public_bytes(signature.as_bytes()),
+        "SCRAM server signature"
+    );
 }
 // Caveat: The configured password is lent to Buffer::from_bytes for the owned derivation input; the borrow ends when that protected copy is constructed because the buffer constructor accepts bytes. The role is role-password-material; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
 // (´[ROOT-cav:observe:secret-host-password]´)
@@ -272,6 +325,7 @@ pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result
     let selection = config.selection();
     let (nonce, bare) = send_initial(socket, config).await?;
     let continuation = wire::read(socket, selection).await?;
+    inbound(selection, "authentication", &continuation);
     let server_first = authentication_payload(&continuation, 11)?;
     let server_nonce = attribute(server_first, b'r')?;
     if !server_nonce.starts_with(nonce.as_bytes()) || server_nonce.len() <= nonce.len() {
@@ -284,7 +338,7 @@ pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result
     if !ITERATIONS.contains(&iterations) {
         return Err(Refusal::ScramIterations);
     }
-    tracing::info!(nonce = ?nonce.as_bytes(), salt = ?salt.as_bytes(), iterations, server_first = ?server_first, "SCRAM server exchange");
+    record_server_exchange(&nonce, &salt, iterations);
     let password = Buffer::from_bytes(config.expose_field(/* (´[ROOT-cav:observe:secret-host-password]´) */))?;
     let salted = derive(password, salt, iterations, selection).await?;
     let client_key = mac(
@@ -332,12 +386,14 @@ pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result
     final_message.append(b",p=")?;
     final_message.append(encoded_proof.as_bytes())?;
     let final_bytes = final_message.as_bytes();
-    tracing::info!(transcript = ?transcript.as_bytes(), proof = ?proof, client_final = ?final_bytes, "SCRAM client exchange");
+    record_client_exchange(&transcript, &proof);
+    exchange_bytes(Direction::ToServer, "authentication", b'p', final_bytes);
     wire::send(socket, b'p', final_bytes, selection).await?;
     let server_final = wire::read(socket, selection).await?;
+    inbound(selection, "authentication", &server_final);
     let payload = authentication_payload(&server_final, 12)?;
     let signature = decode(attribute(payload, b'v')?)?;
-    tracing::info!(server_signature = ?signature.as_bytes(), "SCRAM server signature");
+    record_server_signature(&signature);
     let mut verifier =
         Hmac::<Sha256>::new_from_slice(server_key.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-12]´) */))
             .map_err(|_| {
@@ -350,6 +406,7 @@ pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result
         Refusal::ServerSignature
     })?;
     let success = wire::read(socket, selection).await?;
+    inbound(selection, "authentication", &success);
     if !authentication_payload(&success, 0)?.is_empty() {
         return Err(Refusal::Protocol);
     }
@@ -503,6 +560,11 @@ mod tests {
             assert_eq!(login.await.unwrap(),Err(Refusal::Server(crate::ServerError::Uncertain(crate::Cause::Unrecognized))));
             peer.await.unwrap();
         });
+        if std::env::var_os("PN_SCRAM_OBSERVATION_CHILD").is_some()
+            && std::env::var("PN_OBSERVE_LEVEL").ok().as_deref() != Some("trace")
+        {
+            assert_eq!(cli_common::observation::payload_builds_for_test(), 0);
+        }
     }
 
     /// Claim: The SCRAM derivation at 600,000 rounds matches an independently computed Python hashlib known answer; the cost campaign derives the same public fixture key twice at each declared work factor, with timing reported without changing authentication or a test verdict.

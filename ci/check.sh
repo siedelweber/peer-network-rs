@@ -244,6 +244,8 @@ step tests-no-services cargo test --workspace --exclude pn-host --exclude pn-wal
 step act-approval-fixtures check_approval_fixtures
 step tests-host-read-end cargo test -p pn-host --lib storage::store_error_tests \
     --offline --locked --profile gate
+step tests-host-database-observation cargo test -p pn-host --lib database_observation::tests \
+    --offline --locked --profile gate
 step tests-host-public cargo test -p pn-host --test public --offline --locked --profile gate --no-fail-fast
 step tests-wallet-direct cargo test -p pn-wallet --lib --test layout --test wire --test allocation \
     --offline --locked --profile gate --no-fail-fast

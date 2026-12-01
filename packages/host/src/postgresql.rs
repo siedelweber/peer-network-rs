@@ -1,4 +1,5 @@
 //! Real PostgreSQL transport evidence; the gate owns the isolated instance.
+use crate::database_observation::append_observation_content;
 use crate::{Cause, Configuration, Refusal, ServerError, Session};
 
 fn runtime() -> tokio::runtime::Runtime {
@@ -140,36 +141,6 @@ fn server_error_private_stream() {
                 "default records contained trace-only diagnostics"
             );
         }
-    }
-}
-
-fn append_observation_content(value: &serde_json::Value, output: &mut String) {
-    use base64::Engine as _;
-    match value {
-        serde_json::Value::Object(fields) => {
-            if let (Some("base64"), Some(data)) = (
-                fields.get("encoding").and_then(serde_json::Value::as_str),
-                fields.get("data").and_then(serde_json::Value::as_str),
-            ) {
-                let mut bytes = vec![0; data.len()];
-                let count = base64::engine::general_purpose::STANDARD
-                    .decode_slice(data, &mut bytes)
-                    .unwrap();
-                bytes.truncate(count);
-                output.push_str(&String::from_utf8_lossy(&bytes));
-            } else {
-                for field in fields.values() {
-                    append_observation_content(field, output);
-                }
-            }
-        }
-        serde_json::Value::Array(items) => {
-            for item in items {
-                append_observation_content(item, output);
-            }
-        }
-        serde_json::Value::String(text) => output.push_str(text),
-        _ => {}
     }
 }
 
