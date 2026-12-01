@@ -140,6 +140,8 @@ async fn derive(password: Buffer, salt: Exchange, iterations: u32) -> Result<Sec
     let permit = DERIVATIONS.acquire().await.map_err(|_| Refusal::ScramFormat)?;
     tokio::task::spawn_blocking(move || {
         let _permit = permit;
+        // Locals drop in reverse order, so the password owner ends before its permit returns.
+        let password = password;
         #[cfg(test)]
         derive_permit_probe(&password);
         #[cfg(test)]
@@ -364,13 +366,16 @@ mod tests {
     fn derivation_permits() {
         use super::*;
         tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async {
+            let completed = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
             let mut releases = Vec::new();
             let mut jobs = Vec::new();
             for _ in 0..2 {
                 let (started, ready) = tokio::sync::oneshot::channel();
                 let (release, receive) = std::sync::mpsc::channel();
                 PERMIT_HOOK.lock().unwrap().push((started, receive));
-                jobs.push(tokio::spawn(derive(Buffer::from_bytes(b"public-permit-password").unwrap(), Exchange::from_bytes(b"salt").unwrap(), 4096)));
+                let mut password = Buffer::from_bytes(b"public-permit-password").unwrap();
+                password.count_drop(std::sync::Arc::clone(&completed));
+                jobs.push(tokio::spawn(derive(password, Exchange::from_bytes(b"salt").unwrap(), 4096)));
                 tokio::time::timeout(std::time::Duration::from_secs(600), ready).await.expect("HANG awaiting initial derivation hook acknowledgement; last state=permit acquired, hook pending").unwrap();
                 releases.push(release);
             }
@@ -387,6 +392,7 @@ mod tests {
                 std::task::Poll::Ready(())
             }).await;
             for job in jobs { job.abort(); assert!(job.await.unwrap_err().is_cancelled()); }
+            assert_eq!(completed.load(std::sync::atomic::Ordering::SeqCst), 0, "cancelling the waiter cannot end the job-owned password");
             assert!(matches!(ready.try_recv(), Err(tokio::sync::oneshot::error::TryRecvError::Empty)), "cancellation does not start excess blocking work");
             assert_eq!(PERMIT_HOOK.lock().unwrap().len(), 1, "cancellation leaves the excess hook queued");
             assert_eq!(DERIVATIONS.available_permits(), 0);
@@ -407,6 +413,7 @@ mod tests {
             tokio::time::timeout(std::time::Duration::from_secs(600), async {
                 while DERIVATIONS.available_permits() != 2 { tokio::task::yield_now().await; }
             }).await.expect("HANG awaiting derivation permit restoration; last state=waiting for two permits");
+            assert_eq!(completed.load(std::sync::atomic::Ordering::SeqCst), 2, "both job-owned passwords end with their blocking work");
             cli_common::emit(&serde_json::json!({"kind":"derivation_permits","limit":2,"cancelled_jobs_retain_permits":true,"excess_waits":true})).unwrap();
         });
     }

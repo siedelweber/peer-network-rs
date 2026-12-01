@@ -6,10 +6,19 @@ use crate::Refusal;
 
 pub(crate) const LIMIT: usize = 1_048_576;
 
+#[cfg(not(test))]
 pub(crate) struct Buffer {
     bytes: SecretBox<[u8]>,
     length: usize,
     capacity: usize,
+}
+
+#[cfg(test)]
+pub(crate) struct Buffer {
+    bytes: SecretBox<[u8]>,
+    length: usize,
+    capacity: usize,
+    drop_counter: Option<std::sync::Arc<std::sync::atomic::AtomicUsize>>,
 }
 
 impl Buffer {
@@ -17,11 +26,28 @@ impl Buffer {
         Self::with_capacity(LIMIT)
     }
     pub(crate) fn with_capacity(capacity: usize) -> Self {
-        Self {
-            bytes: SecretBox::new(vec![0; capacity].into_boxed_slice()),
-            length: 0,
-            capacity,
+        let bytes = SecretBox::new(vec![0; capacity].into_boxed_slice());
+        #[cfg(test)]
+        {
+            Self {
+                bytes,
+                length: 0,
+                capacity,
+                drop_counter: None,
+            }
         }
+        #[cfg(not(test))]
+        {
+            Self {
+                bytes,
+                length: 0,
+                capacity,
+            }
+        }
+    }
+    #[cfg(test)]
+    pub(crate) fn count_drop(&mut self, counter: std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+        self.drop_counter = Some(counter);
     }
     // Caveat: The protocol-storage borrow is forwarded only through a separately labelled host consumer, including classified-public observation after classification; these reviewed consumers require slices rather than a secret container.
     // (´[ROOT-cav:observe:secret-host-secret-bytes-1]´)
@@ -65,6 +91,15 @@ impl Buffer {
         let mut value = Self::new();
         value.append(bytes)?;
         Ok(value)
+    }
+}
+
+#[cfg(test)]
+impl Drop for Buffer {
+    fn drop(&mut self) {
+        if let Some(counter) = &self.drop_counter {
+            counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
     }
 }
 

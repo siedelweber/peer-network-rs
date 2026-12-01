@@ -26,7 +26,7 @@ The separately selected closure-act and dependency-proof fragment codecs provide
 
 **Definition (Private server diagnostic)** · `def:host:private-server-diagnostic` A whole, secret-typed server diagnostic; no string or serialization accessor.
 
-**Definition (Session)** · `def:host:session` A secret-terminating connection. The storage module owns the closed statement vocabulary; no public item exposes the driver.
+**Definition (Session)** · `def:host:session` An authenticated database connection whose owner retains its cancellation authority separately from ordinary query state. The storage module owns the closed statement vocabulary; no public item exposes the driver. The session retains only the host-environment projection needed to open its cancellation socket; the configuration password container ends with authentication, and a blocking derivation owns its separate copy until that job actually completes. Later session calls do not borrow that password, and cancellation opens only its separately retained cancellation capability.
 
 **Signature (Connect)** · `sig:host:connect` Authenticate the real service before constructing a public driver session.
 

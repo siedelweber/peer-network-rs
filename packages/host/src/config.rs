@@ -22,6 +22,45 @@ use std::{fmt, io::Read, ops::Range};
 pub struct Configuration {
     environment: [EnvironmentValue<Vec<u8>>; 5],
     password: Buffer,
+    selection: EnvironmentSelection,
+}
+
+/// Connection fields retained for cancellation after the login password is dropped.
+pub(crate) struct CancellationEndpoint {
+    fields: [EnvironmentValue<Vec<u8>>; 3],
+    selection: EnvironmentSelection,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum EndpointField {
+    Transport,
+    Endpoint,
+    Port,
+}
+
+impl CancellationEndpoint {
+    pub(crate) fn field(&self, field: EndpointField) -> &[u8] {
+        let slot = match field {
+            EndpointField::Transport => 0,
+            EndpointField::Endpoint => 1,
+            EndpointField::Port => 2,
+        };
+        self.fields[slot].borrow_for_use()
+    }
+
+    pub(crate) fn selection(&self) -> EnvironmentSelection {
+        self.selection
+    }
+}
+
+impl fmt::Debug for CancellationEndpoint {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CancellationEndpoint")
+            .field("transport", &self.fields[0])
+            .field("endpoint", &self.fields[1])
+            .field("port", &self.fields[2])
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -34,6 +73,19 @@ pub(crate) enum EnvironmentField {
 }
 
 impl Configuration {
+    pub(crate) fn into_cancellation_endpoint(self) -> CancellationEndpoint {
+        let Self {
+            environment: [transport, endpoint, port, _user, _database],
+            password,
+            selection,
+        } = self;
+        drop(password);
+        CancellationEndpoint {
+            fields: [transport, endpoint, port],
+            selection,
+        }
+    }
+
     /// Acquire connection-only JSON with environment fields bound to a denied selection.
     /// A command passes its completed selection to `acquire_with_environment`.
     /// (´rule:host:secret-acquisition´)
@@ -169,7 +221,11 @@ impl Configuration {
             .ok_or(Refusal::ConfigurationSyntax)?;
         let password = Buffer::from_bytes(field(4))?;
         let environment = [0, 1, 2, 3, 5].map(|index| selection.value(field(index).to_vec()));
-        Ok(Self { environment, password })
+        Ok(Self {
+            environment,
+            password,
+            selection,
+        })
     }
     // Caveat: The password is borrowed from its protected buffer only for authentication; the borrow ends with the caller's use.
     // (´[ROOT-cav:observe:secret-host-config-field-buffer-1]´)
@@ -188,16 +244,6 @@ impl Configuration {
         };
         self.environment[slot].borrow_for_use()
     }
-    pub(crate) fn environment_text(&self, field: EnvironmentField) -> Result<&str, Refusal> {
-        std::str::from_utf8(self.environment_field(field)).map_err(|_| Refusal::ConfigurationSyntax)
-    }
-    pub(crate) fn environment_port(&self) -> Result<u16, Refusal> {
-        self.environment_text(EnvironmentField::Port)?
-            .parse::<u16>()
-            .ok()
-            .filter(|port| *port != 0)
-            .ok_or(Refusal::ConfigurationSyntax)
-    }
 }
 impl fmt::Debug for Configuration {
     /// Justified: Protocol and secret-carrier trait plumbing inherits the enclosing host operation; re-observation would duplicate content or format secret state.
@@ -209,7 +255,7 @@ impl fmt::Debug for Configuration {
             .field("user", &self.environment[3])
             .field("password", &"[REDACTED]")
             .field("database", &self.environment[4])
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
@@ -349,6 +395,34 @@ impl Json<'_> {
 #[cfg(test)]
 mod tests {
     use super::{Configuration, Refusal};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    /// Claim: Consuming a successful login configuration drops its original password before the cancellation endpoint can be retained, while preserving only the three connection fields.
+    /// ´test:unit:configuration-password-ends-at-login´
+    #[test]
+    fn configuration_password_ends_at_login() {
+        let input = br#"{"transport":"unix","endpoint":"/socket","port":"42100","user":"person","password":"planted-password","database":"db"}"#;
+        let mut config = Configuration::acquire(Some("host-secured"), &mut input.as_slice()).unwrap();
+        let dropped = Arc::new(AtomicUsize::new(0));
+        config.password.count_drop(Arc::clone(&dropped));
+        assert_eq!(dropped.load(Ordering::SeqCst), 0);
+        let endpoint = config.into_cancellation_endpoint();
+        assert_eq!(dropped.load(Ordering::SeqCst), 1);
+        assert_eq!(endpoint.field(super::EndpointField::Transport), b"unix");
+        assert_eq!(endpoint.field(super::EndpointField::Endpoint), b"/socket");
+        assert_eq!(endpoint.field(super::EndpointField::Port), b"42100");
+        assert!(!format!("{endpoint:?}").contains("planted-password"));
+        let super::CancellationEndpoint {
+            fields: [transport, endpoint, port],
+            selection: _,
+        } = endpoint;
+        assert_eq!(transport.borrow_for_use().as_slice(), b"unix");
+        assert_eq!(endpoint.borrow_for_use().as_slice(), b"/socket");
+        assert_eq!(port.borrow_for_use().as_slice(), b"42100");
+    }
 
     /// Claim: Direct secret parsing gives JSON escapes their Unicode scalar meaning while refusing isolated surrogates, repeated fields and trailing input, so malformed private configuration cannot acquire a different interpretation.
     /// ´claim:host:secret-json-has-one-field-interpretation´

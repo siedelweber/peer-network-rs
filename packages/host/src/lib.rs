@@ -27,6 +27,7 @@ pub mod storage;
 mod storage_payload;
 mod wire;
 
+use config::CancellationEndpoint;
 pub use config::Configuration;
 
 use secret::Buffer;
@@ -404,7 +405,7 @@ impl fmt::Debug for PrivateDiagnostic {
     }
 }
 
-/// A secret-terminating connection owned by the closed storage vocabulary.
+/// An authenticated database connection owned by the closed storage vocabulary.
 /// (´def:host:session´)
 /// Only the storage module may select statements; no public method yields a raw client.
 /// ```compile_fail
@@ -413,7 +414,7 @@ impl fmt::Debug for PrivateDiagnostic {
 /// Unclassified server diagnostics stay secret-typed and close this stream.
 pub struct Session {
     client: storage::StatementClient,
-    config: Arc<Configuration>,
+    endpoint: CancellationEndpoint,
     backend_key: Arc<Mutex<Option<Buffer>>>,
     diagnostics: Arc<Mutex<Vec<PrivateDiagnostic>>>,
     last_refusal: Arc<Mutex<Option<Refusal>>>,
@@ -477,6 +478,7 @@ impl Session {
         let result = async {
             let mut socket = wire::Socket::open(&config).await?;
             scram::login(&mut socket, &config).await?;
+            let endpoint = config.into_cancellation_endpoint();
             let key = Arc::new(Mutex::new(None));
             let diagnostics = Arc::new(Mutex::new(Vec::new()));
             let last_refusal = Arc::new(Mutex::new(None));
@@ -539,7 +541,7 @@ impl Session {
             });
             Ok(Self {
                 client: storage::StatementClient::new(client),
-                config: Arc::new(config),
+                endpoint,
                 backend_key: key,
                 diagnostics,
                 last_refusal,
@@ -590,7 +592,7 @@ impl Session {
     /// Cancel through the real secret-owned capability on a new shim transport.
     /// (´sig:host:cancel´)
     /// # Errors
-    /// Refuses an unavailable capability or failed private transport.
+    /// Refuses an unavailable cancellation capability or failed transport.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
@@ -609,10 +611,8 @@ impl Session {
         }
         result
     }
-    // Caveat: The retained cancellation capability is lent to packet.append while its mutex guard is held; the borrow ends when append returns because protected packet assembly accepts bytes.
+    // Caveat: The real BackendKeyData capability is lent to the protected cancellation packet append until copying returns; the capability is retained only in protected custody.
     // (´[ROOT-cav:observe:secret-host-lib-cancel-inner-buffer-1]´)
-    // Caveat: The encoded cancellation packet is lent to Socket::write_all on the cancellation connection; the borrow ends when the awaited write completes because the socket API requires bytes.
-    // (´[ROOT-cav:observe:secret-host-lib-cancel-inner-buffer-2]´)
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
     async fn cancel_inner(&self) -> Result<(), Refusal> {
@@ -623,12 +623,8 @@ impl Session {
             let capability = self.backend_key.lock().map_err(|_| Refusal::Cancellation)?;
             packet.append(capability.as_ref().ok_or(Refusal::Cancellation)?.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-cancel-inner-buffer-1]´) */))?;
         }
-        let mut socket = wire::Socket::open(&self.config).await?;
-        socket
-            .write_all(packet.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-cancel-inner-buffer-2]´) */))
-            .await
-            .map_err(|_| Refusal::Transport)?;
-        socket.shutdown().await.map_err(|_| Refusal::Transport)
+        let mut socket = wire::Socket::open_cancellation(&self.endpoint).await?;
+        write_cancellation(&mut socket, &packet, self.endpoint.selection()).await
     }
     /// Take quarantined whole diagnostics without exposing their private bytes.
     /// (´sig:host:private-diagnostics´)
@@ -660,6 +656,22 @@ impl Session {
             receiver: self.end.subscribe(),
         }
     }
+}
+
+// Caveat: The complete protected cancellation packet is lent to the cancellation socket write until write_all returns or is dropped with its work ended; the transport requires bytes.
+// (´[ROOT-cav:observe:secret-host-lib-cancel-inner-buffer-2]´)
+// Justified: This byte-oriented transport cannot accept the protected packet carrier.
+#[allow(clippy::disallowed_methods)]
+async fn write_cancellation(
+    stream: &mut (impl tokio::io::AsyncWrite + Unpin),
+    packet: &Buffer,
+    _selection: cli_common::observation::EnvironmentSelection,
+) -> Result<(), Refusal> {
+    stream
+        .write_all(packet.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-cancel-inner-buffer-2]´) */))
+        .await
+        .map_err(|_| Refusal::Transport)?;
+    stream.shutdown().await.map_err(|_| Refusal::Transport)
 }
 
 // Caveat: The placeholder buffer storage is lent to the shim read_exact for the bounded startup read; the mutable borrow ends when that awaited read completes because the reader requires a slice.

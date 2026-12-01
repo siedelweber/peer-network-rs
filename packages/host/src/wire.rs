@@ -1,6 +1,7 @@
 //! Secret-owning wire framing and socket boundary.
 use crate::{
     Configuration, Refusal,
+    config::{CancellationEndpoint, EndpointField, EnvironmentField},
     secret::{Buffer, LIMIT},
 };
 use std::{
@@ -32,21 +33,42 @@ impl fmt::Debug for Socket {
 }
 impl Socket {
     pub(crate) async fn open(config: &Configuration) -> Result<Self, Refusal> {
-        match config.environment_field(crate::config::EnvironmentField::Transport) {
-            b"unix" => UnixStream::connect(config.environment_text(crate::config::EnvironmentField::Endpoint)?)
+        Self::open_fields(
+            config.environment_field(EnvironmentField::Transport),
+            config.environment_field(EnvironmentField::Endpoint),
+            config.environment_field(EnvironmentField::Port),
+        )
+        .await
+    }
+
+    pub(crate) async fn open_cancellation(endpoint: &CancellationEndpoint) -> Result<Self, Refusal> {
+        Self::open_fields(
+            endpoint.field(EndpointField::Transport),
+            endpoint.field(EndpointField::Endpoint),
+            endpoint.field(EndpointField::Port),
+        )
+        .await
+    }
+
+    async fn open_fields(transport: &[u8], endpoint: &[u8], port: &[u8]) -> Result<Self, Refusal> {
+        match transport {
+            b"unix" => UnixStream::connect(std::str::from_utf8(endpoint).map_err(|_| Refusal::ConfigurationSyntax)?)
                 .await
                 .map(|s| Self(Transport::Unix(s)))
                 .map_err(|_| Refusal::Transport),
             b"tcp" => {
-                // Name resolution would copy the private hostname into Tokio's
-                // blocking resolver. This first route accepts numeric endpoints.
-                let address = config
-                    .environment_text(crate::config::EnvironmentField::Endpoint)?
+                // This first route accepts numeric endpoints; no resolver is called.
+                let address = std::str::from_utf8(endpoint)
+                    .map_err(|_| Refusal::ConfigurationSyntax)?
                     .parse::<IpAddr>()
                     .map_err(|_| Refusal::NumericEndpointRequired)?;
-                let socket = TcpStream::connect((address, config.environment_port()?))
-                    .await
-                    .map_err(|_| Refusal::Transport)?;
+                let port = std::str::from_utf8(port)
+                    .map_err(|_| Refusal::ConfigurationSyntax)?
+                    .parse::<u16>()
+                    .ok()
+                    .filter(|port| *port != 0)
+                    .ok_or(Refusal::ConfigurationSyntax)?;
+                let socket = TcpStream::connect((address, port)).await.map_err(|_| Refusal::Transport)?;
                 socket.set_nodelay(true).map_err(|_| Refusal::Transport)?;
                 Ok(Self(Transport::Tcp(socket)))
             }

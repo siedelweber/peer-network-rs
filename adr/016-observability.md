@@ -363,9 +363,9 @@ The implementation owner is the foundation implementer with repository review. T
 
 **Caveat (Explicit secret exit)** · `cav:observe:secret-host-lib-forward-buffer-4` In `packages/host/src/lib.rs`, function `forward`: The classified-public inbound frame is lent to wire::send toward the client after filtering; the borrow ends when that awaited relay send completes because wire framing requires bytes. Source method: `expose_bytes`. Production boundary.
 
-**Caveat (Explicit secret exit)** · `cav:observe:secret-host-lib-cancel-inner-buffer-1` In `packages/host/src/lib.rs`, function `cancel_inner`: The retained cancellation capability is lent to packet.append while its mutex guard is held; the borrow ends when append returns because protected packet assembly accepts bytes. Source method: `expose_bytes`. Production boundary.
+**Caveat (Explicit secret exit)** · `cav:observe:secret-host-lib-cancel-inner-buffer-1` In `packages/host/src/lib.rs`, function `cancel_inner`: The real BackendKeyData capability is lent to the protected cancellation packet append until copying returns; the capability is retained only in protected custody.. Source method: `expose_bytes`. Production boundary.
 
-**Caveat (Explicit secret exit)** · `cav:observe:secret-host-lib-cancel-inner-buffer-2` In `packages/host/src/lib.rs`, function `cancel_inner`: The encoded cancellation packet is lent to Socket::write_all on the cancellation connection; the borrow ends when the awaited write completes because the socket API requires bytes. Source method: `expose_bytes`. Production boundary.
+**Caveat (Explicit secret exit)** · `cav:observe:secret-host-lib-cancel-inner-buffer-2` In `packages/host/src/lib.rs`, function `write_cancellation`: The complete protected cancellation packet is lent to the cancellation socket write until write_all returns or is dropped with its work ended; the transport requires bytes.. Source method: `expose_bytes`. Production boundary.
 
 **Caveat (Explicit secret exit)** · `cav:observe:secret-host-lib-connect-buffer-1` In `packages/host/src/lib.rs`, function `connect`: Private startup-frame bytes are borrowed only for the ready-state check until comparison returns; the protocol check requires a slice. Source method: `expose_bytes`. Production boundary.
 
