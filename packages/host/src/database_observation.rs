@@ -484,6 +484,319 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
+    fn completion_capture(name: &str, level: Option<&str>) -> Vec<serde_json::Value> {
+        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        command.args(["--exact", name, "--nocapture"]);
+        command.env("PN_HOST_COMPLETION_CHILD", "1");
+        if let Some(level) = level {
+            command.env_remove("PN_OBSERVE_DISABLE");
+            command.env("PN_OBSERVE_LEVEL", level);
+        } else {
+            command.env("PN_OBSERVE_DISABLE", "1");
+        }
+        let output = command.output().unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8(output.stderr)
+            .unwrap()
+            .lines()
+            .filter_map(|line| serde_json::from_str(line).ok())
+            .collect()
+    }
+
+    fn completions<'a>(records: &'a [serde_json::Value], operation: &str) -> Vec<&'a serde_json::Value> {
+        records
+            .iter()
+            .filter(|record| {
+                record["kind"] == "trace"
+                    && record["fields"]["event_kind"] == "completion"
+                    && record["fields"]["operation"] == operation
+            })
+            .collect()
+    }
+
+    fn return_events(records: &[serde_json::Value], source_item: &str) -> usize {
+        records
+            .iter()
+            .filter(|record| {
+                record["kind"] == "trace"
+                    && record["fields"].get("return").is_some()
+                    && record["spans"]
+                        .as_array()
+                        .and_then(|spans| spans.last())
+                        .is_some_and(|span| span["fields"]["source_item"] == source_item)
+            })
+            .count()
+    }
+
+    fn host_metering_has(records: &[serde_json::Value], outcome: &str) -> bool {
+        records.iter().any(|record| {
+            record["kind"] == "metering"
+                && record["operation"] == "Host"
+                && record["event_kind"] == "completion"
+                && record["detail"]["outcome"] == outcome
+        })
+    }
+
+    async fn relay_transport_case() {
+        use tokio::io::AsyncWriteExt as _;
+        let (shim, mut driver) = tokio::io::duplex(128);
+        let (socket, peer) = wire::fixture_pair();
+        drop(peer);
+        let placeholder = b"\0\x03\0\0client_encoding\0UTF8\0user\0pn_public_placeholder\0database\0pn_public_placeholder\0\0";
+        driver.write_u32(u32::try_from(placeholder.len() + 4).unwrap()).await.unwrap();
+        driver.write_all(placeholder).await.unwrap();
+        assert_eq!(
+            crate::relay(crate::Relay {
+                shim,
+                socket,
+                startup: Vec::new(),
+                key: std::sync::Arc::new(std::sync::Mutex::new(None)),
+                diagnostics: std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
+                refusal: std::sync::Arc::new(std::sync::Mutex::new(None)),
+                server_error: std::sync::Arc::new(std::sync::Mutex::new(None)),
+                selection: EnvironmentSelection::denied(),
+            })
+            .await,
+            Err(crate::Refusal::Transport)
+        );
+    }
+
+    /// Real acquisition has one named, return-bearing end at its converged tail.
+    /// ´test:unit:completion-ledger-acquisition´
+    #[test]
+    fn completion_ledger_acquisition() {
+        if std::env::var_os("PN_HOST_COMPLETION_CHILD").is_some() {
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            let valid = br#"{"transport":"unix","endpoint":"fixture","port":"1","user":"u","password":"p","database":"d"}"#;
+            let mut input = valid.as_slice();
+            assert!(
+                crate::Configuration::acquire_with_environment(Some("host-secured"), &mut input, EnvironmentSelection::denied())
+                    .is_ok()
+            );
+            for (case, expected) in [
+                (None, crate::Refusal::MissingCase),
+                (Some("guarded"), crate::Refusal::HeldCase),
+                (Some("unknown"), crate::Refusal::UnknownCase),
+            ] {
+                let mut input = valid.as_slice();
+                assert!(matches!(crate::Configuration::acquire_with_environment(
+                    case, &mut input, EnvironmentSelection::denied()
+                ), Err(cause) if cause == expected));
+            }
+            let mut malformed = b"{".as_slice();
+            assert!(matches!(
+                crate::Configuration::acquire_with_environment(
+                    Some("host-secured"),
+                    &mut malformed,
+                    EnvironmentSelection::denied()
+                ),
+                Err(crate::Refusal::ConfigurationSyntax)
+            ));
+            return;
+        }
+        let trace = completion_capture("database_observation::tests::completion_ledger_acquisition", Some("trace"));
+        let ends = completions(&trace, "configuration_acquire");
+        assert_eq!(ends.len(), 5);
+        assert_eq!(return_events(&trace, "config::Configuration::acquire"), 5);
+        assert_eq!(
+            ends.iter().filter(|record| record["fields"]["outcome"] == "success").count(),
+            1
+        );
+        assert_eq!(
+            ends.iter().filter(|record| record["fields"]["outcome"] == "refusal").count(),
+            4
+        );
+        for end in &ends {
+            assert_eq!(end["origin_name"], "sig:design:storage");
+            assert_eq!(end["fields"]["claim_label"], "sig:design:storage");
+            assert_eq!(end["fields"]["claim_owner"], "ROOT");
+            assert_eq!(end["fields"]["execution_owner"], "HOST");
+            assert!(end["fields"].get("return").is_some());
+            assert_eq!(
+                end["level"],
+                if end["fields"]["outcome"] == "success" {
+                    "INFO"
+                } else {
+                    "WARN"
+                }
+            );
+        }
+        assert_eq!(
+            ends.iter()
+                .filter(|record| record["fields"]["store_link_case"] == "host-secured")
+                .count(),
+            1
+        );
+        assert!(host_metering_has(&trace, "success"));
+        assert!(host_metering_has(&trace, "refusal"));
+        let default = completion_capture("database_observation::tests::completion_ledger_acquisition", Some("default"));
+        assert_eq!(completions(&default, "configuration_acquire").len(), 4);
+        assert_eq!(
+            completions(
+                &completion_capture("database_observation::tests::completion_ledger_acquisition", Some("error")),
+                "configuration_acquire"
+            ),
+            [] as [&serde_json::Value; 0]
+        );
+        assert_eq!(
+            completion_capture("database_observation::tests::completion_ledger_acquisition", None),
+            [] as [serde_json::Value; 0]
+        );
+    }
+
+    /// Relay and outbound relay keep separate ends, publish a refusal by return, and never complete a cancelled future.
+    /// ´test:unit:completion-ledger-relay´
+    #[test]
+    fn completion_ledger_relay() {
+        if std::env::var_os("PN_HOST_COMPLETION_CHILD").is_some() {
+            use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap()
+                .block_on(async {
+                    let (shim, mut driver) = tokio::io::duplex(128);
+                    let (socket, _peer) = wire::fixture_pair();
+                    driver.write_all(&1_u32.to_be_bytes()).await.unwrap();
+                    assert_eq!(
+                        crate::relay(crate::Relay {
+                            shim,
+                            socket,
+                            startup: Vec::new(),
+                            key: std::sync::Arc::new(std::sync::Mutex::new(None)),
+                            diagnostics: std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
+                            refusal: std::sync::Arc::new(std::sync::Mutex::new(None)),
+                            server_error: std::sync::Arc::new(std::sync::Mutex::new(None)),
+                            selection: EnvironmentSelection::denied(),
+                        })
+                        .await,
+                        Err(crate::Refusal::DriverHandoff)
+                    );
+                    relay_transport_case().await;
+
+                    let (client, driver) = tokio::io::duplex(128);
+                    let (socket, _peer) = wire::fixture_pair();
+                    let refusal = std::sync::Arc::new(std::sync::Mutex::new(None));
+                    drop(driver);
+                    assert_eq!(
+                        crate::relay_outbound(crate::Outbound {
+                            client: tokio::io::split(client).0,
+                            server: tokio::io::split(socket).1,
+                            refusal: std::sync::Arc::clone(&refusal),
+                            selection: EnvironmentSelection::denied(),
+                        })
+                        .await,
+                        Err(crate::Refusal::Transport)
+                    );
+                    assert_eq!(*refusal.lock().unwrap(), Some(crate::Refusal::Transport));
+
+                    let (client, mut driver) = tokio::io::duplex(128);
+                    let (socket, _peer) = wire::fixture_pair();
+                    let refusal = std::sync::Arc::new(std::sync::Mutex::new(None));
+                    driver.write_all(&[b'Q', 0, 0, 0, 3]).await.unwrap();
+                    assert_eq!(
+                        crate::relay_outbound(crate::Outbound {
+                            client: tokio::io::split(client).0,
+                            server: tokio::io::split(socket).1,
+                            refusal: std::sync::Arc::clone(&refusal),
+                            selection: EnvironmentSelection::denied(),
+                        })
+                        .await,
+                        Err(crate::Refusal::RepresentationLimit)
+                    );
+                    assert_eq!(*refusal.lock().unwrap(), Some(crate::Refusal::RepresentationLimit));
+
+                    let (client, mut driver) = tokio::io::duplex(128);
+                    let (socket, mut peer) = wire::fixture_pair();
+                    driver.write_all(&[b'X', 0, 0, 0, 4]).await.unwrap();
+                    assert_eq!(
+                        crate::relay_outbound(crate::Outbound {
+                            client: tokio::io::split(client).0,
+                            server: tokio::io::split(socket).1,
+                            refusal: std::sync::Arc::new(std::sync::Mutex::new(None)),
+                            selection: EnvironmentSelection::denied(),
+                        })
+                        .await,
+                        Ok(())
+                    );
+                    let mut frame = [0; 5];
+                    peer.read_exact(&mut frame).await.unwrap();
+                    assert_eq!(frame, [b'X', 0, 0, 0, 4]);
+
+                    let (client, _driver) = tokio::io::duplex(128);
+                    let (socket, _peer) = wire::fixture_pair();
+                    let pending = tokio::spawn(crate::relay_outbound(crate::Outbound {
+                        client: tokio::io::split(client).0,
+                        server: tokio::io::split(socket).1,
+                        refusal: std::sync::Arc::new(std::sync::Mutex::new(None)),
+                        selection: EnvironmentSelection::denied(),
+                    }));
+                    tokio::task::yield_now().await;
+                    pending.abort();
+                    assert!(pending.await.unwrap_err().is_cancelled());
+                });
+            return;
+        }
+        assert_relay_completion_records();
+    }
+
+    fn assert_relay_completion_records() {
+        let name = "database_observation::tests::completion_ledger_relay";
+        let trace = completion_capture(name, Some("trace"));
+        let relay = completions(&trace, "relay");
+        let outbound = completions(&trace, "relay_outbound");
+        assert_eq!(return_events(&trace, "relay"), 2);
+        assert_eq!(return_events(&trace, "relay_outbound"), 3);
+        assert_eq!(relay.len(), 2);
+        assert_eq!(
+            relay.iter().filter(|record| record["fields"]["outcome"] == "refusal").count(),
+            1
+        );
+        assert_eq!(
+            relay.iter().filter(|record| record["fields"]["outcome"] == "error").count(),
+            1
+        );
+        assert_eq!(outbound.len(), 3);
+        assert_eq!(
+            outbound
+                .iter()
+                .filter(|record| record["fields"]["outcome"] == "error")
+                .count(),
+            1
+        );
+        assert_eq!(
+            outbound
+                .iter()
+                .filter(|record| record["fields"]["outcome"] == "refusal")
+                .count(),
+            1
+        );
+        assert_eq!(
+            outbound
+                .iter()
+                .filter(|record| record["fields"]["outcome"] == "success")
+                .count(),
+            1
+        );
+        for end in relay.into_iter().chain(outbound) {
+            assert_eq!(end["origin_name"], "sig:design:storage");
+            assert!(end["fields"].get("return").is_some());
+            assert_eq!(end["fields"]["claim_label"], "sig:design:storage");
+            assert_eq!(end["fields"]["execution_owner"], "HOST");
+        }
+        let default = completion_capture(name, Some("default"));
+        assert_eq!(completions(&default, "relay").len(), 2);
+        assert_eq!(completions(&default, "relay_outbound").len(), 2);
+        assert!(host_metering_has(&trace, "success"));
+        assert!(host_metering_has(&trace, "refusal"));
+        assert_eq!(
+            completions(&completion_capture(name, Some("error")), "relay_outbound"),
+            [] as [&serde_json::Value; 0]
+        );
+        assert_eq!(completion_capture(name, None), [] as [serde_json::Value; 0]);
+    }
+
     fn capture(name: &str, off: bool) -> (String, Vec<serde_json::Value>) {
         capture_with_selection(name, off, false)
     }

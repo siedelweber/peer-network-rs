@@ -376,6 +376,62 @@ pub enum Refusal {
     /// Cancellation lacks an authenticated backend capability.
     Cancellation,
 }
+
+/// Emit the single normal-return completion consumed by the common operation account.
+/// The explicit outcome preserves the distinction between a required refusal and a failure.
+/// (´[ROOT-conv:observe:names]´), (´[ROOT-rule:observe:spans]´),
+/// (´[ROOT-amend:observe:refusal-outcomes]´)
+pub(crate) fn record_completion<T: fmt::Debug>(
+    operation: &'static str,
+    result: &Result<T, Refusal>,
+    error_outcome: fn(Refusal) -> &'static str,
+    warning: Option<&'static str>,
+    store_link_case: Option<&'static str>,
+) {
+    match result {
+        Ok(_) => {
+            if let Some(store_link_case) = store_link_case {
+                tracing::info!(
+                    name: "sig:design:storage",
+                    execution_owner = "HOST", claim_owner = "ROOT", claim_label = "sig:design:storage",
+                    operation, event_kind = "completion", outcome = "success", store_link_case,
+                    "return" = ?result
+                );
+            } else {
+                tracing::info!(
+                    name: "sig:design:storage",
+                    execution_owner = "HOST", claim_owner = "ROOT", claim_label = "sig:design:storage",
+                    operation, event_kind = "completion", outcome = "success", "return" = ?result
+                );
+            }
+        }
+        Err(cause) => {
+            if let Some(warning) = warning {
+                tracing::warn!(
+                    name: "sig:design:storage",
+                    execution_owner = "HOST", claim_owner = "ROOT", claim_label = "sig:design:storage",
+                    operation, event_kind = "completion", outcome = error_outcome(*cause),
+                    "return" = ?result, "{warning}"
+                );
+            } else {
+                tracing::warn!(
+                    name: "sig:design:storage",
+                    execution_owner = "HOST", claim_owner = "ROOT", claim_label = "sig:design:storage",
+                    operation, event_kind = "completion", outcome = error_outcome(*cause),
+                    "return" = ?result
+                );
+            }
+        }
+    }
+}
+
+fn connect_outcome(cause: Refusal) -> &'static str {
+    if matches!(cause, Refusal::Transport | Refusal::Entropy) {
+        "error"
+    } else {
+        "refusal"
+    }
+}
 impl Refusal {
     fn authentication(code: u32) -> Self {
         match code {
@@ -481,8 +537,7 @@ impl Session {
             claim_label = "sig:design:storage",
             source_item = "Session::connect",
             asynchronous = true
-        ),
-        ret
+        )
     )]
     pub async fn connect(config: Configuration) -> Result<Self, Refusal> {
         let result = async {
@@ -570,16 +625,7 @@ impl Session {
             })
         }
         .await;
-        if let Err(cause) = &result {
-            tracing::warn!(
-                cause = ?cause,
-                outcome = if matches!(cause, Refusal::Transport | Refusal::Entropy) {
-                    "error"
-                } else {
-                    "refusal"
-                }
-            );
-        }
+        record_completion("session_connect", &result, connect_outcome, None, None);
         result
     }
 
@@ -619,14 +665,17 @@ impl Session {
             claim_label = "sig:design:storage",
             source_item = "Session::cancel",
             asynchronous = true
-        ),
-        ret
+        )
     )]
     pub async fn cancel(&self) -> Result<(), Refusal> {
         let result = self.cancel_inner().await;
-        if let Err(cause) = &result {
-            tracing::warn!(outcome = "error", cause = ?cause, "store cancellation failed");
-        }
+        record_completion(
+            "session_cancel",
+            &result,
+            |_| "error",
+            Some("store cancellation failed"),
+            None,
+        );
         result
     }
     // Caveat: The real BackendKeyData capability is lent to the protected cancellation packet append until copying returns; the capability is retained only in protected custody.
@@ -845,14 +894,23 @@ impl fmt::Debug for Outbound {
         source_item = "relay",
         operation = "relay",
         asynchronous = true
-    ),
-    ret
+    )
 )]
 async fn relay(state: Relay) -> Result<(), Refusal> {
     let result = forward(state).await;
-    if let Err(cause) = &result {
-        tracing::warn!(cause = ?cause, outcome = if matches!(cause, Refusal::Transport) { "error" } else { "refusal" }, "store relay refused");
-    }
+    record_completion(
+        "relay",
+        &result,
+        |cause| {
+            if matches!(cause, Refusal::Transport) {
+                "error"
+            } else {
+                "refusal"
+            }
+        },
+        Some("store relay refused"),
+        None,
+    );
     result
 }
 
@@ -863,10 +921,9 @@ async fn relay(state: Relay) -> Result<(), Refusal> {
         claim_owner = "ROOT",
         claim_label = "sig:design:storage",
         source_item = "relay_outbound",
-        operation = "relay-outbound",
+        operation = "relay_outbound",
         asynchronous = true
-    ),
-    ret
+    )
 )]
 async fn relay_outbound(state: Outbound) -> Result<(), Refusal> {
     let Outbound {
@@ -889,8 +946,20 @@ async fn relay_outbound(state: Outbound) -> Result<(), Refusal> {
     if let Err(cause) = &result {
         // Publish before either outbound half is dropped and EOF becomes visible.
         *refusal.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(*cause);
-        tracing::warn!(cause = ?cause, outcome = if matches!(cause, Refusal::Transport) { "error" } else { "refusal" }, "store outbound relay refused");
     }
+    record_completion(
+        "relay_outbound",
+        &result,
+        |cause| {
+            if matches!(cause, Refusal::Transport) {
+                "error"
+            } else {
+                "refusal"
+            }
+        },
+        Some("store outbound relay refused"),
+        None,
+    );
     result
 }
 

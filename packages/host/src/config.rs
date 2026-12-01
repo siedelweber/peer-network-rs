@@ -115,12 +115,14 @@ impl Configuration {
             &"credential-bearing connection input",
         );
         let result = Self::read(case, reader, selection);
-        if let Err(cause) = &result {
-            tracing::warn!(outcome = "refusal", cause = ?cause, "store configuration refused");
-        } else {
-            tracing::info!(store_link_case = "host-secured");
-        }
-        operation.finish(&result);
+        crate::record_completion(
+            "configuration_acquire",
+            &result,
+            |_| "refusal",
+            Some("store configuration refused"),
+            Some("host-secured"),
+        );
+        drop(operation);
         result
     }
     // Caveat: The connection input storage is lent to Read::read for the current bounded acquisition call; the mutable borrow ends when that call returns because Read requires a byte slice.
