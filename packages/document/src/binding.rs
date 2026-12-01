@@ -3,8 +3,25 @@
 use crate::ResourceFailure;
 use std::fmt;
 
+/// A fixed schema provider could not supply its checked value.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum SchemaEvidenceError {
+    /// The provider refused its checked schema.
+    Provider,
+}
+
+impl fmt::Display for SchemaEvidenceError {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str("fixed schema provider refused")
+    }
+}
+impl std::error::Error for SchemaEvidenceError {}
+
 /// A caller-supplied bound for one structural operation.
 #[derive(Clone, Copy, Debug)]
+#[non_exhaustive]
 pub struct InstanceLimits {
     /// Maximum received input bytes.
     pub input_bytes: usize,
@@ -20,8 +37,36 @@ pub struct InstanceLimits {
     pub validation_work: usize,
     /// Maximum predicate nesting and item depth.
     pub depth: usize,
-    /// Bounds for the canonical bridge writer.
+    /// Bounds for the canonical profile writer used by constructed documents.
     pub codec: pn_cbor_serde::Limits,
+}
+
+impl InstanceLimits {
+    /// Supply every independent ceiling for one structural operation.
+    #[must_use]
+    // Justified: callers must name every independent resource ceiling without an implicit default.
+    #[allow(clippy::too_many_arguments)]
+    pub const fn new(
+        input_bytes: usize,
+        canonical_allocation_bytes: usize,
+        typed_bytes: usize,
+        output_bytes: usize,
+        scratch_bytes: usize,
+        validation_work: usize,
+        depth: usize,
+        codec: pn_cbor_serde::Limits,
+    ) -> Self {
+        Self {
+            input_bytes,
+            canonical_allocation_bytes,
+            typed_bytes,
+            output_bytes,
+            scratch_bytes,
+            validation_work,
+            depth,
+            codec,
+        }
+    }
 }
 
 /// The place of a required field in the one-case body.
@@ -106,6 +151,7 @@ impl fmt::Debug for BodyRule {
 
 /// A refusal of bounded predicate execution.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PredicateFailure {
     /// Work allowance exhausted or overflowed.
     Work,
@@ -177,6 +223,7 @@ impl PredicateWork {
 
 /// Which finite shape test refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ShapeKind {
     /// CBOR kind disagrees with the declaration.
     Type,
@@ -216,6 +263,7 @@ pub struct RuleCause {
 
 /// Closed causes of the field stage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FieldError {
     /// A field's shape or bound refused.
     Shape(ShapeCause),
@@ -232,6 +280,7 @@ pub enum FieldError {
 
 /// Construction refusal before a document escapes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ConstructError {
     /// The caller selected a case this one-case declaration does not offer.
     CaseMismatch {
@@ -246,6 +295,7 @@ pub enum ConstructError {
 
 /// Structural read refusal before a document escapes.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum StructuralReadError {
     /// The complete input failed canonical validation.
     Canonical(pn_cbor_serde::DecodeError),

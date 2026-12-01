@@ -4,6 +4,9 @@
 
 #![warn(missing_docs, missing_debug_implementations)]
 
+#[cfg(all(test, feature = "derive"))]
+extern crate self as pn_document;
+
 mod binding;
 mod declaration;
 #[doc(hidden)]
@@ -13,6 +16,8 @@ mod evidence;
 #[doc(hidden)]
 pub mod internal;
 mod publication;
+#[cfg(feature = "derive")]
+mod wire;
 
 pub use binding::{
     BodyRule, ConstructError, FieldError, FieldValue, InstanceLimits, PredicateFailure, PredicateWork, RuleCause, ShapeCause,
@@ -20,16 +25,158 @@ pub use binding::{
 };
 pub use evaluation::{MismatchKind, PrepareError, PreparedTheory, RegexpError};
 pub use internal::budget::ResourceFailure;
+#[cfg(feature = "derive")]
+/// A generated wire is private to the declaration's module.
+///
+/// ```compile_fail
+/// use pn_document::document;
+/// mod declared {
+///     use super::document;
+///     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+///     pub enum Case { Base }
+///     fn schema() -> Result<&'static pn_cddl_serde::Schema, pn_document::__private::SchemaEvidenceError> {
+///         Err(pn_document::__private::SchemaEvidenceError::Provider)
+///     }
+///     const EVIDENCE: pn_document::internal::limits::ReadLimits = pn_document::internal::limits::ReadLimits {
+///         input_bytes: 0, canonical_allocation_bytes: 0,
+///         evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 0, work: 0 },
+///         typed_allocation_bytes: 0, output_bytes: 0,
+///         schema: pn_document::internal::limits::SchemaLimits {
+///             source_bytes: 0, output_bytes: 0, allocation_bytes: 0,
+///             evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 0, work: 0 },
+///         },
+///     };
+///     #[document(owner = "DOCMODEL", schema = schema, case_type = Case, case = Case::Base, evidence = EVIDENCE, repr = map)]
+///     pub struct Doc { #[field(key = 2)] flag: bool }
+/// }
+/// fn main() { let _ = declared::__doc_wire::LAYOUT; }
+/// ```
+///
+/// The same declaration is accepted through its public accessor.
+/// ```
+/// use pn_document::document;
+/// mod declared {
+///     use super::document;
+///     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+///     pub enum Case { Base }
+///     fn schema() -> Result<&'static pn_cddl_serde::Schema, pn_document::__private::SchemaEvidenceError> {
+///         Err(pn_document::__private::SchemaEvidenceError::Provider)
+///     }
+///     const EVIDENCE: pn_document::internal::limits::ReadLimits = pn_document::internal::limits::ReadLimits {
+///         input_bytes: 0, canonical_allocation_bytes: 0,
+///         evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 0, work: 0 },
+///         typed_allocation_bytes: 0, output_bytes: 0,
+///         schema: pn_document::internal::limits::SchemaLimits {
+///             source_bytes: 0, output_bytes: 0, allocation_bytes: 0,
+///             evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 0, work: 0 },
+///         },
+///     };
+///     #[document(owner = "DOCMODEL", schema = schema, case_type = Case, case = Case::Base, evidence = EVIDENCE, repr = map)]
+///     pub struct Doc { #[field(key = 2)] flag: bool }
+///     pub fn descriptor() -> &'static pn_document::__private::pn_cbor_serde::Layout {
+///         &__doc_wire::LAYOUT
+///     }
+/// }
+/// fn main() { let _ = declared::descriptor(); }
+/// ```
+///
+/// A declared field has no mutable access from outside its module.
+///
+/// ```compile_fail
+/// use pn_document::document;
+/// mod declared {
+///     use super::document;
+///     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+///     pub enum Case { Base }
+///     fn schema() -> Result<&'static pn_cddl_serde::Schema, pn_document::__private::SchemaEvidenceError> {
+///         Err(pn_document::__private::SchemaEvidenceError::Provider)
+///     }
+///     const EVIDENCE: pn_document::internal::limits::ReadLimits = pn_document::internal::limits::ReadLimits {
+///         input_bytes: 0, canonical_allocation_bytes: 0,
+///         evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 0, work: 0 },
+///         typed_allocation_bytes: 0, output_bytes: 0,
+///         schema: pn_document::internal::limits::SchemaLimits {
+///             source_bytes: 0, output_bytes: 0, allocation_bytes: 0,
+///             evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 0, work: 0 },
+///         },
+///     };
+///     #[document(owner = "DOCMODEL", schema = schema, case_type = Case, case = Case::Base, evidence = EVIDENCE, repr = map)]
+///     pub struct Doc { #[field(key = 2)] flag: bool }
+/// }
+/// fn change(doc: &mut declared::Doc) { doc.flag = true; }
+/// # fn main() {}
+/// ```
+///
+/// The same field can be read through its immutable accessor.
+/// ```
+/// use pn_document::document;
+/// mod declared {
+///     use super::document;
+///     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+///     pub enum Case { Base }
+///     fn schema() -> Result<&'static pn_cddl_serde::Schema, pn_document::__private::SchemaEvidenceError> {
+///         Err(pn_document::__private::SchemaEvidenceError::Provider)
+///     }
+///     const EVIDENCE: pn_document::internal::limits::ReadLimits = pn_document::internal::limits::ReadLimits {
+///         input_bytes: 0, canonical_allocation_bytes: 0,
+///         evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 0, work: 0 },
+///         typed_allocation_bytes: 0, output_bytes: 0,
+///         schema: pn_document::internal::limits::SchemaLimits {
+///             source_bytes: 0, output_bytes: 0, allocation_bytes: 0,
+///             evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 0, work: 0 },
+///         },
+///     };
+///     #[document(owner = "DOCMODEL", schema = schema, case_type = Case, case = Case::Base, evidence = EVIDENCE, repr = map)]
+///     pub struct Doc { #[field(key = 2)] flag: bool }
+/// }
+/// fn observe(doc: &declared::Doc) -> bool { doc.flag() }
+/// # fn main() {}
+/// ```
+///
+/// Unsupported field adapters are refused by the attribute itself.
+///
+/// ```compile_fail
+/// use pn_document::document;
+/// mod declared {
+///     use super::document;
+///     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+///     pub enum Case { Base }
+///     fn schema() -> Result<&'static pn_cddl_serde::Schema, pn_document::__private::SchemaEvidenceError> {
+///         Err(pn_document::__private::SchemaEvidenceError::Provider)
+///     }
+///     const EVIDENCE: pn_document::internal::limits::ReadLimits = pn_document::internal::limits::ReadLimits {
+///         input_bytes: 0, canonical_allocation_bytes: 0,
+///         evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 0, work: 0 },
+///         typed_allocation_bytes: 0, output_bytes: 0,
+///         schema: pn_document::internal::limits::SchemaLimits {
+///             source_bytes: 0, output_bytes: 0, allocation_bytes: 0,
+///             evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 0, work: 0 },
+///         },
+///     };
+///     #[document(owner = "DOCMODEL", schema = schema, case_type = Case, case = Case::Base, evidence = EVIDENCE, repr = map)]
+///     pub struct Bad { #[field(key = 2)] data: Vec<u8> }
+/// }
+/// fn main() {}
+/// ```
+pub use pn_document_derive::document;
 pub use publication::ByteLease;
 
 /// Expansion support shared by the declared document attribute.
 #[doc(hidden)]
 pub mod __private {
-    pub use crate::binding::{BindingSpec, FieldKind, FieldPlace, FieldSpec};
+    pub use crate::binding::{BindingSpec, FieldKind, FieldPlace, FieldSpec, SchemaEvidenceError};
     pub use crate::declaration::{borrow_boolean, borrow_bytes, borrow_reference, borrow_text, borrow_unsigned, validate_field};
     #[cfg(debug_assertions)]
-    pub use crate::evidence::{EvidenceCell, EvidenceSpec, SchemaEvidenceError, assert_fixed_binding, assert_fixed_membership};
-    pub use crate::publication::{MapContribution, Publication, PublicationPlan, ScalarContribution};
+    pub use crate::evidence::{EvidenceCell, EvidenceSpec, assert_fixed_binding, assert_fixed_membership};
+    pub use crate::publication::{
+        MapContribution, Publication, PublicationPlan, PublicationWriteError, ScalarContribution, complete_extent,
+        reservation_present, shared_owner_size, writer_succeeded,
+    };
+    #[cfg(feature = "derive")]
+    pub use crate::wire::BytesWire;
     pub use pn_cbor_serde;
+    pub use pn_cddl_serde;
+    #[cfg(feature = "derive")]
+    pub use serde;
     pub use tracing;
 }

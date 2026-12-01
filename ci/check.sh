@@ -215,6 +215,9 @@ step lint-cbor-derive cargo clippy -p pn-cbor-serde --all-targets --no-default-f
 step test-cbor-serde-only cargo test -p pn-cbor-serde --no-default-features --features serde --test profiles --offline --locked --profile gate
 step test-cbor-profiles cargo test -p pn-cbor-serde --no-default-features --features serde,alloc,value,derive --offline --locked --profile gate
 step lint-document cargo clippy -p pn-document --all-targets --no-deps --offline --locked --profile gate -- -D warnings
+step lint-document-derive cargo clippy -p pn-document --all-targets --features derive --no-deps --offline --locked --profile gate -- -D warnings
+step test-document-declarations cargo test -p pn-document --features derive --offline --locked --profile gate
+step test-document-declarations-release cargo test -p pn-document --features derive --test declarations --offline --locked --release
 step lint-envelope cargo clippy -p pn-envelope --all-targets --no-deps --offline --locked --profile gate -- -D warnings
 step build-workspace cargo build --workspace --offline --locked --profile gate
 step check-workspace-release cargo check --workspace --release --offline --locked

@@ -2093,8 +2093,10 @@ version = "0.1.0"
 dependencies = [
  "pn-cbor-serde",
  "pn-cddl-serde",
+ "pn-document-derive",
  "pn-testkit",
  "regexml",
+ "serde",
  "serde_core",
  "thiserror",
  "tracing",

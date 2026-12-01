@@ -1,13 +1,14 @@
-//! Build-host attributes for CBOR codec metadata.
+//! Build-host attributes for CBOR codec metadata and one-case document declarations.
 //!
-//! The codec attribute emits metadata beside serde's derives. Document and
-//! envelope attributes are separate later work.
+//! The codec attribute emits metadata beside serde's derives. The document
+//! attribute emits a private serde wire; envelope declarations remain designed.
 
 #![warn(missing_docs, missing_debug_implementations)]
 
 use proc_macro::TokenStream;
 
 mod codec;
+mod document;
 
 /// Add a declared CBOR profile to a type with serde's Serialize and Deserialize derives.
 ///
@@ -20,4 +21,14 @@ mod codec;
 #[proc_macro_attribute]
 pub fn cbor(args: TokenStream, item: TokenStream) -> TokenStream {
     codec::expand(args.into(), item.into()).into()
+}
+
+/// Declare one checked, immutable structural document and its private canonical wire.
+///
+/// Fixed schema evidence is checked on first use in debug builds. An associated
+/// constant for each generated profile is evaluated when the declaration is used;
+/// a malformed constant produces a compile error, not a release panic.
+#[proc_macro_attribute]
+pub fn document(args: TokenStream, item: TokenStream) -> TokenStream {
+    document::expand(args.into(), item.into()).into()
 }

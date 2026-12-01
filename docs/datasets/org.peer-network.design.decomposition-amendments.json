@@ -189,6 +189,7 @@
         },
         {
           "dependencies": [
+            "serde_core",
             "pn-cbor-serde",
             "pn-cddl-serde",
             "regexml",
@@ -201,7 +202,7 @@
             "serde with derive",
             "pn-hash/blake3"
           ],
-          "role": "CBOR-CDDL evaluator, prepared/borrowed interfaces and reservation owner built; structural declarations and publication designed"
+          "role": "CBOR-CDDL evaluation and structural document services; built subsets stated under rule:xchg:document-schema"
         },
         {
           "dependencies": [
@@ -226,7 +227,7 @@
           ],
           "name": "pn-document-derive",
           "optional": [],
-          "role": "Codec attribute built; document and envelope attributes designed"
+          "role": "Build-host codec, document and envelope attributes; built subsets stated under rule:xchg:document-schema"
         }
       ],
       "host_dependencies": [],

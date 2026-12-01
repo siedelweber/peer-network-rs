@@ -1,5 +1,6 @@
 //! Debug-only evidence for a fixed one-case declaration.
 
+use crate::binding::SchemaEvidenceError;
 use crate::binding::{BindingSpec, FieldKind, FieldPlace, InstanceLimits};
 use crate::evaluation::borrowed::{EvalWorkspace, ShapeFailure, prepare_borrowed, satisfies_view, size_bounds, unsigned_literal};
 use crate::evaluation::{PreparedTheory, prepare_syntax};
@@ -9,22 +10,9 @@ use pn_cbor_serde::decode::{CanonicalUsage, view::validate_view};
 use pn_cbor_serde::{Profile, Repr};
 use pn_cddl_serde::ast::{self, GroupEntryKind, Operator, RuleBody, Type2Kind};
 use pn_cddl_serde::{CommentValue, Schema, parse, resolve};
+#[cfg(test)]
 use std::fmt;
 use std::sync::OnceLock;
-
-/// A fixed schema provider could not supply its checked value.
-#[doc(hidden)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SchemaEvidenceError {
-    Provider,
-}
-
-impl fmt::Display for SchemaEvidenceError {
-    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-        out.write_str("fixed schema provider refused")
-    }
-}
-impl std::error::Error for SchemaEvidenceError {}
 
 /// The immutable schema and limits of one compiled declaration.
 #[doc(hidden)]

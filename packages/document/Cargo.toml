@@ -12,8 +12,12 @@ workspace = true
 
 [features]
 default = []
+derive = ["dep:pn-document-derive", "dep:serde", "dep:serde_core"]
 
 [dependencies]
+serde_core = { workspace = true, features = ["alloc"], optional = true }
+serde = { workspace = true, optional = true }
+pn-document-derive = { workspace = true, optional = true }
 pn-cbor-serde = { workspace = true, features = ["serde", "value", "alloc"] }
 pn-cddl-serde.workspace = true
 # Public anchored-plus-budget fork (Paligo/regexml#15), scalar aliases and local XSD count-preserving endpoint search; see README.
@@ -25,4 +29,3 @@ tracing.workspace = true
 [dev-dependencies]
 pn-cbor-serde = { workspace = true, features = ["serde", "value", "alloc", "test-support"] }
 pn-testkit.workspace = true
-serde_core = { workspace = true, features = ["alloc"] }

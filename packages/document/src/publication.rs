@@ -128,6 +128,13 @@ const SHARED_OWNER_SIZE: usize = {
     owner.pad_to_align().size()
 };
 
+/// Shared lease owner storage admitted with the generated typed accounting layout.
+#[doc(hidden)]
+#[must_use]
+pub const fn shared_owner_size() -> usize {
+    SHARED_OWNER_SIZE
+}
+
 fn admitted_reservation(result: Result<(), ResourceFailure>) -> Result<(), ResourceFailure> {
     match result {
         Ok(()) => Ok(()),
@@ -217,6 +224,17 @@ struct Reservations {
 }
 
 #[doc(hidden)]
+#[must_use]
+pub const fn reservation_present(present: bool) -> bool {
+    present
+}
+#[doc(hidden)]
+#[must_use]
+pub const fn writer_succeeded(succeeded: bool) -> bool {
+    succeeded
+}
+#[doc(hidden)]
+#[must_use]
 pub const fn complete_extent(written: usize, expected: usize, length: usize, frames: usize, expected_frames: usize) -> bool {
     written == expected && length == expected && frames >= expected_frames
 }
@@ -638,5 +656,119 @@ mod tests {
         })
         .expect("owner already charged before a caller's materialization attempt");
         assert!(publication.bytes(|_, _, _| panic!("retained input cannot write")).is_ok());
+    }
+}
+
+#[cfg(all(test, feature = "derive", debug_assertions))]
+mod generated_mutants {
+    use super::*;
+    use pn_cddl_serde::{Schema, SchemaLimits, parse_schema};
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Case {
+        Only,
+    }
+
+    fn schema() -> Result<&'static Schema, crate::binding::SchemaEvidenceError> {
+        static SCHEMA: OnceLock<Schema> = OnceLock::new();
+        let limits = SchemaLimits {
+            source_bytes: 4096,
+            output_bytes: 4096,
+            allocation_bytes: 4 * 1024 * 1024,
+            work: 4096,
+            depth: 16,
+        };
+        let _ = SCHEMA.get_or_init(|| {
+            parse_schema("doc = {2 => bool}", limits)
+                .expect("fixed schema syntax")
+                .into_builder(limits)
+                .expect("fixed schema builder")
+                .finish()
+                .expect("fixed schema resolution")
+        });
+        SCHEMA.get().ok_or(crate::binding::SchemaEvidenceError::Provider)
+    }
+
+    const EVIDENCE: crate::internal::limits::ReadLimits = crate::internal::limits::ReadLimits {
+        input_bytes: 4096,
+        canonical_allocation_bytes: 4096,
+        evaluation: crate::internal::limits::EvalLimits {
+            scratch_bytes: 4096,
+            work: 4096,
+        },
+        typed_allocation_bytes: 4096,
+        output_bytes: 4096,
+        schema: crate::internal::limits::SchemaLimits {
+            source_bytes: 4096,
+            output_bytes: 4096,
+            allocation_bytes: 4 * 1024 * 1024,
+            evaluation: crate::internal::limits::EvalLimits {
+                scratch_bytes: 4096,
+                work: 4096,
+            },
+        },
+    };
+
+    #[pn_document_derive::document(owner = "DOCMODEL", schema = schema, case_type = Case, case = Case::Only, evidence = EVIDENCE, repr = map)]
+    struct MutantDoc {
+        #[field(key = 2)]
+        flag: bool,
+    }
+
+    fn limits() -> InstanceLimits {
+        InstanceLimits::new(
+            64,
+            64,
+            1024,
+            64,
+            1024,
+            80,
+            4,
+            pn_cbor_serde::Limits {
+                bytes: 64,
+                items: 8,
+                depth: 4,
+                scratch: 1,
+                work: 80,
+            },
+        )
+    }
+
+    fn document_with(fields: &[MapContribution]) -> MutantDoc {
+        let mut doc = MutantDoc::try_new(Case::Only, true, limits()).expect("fixed declaration");
+        let plan = PublicationPlan::derive(fields, 0, &limits()).expect("mutant plan within ceilings");
+        doc.__publication = Publication::reserve(plan).expect("mutant reservation");
+        doc
+    }
+
+    /// ´test:unit:generated-reservation-assertion-mutant´
+    #[test]
+    #[should_panic(expected = "inv:xchg:document-budget: reservation present")]
+    fn generated_reservation_assertion_mutant() {
+        let doc = document_with(&[MapContribution {
+            key: 2,
+            value: ScalarContribution::Boolean,
+        }]);
+        *doc.__publication.reserved.lock().expect("test-owned slot") = None;
+        drop(doc.bytes());
+    }
+
+    /// ´test:unit:generated-writer-assertion-mutant´
+    #[test]
+    #[should_panic(expected = "inv:xchg:document-budget: writer succeeded")]
+    fn generated_writer_assertion_mutant() {
+        let doc = document_with(&[]);
+        drop(doc.bytes());
+    }
+
+    /// ´test:unit:generated-extent-assertion-mutant´
+    #[test]
+    #[should_panic(expected = "inv:xchg:document-budget: complete extent")]
+    fn generated_extent_assertion_mutant() {
+        let doc = document_with(&[MapContribution {
+            key: 2,
+            value: ScalarContribution::Bytes(10),
+        }]);
+        drop(doc.bytes());
     }
 }

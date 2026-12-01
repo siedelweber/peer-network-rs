@@ -380,6 +380,10 @@
         {
           "owner": "CBORSERDE",
           "target": "DOCDERIVE"
+        },
+        {
+          "owner": "DOCMODEL",
+          "target": "DOCDERIVE"
         }
       ],
       "name": "declaration",
