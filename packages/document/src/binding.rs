@@ -75,6 +75,8 @@ impl InstanceLimits {
 pub enum FieldPlace {
     /// Unsigned map key.
     Key(u64),
+    /// Contiguous position in a declared envelope body array.
+    Body(usize),
 }
 
 /// The finite scalar vocabulary of one-case declarations.

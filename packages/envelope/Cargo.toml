@@ -11,10 +11,13 @@ publish.workspace = true
 workspace = true
 
 [features]
-default = []
+default = ["pre-v1"]
+pre-v1 = []
+derive = ["pn-document/derive", "dep:pn-document-derive"]
 
 [dependencies]
 pn-document.workspace = true
+pn-document-derive = { workspace = true, optional = true }
 pn-cbor-serde = { workspace = true, features = ["value", "alloc"] }
 pn-cddl-serde.workspace = true
 thiserror.workspace = true

@@ -1,7 +1,7 @@
 //! Build-host attributes for CBOR codec metadata and one-case document declarations.
 //!
 //! The codec attribute emits metadata beside serde's derives. The document
-//! attribute emits a private serde wire; envelope declarations remain designed.
+//! attribute and the envelope attribute emit private serde wires for their checked declarations.
 
 #![warn(missing_docs, missing_debug_implementations)]
 
@@ -9,6 +9,7 @@ use proc_macro::TokenStream;
 
 mod codec;
 mod document;
+mod envelope;
 
 /// Add a declared CBOR profile to a type with serde's Serialize and Deserialize derives.
 ///
@@ -31,4 +32,10 @@ pub fn cbor(args: TokenStream, item: TokenStream) -> TokenStream {
 #[proc_macro_attribute]
 pub fn document(args: TokenStream, item: TokenStream) -> TokenStream {
     document::expand(args.into(), item.into()).into()
+}
+
+/// Declare one exact stamped envelope over a checked structural body.
+#[proc_macro_attribute]
+pub fn envelope(args: TokenStream, item: TokenStream) -> TokenStream {
+    envelope::expand(args.into(), item.into()).into()
 }

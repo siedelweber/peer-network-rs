@@ -214,10 +214,11 @@
           ],
           "name": "pn-envelope",
           "optional": [
+            "pn-document/derive (build host)",
             "pn-document-derive (build host)",
             "pn-document/naming"
           ],
-          "role": "Existing namespace/version, assigned theories, registry, acceptance and bounded driver extracted; declaration-driven stamped selection designed"
+          "role": "Assigned theories, registry, acceptance, namespace/version, bounded reading and stamped declarations; built subsets stated under rule:xchg:document-schema"
         },
         {
           "dependencies": [

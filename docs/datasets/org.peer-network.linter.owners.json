@@ -384,6 +384,10 @@
         {
           "owner": "DOCMODEL",
           "target": "DOCDERIVE"
+        },
+        {
+          "owner": "ENVELOPE",
+          "target": "DOCDERIVE"
         }
       ],
       "name": "declaration",

@@ -25,7 +25,7 @@ FEATURE_CLASSES = {
     'pn-cbor-serde': {'default': 'production', 'alloc': 'production', 'serde': 'production', 'derive': 'production', 'value': 'production', 'test-support': 'development-only'},
     'pn-document-derive': {'default': 'production'},
     'pn-document': {'default': 'production', 'derive': 'production'},
-    'pn-envelope': {'default': 'production'},
+    'pn-envelope': {'default': 'production', 'derive': 'production', 'pre-v1': 'production'},
     'pn-cddl-serde': {},
     'pn-records': {'test-support': 'development-only'},
     'pn-secret-home': {}, 'pn-testkit': {}, 'pn-verification': {},

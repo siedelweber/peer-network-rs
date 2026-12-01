@@ -29,7 +29,7 @@ pub(crate) const MAX_LABEL_BYTES: usize = 255;
 
 /// A located refusal from the shared namespace-label scanner.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum LabelScanError {
+pub enum LabelScanError {
     /// The spelling has fewer than two atoms.
     TooFewAtoms,
     /// An atom has no characters.

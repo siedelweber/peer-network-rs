@@ -1,10 +1,17 @@
 //! Assigned theories, registry, acceptance, and envelope conventions.
 //!
-//! Structural declaration and stamped selection await their separate admission.
+//! The one-case body declaration fixes its namespace and stamp while broader case selection awaits admission.
 
 #![warn(missing_docs, missing_debug_implementations)]
 
+#[cfg(not(feature = "pre-v1"))]
+compile_error!("pn-envelope requires pre-v1 before the first stable release");
+
 mod accept;
+mod case;
+mod declaration;
+#[cfg(debug_assertions)]
+mod declaration_evidence;
 mod decode {
     pub use pn_cbor_serde::decode::*;
 }
@@ -12,6 +19,7 @@ mod envelope;
 mod error;
 mod internal;
 mod label;
+mod namespace_literal;
 mod observe;
 mod registry;
 mod theory;
@@ -21,14 +29,50 @@ mod value {
 mod version;
 
 pub use accept::{Instrument, Rejection, RejectionCause, Under, Verdict, accept, dispatch, dispatch_prefix};
+#[cfg(debug_assertions)]
+pub use case::{AssignmentEvidenceError, CaseEvidence};
+pub use case::{CaseSpec, Operation};
+pub use declaration::{DeclaredConstructError, DeclaredReadError, HeaderFault, PairFault};
 pub use envelope::{Content, ContentKey, Document, Envelope, MAX_ENVELOPE_PREFIX};
 pub use error::{AcquireError, EnvelopeError, LabelError, TheoryError};
+pub use label::LabelScanError;
 pub use label::NamespaceLabel;
+pub use namespace_literal::{DeclaredDocument, Namespace, NamespaceLiteral};
 #[doc(hidden)]
 pub use pn_cbor_serde::value::{Map, Text, Value};
+#[cfg(feature = "derive")]
+pub use pn_document_derive::envelope;
 pub use registry::Registry;
 pub use theory::{
     BaseTheory, ImplicitReach, Inclusion, InclusionBreach, KeySlot, Mismatch, MismatchKind, OpenTheory, Provision, Restrained,
     RestraintReport, Satisfaction, Theory, check_inclusion, global, satisfies, satisfies_global, satisfies_open,
 };
 pub use version::{Coordinate, Version};
+
+/// Expansion support for the declaration in a family crate.
+#[doc(hidden)]
+pub mod __private {
+    pub use crate::declaration::{DeclaredHeader, advance_declared, declared_header, declared_pair_accepts, exact_stamp};
+    #[cfg(debug_assertions)]
+    pub use crate::declaration::{assert_declared_pair, assert_exact_stamp};
+    #[cfg(debug_assertions)]
+    pub use crate::declaration_evidence::{
+        EnvelopeEvidenceCell, EnvelopeEvidenceSpec, assert_envelope_evidence, assert_envelope_membership,
+    };
+    pub use crate::internal::read::{Stage, stage_allows};
+    pub use pn_cbor_serde;
+    #[cfg(feature = "derive")]
+    pub use pn_document::__private::BytesWire;
+    #[cfg(feature = "derive")]
+    pub use pn_document::__private::serde;
+    pub use pn_document::__private::{
+        BindingSpec, FieldKind, FieldPlace, FieldSpec, Publication, PublicationPlan, PublicationWriteError, ScalarContribution,
+        borrow_boolean, borrow_bytes, borrow_reference, borrow_text, borrow_unsigned, complete_extent, reservation_present,
+        shared_owner_size, validate_field, writer_succeeded,
+    };
+    pub use pn_document::internal::limits::ReadLimits;
+    pub use pn_document::{
+        ByteLease, FieldError, FieldValue, InstanceLimits, PredicateWork, ResourceFailure, ShapeCause, ShapeKind,
+    };
+    pub use tracing;
+}

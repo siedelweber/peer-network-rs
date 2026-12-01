@@ -9,7 +9,7 @@ use crate::internal::limits::{EvalLimits, EvalUsage, ReadLimits};
 use pn_cbor_serde::decode::{CanonicalUsage, view::validate_view};
 use pn_cbor_serde::{Profile, Repr};
 use pn_cddl_serde::ast::{self, GroupEntryKind, Operator, RuleBody, Type2Kind};
-use pn_cddl_serde::{CommentValue, Schema, parse, resolve};
+use pn_cddl_serde::{CommentValue, RuleTable, Schema, parse, resolve};
 #[cfg(test)]
 use std::fmt;
 use std::sync::OnceLock;
@@ -156,6 +156,177 @@ fn field_corresponds(value: &ast::Type, kind: FieldKind) -> Option<bool> {
     }
 }
 
+fn field_corresponds_resolved(value: &ast::Type, kind: FieldKind, rules: &RuleTable, depth: usize) -> Option<bool> {
+    if depth == 0 {
+        return None;
+    }
+    if let Some(result) = field_corresponds(value, kind) {
+        return Some(result);
+    }
+    let [only] = value.choices.as_slice() else { return None };
+    if only.operation.is_some() {
+        return None;
+    }
+    let Type2Kind::Typename { name, args: None } = &only.target.kind else {
+        return None;
+    };
+    let rule = rules.get(&name.text)?;
+    if !rule.params().is_empty() {
+        return None;
+    }
+    let RuleBody::Type(next) = rule.body() else { return None };
+    field_corresponds_resolved(next, kind, rules, depth - 1)
+}
+
+fn envelope_body_corresponds(spec: &BindingSpec, schema: &Schema, limit: usize) -> Result<bool, EvidenceFailure> {
+    if spec.repr != Repr::Array || spec.fields.is_empty() {
+        return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+    }
+    let mut work = 0;
+    for (index, field) in spec.fields.iter().enumerate() {
+        charge(&mut work, limit)?;
+        if field.place != FieldPlace::Body(index) || matches!(field.kind, FieldKind::Unsigned { min, max } if min > max) {
+            return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+        }
+    }
+    let Some(root) = schema.shape().ast().rules.first() else {
+        return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
+    };
+    let RuleBody::Type(root) = &root.body else {
+        return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
+    };
+    let [root] = root.choices.as_slice() else {
+        return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
+    };
+    let Type2Kind::Map(map) = &root.target.kind else {
+        return Ok(false);
+    };
+    let [map] = map.choices.as_slice() else {
+        return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
+    };
+    if map.entries.len() != 3 {
+        return Ok(false);
+    }
+    for (index, entry) in map.entries.iter().enumerate() {
+        charge(&mut work, limit)?;
+        if entry.occur.is_some() || ast::entry_key(entry) != u64::try_from(index).ok() {
+            return Ok(false);
+        }
+    }
+    let GroupEntryKind::Member { value: body, .. } = &map.entries[2].kind else {
+        return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
+    };
+    let [body] = body.choices.as_slice() else {
+        return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
+    };
+    let Type2Kind::Array(array) = &body.target.kind else {
+        return Ok(false);
+    };
+    let [array] = array.choices.as_slice() else {
+        return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
+    };
+    if array.entries.len() != spec.fields.len() {
+        return Ok(false);
+    }
+    for (entry, field) in array.entries.iter().zip(spec.fields) {
+        charge(&mut work, limit)?;
+        if entry.occur.is_some() {
+            return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
+        }
+        let GroupEntryKind::Member { value, .. } = &entry.kind else {
+            return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
+        };
+        match field_corresponds_resolved(value, field.kind, schema.shape().rules(), limit.saturating_sub(work)) {
+            Some(true) => {}
+            Some(false) => return Ok(false),
+            None => return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported)),
+        }
+    }
+    Ok(true)
+}
+
+fn envelope_header_corresponds(schema: &Schema, namespace: &str, major: u64, minor: u64) -> bool {
+    let Some(root) = schema.shape().ast().rules.first() else {
+        return false;
+    };
+    let RuleBody::Type(root) = &root.body else { return false };
+    let [root] = root.choices.as_slice() else { return false };
+    let Type2Kind::Map(map) = &root.target.kind else {
+        return false;
+    };
+    let [map] = map.choices.as_slice() else { return false };
+    let [namespace_entry, version_entry, _] = map.entries.as_slice() else {
+        return false;
+    };
+    let GroupEntryKind::Member {
+        value: namespace_value, ..
+    } = &namespace_entry.kind
+    else {
+        return false;
+    };
+    let [namespace_value] = namespace_value.choices.as_slice() else {
+        return false;
+    };
+    if namespace_value.operation.is_some() {
+        return false;
+    }
+    let Type2Kind::Value(value) = &namespace_value.target.kind else {
+        return false;
+    };
+    let ast::ValueKind::Text(raw) = &value.kind else {
+        return false;
+    };
+    if ast::unescape_text(raw, value.span).ok().as_deref() != Some(namespace) {
+        return false;
+    }
+    let GroupEntryKind::Member {
+        value: version_value, ..
+    } = &version_entry.kind
+    else {
+        return false;
+    };
+    let [version_value] = version_value.choices.as_slice() else {
+        return false;
+    };
+    if version_value.operation.is_some() {
+        return false;
+    }
+    let Type2Kind::Array(array) = &version_value.target.kind else {
+        return false;
+    };
+    let [array] = array.choices.as_slice() else { return false };
+    let [major_entry, minor_entry, patch_entry] = array.entries.as_slice() else {
+        return false;
+    };
+    let component = |entry: &ast::GroupEntry| -> Option<u64> {
+        if entry.occur.is_some() {
+            return None;
+        }
+        let GroupEntryKind::Member { key: None, value } = &entry.kind else {
+            return None;
+        };
+        let [value] = value.choices.as_slice() else { return None };
+        if value.operation.is_some() {
+            return None;
+        }
+        unsigned_literal(&value.target)
+    };
+    if component(major_entry) != Some(major) || component(minor_entry) != Some(minor) {
+        return false;
+    }
+    if patch_entry.occur.is_some() {
+        return false;
+    }
+    let GroupEntryKind::Member { key: None, value: patch } = &patch_entry.kind else {
+        return false;
+    };
+    let [patch] = patch.choices.as_slice() else { return false };
+    if patch.operation.is_some() {
+        return false;
+    }
+    matches!(&patch.target.kind, Type2Kind::Typename { name, args: None } if name.text == "uint")
+}
+
 fn declaration_corresponds(spec: &BindingSpec, schema: &Schema, limit: usize) -> Result<bool, EvidenceFailure> {
     let mut declared_rules = schema.comments().iter().filter_map(|comment| {
         if let CommentValue::Directive { name, arguments } = &comment.value
@@ -263,6 +434,84 @@ pub fn inspect_fixed_binding(
     Ok(BindingEvidence { prepared })
 }
 
+/// Prepare the same evaluator for a fixed envelope whose body is one array.
+///
+/// # Errors
+/// Returns the stage and cause of unavailable, unsupported, or disagreeing evidence.
+#[doc(hidden)]
+pub fn inspect_envelope_binding(
+    spec: &BindingSpec,
+    profile: &Profile,
+    schema: &Schema,
+    limits: &ReadLimits,
+    namespace: &str,
+    major: u64,
+    minor: u64,
+) -> Result<BindingEvidence, EvidenceFailure> {
+    if spec.repr != profile.repr() {
+        return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+    }
+    let source = schema.shape().rules_text();
+    if source.len() > limits.schema.source_bytes {
+        return Err(failure(EvidenceStage::Description, EvidenceCause::Resource));
+    }
+    if !envelope_header_corresponds(schema, namespace, major, minor) {
+        return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Mismatch));
+    }
+    if !envelope_body_corresponds(spec, schema, limits.schema.evaluation.work)? {
+        return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Mismatch));
+    }
+    let syntax = parse::parse(source).map_err(|_| failure(EvidenceStage::Correspondence, EvidenceCause::Schema))?;
+    let resolved = resolve::resolve(syntax).map_err(|_| failure(EvidenceStage::Correspondence, EvidenceCause::Schema))?;
+    let prepared = prepare_syntax(resolved).map_err(|_| failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported))?;
+    prepare_borrowed(&prepared).map_err(|_| failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported))?;
+    Ok(BindingEvidence { prepared })
+}
+
+/// The completed result of bounded fixed-schema membership.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FixedMembership {
+    /// The complete document satisfies the fixed schema.
+    Holds,
+    /// The complete document mismatches the fixed schema.
+    Mismatch,
+    /// The debug check could not finish within its allowance.
+    Unable,
+}
+
+/// Evaluate completed canonical bytes under the existing prepared theory engine.
+#[doc(hidden)]
+fn membership_outcome(bytes: &[u8], limits: &InstanceLimits, binding: &BindingEvidence) -> Result<(), EvidenceCause> {
+    let mut usage = CanonicalUsage::default();
+    let view = validate_view(bytes, limits.canonical_allocation_bytes, &mut usage);
+    view.map_err(|_| EvidenceCause::Resource).and_then(|view| {
+        let borrowed = prepare_borrowed(&binding.prepared).map_err(|_| EvidenceCause::Unsupported)?;
+        let mut ledger = AllocationLedger::new(limits.canonical_allocation_bytes);
+        let mut workspace = EvalWorkspace::reserve(&borrowed, &mut ledger).map_err(|_| EvidenceCause::Resource)?;
+        let mut usage = EvalUsage::default();
+        let evaluation = EvalLimits {
+            scratch_bytes: limits.canonical_allocation_bytes,
+            work: limits.validation_work,
+        };
+        satisfies_view(&borrowed, view, &mut workspace, evaluation, &mut usage).map_err(|failure| match failure {
+            ShapeFailure::Cause(_) => EvidenceCause::Mismatch,
+            ShapeFailure::Resource(_) | ShapeFailure::Work | ShapeFailure::Decoder => EvidenceCause::Resource,
+        })
+    })
+}
+
+/// Evaluate completed canonical bytes under the existing prepared theory engine.
+#[doc(hidden)]
+#[must_use]
+pub fn fixed_membership(bytes: &[u8], limits: &InstanceLimits, binding: &BindingEvidence) -> FixedMembership {
+    match membership_outcome(bytes, limits, binding) {
+        Ok(()) => FixedMembership::Holds,
+        Err(EvidenceCause::Mismatch) => FixedMembership::Mismatch,
+        Err(_) => FixedMembership::Unable,
+    }
+}
+
 /// Assert a cached fixed declaration before a constructor or reader examines caller input.
 #[doc(hidden)]
 pub fn assert_fixed_binding(spec: &BindingSpec, profile: &Profile, evidence: &EvidenceSpec, cell: &EvidenceCell) {
@@ -313,23 +562,7 @@ pub fn assert_fixed_membership(bytes: &[u8], limits: &InstanceLimits, cell: &Evi
             return;
         }
     };
-    let mut usage = CanonicalUsage::default();
-    let view = validate_view(bytes, limits.canonical_allocation_bytes, &mut usage);
-    let outcome = view.map_err(|_| EvidenceCause::Resource).and_then(|view| {
-        let borrowed = prepare_borrowed(&binding.prepared).map_err(|_| EvidenceCause::Unsupported)?;
-        let mut ledger = AllocationLedger::new(limits.canonical_allocation_bytes);
-        let mut workspace = EvalWorkspace::reserve(&borrowed, &mut ledger).map_err(|_| EvidenceCause::Resource)?;
-        let mut usage = EvalUsage::default();
-        let evaluation = EvalLimits {
-            scratch_bytes: limits.canonical_allocation_bytes,
-            work: limits.validation_work,
-        };
-        satisfies_view(&borrowed, view, &mut workspace, evaluation, &mut usage).map_err(|failure| match failure {
-            ShapeFailure::Cause(_) => EvidenceCause::Mismatch,
-            ShapeFailure::Resource(_) | ShapeFailure::Work | ShapeFailure::Decoder => EvidenceCause::Resource,
-        })
-    });
-    match outcome {
+    match membership_outcome(bytes, limits, binding) {
         Ok(()) => tracing::event!(
             tracing::Level::DEBUG,
             execution_owner = "DOCMODEL",

@@ -219,6 +219,9 @@ step lint-document-derive cargo clippy -p pn-document --all-targets --features d
 step test-document-declarations cargo test -p pn-document --features derive --offline --locked --profile gate
 step test-document-declarations-release cargo test -p pn-document --features derive --test declarations --offline --locked --release
 step lint-envelope cargo clippy -p pn-envelope --all-targets --no-deps --offline --locked --profile gate -- -D warnings
+step lint-envelope-declarations cargo clippy -p pn-envelope --all-targets --features derive,pre-v1 --no-deps --offline --locked --profile gate -- -D warnings
+step test-envelope-declarations cargo test -p pn-envelope --features derive,pre-v1 --offline --locked --profile gate
+step test-envelope-declarations-release cargo test -p pn-envelope --features derive,pre-v1 --offline --locked --release --test declarations_release
 step build-workspace cargo build --workspace --offline --locked --profile gate
 step check-workspace-release cargo check --workspace --release --offline --locked
 step build-node-default cargo build -p pn --offline --locked --profile gate

@@ -167,7 +167,10 @@ pub mod __private {
     pub use crate::binding::{BindingSpec, FieldKind, FieldPlace, FieldSpec, SchemaEvidenceError};
     pub use crate::declaration::{borrow_boolean, borrow_bytes, borrow_reference, borrow_text, borrow_unsigned, validate_field};
     #[cfg(debug_assertions)]
-    pub use crate::evidence::{EvidenceCell, EvidenceSpec, assert_fixed_binding, assert_fixed_membership};
+    pub use crate::evidence::{
+        BindingEvidence, EvidenceCell, EvidenceFailure, EvidenceSpec, FixedMembership, assert_fixed_binding,
+        assert_fixed_evidence, assert_fixed_membership, fixed_membership, inspect_envelope_binding,
+    };
     pub use crate::publication::{
         MapContribution, Publication, PublicationPlan, PublicationWriteError, ScalarContribution, complete_extent,
         reservation_present, shared_owner_size, writer_succeeded,

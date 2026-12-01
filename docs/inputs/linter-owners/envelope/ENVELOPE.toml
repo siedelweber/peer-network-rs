@@ -1,4 +1,4 @@
 name = "ENVELOPE"
 position = 24
 partitions = [{ position = 28, value = { name = "envelope-package", owner = "ENVELOPE", pattern = '%s"packages/envelope/" *VCHAR' } }]
-may_cite = [{ position = 86, value = { owner = "ENVELOPE", target = "PEERNETWORK" } }, { position = 87, value = { owner = "ENVELOPE", target = "CBORSERDE" } }, { position = 88, value = { owner = "ENVELOPE", target = "CDDLSERDE" } }, { position = 89, value = { owner = "ENVELOPE", target = "DOCMODEL" } }]
+may_cite = [{ position = 86, value = { owner = "ENVELOPE", target = "PEERNETWORK" } }, { position = 87, value = { owner = "ENVELOPE", target = "CBORSERDE" } }, { position = 88, value = { owner = "ENVELOPE", target = "CDDLSERDE" } }, { position = 89, value = { owner = "ENVELOPE", target = "DOCMODEL" } }, { position = 94, value = { owner = "ENVELOPE", target = "DOCDERIVE" } }]

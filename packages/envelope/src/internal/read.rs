@@ -17,23 +17,36 @@ use pn_document::internal::budget::{AllocationLedger, ResourceFailure};
 use pn_document::internal::limits::{EvalLimits, EvalUsage, ReadLimits, SchemaLimits};
 
 /// The order in which a byte read may gain authority to seal a value.
+#[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
-pub(crate) enum Stage {
+pub enum Stage {
+    /// Validate fixed operation prerequisites.
     Prerequisites,
+    /// Admit input bytes.
     Input,
+    /// Complete canonical validation.
     Canonical,
+    /// Read the envelope header.
     Header,
+    /// Select a held minor.
     Minor,
+    /// Validate the complete borrowed shape.
     Shape,
+    /// Evaluate instance predicates.
     Instance,
+    /// Select the exact patch.
     Patch,
+    /// Materialize owned fields.
     Materialize,
+    /// Publish a complete result.
     Sealed,
 }
 
 /// No stage may skip an earlier check or move backward.
-pub(crate) const fn stage_allows(current: Stage, next: Stage) -> bool {
+#[doc(hidden)]
+#[must_use]
+pub const fn stage_allows(current: Stage, next: Stage) -> bool {
     (next as u8) == (current as u8) + 1
 }
 

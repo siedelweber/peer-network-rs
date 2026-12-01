@@ -1,7 +1,7 @@
 //! Precharged storage and one retained byte publication.
 
 use crate::ResourceFailure;
-use crate::binding::{InstanceLimits, StructuralReadError};
+use crate::binding::InstanceLimits;
 use crate::internal::budget::AllocationLedger;
 use pn_cbor_serde::Frame;
 use std::alloc::Layout;
@@ -201,6 +201,59 @@ impl PublicationPlan {
         })
     }
 
+    /// Derive the fixed key-zero/key-one/key-two envelope and its body array.
+    ///
+    /// # Errors
+    /// Returns `Representation` on arithmetic overflow or `Limit` when an allowance is too small.
+    #[doc(hidden)]
+    pub fn derive_envelope(
+        namespace_bytes: usize,
+        stamp: [u64; 3],
+        body: &[ScalarContribution],
+        typed: usize,
+        limits: &InstanceLimits,
+    ) -> Result<Self, ResourceFailure> {
+        let namespace = value_width(ScalarContribution::Text(namespace_bytes))?;
+        let body_count = u64::try_from(body.len()).map_err(|_| ResourceFailure::Representation)?;
+        let mut output = checked_add(head_width(3), 3)?;
+        output = checked_add(output, namespace)?;
+        output = checked_add(output, head_width(3))?;
+        for component in stamp {
+            output = checked_add(output, head_width(component))?;
+        }
+        output = checked_add(output, head_width(body_count))?;
+        for value in body {
+            output = checked_add(output, value_width(*value)?)?;
+        }
+        let items = checked_add(10, body.len())?;
+        let frames = 2;
+        let depth = 3;
+        let work = checked_add(output, items)?;
+        let typed_with_owner = checked_add(typed, SHARED_OWNER_SIZE)?;
+        if output > limits.output_bytes
+            || output > limits.codec.bytes
+            || items > limits.codec.items
+            || frames > limits.codec.scratch
+            || depth > limits.codec.depth
+            || depth > limits.depth
+            || work > limits.codec.work
+            || std::mem::size_of::<Frame>()
+                .checked_mul(frames)
+                .ok_or(ResourceFailure::Representation)?
+                > limits.scratch_bytes
+            || typed_with_owner > limits.typed_bytes
+        {
+            return Err(ResourceFailure::Limit);
+        }
+        Ok(Self {
+            output,
+            items,
+            frames,
+            work,
+            depth,
+        })
+    }
+
     const fn codec_limits(self) -> pn_cbor_serde::Limits {
         pn_cbor_serde::Limits {
             bytes: self.output,
@@ -317,12 +370,12 @@ impl Publication {
     ///
     /// # Errors
     /// Returns supplied resource and field refusals; reading never invokes a serializer.
-    pub fn retained_with<T>(
+    pub fn retained_with<T, E: From<ResourceFailure>>(
         bytes: &[u8],
         typed: usize,
         limits: &InstanceLimits,
-        materialize: impl FnOnce(&mut AllocationLedger) -> Result<T, StructuralReadError>,
-    ) -> Result<(Self, T), StructuralReadError> {
+        materialize: impl FnOnce(&mut AllocationLedger) -> Result<T, E>,
+    ) -> Result<(Self, T), E> {
         if bytes.len() > limits.output_bytes {
             return Err(ResourceFailure::Limit.into());
         }
@@ -636,7 +689,8 @@ mod tests {
     /// ´test:unit:retained-input-never-writes´
     #[test]
     fn retained_input_never_writes() {
-        let (publication, ()): (_, ()) = Publication::retained_with(&[0xa0], 0, &limits(), |_| Ok(())).expect("retained");
+        let (publication, ()): (_, ()) =
+            Publication::retained_with(&[0xa0], 0, &limits(), |_| Ok::<(), ResourceFailure>(())).expect("retained");
         let lease = publication
             .bytes(|_, _, _| panic!("retained input must not write"))
             .expect("lease");
@@ -652,7 +706,7 @@ mod tests {
                 ledger.reserve_string(&mut scratch, usize::MAX - SHARED_OWNER_SIZE),
                 Err(ResourceFailure::Allocation)
             ));
-            Ok(())
+            Ok::<(), ResourceFailure>(())
         })
         .expect("owner already charged before a caller's materialization attempt");
         assert!(publication.bytes(|_, _, _| panic!("retained input cannot write")).is_ok());

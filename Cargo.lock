@@ -2118,6 +2118,7 @@ dependencies = [
  "pn-cbor-serde",
  "pn-cddl-serde",
  "pn-document",
+ "pn-document-derive",
  "proptest",
  "thiserror",
  "tracing",
