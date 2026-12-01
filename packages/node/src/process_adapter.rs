@@ -32,6 +32,8 @@ const MAX_EDITION_BYTES: usize = "schema=org.peer-network.test.api-control-schem
     + ";register=org.peer-network.test.api-control-register@".len()
     + 6 * 20
     + 4;
+const MAX_EDITION_READ_BYTES: u64 = (MAX_EDITION_BYTES + 2) as u64;
+const _: () = assert!((MAX_EDITION_BYTES as u128) + 2 <= u64::MAX as u128);
 
 type BoundArguments = EnvironmentValue<Vec<OsString>>;
 type BoundObservedArguments = EnvironmentValue<Vec<Vec<u8>>>;
@@ -488,7 +490,7 @@ fn read_bounded(
 ) -> Result<Vec<u8>, PreparationRefusal> {
     let mut bytes = Vec::new();
     source
-        .take(u64::try_from(MAX_EDITION_BYTES + 2).map_err(|_| PreparationRefusal::EditionForm)?)
+        .take(MAX_EDITION_READ_BYTES)
         .read_to_end(&mut bytes)
         .map_err(|error| edition_io_refusal(&error, environment))?;
     if bytes.len() > MAX_EDITION_BYTES + 1 {
