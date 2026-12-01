@@ -1,6 +1,7 @@
 //! Closed effective-history storage; no executable opens this library surface.
 //! (´def:host:effective-storage´)
-use crate::{Cause, ServerError, Session, storage_payload as encoding};
+use crate::{Cause, ServerError, Session, database_observation, storage_payload as encoding};
+use cli_common::observation::EnvironmentSelection;
 use pn_interchange::Value;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -824,6 +825,7 @@ impl Statement {
 #[derive(Clone, Debug)]
 pub(crate) struct RequestState {
     answer: std::sync::Arc<std::sync::Mutex<Option<ServerError>>>,
+    selection: EnvironmentSelection,
     retired: std::sync::Arc<std::sync::atomic::AtomicBool>,
     interval: std::sync::Arc<tokio::sync::Mutex<()>>,
     #[cfg(test)]
@@ -835,13 +837,16 @@ enum RequestContext {
     Writer,
     Other,
     Commit,
+    ReadCommit,
 }
 
 fn completion(context: RequestContext, answer: Option<ServerError>) -> StorageError {
     match (context, answer) {
-        (RequestContext::Commit, None) => StorageError::CommitUnknown,
-        (RequestContext::Commit, Some(value)) if !value.took_no_effect() => StorageError::CommitUnknown,
-        (RequestContext::Commit | RequestContext::Writer, Some(value))
+        (RequestContext::Commit | RequestContext::ReadCommit, None) => StorageError::CommitUnknown,
+        (RequestContext::Commit | RequestContext::ReadCommit, Some(value)) if !value.took_no_effect() => {
+            StorageError::CommitUnknown
+        }
+        (RequestContext::Commit | RequestContext::ReadCommit | RequestContext::Writer, Some(value))
             if value.took_no_effect() && value.cause() == Cause::ConstraintViolation =>
         {
             StorageError::CorruptHistory
@@ -849,6 +854,42 @@ fn completion(context: RequestContext, answer: Option<ServerError>) -> StorageEr
         (_, Some(value)) => StorageError::Server(value),
         (_, None) => StorageError::Transport,
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Effect {
+    Unavailable,
+    UnknownEffect,
+}
+impl Effect {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Unavailable => "unavailable",
+            Self::UnknownEffect => "unknown_effect",
+        }
+    }
+}
+
+fn failure_effect(context: RequestContext, result: StorageError) -> Effect {
+    if matches!((context, result), (RequestContext::Commit, StorageError::CommitUnknown)) {
+        Effect::UnknownEffect
+    } else {
+        Effect::Unavailable
+    }
+}
+
+async fn observed_driver<T>(
+    selection: EnvironmentSelection,
+    future: impl std::future::Future<Output = Result<T, tokio_postgres::Error>>,
+) -> Result<T, tokio_postgres::Error> {
+    future.await.inspect_err(|error| {
+        database_observation::environment(
+            selection,
+            database_observation::Place::StatementRequest,
+            database_observation::FailureKind::Driver,
+            error,
+        );
+    })
 }
 
 struct PendingRequest {
@@ -865,9 +906,10 @@ impl Drop for PendingRequest {
 }
 
 impl RequestState {
-    pub(crate) fn new(answer: std::sync::Arc<std::sync::Mutex<Option<ServerError>>>) -> Self {
+    pub(crate) fn new(answer: std::sync::Arc<std::sync::Mutex<Option<ServerError>>>, selection: EnvironmentSelection) -> Self {
         Self {
             answer,
+            selection,
             retired: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
             interval: std::sync::Arc::new(tokio::sync::Mutex::new(())),
             #[cfg(test)]
@@ -898,14 +940,17 @@ impl RequestState {
         &self,
         context: RequestContext,
         future: impl std::future::Future<Output = Result<T, E>>,
+        effect_recorded: &std::sync::atomic::AtomicBool,
     ) -> Result<T, StorageError> {
         let _interval = self.interval.lock().await;
         if self.retired() {
+            Self::effect_once(effect_recorded, Effect::Unavailable);
             self.event("release");
             return Err(StorageError::Transport);
         }
         if self.take().is_some() {
             self.retire();
+            Self::effect_once(effect_recorded, Effect::Unavailable);
             self.event("release");
             return Err(StorageError::Transport);
         }
@@ -924,14 +969,39 @@ impl RequestState {
             Err(_driver_error) => {
                 let answer = self.take();
                 let result = completion(context, answer);
+                Self::effect_once(effect_recorded, failure_effect(context, result));
                 drop(pending);
                 self.event("release");
                 Err(result)
             }
         }
     }
+    fn effect_once(recorded: &std::sync::atomic::AtomicBool, value: Effect) {
+        if !recorded.swap(true, std::sync::atomic::Ordering::AcqRel) {
+            database_observation::effect(value.name());
+        }
+    }
+    #[cfg(test)]
+    async fn request_for_test<T, E>(
+        &self,
+        context: RequestContext,
+        future: impl std::future::Future<Output = Result<T, E>>,
+    ) -> Result<T, StorageError> {
+        self.request(context, future, &std::sync::atomic::AtomicBool::new(false))
+            .await
+    }
+    #[cfg(test)]
     async fn cleanup<P, E>(&self, primary: P, future: impl std::future::Future<Output = Result<(), E>>) -> (P, bool) {
-        let success = self.request(RequestContext::Other, future).await.is_ok();
+        self.cleanup_scoped(primary, future, &std::sync::atomic::AtomicBool::new(false))
+            .await
+    }
+    async fn cleanup_scoped<P, E>(
+        &self,
+        primary: P,
+        future: impl std::future::Future<Output = Result<(), E>>,
+        effect_recorded: &std::sync::atomic::AtomicBool,
+    ) -> (P, bool) {
+        let success = self.request(RequestContext::Other, future, effect_recorded).await.is_ok();
         (primary, success)
     }
 }
@@ -955,28 +1025,42 @@ impl StatementClient {
         &self.raw
     }
     async fn transaction(&mut self, state: RequestState) -> Result<StatementTransaction<'_>, StorageError> {
-        let transaction = state.request(RequestContext::Other, self.raw.transaction()).await?;
+        let effect_recorded = std::sync::atomic::AtomicBool::new(false);
+        let transaction = state
+            .request(
+                RequestContext::Other,
+                observed_driver(state.selection, self.raw.transaction()),
+                &effect_recorded,
+            )
+            .await?;
         Ok(StatementTransaction {
             raw: transaction,
             retirement: Retirement { state, ended: false },
             context: RequestContext::Writer,
+            effect_recorded,
         })
     }
     async fn snapshot(&mut self, state: RequestState) -> Result<StatementTransaction<'_>, StorageError> {
+        let effect_recorded = std::sync::atomic::AtomicBool::new(false);
         let transaction = state
             .request(
                 RequestContext::Other,
-                self.raw
-                    .build_transaction()
-                    .isolation_level(tokio_postgres::IsolationLevel::RepeatableRead)
-                    .read_only(true)
-                    .start(),
+                observed_driver(
+                    state.selection,
+                    self.raw
+                        .build_transaction()
+                        .isolation_level(tokio_postgres::IsolationLevel::RepeatableRead)
+                        .read_only(true)
+                        .start(),
+                ),
+                &effect_recorded,
             )
             .await?;
         Ok(StatementTransaction {
             raw: transaction,
             retirement: Retirement { state, ended: false },
             context: RequestContext::Other,
+            effect_recorded,
         })
     }
 }
@@ -985,6 +1069,7 @@ struct StatementTransaction<'a> {
     retirement: Retirement,
     raw: tokio_postgres::Transaction<'a>,
     context: RequestContext,
+    effect_recorded: std::sync::atomic::AtomicBool,
 }
 struct Retirement {
     state: RequestState,
@@ -1006,7 +1091,11 @@ impl StatementTransaction<'_> {
     ) -> Result<Vec<tokio_postgres::Row>, StorageError> {
         self.retirement
             .state
-            .request(self.context, self.raw.query(statement.sql(), params))
+            .request(
+                self.context,
+                observed_driver(self.retirement.state.selection, self.raw.query(statement.sql(), params)),
+                &self.effect_recorded,
+            )
             .await
     }
     async fn query_one(
@@ -1016,7 +1105,11 @@ impl StatementTransaction<'_> {
     ) -> Result<tokio_postgres::Row, StorageError> {
         self.retirement
             .state
-            .request(self.context, self.raw.query_one(statement.sql(), params))
+            .request(
+                self.context,
+                observed_driver(self.retirement.state.selection, self.raw.query_one(statement.sql(), params)),
+                &self.effect_recorded,
+            )
             .await
     }
     async fn execute(
@@ -1026,26 +1119,62 @@ impl StatementTransaction<'_> {
     ) -> Result<u64, StorageError> {
         self.retirement
             .state
-            .request(self.context, self.raw.execute(statement.sql(), params))
+            .request(
+                self.context,
+                observed_driver(self.retirement.state.selection, self.raw.execute(statement.sql(), params)),
+                &self.effect_recorded,
+            )
             .await
     }
     async fn batch_execute(&self, statement: Statement) -> Result<(), StorageError> {
         self.retirement
             .state
-            .request(self.context, self.raw.batch_execute(statement.sql()))
+            .request(
+                self.context,
+                observed_driver(self.retirement.state.selection, self.raw.batch_execute(statement.sql())),
+                &self.effect_recorded,
+            )
             .await
     }
     async fn commit(self) -> Result<(), StorageError> {
-        let Self { raw, mut retirement, .. } = self;
-        let result = retirement.state.request(RequestContext::Commit, raw.commit()).await;
+        let Self {
+            raw,
+            mut retirement,
+            context,
+            effect_recorded,
+        } = self;
+        let commit_context = match context {
+            RequestContext::Writer | RequestContext::Commit => RequestContext::Commit,
+            RequestContext::Other | RequestContext::ReadCommit => RequestContext::ReadCommit,
+        };
+        let result = retirement
+            .state
+            .request(
+                commit_context,
+                observed_driver(retirement.state.selection, raw.commit()),
+                &effect_recorded,
+            )
+            .await;
         if result.is_ok() {
             retirement.ended = true;
         }
         result
     }
     async fn refuse<P>(self, error: P) -> P {
-        let Self { raw, mut retirement, .. } = self;
-        let (error, success) = retirement.state.cleanup(error, raw.rollback()).await;
+        let Self {
+            raw,
+            mut retirement,
+            effect_recorded,
+            ..
+        } = self;
+        let (error, success) = retirement
+            .state
+            .cleanup_scoped(
+                error,
+                observed_driver(retirement.state.selection, raw.rollback()),
+                &effect_recorded,
+            )
+            .await;
         retirement.ended = success;
         error
     }
@@ -1380,7 +1509,264 @@ mod declaration_census;
 mod store_error_tests {
     use super::{RequestContext, RequestState, Retirement, StorageError, completion, read_end};
     use crate::{Cause, ServerError};
+    use cli_common::observation::EnvironmentSelection;
     use std::sync::{Arc, Mutex};
+
+    fn observed_effects(name: &str) -> Vec<String> {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", name, "--nocapture"])
+            .env("PN_HOST_EFFECT_CHILD", "1")
+            .env("PN_OBSERVE_LEVEL", "default")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8(output.stderr)
+            .unwrap()
+            .lines()
+            .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+            .filter(|record| record["fields"]["operation"] == "statement_request")
+            .filter_map(|record| record["fields"]["effect"].as_str().map(str::to_owned))
+            .collect()
+    }
+
+    /// One failed write transaction reports unknown effect; a failed read-only transaction reports unavailable.
+    /// ´test:unit:request-read-commit-effect´
+    #[test]
+    fn request_read_commit_effect() {
+        if std::env::var_os("PN_HOST_EFFECT_CHILD").is_some() {
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            run(async {
+                for context in [RequestContext::Commit, RequestContext::ReadCommit] {
+                    let state = state();
+                    let recorded = std::sync::atomic::AtomicBool::new(false);
+                    assert_eq!(
+                        state.request(context, async { Err::<(), ()>(()) }, &recorded).await,
+                        Err(StorageError::CommitUnknown)
+                    );
+                }
+            });
+            return;
+        }
+        assert_eq!(
+            observed_effects("storage::store_error_tests::request_read_commit_effect"),
+            ["unknown_effect", "unavailable"]
+        );
+        for context in [RequestContext::Commit, RequestContext::ReadCommit] {
+            for cause in CAUSES {
+                let uncertain = completion(context, Some(ServerError::Uncertain(cause)));
+                assert_eq!(uncertain, StorageError::CommitUnknown);
+                let expected_effect = if matches!(context, RequestContext::Commit) {
+                    super::Effect::UnknownEffect
+                } else {
+                    super::Effect::Unavailable
+                };
+                assert_eq!(super::failure_effect(context, uncertain), expected_effect);
+                let failed = completion(context, Some(ServerError::Failed(cause)));
+                assert_eq!(super::failure_effect(context, failed), super::Effect::Unavailable);
+            }
+        }
+    }
+
+    /// An early refusal never polls its driver future; a cancelled request has no completed effect.
+    /// ´test:unit:request-early-and-cancelled-effect´
+    #[test]
+    fn request_early_and_cancelled_effect() {
+        if std::env::var_os("PN_HOST_EFFECT_CHILD").is_some() {
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            run(async {
+                for pending_answer in [true, false] {
+                    let state = state();
+                    if pending_answer {
+                        *state.answer.lock().unwrap() = Some(ServerError::Uncertain(Cause::Terminated));
+                    } else {
+                        state.retire();
+                    }
+                    let polled = std::sync::atomic::AtomicBool::new(false);
+                    let recorded = std::sync::atomic::AtomicBool::new(false);
+                    let future = async {
+                        polled.store(true, std::sync::atomic::Ordering::Release);
+                        Ok::<(), ()>(())
+                    };
+                    assert_eq!(
+                        state.request(RequestContext::Other, future, &recorded).await,
+                        Err(StorageError::Transport)
+                    );
+                    assert!(!polled.load(std::sync::atomic::Ordering::Acquire));
+                }
+                let state = state();
+                let recorded = std::sync::atomic::AtomicBool::new(false);
+                let mut pending =
+                    Box::pin(state.request(RequestContext::Other, std::future::pending::<Result<(), ()>>(), &recorded));
+                let mut context = std::task::Context::from_waker(std::task::Waker::noop());
+                assert!(std::future::Future::poll(pending.as_mut(), &mut context).is_pending());
+                drop(pending);
+                assert!(state.retired());
+            });
+            return;
+        }
+        assert_eq!(
+            observed_effects("storage::store_error_tests::request_early_and_cancelled_effect"),
+            ["unavailable", "unavailable"]
+        );
+    }
+
+    fn raw_projection_records(allowed: bool) -> Vec<serde_json::Value> {
+        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        command
+            .args([
+                "--exact",
+                "storage::store_error_tests::statement_raw_error_projection",
+                "--nocapture",
+            ])
+            .env("PN_HOST_EFFECT_CHILD", "1")
+            .env("PN_OBSERVE_LEVEL", "default");
+        if allowed {
+            command.env("PN_HOST_EFFECT_ALLOWED", "1");
+        } else {
+            command.env_remove("PN_HOST_EFFECT_ALLOWED");
+        }
+        let output = command.output().unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8(output.stderr)
+            .unwrap()
+            .lines()
+            .filter_map(|line| serde_json::from_str(line).ok())
+            .collect()
+    }
+
+    /// A failed raw driver call records its origin before closed request mapping.
+    /// ´test:unit:statement-raw-error-projection´
+    #[test]
+    fn statement_raw_error_projection() {
+        if std::env::var_os("PN_HOST_EFFECT_CHILD").is_some() {
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            run(async {
+                let selection = if std::env::var_os("PN_HOST_EFFECT_ALLOWED").is_some() {
+                    EnvironmentSelection::allowed_for_test()
+                } else {
+                    EnvironmentSelection::denied()
+                };
+                let state = RequestState::new(Arc::new(Mutex::new(None)), selection);
+                let recorded = std::sync::atomic::AtomicBool::new(false);
+                let (driver, peer) = tokio::io::duplex(256);
+                drop(peer);
+                let mut config = tokio_postgres::Config::new();
+                config.user("fixture");
+                let result = state
+                    .request(
+                        RequestContext::Other,
+                        super::observed_driver(state.selection, config.connect_raw(driver, tokio_postgres::NoTls)),
+                        &recorded,
+                    )
+                    .await;
+                assert!(matches!(result, Err(StorageError::Transport)));
+                let (unpolled_driver, unpolled_peer) = tokio::io::duplex(256);
+                drop(unpolled_peer);
+                let unpolled = state
+                    .request(
+                        RequestContext::Other,
+                        super::observed_driver(state.selection, config.connect_raw(unpolled_driver, tokio_postgres::NoTls)),
+                        &recorded,
+                    )
+                    .await;
+                assert!(matches!(unpolled, Err(StorageError::Transport)));
+            });
+            return;
+        }
+        let records = raw_projection_records(false);
+        let raw = records
+            .iter()
+            .filter(|record| record["fields"]["failure_place"] == "statement_request")
+            .collect::<Vec<_>>();
+        assert_eq!(raw.len(), 1);
+        assert_eq!(raw[0]["fields"]["failure_form"], "environment");
+        assert_eq!(raw[0]["fields"]["failure_kind"], "raw_error");
+        assert_eq!(raw[0]["fields"]["error"]["content"]["data"], "[environment withheld]");
+        let raw_position = records
+            .iter()
+            .position(|record| record["fields"]["failure_place"] == "statement_request")
+            .unwrap();
+        let effect_position = records
+            .iter()
+            .position(|record| record["fields"]["effect"] == "unavailable")
+            .unwrap();
+        assert!(raw_position < effect_position);
+        assert_eq!(
+            records
+                .iter()
+                .filter(|record| record["fields"]["effect"] == "unavailable")
+                .count(),
+            1
+        );
+        let allowed_records = raw_projection_records(true);
+        let allowed_raw: Vec<_> = allowed_records
+            .iter()
+            .filter(|record| record["fields"]["failure_place"] == "statement_request")
+            .collect();
+        assert_eq!(allowed_raw.len(), 1);
+        assert_ne!(allowed_raw[0]["fields"]["error"], serde_json::Value::Null);
+        assert!(
+            !allowed_raw[0]["fields"]["error"]
+                .to_string()
+                .contains("[environment withheld]")
+        );
+    }
+
+    /// Cleanup and reuse of a failed transaction do not duplicate its effect; a fresh transaction has its own effect.
+    /// This control drives `RequestState` directly; `StatementTransaction` passes its one flag through the statement calls, commit and refuse by source inspection.
+    /// ´test:unit:transaction-effect-once´
+    #[test]
+    fn transaction_effect_once() {
+        if std::env::var_os("PN_HOST_EFFECT_CHILD").is_some() {
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            run(async {
+                let state = state();
+                let first = std::sync::atomic::AtomicBool::new(false);
+                let second = std::sync::atomic::AtomicBool::new(false);
+                assert_eq!(
+                    state
+                        .request(RequestContext::Other, async { Err::<(), ()>(()) }, &first)
+                        .await,
+                    Err(StorageError::Transport)
+                );
+                let (primary, succeeded) = state
+                    .cleanup_scoped(StorageError::ReadLimit, async { Ok::<(), ()>(()) }, &first)
+                    .await;
+                assert_eq!(primary, StorageError::ReadLimit);
+                assert!(!succeeded);
+                assert_eq!(
+                    state.request(RequestContext::Other, async { Ok::<(), ()>(()) }, &first).await,
+                    Err(StorageError::Transport)
+                );
+                assert_eq!(
+                    state
+                        .request(RequestContext::Other, async { Ok::<(), ()>(()) }, &second)
+                        .await,
+                    Err(StorageError::Transport)
+                );
+            });
+            return;
+        }
+        assert_eq!(
+            observed_effects("storage::store_error_tests::transaction_effect_once"),
+            ["unavailable", "unavailable"]
+        );
+    }
+
+    /// A read-only commit preserves its private unknown completion before the public transport mapping.
+    /// ´test:unit:read-end-completion-owner´
+    #[test]
+    fn read_end_completion_owner() {
+        for cause in CAUSES {
+            let raw = completion(RequestContext::ReadCommit, Some(ServerError::Uncertain(cause)));
+            assert_eq!(raw, StorageError::CommitUnknown);
+            assert_eq!(
+                super::failure_effect(RequestContext::ReadCommit, raw),
+                super::Effect::Unavailable
+            );
+            assert_eq!(read_end(raw), StorageError::Transport);
+        }
+    }
 
     const CAUSES: [Cause; 14] = [
         Cause::ConstraintViolation,
@@ -1400,7 +1786,7 @@ mod store_error_tests {
     ];
 
     fn state() -> RequestState {
-        RequestState::new(Arc::new(Mutex::new(None)))
+        RequestState::new(Arc::new(Mutex::new(None)), EnvironmentSelection::denied())
     }
     fn run(future: impl std::future::Future<Output = ()>) {
         tokio::runtime::Builder::new_current_thread()
@@ -1413,7 +1799,7 @@ mod store_error_tests {
     async fn failure(state: &RequestState, context: RequestContext, value: ServerError) -> StorageError {
         let answer = state.answer.clone();
         state
-            .request(context, async move {
+            .request_for_test(context, async move {
                 *answer.lock().unwrap() = Some(value);
                 Err::<(), ()>(())
             })
@@ -1446,11 +1832,15 @@ mod store_error_tests {
             let state = state();
             *state.answer.lock().unwrap() = Some(ServerError::Uncertain(Cause::Terminated));
             assert_eq!(
-                state.request(RequestContext::Commit, async { Ok::<(), ()>(()) }).await,
+                state
+                    .request_for_test(RequestContext::Commit, async { Ok::<(), ()>(()) })
+                    .await,
                 Err(StorageError::Transport)
             );
             assert_eq!(
-                state.request(RequestContext::Other, async { Ok::<(), ()>(()) }).await,
+                state
+                    .request_for_test(RequestContext::Other, async { Ok::<(), ()>(()) })
+                    .await,
                 Err(StorageError::Transport)
             );
             assert!(state.retired());
@@ -1519,7 +1909,7 @@ mod store_error_tests {
             let answer = state.answer.clone();
             assert_eq!(
                 state
-                    .request(RequestContext::Commit, async move {
+                    .request_for_test(RequestContext::Commit, async move {
                         *answer.lock().unwrap() = Some(ServerError::Uncertain(Cause::Terminated));
                         Ok::<_, ()>(7)
                     })
@@ -1528,7 +1918,7 @@ mod store_error_tests {
             );
             assert!(!state.retired());
             assert_eq!(
-                state.request(RequestContext::Other, async { Ok::<_, ()>(8) }).await,
+                state.request_for_test(RequestContext::Other, async { Ok::<_, ()>(8) }).await,
                 Err(StorageError::Transport)
             );
             assert!(state.retired());
@@ -1546,7 +1936,7 @@ mod store_error_tests {
             let active = state.clone();
             let task = tokio::spawn(async move {
                 active
-                    .request(RequestContext::Other, async move {
+                    .request_for_test(RequestContext::Other, async move {
                         let _ = started.send(());
                         std::future::pending::<Result<(), ()>>().await
                     })
@@ -1557,7 +1947,7 @@ mod store_error_tests {
             drop(task.await);
             assert!(state.retired());
             assert_eq!(
-                state.request(RequestContext::Other, async { Ok::<_, ()>(()) }).await,
+                state.request_for_test(RequestContext::Other, async { Ok::<_, ()>(()) }).await,
                 Err(StorageError::Transport)
             );
             assert_eq!(
@@ -1592,7 +1982,10 @@ mod store_error_tests {
                 let (returned, succeeded) = state.cleanup(primary, async { Ok::<(), ()>(()) }).await;
                 assert_eq!(returned, primary);
                 assert!(succeeded);
-                assert_eq!(state.request(RequestContext::Other, async { Ok::<_, ()>(()) }).await, Ok(()));
+                assert_eq!(
+                    state.request_for_test(RequestContext::Other, async { Ok::<_, ()>(()) }).await,
+                    Ok(())
+                );
                 assert!(!state.retired());
                 assert_eq!(
                     state
@@ -1616,11 +2009,15 @@ mod store_error_tests {
         run(async {
             let success = state();
             assert_eq!(
-                success.request(RequestContext::Commit, async { Ok::<(), ()>(()) }).await,
+                success
+                    .request_for_test(RequestContext::Commit, async { Ok::<(), ()>(()) })
+                    .await,
                 Ok(())
             );
             assert_eq!(
-                success.request(RequestContext::Other, async { Ok::<(), ()>(()) }).await,
+                success
+                    .request_for_test(RequestContext::Other, async { Ok::<(), ()>(()) })
+                    .await,
                 Ok(())
             );
             let refused = state();
@@ -1628,7 +2025,9 @@ mod store_error_tests {
             assert_eq!(primary, StorageError::ReadLimit);
             assert!(ended);
             assert_eq!(
-                refused.request(RequestContext::Other, async { Ok::<(), ()>(()) }).await,
+                refused
+                    .request_for_test(RequestContext::Other, async { Ok::<(), ()>(()) })
+                    .await,
                 Ok(())
             );
             let unended = state();
@@ -1637,7 +2036,9 @@ mod store_error_tests {
                 ended: false,
             });
             assert_eq!(
-                unended.request(RequestContext::Other, async { Ok::<(), ()>(()) }).await,
+                unended
+                    .request_for_test(RequestContext::Other, async { Ok::<(), ()>(()) })
+                    .await,
                 Err(StorageError::Transport)
             );
 
@@ -1658,7 +2059,9 @@ mod store_error_tests {
     fn store_error_read_end() {
         run(async {
             let lost = state();
-            let raw = lost.request(RequestContext::Commit, async { Err::<(), ()>(()) }).await;
+            let raw = lost
+                .request_for_test(RequestContext::Commit, async { Err::<(), ()>(()) })
+                .await;
             assert_eq!(raw, Err(StorageError::CommitUnknown));
             assert_eq!(raw.map_err(read_end), Err(StorageError::Transport));
             assert!(lost.retired());

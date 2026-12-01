@@ -235,6 +235,7 @@ pub(crate) enum Place {
     PlaceholderRead,
     DriverHandoff,
     DriverConnection,
+    StatementRequest,
     RelayJoin,
     LoginEntropy,
     DerivationPermit,
@@ -266,6 +267,7 @@ impl Place {
             Self::PlaceholderRead => "forward",
             Self::RelayJoin => "relay",
             Self::DriverHandoff | Self::DriverConnection | Self::ConnectionKeyOwnership => "Session::connect",
+            Self::StatementRequest => "RequestState::request",
             Self::SessionDiagnosticOwnership => "Session::private_diagnostics",
             Self::FilterDiagnosticOwnership | Self::FilterKeyOwnership => "filter",
             Self::CancellationKeyOwnership => "Session::cancel_inner",
@@ -298,6 +300,7 @@ impl Place {
             Self::PlaceholderRead => "placeholder_read",
             Self::DriverHandoff => "driver_handoff",
             Self::DriverConnection => "driver_connection",
+            Self::StatementRequest => "statement_request",
             Self::RelayJoin => "relay_join",
             Self::LoginEntropy => "login_entropy",
             Self::DerivationPermit => "derivation_permit",
@@ -383,6 +386,21 @@ pub(crate) fn environment(selection: EnvironmentSelection, place: Place, kind: F
         kind,
         error: selection.value(ErrorDebug(error)),
     });
+}
+
+/// Report only the beneath-domain effect of a completed failed request.
+/// (´[ROOT-req:observe:proxy-owner]´)
+pub(crate) fn effect(value: &'static str) {
+    tracing::warn!(
+        name: "req:observe:proxy-owner",
+        execution_owner = "HOST",
+        claim_owner = "ROOT",
+        claim_label = "req:observe:proxy-owner",
+        operation = "statement_request",
+        event_kind = "completion",
+        outcome = "refusal",
+        effect = value
+    );
 }
 
 pub(crate) fn lent(place: Place, kind: FailureKind) {

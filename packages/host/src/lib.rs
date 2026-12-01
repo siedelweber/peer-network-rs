@@ -563,7 +563,7 @@ impl Session {
                 backend_key: key,
                 diagnostics,
                 last_refusal,
-                store_requests: storage::RequestState::new(server_error.clone()),
+                store_requests: storage::RequestState::new(server_error.clone(), selection),
                 server_error,
                 tasks: vec![bridge, connection],
                 end,
