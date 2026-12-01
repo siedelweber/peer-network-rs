@@ -126,15 +126,16 @@ pub fn declared_header<'a>(
     let head = root
         .head()
         .unwrap_or_else(|_| unreachable!("complete canonical validation gave the root a readable head"));
-    if head.major != 5 || head.argument != 3 {
+    if head.major != 5 {
         return Err(DeclaredReadError::Header(HeaderFault::Map));
     }
     let mut children = root
         .children()
-        .unwrap_or_else(|_| unreachable!("validated map has three key/value pairs"));
+        .unwrap_or_else(|_| unreachable!("validated map has complete key/value pairs"));
     let mut namespace_value = None;
     let mut version_value = None;
     let mut body = None;
+    let mut unknown_key = false;
     while let Some(key) = children.next() {
         let key = key.unwrap_or_else(|_| unreachable!("validated map key remains readable"));
         let value = children
@@ -151,12 +152,11 @@ pub fn declared_header<'a>(
             0 => namespace_value = Some(value),
             1 => version_value = Some(value),
             2 => body = Some(value),
-            _ => return Err(DeclaredReadError::Header(HeaderFault::Key)),
+            _ => unknown_key = true,
         }
     }
     let namespace_value = namespace_value.ok_or(DeclaredReadError::Header(HeaderFault::Key))?;
     let version_value = version_value.ok_or(DeclaredReadError::Header(HeaderFault::Key))?;
-    let body = body.ok_or(DeclaredReadError::Header(HeaderFault::Key))?;
     if namespace_value
         .head()
         .unwrap_or_else(|_| unreachable!("validated namespace item has a readable head"))
@@ -204,6 +204,13 @@ pub fn declared_header<'a>(
     if stamp.minor() != minor {
         return Err(DeclaredReadError::Pair(PairFault::Minor));
     }
+    if head.argument != 3 {
+        return Err(DeclaredReadError::Header(HeaderFault::Map));
+    }
+    if unknown_key {
+        return Err(DeclaredReadError::Header(HeaderFault::Key));
+    }
+    let body = body.ok_or(DeclaredReadError::Header(HeaderFault::Key))?;
     Ok(DeclaredHeader { body, stamp })
 }
 

@@ -228,11 +228,30 @@ fn declared_roundtrip_and_precedence() {
         ExampleDoc::read(&extra_key, limits()),
         Err(pn_envelope::DeclaredReadError::Header(pn_envelope::HeaderFault::Map))
     ));
+    let mut extra_key_bad_minor = extra_key.clone();
+    extra_key_bad_minor[17] = 1;
+    assert!(matches!(
+        ExampleDoc::read(&extra_key_bad_minor, limits()),
+        Err(pn_envelope::DeclaredReadError::Pair(pn_envelope::PairFault::Minor))
+    ));
     let mut unknown_key = lease.as_ref().to_vec();
     unknown_key[19] = 3;
     assert!(matches!(
         ExampleDoc::read(&unknown_key, limits()),
         Err(pn_envelope::DeclaredReadError::Header(pn_envelope::HeaderFault::Key))
+    ));
+    let mut unknown_key_bad_namespace = unknown_key.clone();
+    unknown_key_bad_namespace[3] = b'd';
+    assert!(matches!(
+        ExampleDoc::read(&unknown_key_bad_namespace, limits()),
+        Err(pn_envelope::DeclaredReadError::Pair(pn_envelope::PairFault::Namespace))
+    ));
+    let mut missing_body = lease.as_ref().to_vec();
+    missing_body.truncate(19);
+    missing_body[0] = 0xa2;
+    assert!(matches!(
+        ExampleDoc::read(&missing_body, limits()),
+        Err(pn_envelope::DeclaredReadError::Header(pn_envelope::HeaderFault::Map))
     ));
     assert!(matches!(
         ExampleDoc::read(&[0x80], limits()),
