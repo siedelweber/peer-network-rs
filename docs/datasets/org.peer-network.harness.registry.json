@@ -2689,6 +2689,7 @@
         "pn-host::storage::store_error_tests::store_error_abandoned_request",
         "pn-host::storage::store_error_tests::store_error_local_refusal_rollback",
         "pn-host::storage::store_error_tests::store_error_snapshot_end",
+        "pn-host::storage::store_error_tests::store_error_read_end",
         "pn-host::storage::tree::server::content::tests::tree_server_rational_spelling",
         "pn-host::storage::tree::server::tests::generation::tree_server_generation_input",
         "pn-host::storage::tree::server::tests::generation::tree_server_generation_plan",

@@ -81,6 +81,15 @@ fn classified<T>(result: Result<T, StorageError>) -> Result<T, StorageError> {
     result
 }
 
+// A read-only COMMIT has no write effect even when its answer is lost. Keep the
+// request's exact classification for its observation, then project its public end.
+fn read_end(error: StorageError) -> StorageError {
+    match error {
+        StorageError::CommitUnknown => StorageError::Transport,
+        other => other,
+    }
+}
+
 struct TransactionMeter {
     started: std::time::Instant,
     finished: bool,
@@ -1124,6 +1133,10 @@ impl PostgresStore {
     /// (´def:host:effective-storage´)
     /// # Errors
     /// Refuses transport, corrupt history or missing required input, never choosing the newest row.
+    /// Justified: The read-end projection inherits the observed computation's operation, whose record keeps the request's exact cause.
+    pub async fn load_boundary(&mut self, at: u64, required: &[(Family, String)]) -> Result<Boundary, StorageError> {
+        self.load_boundary_observed(at, required).await.map_err(read_end)
+    }
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
@@ -1135,7 +1148,7 @@ impl PostgresStore {
         ),
         ret
     )]
-    pub async fn load_boundary(&mut self, at: u64, required: &[(Family, String)]) -> Result<Boundary, StorageError> {
+    async fn load_boundary_observed(&mut self, at: u64, required: &[(Family, String)]) -> Result<Boundary, StorageError> {
         classified(self.load_inner(at, required).await)
     }
     async fn load_inner(&mut self, at: u64, required: &[(Family, String)]) -> Result<Boundary, StorageError> {
@@ -1158,6 +1171,10 @@ impl PostgresStore {
     /// (´def:host:effective-storage´)
     /// # Errors
     /// Refuses corrupt history or a failed transport without substituting a boundary read.
+    /// Justified: The read-end projection inherits the observed computation's operation, whose record keeps the request's exact cause.
+    pub async fn audit_history(&mut self) -> Result<(), StorageError> {
+        self.audit_history_observed().await.map_err(read_end)
+    }
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
@@ -1169,7 +1186,7 @@ impl PostgresStore {
         ),
         ret
     )]
-    pub async fn audit_history(&mut self) -> Result<(), StorageError> {
+    async fn audit_history_observed(&mut self) -> Result<(), StorageError> {
         let mut meter = TransactionMeter::new();
         let transaction = self.session.client.snapshot(self.session.store_requests.clone()).await?;
         let result = read(&transaction, Statement::ReadHistory, &[], true).await.map(|_| ());
@@ -1361,7 +1378,7 @@ mod declaration_census;
 
 #[cfg(test)]
 mod store_error_tests {
-    use super::{RequestContext, RequestState, Retirement, StorageError, completion};
+    use super::{RequestContext, RequestState, Retirement, StorageError, completion, read_end};
     use crate::{Cause, ServerError};
     use std::sync::{Arc, Mutex};
 
@@ -1591,7 +1608,7 @@ mod store_error_tests {
         });
     }
 
-    /// Claim: Scripted COMMIT and cleanup preserve reuse, while an unended transaction Drop retires before reuse.
+    /// Claim: Scripted successful COMMIT and cleanup preserve reuse; unended or failed cleanup retires, and failed cleanup keeps the primary refusal.
     /// ´claim:host:store-error-snapshot-end´
     /// ´test:unit:store-error-snapshot-end´
     #[test]
@@ -1623,6 +1640,36 @@ mod store_error_tests {
                 unended.request(RequestContext::Other, async { Ok::<(), ()>(()) }).await,
                 Err(StorageError::Transport)
             );
+
+            let failed_cleanup = state();
+            let (primary, ended) = failed_cleanup
+                .cleanup(StorageError::ReadLimit, async { Err::<(), ()>(()) })
+                .await;
+            assert_eq!(primary, StorageError::ReadLimit);
+            assert!(!ended);
+            assert!(failed_cleanup.retired());
+        });
+    }
+
+    /// Claim: The read-end projection maps a scripted lost or uncertain COMMIT's `CommitUnknown` to `Transport` and keeps another refusal.
+    /// ´claim:host:store-error-read-end´
+    /// ´test:unit:store-error-read-end´
+    #[test]
+    fn store_error_read_end() {
+        run(async {
+            let lost = state();
+            let raw = lost.request(RequestContext::Commit, async { Err::<(), ()>(()) }).await;
+            assert_eq!(raw, Err(StorageError::CommitUnknown));
+            assert_eq!(raw.map_err(read_end), Err(StorageError::Transport));
+            assert!(lost.retired());
+
+            let uncertain = state();
+            let raw = failure(&uncertain, RequestContext::Commit, ServerError::Uncertain(Cause::Terminated)).await;
+            assert_eq!(raw, StorageError::CommitUnknown);
+            assert_eq!(read_end(raw), StorageError::Transport);
+            assert!(uncertain.retired());
+
+            assert_eq!(read_end(StorageError::ReadLimit), StorageError::ReadLimit);
         });
     }
 }

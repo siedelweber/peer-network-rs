@@ -21,6 +21,13 @@ pub(crate) mod spans;
 #[cfg(test)]
 pub(in crate::storage::tree) mod tests;
 
+fn read_tree_end(error: Error) -> Error {
+    match error {
+        Error::Storage(error) => Error::Storage(super::super::read_end(error)),
+        other => other,
+    }
+}
+
 /// A verified tree catalogue, without a result-write capability.
 /// (´[ROOT-amend:storage:admitted-layout]´)
 #[derive(Debug)]
@@ -54,7 +61,18 @@ impl ServerTree {
     /// (´[ROOT-amend:storage:tree-audit]´)
     /// # Errors
     /// Refuses the first damaged domain, exhausted allowance or wrapped request failure.
+    /// Justified: The read-end projection inherits the observed computation's operation, whose record keeps the request's exact cause.
     pub async fn audit(&mut self, budget: AuditBudget, usage: &mut AuditUsage) -> Result<AuditInventory, AuditFailure> {
+        self.audit_observed(budget, usage).await.map_err(|failure| match failure {
+            AuditFailure::Refused { error, location } => AuditFailure::Refused {
+                error: read_tree_end(error),
+                location,
+            },
+            other @ AuditFailure::Allocation { .. } => other,
+        })
+    }
+
+    async fn audit_observed(&mut self, budget: AuditBudget, usage: &mut AuditUsage) -> Result<AuditInventory, AuditFailure> {
         let operation = cli_common::observation::scope(
             "HOST",
             "sig:design:storage",
@@ -327,6 +345,11 @@ impl ServerReader<'_> {
     /// (´[ROOT-amend:storage:relay-termination]´)
     /// # Errors
     /// Retains the first store-decided read refusal, or reports the ending refusal.
+    /// Justified: The read-end projection inherits the observed computation's operation, whose record keeps the request's exact cause.
+    pub async fn end(self) -> Result<(), Error> {
+        self.end_observed().await.map_err(read_tree_end)
+    }
+
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
@@ -338,7 +361,7 @@ impl ServerReader<'_> {
         ),
         ret
     )]
-    pub async fn end(self) -> Result<(), Error> {
+    async fn end_observed(self) -> Result<(), Error> {
         if let Some(primary) = self.first_refusal {
             Err(self.transaction.refuse(primary).await)
         } else {
