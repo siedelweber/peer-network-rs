@@ -1,5 +1,5 @@
 //! Independent storage correspondence census over decoded public disclosures.
-//! (´[ROOT-amend:storage:admitted-correspondence]´)
+//! (´[PEERNETWORK-amend:storage:admitted-correspondence]´)
 use super::super::admitted_result::{AdmittedEpoch, EpochScope};
 use super::{Family, Payload};
 use pn_epoch::publication::disclosures as d;

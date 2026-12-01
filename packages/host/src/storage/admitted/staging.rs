@@ -1,5 +1,5 @@
 //! The staged write is its interruption boundary, not a paired caller convention.
-//! (´[ROOT-amend:storage:admitted-transaction]´)
+//! (´[PEERNETWORK-amend:storage:admitted-transaction]´)
 use super::{AdmittedEpoch, DebitKey, DebitRow, DeclarationUse, EpochKey, ResultRow, State, StorageError, Write};
 
 pub(super) enum Mutation {

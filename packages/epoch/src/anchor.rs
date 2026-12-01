@@ -45,7 +45,7 @@ impl ExactArithmetic for Arithmetic {
         name = "sig:design:epoch",
         fields(
             execution_owner = "EPOCH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:epoch",
             source_item = "anchor::<Arithmetic as ExactArithmetic>::zero"
         ),
@@ -58,7 +58,7 @@ impl ExactArithmetic for Arithmetic {
         name = "sig:design:epoch",
         fields(
             execution_owner = "EPOCH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:epoch",
             source_item = "anchor::<Arithmetic as ExactArithmetic>::one"
         ),
@@ -71,7 +71,7 @@ impl ExactArithmetic for Arithmetic {
         name = "sig:design:epoch",
         fields(
             execution_owner = "EPOCH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:epoch",
             source_item = "anchor::<Arithmetic as ExactArithmetic>::add"
         ),
@@ -84,7 +84,7 @@ impl ExactArithmetic for Arithmetic {
         name = "sig:design:epoch",
         fields(
             execution_owner = "EPOCH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:epoch",
             source_item = "anchor::<Arithmetic as ExactArithmetic>::sub"
         ),
@@ -97,7 +97,7 @@ impl ExactArithmetic for Arithmetic {
         name = "sig:design:epoch",
         fields(
             execution_owner = "EPOCH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:epoch",
             source_item = "anchor::<Arithmetic as ExactArithmetic>::mul"
         ),
@@ -110,7 +110,7 @@ impl ExactArithmetic for Arithmetic {
         name = "sig:design:epoch",
         fields(
             execution_owner = "EPOCH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:epoch",
             source_item = "anchor::<Arithmetic as ExactArithmetic>::div"
         ),
@@ -123,7 +123,7 @@ impl ExactArithmetic for Arithmetic {
         name = "sig:design:epoch",
         fields(
             execution_owner = "EPOCH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:epoch",
             source_item = "anchor::<Arithmetic as ExactArithmetic>::compare"
         ),
@@ -163,14 +163,14 @@ fn matrix(
 }
 
 /// Construct the rational zero-tilt anchor from one frozen verified compilation.
-/// (´[ROOT-alg:design:transport]´)
+/// (´[PEERNETWORK-alg:design:transport]´)
 /// # Errors
 /// Refuses resource exhaustion or inconsistent exact operator inputs; irrational entries return Held.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "anchor::exact_anchor"
     ),

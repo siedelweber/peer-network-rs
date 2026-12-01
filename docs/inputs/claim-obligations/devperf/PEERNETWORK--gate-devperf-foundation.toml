@@ -1,0 +1,13 @@
+name = "PEERNETWORK::gate:devperf:foundation"
+witnessed_labels = []
+path = "adr/021-development-performance.md"
+status = "held"
+claims = []
+realizers = []
+hold = "PEERNETWORK::open:testing:obligation-evidence"
+owner = "Foundation implementer and repository reviewer"
+missing = "The cited support belonged to the retired development-performance gate, which the adopted entry no longer runs; surviving package claims, if any, cover narrower product behavior."
+closing_condition = "The retired machinery has no current execution-support closure."
+closing_step = "No closing step is owed for the retired development-performance gate."
+premises = "The cited support belonged to the retired development-performance gate, which the adopted entry no longer runs; surviving package claims, if any, cover narrower product behavior."
+evidence_paragraph = "PEERNETWORK::amend:testing:performance-foundation-evidence"

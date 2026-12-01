@@ -1,5 +1,5 @@
 //! Public provisioning setup on the unchanged protected host wire path.
-//! (´[ROOT-rule:observe:credential-store-contract]´)
+//! (´[PEERNETWORK-rule:observe:credential-store-contract]´)
 
 use super::{OwnedInstance, StandingProfile};
 use crate::{Configuration, scram, wire};
@@ -27,11 +27,11 @@ enum PublicFrame {
 
 // Fixture-only secret boundary: This host transport witness parses only its public inventory responses.
 // Caveat: The protected provisioning response is borrowed only to validate public inventory booleans and protocol completion; the borrow ends at that parse, unexpected fields remain protected, and the framing predicates require a byte slice.
-// (´[ROOT-cav:observe:secret-host-credential-inventory-readback]´)
+// (´[PEERNETWORK-cav:observe:secret-host-credential-inventory-readback]´)
 // Justified: Only the admitted public inventory result and completion classes leave the protected response parser.
 #[allow(clippy::disallowed_methods)]
 fn public_frame(frame: &wire::ProtectedFrame) -> Result<PublicFrame, Refusal> {
-    let bytes = frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-inventory-readback]´) */);
+    let bytes = frame.payload.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-credential-inventory-readback]´) */);
     match frame.kind {
         b'1' if bytes.is_empty() => Ok(PublicFrame::Parsed),
         b'Z' if bytes == b"I" => Ok(PublicFrame::Ready),
@@ -541,13 +541,13 @@ fn raw_inventory() {
 }
 
 // Public independent derivation vector, never a generated credential.
-// (´[ROOT-rule:observe:credential-store-contract]´)
+// (´[PEERNETWORK-rule:observe:credential-store-contract]´)
 const PUBLIC_VERIFIER: &[u8] = b"SCRAM-SHA-256$600000:AAECAwQFBgcICQoLDA0ODw==$BG6/sqb6MmuibgKDe5DlkjPxurUg316/oHIioBj66LM=:SeM0pJFLIAn5TIkOu/3be11lr38vXTvN870vLIMdDqw=";
 const PUBLIC_PASSWORD: &[u8] = b"public-credential-vector";
 
 // Fixture-only secret boundary: Public vectors exercise the protected parameter copy used by the receiver.
 // Caveat: The verifier borrow ends at its bounded copy directly into protected Bind storage; the fixture uses public test material and retains no ordinary view.
-// (´[ROOT-cav:observe:secret-host-credential-verifier-parameter]´)
+// (´[PEERNETWORK-cav:observe:secret-host-credential-verifier-parameter]´)
 // Justified: The wire parameter copy needs a byte slice and the destination remains protected.
 #[allow(clippy::disallowed_methods)]
 fn bind_parameter(verifier: &crate::secret::Buffer) -> Result<crate::secret::Buffer, Refusal> {
@@ -555,7 +555,7 @@ fn bind_parameter(verifier: &crate::secret::Buffer) -> Result<crate::secret::Buf
     let mut bind = crate::secret::Buffer::new();
     bind.append(&[0, 0, 0, 0, 0, 1]).map_err(|_| Refusal::Framing)?;
     bind.append(&length.to_be_bytes()).map_err(|_| Refusal::Framing)?;
-    bind.append(verifier.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-verifier-parameter]´) */))
+    bind.append(verifier.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-credential-verifier-parameter]´) */))
         .map_err(|_| Refusal::Framing)?;
     bind.append(&[0, 0]).map_err(|_| Refusal::Framing)?;
     Ok(bind)
@@ -563,14 +563,14 @@ fn bind_parameter(verifier: &crate::secret::Buffer) -> Result<crate::secret::Buf
 
 // Fixture-only secret boundary: The protected Bind is sent without an ordinary intermediate frame.
 // Caveat: The Bind borrow ends at the protected wire send; only public vectors are supplied by these controls.
-// (´[ROOT-cav:observe:secret-host-credential-parameter-send]´)
+// (´[PEERNETWORK-cav:observe:secret-host-credential-parameter-send]´)
 // Justified: The existing protected wire sender requires a byte slice.
 #[allow(clippy::disallowed_methods)]
 async fn send_parameter(socket: &mut wire::Socket, bind: &crate::secret::Buffer) -> Result<(), Refusal> {
     wire::send_protected(
         socket,
         b'B',
-        bind.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-parameter-send]´) */),
+        bind.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-credential-parameter-send]´) */),
     )
     .await
     .map_err(|_| Refusal::Transport)
@@ -578,11 +578,11 @@ async fn send_parameter(socket: &mut wire::Socket, bind: &crate::secret::Buffer)
 
 // Fixture-only secret boundary: Only a constant SQLSTATE class leaves protected error storage.
 // Caveat: The error borrow is bounded by the protocol field parse and returns only a constant refusal class; message and context never leave the protected frame.
-// (´[ROOT-cav:observe:secret-host-credential-error-class]´)
+// (´[PEERNETWORK-cav:observe:secret-host-credential-error-class]´)
 // Justified: SQLSTATE field classification requires a byte slice.
 #[allow(clippy::disallowed_methods)]
 fn error_class(frame: &wire::ProtectedFrame) -> Refusal {
-    let bytes = frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-error-class]´) */);
+    let bytes = frame.payload.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-credential-error-class]´) */);
     if frame.kind != b'E' || bytes.last() != Some(&0) {
         return Refusal::Protocol;
     }
@@ -618,11 +618,11 @@ fn error_class(frame: &wire::ProtectedFrame) -> Refusal {
 
 // Fixture-only secret boundary: Read-back parsing returns offsets and lengths, not verifier bytes.
 // Caveat: The read-back borrow ends at validation of one bounded text field; only its public offset and length leave the parse.
-// (´[ROOT-cav:observe:secret-host-credential-readback-parse]´)
+// (´[PEERNETWORK-cav:observe:secret-host-credential-readback-parse]´)
 // Justified: The protocol field boundary must be checked before a protected copy.
 #[allow(clippy::disallowed_methods)]
 fn verifier_field(frame: &wire::ProtectedFrame) -> Result<(usize, usize), Refusal> {
-    let bytes = frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-readback-parse]´) */);
+    let bytes = frame.payload.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-credential-readback-parse]´) */);
     if frame.kind != b'D' || bytes.len() != 141 || bytes[..6] != [0, 1, 0, 0, 0, 135] {
         return Err(Refusal::Protocol);
     }
@@ -631,32 +631,33 @@ fn verifier_field(frame: &wire::ProtectedFrame) -> Result<(usize, usize), Refusa
 
 // Fixture-only secret boundary: Read-back bytes are copied only to the receiver's protected buffer.
 // Caveat: The bounded verifier field borrow ends at a protected-to-protected copy and never becomes an ordinary query result.
-// (´[ROOT-cav:observe:secret-host-credential-readback-copy]´)
+// (´[PEERNETWORK-cav:observe:secret-host-credential-readback-copy]´)
 // Justified: The protected append consumer requires the validated field slice.
 #[allow(clippy::disallowed_methods)]
 fn copy_verifier(frame: &wire::ProtectedFrame) -> Result<crate::secret::Buffer, Refusal> {
     let (start, length) = verifier_field(frame)?;
     crate::secret::Buffer::from_bytes(
-        &frame.payload.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-readback-copy]´) */)[start..start + length],
+        &frame.payload.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-credential-readback-copy]´) */)
+            [start..start + length],
     )
     .map_err(|_| Refusal::Protocol)
 }
 
 // Fixture-only secret boundary: Equality exposes no verifier value or timing guarantee.
 // Caveat: The expected verifier borrow ends at the receiver's equality expression; only equality over public test material is reported.
-// (´[ROOT-cav:observe:secret-host-credential-equality-expected]´)
+// (´[PEERNETWORK-cav:observe:secret-host-credential-equality-expected]´)
 // Caveat: The stored verifier borrow ends at the receiver's equality expression; no slice is retained and no timing property is claimed.
-// (´[ROOT-cav:observe:secret-host-credential-equality-stored]´)
+// (´[PEERNETWORK-cav:observe:secret-host-credential-equality-stored]´)
 // Justified: Byte equality requires both bounded borrowed slices.
 #[allow(clippy::disallowed_methods)]
 fn verifier_equal(expected: &crate::secret::Buffer, stored: &crate::secret::Buffer) -> bool {
-    expected.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-equality-expected]´) */)
-        == stored.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-equality-stored]´) */)
+    expected.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-credential-equality-expected]´) */)
+        == stored.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-credential-equality-stored]´) */)
 }
 
 // Fixture-only secret boundary: Completed captures enter protected storage directly.
 // Caveat: The mutable capture loan ends at bounded acquisition through EOF after the writer ends; no ordinary intermediate holds captured bytes.
-// (´[ROOT-cav:observe:secret-host-credential-custody-capture]´)
+// (´[PEERNETWORK-cav:observe:secret-host-credential-custody-capture]´)
 // Justified: File acquisition requires a mutable destination slice.
 #[allow(clippy::disallowed_methods)]
 fn capture(path: &std::path::Path) -> Result<crate::secret::Buffer, Refusal> {
@@ -668,7 +669,7 @@ fn capture(path: &std::path::Path) -> Result<crate::secret::Buffer, Refusal> {
     }
     let mut buffer = crate::secret::Buffer::with_capacity(length + 1);
     {
-        let storage = buffer.expose_storage(/* (´[ROOT-cav:observe:secret-host-credential-custody-capture]´) */);
+        let storage = buffer.expose_storage(/* (´[PEERNETWORK-cav:observe:secret-host-credential-custody-capture]´) */);
         file.read_exact(&mut storage[..length]).map_err(|_| Refusal::Transport)?;
         if file.read(&mut storage[length..]).map_err(|_| Refusal::Transport)? != 0 {
             return Err(Refusal::Framing);
@@ -680,12 +681,12 @@ fn capture(path: &std::path::Path) -> Result<crate::secret::Buffer, Refusal> {
 
 // Fixture-only secret boundary: Sentinel searches disclose only presence.
 // Caveat: The protected capture or view borrow ends at the public sentinel search and returns only presence, never captured content.
-// (´[ROOT-cav:observe:secret-host-credential-custody-search]´)
+// (´[PEERNETWORK-cav:observe:secret-host-credential-custody-search]´)
 // Justified: The bounded byte search needs a slice and retains none.
 #[allow(clippy::disallowed_methods)]
 fn contains(buffer: &crate::secret::Buffer, public: &[u8]) -> bool {
     !public.is_empty()
-        && buffer.expose_bytes(/* (´[ROOT-cav:observe:secret-host-credential-custody-search]´) */).windows(public.len()).any(|window| window == public)
+        && buffer.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-credential-custody-search]´) */).windows(public.len()).any(|window| window == public)
 }
 
 impl RawSession {

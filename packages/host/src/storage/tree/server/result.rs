@@ -1,5 +1,5 @@
 //! One atomic retained-result transaction using the tree reader's bounded extraction.
-//! (´[ROOT-amend:storage:admitted-transaction]´)
+//! (´[PEERNETWORK-amend:storage:admitted-transaction]´)
 
 use super::super::{Identity, Meter, ReadBudget, Selected, Usage, checked_result_input, unqualified};
 use super::{

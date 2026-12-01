@@ -216,14 +216,14 @@ fn declared_stop(procedure: &Procedure, attempt: &Attempt, records: &[crate::pri
 }
 
 /// Validate only the declared procedure's finite structural contract.
-/// (´[ROOT-sig:design:numeric-kernel]´)
+/// (´[PEERNETWORK-sig:design:numeric-kernel]´)
 /// # Errors
 /// Refuses malformed declarations, grids or exact arithmetic resource exhaustion.
 #[tracing::instrument(
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "solve-procedure",
         source_item = "solve::validate_procedure"
@@ -271,14 +271,14 @@ pub fn validate_procedure(input: &Procedure, limits: Limits) -> Result<(), Recor
 }
 
 /// Check supplied transcript consistency, without checking a map or admitting standing.
-/// (´[ROOT-alg:design:rungs]´)
+/// (´[PEERNETWORK-alg:design:rungs]´)
 /// # Errors
 /// Refuses inconsistent hulls, verdicts, stopping records and residual arithmetic.
 #[tracing::instrument(
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "solve-evidence",
         source_item = "solve::validate_evidence"

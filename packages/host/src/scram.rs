@@ -100,7 +100,7 @@ fn attribute(message: &[u8], key: u8) -> Result<&[u8], Refusal> {
     found.ok_or(Refusal::ScramFormat)
 }
 // Caveat: The MAC writes its derived key directly into protected output; the digest API requires a mutable byte array. The role is credential-primitive-workspace; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
-// (´[ROOT-cav:observe:secret-host-scram-mac-1]´)
+// (´[PEERNETWORK-cav:observe:secret-host-scram-mac-1]´)
 // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
 #[allow(clippy::disallowed_methods)]
 fn mac(key: &[u8], bytes: &[u8], place: Place) -> Result<SecretBox<[u8; 32]>, Refusal> {
@@ -108,7 +108,7 @@ fn mac(key: &[u8], bytes: &[u8], place: Place) -> Result<SecretBox<[u8; 32]>, Re
     pn_credential_derivation::mac(
         Input(key),
         Input(bytes),
-        Output(output.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-scram-mac-1]´) */)),
+        Output(output.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-host-scram-mac-1]´) */)),
     )
     .map_err(|_| {
         lent(place, FailureKind::Mac);
@@ -135,9 +135,9 @@ fn authentication_payload(frame: &wire::Inbound, expected: u32) -> Result<&[u8],
     Ok(rest)
 }
 // Caveat: The password buffer is lent to PBKDF2 as its password argument in the blocking job; the borrow ends when derivation returns because the admitted algorithm accepts a byte slice. The role is role-password-material; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
-// (´[ROOT-cav:observe:secret-host-scram-derive-buffer-3]´)
+// (´[PEERNETWORK-cav:observe:secret-host-scram-derive-buffer-3]´)
 // Caveat: PBKDF2 writes the derived password key directly into protected output; its API requires a mutable byte array. The role is salted-password-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
-// (´[ROOT-cav:observe:secret-host-scram-derive-1]´)
+// (´[PEERNETWORK-cav:observe:secret-host-scram-derive-1]´)
 // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
 #[allow(clippy::disallowed_methods)]
 async fn derive(
@@ -160,10 +160,10 @@ async fn derive(
         derive_progress_probe(&password);
         let mut salted = SecretBox::new(Box::new([0; 32]));
         pn_credential_derivation::salted_password(
-            Input(password.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-derive-buffer-3]´) */)),
+            Input(password.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-scram-derive-buffer-3]´) */)),
             Input(salt.as_bytes()),
             iterations,
-            Output(salted.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-scram-derive-1]´) */)),
+            Output(salted.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-host-scram-derive-1]´) */)),
         )
         .map_err(|_| {
             lent(Place::Derivation, FailureKind::Derivation);
@@ -185,11 +185,12 @@ async fn derive(
 #[cfg(test)]
 // Fixture-only secret boundary: Only this fixed password predicate opens the test carrier.
 // Caveat: Outside production classification: the cfg(test) hook borrows only its fixed test password, never a release credential. The test password is lent only to the public-permit-password equality control; the borrow ends at that comparison before permit coordination because the fixture predicate requires bytes
-// (´[ROOT-cav:observe:secret-host-scram-derive-buffer-1]´)
+// (´[PEERNETWORK-cav:observe:secret-host-scram-derive-buffer-1]´)
 // Justified: This test-only predicate borrows the fixed fixture password and returns no credential value.
 #[allow(clippy::disallowed_methods)]
 fn derive_permit_probe(password: &Buffer) {
-    if password.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-derive-buffer-1]´) */) == b"public-permit-password" {
+    if password.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-scram-derive-buffer-1]´) */) == b"public-permit-password"
+    {
         let hook = PERMIT_HOOK.lock().unwrap().pop().unwrap();
         let _ = hook.0.send(());
         hook.1
@@ -204,11 +205,12 @@ fn derive_permit_probe(password: &Buffer) {
 #[cfg(test)]
 // Fixture-only secret boundary: Only this fixed password predicate opens the test carrier.
 // Caveat: Outside production classification: the cfg(test) hook borrows only its fixed test password, never a release credential. The test password is lent only to the public-progress-password equality control; the borrow ends at that comparison before progress coordination because the fixture predicate requires bytes
-// (´[ROOT-cav:observe:secret-host-scram-derive-buffer-2]´)
+// (´[PEERNETWORK-cav:observe:secret-host-scram-derive-buffer-2]´)
 // Justified: This test-only predicate borrows the fixed fixture password and returns no credential value.
 #[allow(clippy::disallowed_methods)]
 fn derive_progress_probe(password: &Buffer) {
-    if password.expose_bytes(/* (´[ROOT-cav:observe:secret-host-scram-derive-buffer-2]´) */) == b"public-progress-password" {
+    if password.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-scram-derive-buffer-2]´) */) == b"public-progress-password"
+    {
         let hook = PROGRESS_HOOK.lock().unwrap().take();
         if let Some((started, progress)) = hook {
             let _ = started.send(());
@@ -258,7 +260,7 @@ fn record_server_exchange(nonce: &Exchange, salt: &Exchange, iterations: u32) {
     tracing::trace!(
         name: "sig:design:storage",
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "authentication",
         event_kind = "progress",
@@ -276,7 +278,7 @@ fn record_client_exchange(transcript: &Exchange, proof: &[u8; 32]) {
     tracing::trace!(
         name: "sig:design:storage",
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "authentication",
         event_kind = "progress",
@@ -293,7 +295,7 @@ fn record_server_signature(signature: &Exchange) {
     tracing::trace!(
         name: "sig:design:storage",
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "authentication",
         event_kind = "progress",
@@ -302,23 +304,23 @@ fn record_server_signature(signature: &Exchange) {
     );
 }
 // Caveat: The configured password is lent to Buffer::from_bytes for the owned derivation input; the borrow ends when that protected copy is constructed because the buffer constructor accepts bytes. The role is role-password-material; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
-// (´[ROOT-cav:observe:secret-host-password]´)
+// (´[PEERNETWORK-cav:observe:secret-host-password]´)
 // Caveat: The salted password is borrowed by the Client Key MAC; the MAC API requires bytes and its ordinary keyed state lasts until finalization. The role is salted-password-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
-// (´[ROOT-cav:observe:secret-host-scram-login-3]´)
+// (´[PEERNETWORK-cav:observe:secret-host-scram-login-3]´)
 // Caveat: The client key enters ordinary SHA-256 state until finalization into protected output; the digest API cannot consume the carrier. The role is credential-client-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
-// (´[ROOT-cav:observe:secret-host-scram-login-4]´)
+// (´[PEERNETWORK-cav:observe:secret-host-scram-login-4]´)
 // Caveat: The stored-key output lends its protected array to digest finalization for that call; the digest API requires mutable bytes. The role is credential-stored-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
-// (´[ROOT-cav:observe:secret-host-scram-login-5]´)
+// (´[PEERNETWORK-cav:observe:secret-host-scram-login-5]´)
 // Caveat: The salted password is borrowed by the Server Key MAC until finalization; its keyed state cannot be represented by the carrier API. The role is salted-password-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
-// (´[ROOT-cav:observe:secret-host-scram-login-6]´)
+// (´[PEERNETWORK-cav:observe:secret-host-scram-login-6]´)
 // Caveat: The stored key is borrowed by the transcript MAC until finalization into protected output; the MAC API requires key bytes. The role is credential-stored-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
-// (´[ROOT-cav:observe:secret-host-scram-login-7]´)
+// (´[PEERNETWORK-cav:observe:secret-host-scram-login-7]´)
 // Caveat: The client key lends bytes to the proof XOR loop, including ordinary copied byte operands until each iteration ends; the arithmetic requires ordinary bytes. The role is credential-client-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
-// (´[ROOT-cav:observe:secret-host-scram-login-9]´)
+// (´[PEERNETWORK-cav:observe:secret-host-scram-login-9]´)
 // Caveat: The signature lends bytes to the proof XOR loop, including ordinary copied byte operands until each iteration ends; the arithmetic requires ordinary bytes. The role is scram-client-signature; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
-// (´[ROOT-cav:observe:secret-host-scram-login-10]´)
+// (´[PEERNETWORK-cav:observe:secret-host-scram-login-10]´)
 // Caveat: The server key enters the verifier's ordinary MAC state until server-signature verification returns; the MAC API cannot accept or retain the carrier. The role is credential-server-key; the loan and any work using it complete under def:observe:secret-loan, and its error text is never emitted.
-// (´[ROOT-cav:observe:secret-host-scram-login-12]´)
+// (´[PEERNETWORK-cav:observe:secret-host-scram-login-12]´)
 // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
 #[allow(clippy::disallowed_methods)]
 pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result<(), Refusal> {
@@ -339,24 +341,24 @@ pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result
         return Err(Refusal::ScramIterations);
     }
     record_server_exchange(&nonce, &salt, iterations);
-    let password = Buffer::from_bytes(config.expose_field(/* (´[ROOT-cav:observe:secret-host-password]´) */))?;
+    let password = Buffer::from_bytes(config.expose_field(/* (´[PEERNETWORK-cav:observe:secret-host-password]´) */))?;
     let salted = derive(password, salt, iterations, selection).await?;
     let client_key = mac(
-        salted.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-3]´) */),
+        salted.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-host-scram-login-3]´) */),
         b"Client Key",
         Place::ClientKey,
     )?;
     let mut stored = SecretBox::new(Box::new([0; 32]));
     pn_credential_derivation::stored_key(
-        Input(client_key.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-4]´) */)),
-        Output(stored.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-scram-login-5]´) */)),
+        Input(client_key.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-host-scram-login-4]´) */)),
+        Output(stored.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-host-scram-login-5]´) */)),
     )
     .map_err(|_| {
         lent(Place::StoredKey, FailureKind::Mac);
         Refusal::ScramFormat
     })?;
     let server_key = mac(
-        salted.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-6]´) */),
+        salted.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-host-scram-login-6]´) */),
         b"Server Key",
         Place::ServerKey,
     )?;
@@ -369,15 +371,15 @@ pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result
     transcript.append(b",")?;
     transcript.append(final_without_proof.as_bytes())?;
     let signature = mac(
-        stored.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-7]´) */),
+        stored.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-host-scram-login-7]´) */),
         transcript.as_bytes(),
         Place::ClientSignature,
     )?;
     let mut proof = [0; 32];
     for ((output, key), sig) in proof
         .iter_mut()
-        .zip(client_key.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-9]´) */))
-        .zip(signature.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-10]´) */))
+        .zip(client_key.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-host-scram-login-9]´) */))
+        .zip(signature.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-host-scram-login-10]´) */))
     {
         *output = key ^ sig;
     }
@@ -395,7 +397,7 @@ pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result
     let signature = decode(attribute(payload, b'v')?)?;
     record_server_signature(&signature);
     let mut verifier =
-        Hmac::<Sha256>::new_from_slice(server_key.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-login-12]´) */))
+        Hmac::<Sha256>::new_from_slice(server_key.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-host-scram-login-12]´) */))
             .map_err(|_| {
                 lent(Place::ServerVerification, FailureKind::Mac);
                 Refusal::ScramFormat
@@ -573,15 +575,15 @@ mod tests {
     #[test]
     // Fixture-only secret boundary: No deployment secret is accepted by this test fixture route.
     // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The known-answer assertion borrows the derived public fixture key until comparison returns; equality requires its ordinary byte array
-    // (´[ROOT-cav:observe:secret-host-scram-derivation-cost-1]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-scram-derivation-cost-1]´)
     // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The first public-fixture PBKDF2 run writes directly into protected output until derivation returns; the API requires mutable bytes
-    // (´[ROOT-cav:observe:secret-host-scram-derivation-cost-2]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-scram-derivation-cost-2]´)
     // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The second public-fixture PBKDF2 run writes directly into protected output until derivation returns; the API requires mutable bytes
-    // (´[ROOT-cav:observe:secret-host-scram-derivation-cost-3]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-scram-derivation-cost-3]´)
     // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The repeated-run assertion borrows the first public fixture key until comparison returns; equality requires ordinary byte arrays
-    // (´[ROOT-cav:observe:secret-host-scram-derivation-cost-4]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-scram-derivation-cost-4]´)
     // Caveat: Outside production classification; retain only the isolated fixture permission while this test still opens a surviving carrier. It admits no deployment secret or production role. The repeated-run assertion borrows the second public fixture key until comparison returns; equality requires ordinary byte arrays
-    // (´[ROOT-cav:observe:secret-host-scram-derivation-cost-5]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-scram-derivation-cost-5]´)
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
     fn derivation_cost() {
@@ -607,7 +609,7 @@ mod tests {
                 .await
                 .unwrap();
                 assert_eq!(
-                    actual.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-derivation-cost-1]´) */),
+                    actual.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-host-scram-derivation-cost-1]´) */),
                     &expected
                 );
             });
@@ -619,7 +621,7 @@ mod tests {
                 b"public-fixture-password",
                 b"public-fixture-salt",
                 iterations,
-                first.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-scram-derivation-cost-2]´) */),
+                first.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-host-scram-derivation-cost-2]´) */),
             )
             .unwrap();
             let elapsed = started.elapsed().as_secs_f64();
@@ -627,12 +629,12 @@ mod tests {
                 b"public-fixture-password",
                 b"public-fixture-salt",
                 iterations,
-                second.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-scram-derivation-cost-3]´) */),
+                second.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-host-scram-derivation-cost-3]´) */),
             )
             .unwrap();
             assert_eq!(
-                first.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-derivation-cost-4]´) */),
-                second.expose_secret(/* (´[ROOT-cav:observe:secret-host-scram-derivation-cost-5]´) */)
+                first.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-host-scram-derivation-cost-4]´) */),
+                second.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-host-scram-derivation-cost-5]´) */)
             );
             cli_common::emit(&serde_json::json!({"kind":"scram_cost", "iterations":iterations, "wall_seconds":elapsed})).unwrap();
         }

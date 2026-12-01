@@ -1,5 +1,5 @@
 //! Borrowed memory-domain collector for the common complete audit.
-//! (´[ROOT-amend:storage:tree-audit]´)
+//! (´[PEERNETWORK-amend:storage:tree-audit]´)
 
 use super::super::{MemoryTree, coordinate, unqualified};
 use super::{

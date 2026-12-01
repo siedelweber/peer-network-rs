@@ -1,5 +1,5 @@
 //! Explicit comparison editions; endpoint consistency is not soundness.
-//! (´[ROOT-dec:design:comparison-verdict-record]´)
+//! (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 
 use super::{Floor, NumericContext, NumericError};
 use crate::{
@@ -11,115 +11,115 @@ use nrz_cas::Rational;
 use std::cmp::Ordering;
 
 /// Structural refusals, separate from carried operational outcomes.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
     /// The retained left operand differs from the independent question.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     QuestionLeft,
     /// The retained right operand or its defining identity differs.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     QuestionRight,
     /// The reduction code is outside the closed list.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Reduction,
     /// The predicate code is outside the five comparisons.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Predicate,
     /// The declared reduction differs from the expected quantity.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     ExpectedReduction,
     /// The declared predicate differs from the expected predicate.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     ExpectedPredicate,
     /// The derivative reduction needs a rational left operand.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     DerivativeLeft,
     /// The derivative reduction needs a defining-ridge right operand.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     DerivativeRight,
     /// The derivative wall is not strictly above zero.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     WallLower,
     /// The derivative wall is not strictly below one.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     WallUpper,
     /// The defining object is not the admitted clean ridge.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Definition,
     /// No defining proof is supplied.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     MissingProof,
     /// The defining proof belongs to a different defining object.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     ProofIdentity,
     /// The defining proof is invalid or incomplete.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Proof,
     /// An evaluated result has two exact rational contextual operands.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     ExactEvaluated,
     /// An exact result has a symbolic contextual operand.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     ExactContext,
     /// The exact left operand differs from its original contextual value.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     ExactLeft,
     /// The exact right operand differs from its original contextual value.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     ExactRight,
     /// The enclosure endpoints are reversed.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     EnclosureOrder,
     /// An equal-endpoint enclosure excludes its lower endpoint.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     LowerInclusion,
     /// An equal-endpoint enclosure excludes its upper endpoint.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     UpperInclusion,
     /// The reduction threshold is not exact zero.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Threshold,
     /// The threshold differs from the independently expected threshold.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     ExpectedThreshold,
     /// The relation code is unknown.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Relation,
     /// An exact comparison carries an unresolved relation.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     ExactUnresolved,
     /// The retained relation differs from the endpoint relation.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     RelationAgreement,
     /// The verdict code is unknown.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Verdict,
     /// An exact comparison carries INDECISIVE.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     ExactIndecisive,
     /// The retained verdict differs from the endpoint implication.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     VerdictAgreement,
     /// The operational cause is outside the closed seven.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Cause,
     /// The retained ridge wall differs from the independent wall.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     WallBinding,
     /// The retained ridge floor differs from the independent floor.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     FloorBinding,
     /// The supplied cumulative arithmetic ceiling is exhausted.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Resource,
     /// An original operand is not an exact rational.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Number,
 }
 
 /// The original operands supplied by the containing question, never by an interval.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Question {
     pub left: Wall,
@@ -127,7 +127,7 @@ pub struct Question {
 }
 
 /// Independently supplied binding; its interval is deliberately not a member.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Expected {
     pub question: Question,
@@ -137,7 +137,7 @@ pub struct Expected {
 }
 
 /// Exact rational enclosure with explicit endpoint inclusion.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Enclosure {
     pub lower: Fraction,
@@ -147,11 +147,11 @@ pub struct Enclosure {
 }
 
 /// Disjoint evaluated, exact and operational constructors of the second edition.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ResultKind {
     /// A claim about the reduction's quantity, with its endpoint-derived verdict.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Evaluated {
         reduction: u64,
         predicate: u64,
@@ -161,7 +161,7 @@ pub enum ResultKind {
         verdict: u64,
     },
     /// Original exact operands; no enclosure or mathematical indecision is invented.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Exact {
         left: Fraction,
         predicate: u64,
@@ -170,19 +170,19 @@ pub enum ResultKind {
         verdict: u64,
     },
     /// An operational outcome has a cause and has no verdict.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Operational { cause: u64 },
 }
 
 /// Explicitly selected `FloorComparison` edition two, not an admission carrier.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FloorComparisonV2 {
     pub result: ResultKind,
 }
 
 /// Explicitly selected ridge comparison edition two with unchanged context projections.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ComparisonRecordV2 {
     pub wall: Wall,
@@ -193,7 +193,7 @@ pub struct ComparisonRecordV2 {
 }
 
 /// External defining evidence and the existing admitted replay boundary.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Debug)]
 pub struct DefiningProof<'a> {
     pub evidence: &'a ChargeEvidence,
@@ -551,14 +551,14 @@ impl FloorComparisonV2 {
     }
 
     /// Check the explicit second edition against an independent original question.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     /// # Errors
     /// Returns the first structural refusal in the recorded order, never a verdict.
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "comparison-floor-validate",
             source_item = "numerics::comparison::FloorComparisonV2::validate"
@@ -578,14 +578,14 @@ impl FloorComparisonV2 {
 
 impl ComparisonRecordV2 {
     /// Check retained ridge projections before the nested explicit comparison.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     /// # Errors
     /// Refuses outer binding or the first nested structural violation.
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "comparison-ridge-validate",
             source_item = "numerics::comparison::ComparisonRecordV2::validate"

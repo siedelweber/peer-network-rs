@@ -1,4 +1,4 @@
-//! Public acquisition and authentication refusals under (´[ROOT-rule:storage:configuration]´).
+//! Public acquisition and authentication refusals under (´[PEERNETWORK-rule:storage:configuration]´).
 use pn_host::{Configuration, Refusal, Session};
 use std::io::Read;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};

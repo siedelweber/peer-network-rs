@@ -667,7 +667,7 @@ pub type CompleteProjection = (Node, Node, Projection);
 /// Project a supported family with complete approval and removal checks.
 /// The history supplies exact referenced acts; their complete formation, approval
 /// and removals are checked through the same operations before projection.
-/// (´[ROOT-alg:design:formation]´)
+/// (´[PEERNETWORK-alg:design:formation]´)
 ///
 /// # Errors
 /// Refuses unsupported families, wrong incidence or coordinate carriage, failed
@@ -676,7 +676,7 @@ pub type CompleteProjection = (Node, Node, Projection);
     name = "alg:design:formation",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:formation",
         source_item = "formation::project_complete_act"
     ),
@@ -701,7 +701,7 @@ pub fn project_complete_act(
 /// Reconstruct the complete supplied history of supported families together.
 /// Shared Registration machinery fixes indices and verifies chronological removals;
 /// no unsupported or invalid later act can publish a partial graph.
-/// (´[ROOT-alg:design:formation]´)
+/// (´[PEERNETWORK-alg:design:formation]´)
 ///
 /// # Errors
 /// Refuses unsupported formation, duplicate published positions or backend capacity.
@@ -709,7 +709,7 @@ pub fn project_complete_act(
     name = "alg:design:formation",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:formation",
         source_item = "formation::reconstruct"
     ),
@@ -730,7 +730,7 @@ pub fn reconstruct(
 /// Reconstruct finalized projections while retaining public-parent placement faults.
 /// This checks family structure, approval and removal authority, not candidate
 /// admission. Missing or misplaced settlement targets remain actor-to-actor acts.
-/// (´[ROOT-alg:design:formation]´)
+/// (´[PEERNETWORK-alg:design:formation]´)
 ///
 /// # Errors
 /// Refuses malformed projections, unauthorized records, ambiguous positions or capacity.
@@ -738,7 +738,7 @@ pub fn reconstruct(
     name = "alg:design:formation",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:formation",
         source_item = "formation::reconstruct_replay"
     ),
@@ -758,7 +758,7 @@ pub fn reconstruct_replay(
 
 /// Reconstruct and compare every typed live index, weight and endpoint.
 /// Serde bytes never establish binding replay equality or canonical publication.
-/// (´[ROOT-alg:design:formation]´)
+/// (´[PEERNETWORK-alg:design:formation]´)
 ///
 /// # Errors
 /// Returns reconstruction refusals or `GraphMismatch` for partial or altered state.
@@ -766,7 +766,7 @@ pub fn reconstruct_replay(
     name = "alg:design:formation",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:formation",
         source_item = "formation::validate_formation"
     ),

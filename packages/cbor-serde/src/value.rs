@@ -36,7 +36,7 @@ use crate::scalar::{bits_to_f64, reduce_f64};
 /// hostile input nests deeply enough overflows the stack on the walk the
 /// compiler generates; each of these instead walks an explicit worklist, and
 /// the call depth stays constant however deep the value nested
-/// (´[ROOT-impl:xchg:iterative-teardown]´).
+/// (´[PEERNETWORK-impl:xchg:iterative-teardown]´).
 ///
 /// ```
 /// use pn_cbor_serde::Value;
@@ -96,7 +96,7 @@ mod invariant_tests {
 // Justified: Debug is observation machinery; an explicit worklist prevents recursive formatting from changing acceptance of deeply nested public values.
 impl std::fmt::Debug for Value {
     /// Justified: Formatting supplies the public representation to the enclosing observation boundary and must not recursively create another observation.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         enum Part<'a> {
             Value(&'a Value),
@@ -184,7 +184,7 @@ impl Value {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Value::integer"
         ),
@@ -389,7 +389,7 @@ fn clone_iter_with(root: &Value, after_walk: impl FnOnce(&mut Vec<Value>)) -> Va
         }
     }
     after_walk(&mut results);
-    // (´[ROOT-inv:xchg:value-copy]´) A completed iterative copy is one complete result equal to its source.
+    // (´[PEERNETWORK-inv:xchg:value-copy]´) A completed iterative copy is one complete result equal to its source.
     debug_assert!(
         cloned_value_matches(root, &results),
         "inv:xchg:value-copy: the reconstructed root matches its source"
@@ -514,7 +514,7 @@ impl Negative {
     /// ```
     #[must_use]
     /// Justified: Const evaluation cannot emit runtime events; the caller operation accounts its execution without changing this compile-time contract.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub const fn from_argument(n: u64) -> Negative {
         Negative(n)
     }
@@ -534,7 +534,7 @@ impl Negative {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Negative::from_i128"
         ),
@@ -558,7 +558,7 @@ impl Negative {
     /// ```
     #[must_use]
     /// Justified: Const evaluation cannot emit runtime events; the caller operation accounts its execution without changing this compile-time contract.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub const fn argument(self) -> u64 {
         self.0
     }
@@ -572,7 +572,7 @@ impl Negative {
     /// ```
     #[must_use]
     /// Justified: Const evaluation cannot emit runtime events; the caller operation accounts its execution without changing this compile-time contract.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub const fn get(self) -> i128 {
         -1 - (self.0 as i128)
     }
@@ -612,7 +612,7 @@ impl Bytes {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Bytes::as_slice"
         ),
@@ -634,7 +634,7 @@ impl Bytes {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Bytes::into_vec"
         ),
@@ -650,7 +650,7 @@ impl From<Vec<u8>> for Bytes {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::<Bytes as From < Vec < u8 > >>::from"
         ),
@@ -666,7 +666,7 @@ impl AsRef<[u8]> for Bytes {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::<Bytes as AsRef < [u8] >>::as_ref"
         ),
@@ -727,7 +727,7 @@ impl Text {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Text::as_str"
         ),
@@ -749,7 +749,7 @@ impl Text {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Text::into_string"
         ),
@@ -765,7 +765,7 @@ impl From<String> for Text {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::<Text as From < String >>::from"
         ),
@@ -783,7 +783,7 @@ impl TryFrom<Vec<u8>> for Text {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::<Text as TryFrom < Vec < u8 > >>::try_from"
         ),
@@ -882,7 +882,7 @@ impl Array {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Array::as_slice"
         ),
@@ -904,7 +904,7 @@ impl Array {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Array::into_vec"
         ),
@@ -926,7 +926,7 @@ impl Array {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Array::len"
         ),
@@ -948,7 +948,7 @@ impl Array {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Array::is_empty"
         ),
@@ -1108,7 +1108,7 @@ impl Map {
     #[doc(hidden)]
     #[must_use]
     pub fn from_sorted(entries: Vec<(Value, Value)>) -> Map {
-        // (´[ROOT-inv:xchg:canonical-by-construction]´) Decoded map entries arrive in canonical key order.
+        // (´[PEERNETWORK-inv:xchg:canonical-by-construction]´) Decoded map entries arrive in canonical key order.
         debug_assert!(
             map_ordered(&entries),
             "inv:xchg:canonical-by-construction: decoded map keys retain canonical order"
@@ -1129,7 +1129,7 @@ impl Map {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Map::get"
         ),
@@ -1159,7 +1159,7 @@ impl Map {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Map::iter"
         ),
@@ -1182,7 +1182,7 @@ impl Map {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Map::into_entries"
         ),
@@ -1204,7 +1204,7 @@ impl Map {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Map::len"
         ),
@@ -1226,7 +1226,7 @@ impl Map {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Map::is_empty"
         ),
@@ -1354,7 +1354,7 @@ impl Tag {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Tag::new"
         ),
@@ -1376,7 +1376,7 @@ impl Tag {
     /// ```
     #[must_use]
     /// Justified: Const evaluation cannot emit runtime events; the caller operation accounts its execution without changing this compile-time contract.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub const fn number(&self) -> u64 {
         self.number
     }
@@ -1393,7 +1393,7 @@ impl Tag {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Tag::item"
         ),
@@ -1415,7 +1415,7 @@ impl Tag {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Tag::into_item"
         ),
@@ -1480,7 +1480,7 @@ impl Simple {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Simple::new"
         ),
@@ -1502,7 +1502,7 @@ impl Simple {
     /// ```
     #[must_use]
     /// Justified: Const evaluation cannot emit runtime events; the caller operation accounts its execution without changing this compile-time contract.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub const fn get(self) -> u8 {
         self.0
     }
@@ -1568,7 +1568,7 @@ impl Float {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Float::from_f64"
         ),
@@ -1592,7 +1592,7 @@ impl Float {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "value::Float::to_f64"
         ),
@@ -1611,7 +1611,7 @@ impl Float {
     /// ```
     #[must_use]
     /// Justified: Const evaluation cannot emit runtime events; the caller operation accounts its execution without changing this compile-time contract.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub const fn width(self) -> FloatWidth {
         self.width
     }

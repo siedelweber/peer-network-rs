@@ -1,6 +1,6 @@
 //! Conditional successor boundary assessment. Selection and evaluator results are explicit.
 //! An equal component is not an authenticated publication or a production capability.
-//! (´[ROOT-amend:identity:local-authority-boundary]´)
+//! (´[PEERNETWORK-amend:identity:local-authority-boundary]´)
 
 use pn_records::ActId;
 use pn_records::cases::{ComponentRef, LocalAuthorityDeclaration, PaperCaseDeclaration};
@@ -50,7 +50,7 @@ impl PaperChange {
         name = "sig:design:epoch",
         fields(
             execution_owner = "EPOCH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:epoch",
             operation = "authentication-paper-change-old",
             source_item = "authentication::PaperChange::old"
@@ -438,7 +438,7 @@ fn same_premises(left: &AssessmentPremises, right: &AssessmentPremises) -> bool 
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         operation = "authentication-compare-paper-declaration",
         source_item = "authentication::compare_paper_declaration"
@@ -484,7 +484,7 @@ pub fn compare_paper_declaration(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         operation = "authentication-compare-local-declaration",
         source_item = "authentication::compare_local_declaration"
@@ -553,7 +553,7 @@ fn compare_local_declaration_under(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         operation = "authentication-compare-paper-boundary",
         source_item = "authentication::compare_paper_boundary"
@@ -595,7 +595,7 @@ fn compare_paper_boundary_under(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         operation = "authentication-compare-authority-account",
         source_item = "authentication::compare_authority_account"
@@ -631,7 +631,7 @@ pub fn compare_authority_account(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         operation = "authentication-compare-local-boundary",
         source_item = "authentication::compare_local_boundary"
@@ -672,7 +672,7 @@ fn compare_local_boundary_under<H: ClosureHeader>(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         operation = "authentication-compare-boundary",
         source_item = "authentication::compare_boundary"
@@ -756,7 +756,7 @@ pub fn compare_boundary<H: ClosureHeader>(input: BoundaryView<'_, H>, consumer: 
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         operation = "authentication-assemble-boundary",
         source_item = "authentication::assemble_boundary"
@@ -790,7 +790,7 @@ pub fn assemble_boundary<H: ClosureHeader>(input: BoundaryInput<'_, H>, consumer
     name = "dec:devnet:author-authority-convertibility",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "dec:devnet:author-authority-convertibility",
         operation = "authentication-evaluate-current-authority",
         source_item = "authentication::evaluate_current_authority"

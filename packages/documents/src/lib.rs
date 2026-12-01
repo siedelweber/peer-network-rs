@@ -16,7 +16,7 @@ mod workspace;
 
 /// Install the panic hook shared by the command and its subprocess probe.
 /// Justified: This executable bootstrap or termination adapter surrounds installation and handoff to the labelled command boundary; pre-installation control records remain direct and process termination fabricates no completion.
-/// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+/// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
 pub fn install_panic_hook() {
     cli_common::install_json_panic_hook("documents");
 }
@@ -81,7 +81,7 @@ fn at<T>(path: &Path, result: std::io::Result<T>) -> Result<T> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "read"
     ),
@@ -143,7 +143,7 @@ fn relative(root: &Path, path: &Path) -> Result<String> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "compare"
     ),
@@ -171,7 +171,7 @@ fn compare(path: &Path, bytes: &[u8], write: bool) -> Result<bool> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "generate"
     ),
@@ -283,7 +283,7 @@ fn generate(root: &Path, write: bool) -> Result<Vec<Finding>> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "fragment_datasets"
     ),
@@ -318,7 +318,7 @@ fn fragment_datasets(root: &Path, families: &[&str]) -> Result<BTreeMap<String, 
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "package_pins"
     ),
@@ -462,7 +462,7 @@ fn validate_templates(root: &Path, template_root: &Path, paths: &[PathBuf]) -> R
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "run"
     ),

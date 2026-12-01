@@ -72,7 +72,7 @@ pub enum SupportError {
 }
 
 /// Compile source fractions and Boolean reachability from the derived base and final ledger.
-/// (´[ROOT-alg:design:emission-support]´)
+/// (´[PEERNETWORK-alg:design:emission-support]´)
 /// The caller supplies outputs for the same completed history; this checks their structural
 /// boundary, index, units and writing-price premises, not their canonical provenance.
 /// # Errors
@@ -81,7 +81,7 @@ pub enum SupportError {
     name = "alg:design:emission-support",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:emission-support",
         source_item = "support::compile_support"
     ),

@@ -79,7 +79,7 @@ for case in ('normal','reverse','default','missing','closed'):
                 assert str(list(private)).encode() not in out+err, 'private byte list absent from public output'
         if case in ('normal','reverse','default'):
             if case=='default':
-                assert b'generator__root__dec__observe__first_start_route__started_operations' in err, ('registered generator metric observed',case,err.decode(errors='replace'))
+                assert b'generator__peernetwork__dec__observe__first_start_route__started_operations' in err, ('registered generator metric observed',case,err.decode(errors='replace'))
                 assert sum(row.get('operation')=='Command' and row.get('event_kind')=='completion' for row in map(json.loads,err.splitlines()))==1, 'default policy retains one generator command completion'
             else:
                 assert b'GENERATOR' in err and b'dec:observe:first-start-route' in err, ('registered generator trace observed',case,err.decode(errors='replace'))

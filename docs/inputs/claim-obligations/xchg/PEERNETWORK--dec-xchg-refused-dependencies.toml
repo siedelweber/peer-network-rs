@@ -1,0 +1,13 @@
+name = "PEERNETWORK::dec:xchg:refused-dependencies"
+witnessed_labels = []
+path = "adr/010-interchange-design.md"
+status = "held"
+claims = []
+realizers = []
+hold = ""
+owner = "Foundation implementer and repository reviewer"
+missing = "The deleted interchange-manifest test was the only witness for the allowed production dependencies."
+closing_condition = "An entry-run manifest assertion checks the current production dependency set."
+closing_step = "Interchange manifest assertion in a later code cut"
+premises = "The deleted interchange-manifest test was the only witness for the allowed production dependencies."
+evidence_paragraph = "EXECWRAP::amend:foundation:evidence-dec-xchg-refused-dependencies"

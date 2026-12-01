@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 type Form = (Vec<Node>, usize, Goal, usize);
 
 /// Prepared rational adapter revision one retains original descriptors, not changed-value proofs.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 #[derive(Debug)]
 pub struct Prepared {
     procedure: Procedure,
@@ -27,7 +27,7 @@ pub struct Prepared {
 
 impl Prepared {
     /// Bind all arithmetic and refinement settings for this independently owned receiver.
-    /// (´[ROOT-rule:design:evaluation-schedule]´)
+    /// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
     /// Justified: Construction retains a declaration and no evidence or checked authority.
     #[must_use]
     pub fn new(procedure: &Procedure) -> Self {
@@ -39,7 +39,7 @@ impl Prepared {
     }
 
     /// Actual descriptor admission Work, a subset of the operation Work already charged.
-    /// (´[ROOT-rule:design:evaluation-schedule]´)
+    /// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
     /// Justified: Immutable access cannot change retained forms or their original domains.
     #[must_use]
     pub fn setup_work(&self) -> u64 {
@@ -47,14 +47,14 @@ impl Prepared {
     }
 
     /// Bind exact coordinate boxes and independently check each supplied certificate.
-    /// (´[ROOT-rule:design:backend-evidence]´)
+    /// (´[PEERNETWORK-rule:design:backend-evidence]´)
     /// # Errors
     /// Refuses changed domains, invalid evidence, exceeded storage and arithmetic limits.
     #[tracing::instrument(
         name = "sig:design:graph",
         fields(
             execution_owner = "GRAPH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:graph",
             source_item = "numeric::scope::Prepared::run"
         ),

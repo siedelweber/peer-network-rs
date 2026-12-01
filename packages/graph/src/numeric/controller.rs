@@ -1,5 +1,5 @@
 //! Certified canonical controller composition over the admitted scalar fragment.
-//! (´[ROOT-alg:design:production-wall-controller]´)
+//! (´[PEERNETWORK-alg:design:production-wall-controller]´)
 
 use super::ridge::CheckedRidge;
 use nrz_cas::{Rational, limits::Budget};
@@ -12,7 +12,7 @@ use pn_records::{
 };
 
 /// Invalid declarations and evidence do not acquire mathematical verdicts.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("invalid canonical controller declaration")]
@@ -497,14 +497,14 @@ fn run(p: &Procedure, input: &Inputs, ridge: Option<&CheckedRidge>, supplied: Op
 }
 
 /// Retain the mathematical proposal and certify the independently deliverable rational wall.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 /// # Errors
 /// Refuses malformed declarations, altered defining evidence and bounded operational failures.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::controller::evaluate"
     ),
@@ -515,14 +515,14 @@ pub fn evaluate(p: &Procedure, input: &Inputs, ridge: Option<&CheckedRidge>) -> 
 }
 
 /// Independently reconstruct every inverse query, branch and grid selection from the inputs.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 /// # Errors
 /// Refuses changed inputs, primitive attachments and derived branch or delivery evidence.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::controller::replay"
     ),
@@ -533,14 +533,14 @@ pub fn replay(p: &Procedure, input: &Inputs, ridge: Option<&CheckedRidge>, recor
 }
 
 /// Independently replay while retaining the fresh execution's total arithmetic Work.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 /// # Errors
 /// Refuses exactly the same evidence and resource defects as ordinary replay.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::controller::replay_with_work"
     ),

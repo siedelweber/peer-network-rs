@@ -426,7 +426,7 @@ pub fn body_projection(input: &ProposalBody) -> Result<Value, ProfileError> {
     name = "amend:decomposition:act-profile",
     fields(
         execution_owner = "ACTPROFILE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:decomposition:act-profile",
         source_item = "proposal_commitment"
     ),
@@ -504,7 +504,7 @@ impl ComputedProposalCommitment {
     name = "amend:decomposition:act-profile",
     fields(
         execution_owner = "ACTPROFILE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:decomposition:act-profile",
         source_item = "computed_proposal_commitment"
     ),
@@ -528,7 +528,7 @@ pub fn computed_proposal_commitment(
     name = "amend:decomposition:act-profile",
     fields(
         execution_owner = "ACTPROFILE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:decomposition:act-profile",
         source_item = "content_commitment"
     ),
@@ -570,7 +570,7 @@ pub fn content_commitment(
     name = "amend:decomposition:act-profile",
     fields(
         execution_owner = "ACTPROFILE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:decomposition:act-profile",
         source_item = "dependency_commitment"
     ),
@@ -612,7 +612,7 @@ pub fn dependency_commitment(
     name = "amend:decomposition:act-profile",
     fields(
         execution_owner = "ACTPROFILE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:decomposition:act-profile",
         source_item = "content_matches_supplied_commitment"
     ),
@@ -643,7 +643,7 @@ pub fn content_matches_supplied_commitment(
     name = "amend:decomposition:act-profile",
     fields(
         execution_owner = "ACTPROFILE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:decomposition:act-profile",
         source_item = "dependencies_match_supplied_commitment"
     ),
@@ -675,7 +675,7 @@ pub fn dependencies_match_supplied_commitment(
     name = "amend:decomposition:act-profile",
     fields(
         execution_owner = "ACTPROFILE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:decomposition:act-profile",
         source_item = "proposal_matches_supplied_commitment"
     ),
@@ -723,7 +723,7 @@ impl pn_records::commitments::DependencyOpener for DependencyOpenings {
         name = "amend:decomposition:act-profile",
         fields(
             execution_owner = "ACTPROFILE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:decomposition:act-profile",
             source_item = "<DependencyOpenings as pn_records :: commitments :: DependencyOpener>::open"
         ),
@@ -763,7 +763,7 @@ fn publish_opened_dependencies(ids: &DependencyIds) -> Vec<ActId> {
     name = "amend:decomposition:act-profile",
     fields(
         execution_owner = "ACTPROFILE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:decomposition:act-profile",
         source_item = "render_payload"
     ),

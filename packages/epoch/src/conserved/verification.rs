@@ -1,5 +1,5 @@
 //! Bind the separate full-emission verification route to frozen rational ledger inputs.
-//! (´[ROOT-alg:design:residual]´)
+//! (´[PEERNETWORK-alg:design:residual]´)
 use super::Error;
 use crate::{base::BaseScore, solve::BoundProcedure};
 use nrz_cas::{Rational, limits::Budget};
@@ -10,14 +10,14 @@ use pn_records::{
 };
 
 /// Reconstruct a full-emission verification declaration without changing the frozen solve.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 /// # Errors
 /// Refuses unsupported base sums, nonuniform retention, depleted emission or an unbound wall.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "conserved::verification::verification_declaration"
     ),

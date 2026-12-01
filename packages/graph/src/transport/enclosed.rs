@@ -1,5 +1,5 @@
 //! Positive rational-endpoint transport, with scalar premises supplied by the owning epoch.
-//! (´[ROOT-alg:design:transport]´)
+//! (´[PEERNETWORK-alg:design:transport]´)
 
 use nrz_cas::{Rational, enclosure::Interval, limits::Budget};
 use pn_records::transport::{KernelError, Matrix, TransportInput, TransportOutput};
@@ -194,14 +194,14 @@ fn pairs(
 
 /// Compose positive endpoint transport using exact rational endpoint operations.
 /// Conservation follows from normalization and emission identities, not interval row sums.
-/// (´[ROOT-alg:design:transport]´)
+/// (´[PEERNETWORK-alg:design:transport]´)
 /// # Errors
 /// Refuses malformed domains, dimensions, denominator separation or exhausted arithmetic.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "transport::enclosed::evaluate"
     ),

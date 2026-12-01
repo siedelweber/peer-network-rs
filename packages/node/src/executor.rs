@@ -1,5 +1,5 @@
 //! Bounded in-process byte entry for the unserved control edition.
-//! (´[ROOT-amend:api:node-package]´) (´[ROOT-amend:api:control-message-errors]´)
+//! (´[PEERNETWORK-amend:api:node-package]´) (´[PEERNETWORK-amend:api:control-message-errors]´)
 
 use async_graphql::{
     Context, EmptySubscription, Object, Request, Response, Schema, ServerError, SimpleObject, Value as GraphValue,
@@ -25,7 +25,7 @@ use std::{
 use crate::admission as admitted_source;
 
 /// A refusal for which no response message exists.
-/// (´[ROOT-amend:api:control-message-errors]´)
+/// (´[PEERNETWORK-amend:api:control-message-errors]´)
 /// After dispatch, a response-limit or typed presentation refusal means the result was not presented;
 /// the start outcome is unknown, and neither readiness nor rollback can be inferred.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -127,7 +127,7 @@ struct StartRun {
 }
 
 /// An admitted execution context. The build-owned draft cannot construct a served context while any value is pending.
-/// (´[ROOT-amend:api:test-schema-plan]´)
+/// (´[PEERNETWORK-amend:api:test-schema-plan]´)
 #[derive(Debug)]
 pub struct ExecutionContext {
     limits: Limits,
@@ -170,7 +170,7 @@ impl ExecutionContext {
     }
 
     /// A no-argument call has no checked bootstrap or controller and cannot construct a served context.
-    /// (´[ROOT-amend:api:test-schema-plan]´)
+    /// (´[PEERNETWORK-amend:api:test-schema-plan]´)
     ///
     /// # Errors
     /// Returns `Configuration` because the required construction inputs are absent.
@@ -178,7 +178,7 @@ impl ExecutionContext {
         name = "rule:observe:spans",
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "executor::ExecutionContext::served"
         ),
@@ -1142,7 +1142,7 @@ async fn dispatch_graphql(
 
 /// Execute one bounded CBOR GraphQL control message in process.
 /// A served context cannot currently be constructed from the pending build-owned register.
-/// (´[ROOT-amend:api:node-package]´) (´[ROOT-amend:api:control-message-errors]´)
+/// (´[PEERNETWORK-amend:api:node-package]´) (´[PEERNETWORK-amend:api:control-message-errors]´)
 /// A `ResourceLimit` with `response` or no ceiling after dispatch, or any typed refusal,
 /// means only that the result was not presented. Its start outcome is unknown, never readiness.
 ///
@@ -1152,7 +1152,7 @@ async fn dispatch_graphql(
     name = "rule:observe:spans",
     fields(
         execution_owner = "NODE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "executor::execute"
     ),

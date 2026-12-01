@@ -143,7 +143,7 @@ fn bound_executable(root: &Path, executable: &Path) -> io::Result<()> {
 }
 
 // The receipt is local build evidence, never an installed artifact identifier.
-// (´[ROOT-rule:observe:credential-store-contract]´)
+// (´[PEERNETWORK-rule:observe:credential-store-contract]´)
 const EXECUTABLE_CHECK: &str = r"
 import hashlib,json,os,pathlib,sys
 try:

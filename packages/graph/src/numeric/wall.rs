@@ -1,5 +1,5 @@
 //! Strict-sign inversion of the deployed gain, with complete expected-query replay.
-//! (´[ROOT-alg:design:reference-wall]´)
+//! (´[PEERNETWORK-alg:design:reference-wall]´)
 
 mod branches;
 
@@ -12,7 +12,7 @@ use pn_records::{
 };
 
 /// Refusals identify the first failed admission or evidence check.
-/// (´[ROOT-alg:design:reference-wall]´)
+/// (´[PEERNETWORK-alg:design:reference-wall]´)
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     #[error("invalid reference wall declaration")]
@@ -274,14 +274,14 @@ fn run(procedure: &Procedure, input: &Inputs, supplied: Option<&Record>) -> Resu
 }
 
 /// Check the lower endpoint and complete declaration before any scalar evaluation.
-/// (´[ROOT-alg:design:reference-wall]´)
+/// (´[PEERNETWORK-alg:design:reference-wall]´)
 /// # Errors
 /// Refuses malformed fields and an unsupported reduction range.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::wall::check_declaration"
     ),
@@ -293,14 +293,14 @@ pub fn check_declaration(procedure: &Procedure, input: &Inputs) -> Result<(), Er
 }
 
 /// Enclose the defining target and certify the controller branches without changing a price.
-/// (´[ROOT-alg:design:reference-wall]´)
+/// (´[PEERNETWORK-alg:design:reference-wall]´)
 /// # Errors
 /// Refuses invalid declarations, wrong brackets, unavailable ridge objects and operational stops.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::wall::evaluate"
     ),
@@ -311,14 +311,14 @@ pub fn evaluate(procedure: &Procedure, input: &Inputs) -> Result<Record, Error> 
 }
 
 /// Rebuild endpoint and midpoint queries from inputs and checked signs, then check attachments.
-/// (´[ROOT-alg:design:reference-wall]´)
+/// (´[PEERNETWORK-alg:design:reference-wall]´)
 /// # Errors
 /// Refuses changed queries at Query and missing or invalid certificates at Attachment.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::wall::replay"
     ),

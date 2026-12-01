@@ -53,7 +53,7 @@ pub enum CellError {
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "cells::fold_cells"
     ),

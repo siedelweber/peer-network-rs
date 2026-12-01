@@ -35,7 +35,7 @@ pub struct TitleInputs {
     name = "alg:design:formation",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:formation",
         source_item = "title::title_inputs"
     ),
@@ -120,7 +120,7 @@ pub struct TitleReplay {
     name = "alg:design:title",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:title",
         source_item = "title::replay_title"
     ),
@@ -279,7 +279,7 @@ pub enum FinalSetDecision {
     name = "alg:design:title",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:title",
         source_item = "title::evaluate_candidate_title"
     ),

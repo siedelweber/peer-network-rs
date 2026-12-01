@@ -122,7 +122,7 @@ fn environment_selection_lifecycle() {
     ret,
     fields(
         execution_owner = "CLICOMMON",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "environment_capture_fixture"
     )
@@ -640,12 +640,12 @@ fn default_emission() {
     let series = metrics["instruments"].as_array().unwrap();
     let started = series
         .iter()
-        .find(|r| r["name"] == "clicommon__root__rule__observe__spans__started_operations")
+        .find(|r| r["name"] == "clicommon__peernetwork__rule__observe__spans__started_operations")
         .unwrap();
     assert_eq!(started["counter"], 1);
     let elapsed = series
         .iter()
-        .find(|r| r["name"] == "clicommon__root__rule__observe__spans__elapsed_seconds")
+        .find(|r| r["name"] == "clicommon__peernetwork__rule__observe__spans__elapsed_seconds")
         .unwrap();
     assert_eq!(elapsed["count"], 1);
     assert_eq!(elapsed["sum"], 0.5);
@@ -670,7 +670,7 @@ fn default_return_outcomes() {
         ret,
         fields(
             execution_owner = "CLICOMMON",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "returned"
         )
@@ -705,7 +705,9 @@ fn default_return_outcomes() {
     for outcome in ["success", "error"] {
         let completed = series
             .iter()
-            .find(|row| row["name"] == "clicommon__root__rule__observe__spans__completed_operations" && row["outcome"] == outcome)
+            .find(|row| {
+                row["name"] == "clicommon__peernetwork__rule__observe__spans__completed_operations" && row["outcome"] == outcome
+            })
             .unwrap();
         assert_eq!(completed["counter"], 2);
     }
@@ -763,7 +765,8 @@ fn explicit_refusal_precedence() {
                 .unwrap()
                 .iter()
                 .find(|row| {
-                    row["name"] == "clicommon__root__rule__observe__spans__completed_operations" && row["outcome"] == outcome
+                    row["name"] == "clicommon__peernetwork__rule__observe__spans__completed_operations"
+                        && row["outcome"] == outcome
                 })
                 .unwrap();
             assert_eq!(row["counter"], 1);
@@ -1504,11 +1507,11 @@ use std::sync::Mutex;
 #[test]
 // Fixture-only secret boundary: No deployment secret is accepted by this test fixture route.
 // Caveat: The fixture reader writes directly into the protected aggregate until read returns; the acquisition API requires mutable bytes.
-// (´[ROOT-cav:observe:secret-cli-tests-private-configuration-1]´)
+// (´[PEERNETWORK-cav:observe:secret-cli-tests-private-configuration-1]´)
 // Caveat: The fixture sets the protected numeric port through a mutable borrow that ends with assignment; the fixture must establish a populated secret before testing failed parsing.
-// (´[ROOT-cav:observe:secret-cli-tests-private-configuration-2]´)
+// (´[PEERNETWORK-cav:observe:secret-cli-tests-private-configuration-2]´)
 // Caveat: The assertion borrows the failed fixture's protected port until comparison returns; it must check preservation without moving the aggregate.
-// (´[ROOT-cav:observe:secret-cli-tests-private-configuration-3]´)
+// (´[PEERNETWORK-cav:observe:secret-cli-tests-private-configuration-3]´)
 // Justified: Only this test boundary's fixture secrets are borrowed for acquisition, comparison or fixture computation; these APIs require ordinary references to establish the carrier contract.
 #[allow(clippy::disallowed_methods)]
 fn private_configuration() {
@@ -1538,19 +1541,19 @@ fn private_configuration() {
     }
     // Fixture-only secret boundary: No deployment secret is accepted by this test fixture route.
     // Caveat: The fixture parser borrows private fixture text and computes an ordinary temporary port until assigning it back into the carrier; string and numeric parsers require ordinary types.
-    // (´[ROOT-cav:observe:secret-cli-tests-parse-connection-1]´)
+    // (´[PEERNETWORK-cav:observe:secret-cli-tests-parse-connection-1]´)
     // Caveat: The fixture parser writes the parsed port into the protected aggregate through a borrow ending at assignment; no carrier field setter exists.
-    // (´[ROOT-cav:observe:secret-cli-tests-parse-connection-2]´)
+    // (´[PEERNETWORK-cav:observe:secret-cli-tests-parse-connection-2]´)
     // Justified: Only this test boundary's fixture secrets are borrowed for acquisition, comparison or fixture computation; these APIs require ordinary references to establish the carrier contract.
     #[allow(clippy::disallowed_methods)]
     fn parse_connection(mut configuration: SecretBox<Connection>, length: usize) -> Result<SecretBox<Connection>, ParseFailure> {
         let port = std::str::from_utf8(
-            &configuration.expose_secret(/* (´[ROOT-cav:observe:secret-cli-tests-parse-connection-1]´) */).bytes[..length],
+            &configuration.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-cli-tests-parse-connection-1]´) */).bytes[..length],
         )
         .ok()
         .and_then(|text| text.rsplit(':').next()?.parse::<u16>().ok());
         if let Some(port) = port {
-            configuration.expose_secret_mut(/* (´[ROOT-cav:observe:secret-cli-tests-parse-connection-2]´) */).port = port;
+            configuration.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-cli-tests-parse-connection-2]´) */).port = port;
             Ok(configuration)
         } else {
             Err(ParseFailure { configuration })
@@ -1566,9 +1569,9 @@ fn private_configuration() {
     // Necessary read targets protected storage directly; the parser borrows it
     // only for validation, and the failure owns the same protected aggregate.
     let length = reader
-        .read(&mut configuration.expose_secret_mut(/* (´[ROOT-cav:observe:secret-cli-tests-private-configuration-1]´) */).bytes)
+        .read(&mut configuration.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-cli-tests-private-configuration-1]´) */).bytes)
         .unwrap();
-    configuration.expose_secret_mut(/* (´[ROOT-cav:observe:secret-cli-tests-private-configuration-2]´) */).port = 5432;
+    configuration.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-cli-tests-private-configuration-2]´) */).port = 5432;
     let failure = parse_connection(configuration, length).unwrap_err();
     let diagnostic = format!("{failure:?}");
     assert!(!diagnostic.contains("private-host"));
@@ -1576,7 +1579,7 @@ fn private_configuration() {
     assert!(!diagnostic.contains("5432"));
     assert!(diagnostic.contains("REDACTED"));
     assert_eq!(
-        failure.configuration.expose_secret(/* (´[ROOT-cav:observe:secret-cli-tests-private-configuration-3]´) */).port,
+        failure.configuration.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-cli-tests-private-configuration-3]´) */).port,
         5432
     );
     drop(failure);
@@ -1591,7 +1594,7 @@ struct LocalExport {
 impl crate::observation_export::ExportTransport for LocalExport {
     // Fixture-only secret boundary: No deployment secret is accepted by this test fixture route.
     // Caveat: The export-credential fixture is borrowed only for comparison with the expected fixture token in LocalExport::send; the borrow ends with that assertion, whose comparison API requires a string reference.
-    // (´[ROOT-cav:observe:secret-cli-tests-send-1]´)
+    // (´[PEERNETWORK-cav:observe:secret-cli-tests-send-1]´)
     // Justified: The export-credential fixture is borrowed only for comparison with the expected fixture token in LocalExport::send; the borrow ends with that assertion, whose comparison API requires a string reference.
     #[allow(clippy::disallowed_methods)]
     fn send(
@@ -1603,7 +1606,7 @@ impl crate::observation_export::ExportTransport for LocalExport {
         // Necessary authentication comparison borrows the protected value and
         // neither stores it nor includes it in an error or dependency request.
         assert_eq!(
-            credential.secret().expose_secret(/* (´[ROOT-cav:observe:secret-cli-tests-send-1]´) */),
+            credential.secret().expose_secret(/* (´[PEERNETWORK-cav:observe:secret-cli-tests-send-1]´) */),
             "fixture-private-token"
         );
         assert!(!format!("{request:?}").contains("fixture-private-token"));
@@ -1817,7 +1820,7 @@ fn async_context() {
         let span = tracing::info_span!(
             "rule:observe:spans",
             execution_owner = "CLICOMMON",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "async-fixture"
         );
@@ -1889,7 +1892,7 @@ fn async_cancellation() {
         let span = tracing::info_span!(
             "rule:observe:spans",
             execution_owner = "CLICOMMON",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "cancel-fixture",
             asynchronous = true
@@ -2368,9 +2371,10 @@ fn metric_registry() {
         metrics::gauge!(format!("{}__work_bytes", STEMS[0])).set(12.0);
     });
     metrics::with_local_recorder(&recorder, || {
-        metrics::counter!("records__root__sig__design__records__started_operations", "operation" => "validate-record")
+        metrics::counter!("records__peernetwork__sig__design__records__started_operations", "operation" => "validate-record")
             .increment(1);
-        metrics::counter!("records__root__sig__design__records__started_operations", "operation" => "unregistered").increment(1);
+        metrics::counter!("records__peernetwork__sig__design__records__started_operations", "operation" => "unregistered")
+            .increment(1);
     });
     let observed = recorder.snapshot(false);
     assert!(serde_json::to_vec(&observed).unwrap().len() < INLINE_BYTES);
@@ -2399,8 +2403,10 @@ fn metric_registry() {
     assert!(!rows.iter().any(|row| row["operation"] == "unregistered"));
     assert_eq!(
         rows.iter()
-            .find(|row| row["name"] == "records__root__sig__design__records__started_operations"
-                && row["operation"] == "validate-record")
+            .find(
+                |row| row["name"] == "records__peernetwork__sig__design__records__started_operations"
+                    && row["operation"] == "validate-record"
+            )
             .unwrap()["counter"],
         1
     );
@@ -2411,9 +2417,9 @@ fn metric_registry() {
             .count();
         assert_eq!(
             count,
-            if stem == "records__root__sig__design__records" {
+            if stem == "records__peernetwork__sig__design__records" {
                 records_series
-            } else if stem == "host__root__sig__design__storage" {
+            } else if stem == "host__peernetwork__sig__design__storage" {
                 27
             } else {
                 14
@@ -2730,12 +2736,12 @@ fn host_owner_accounting() {
         let series = instruments.as_array().unwrap();
         let started = series
             .iter()
-            .find(|row| row["name"] == "host__root__sig__design__storage__started_operations")
+            .find(|row| row["name"] == "host__peernetwork__sig__design__storage__started_operations")
             .unwrap();
         assert_eq!(started["counter"], 1);
         let elapsed = series
             .iter()
-            .find(|row| row["name"] == "host__root__sig__design__storage__elapsed_seconds")
+            .find(|row| row["name"] == "host__peernetwork__sig__design__storage__elapsed_seconds")
             .unwrap();
         assert_eq!(elapsed["count"], 1);
         assert_eq!(elapsed["sum"], 0.25);
@@ -2756,11 +2762,11 @@ fn host_owner_accounting() {
 fn storage_instrument_accounting() {
     let (observation, _, _) = fixture();
     metrics::with_local_recorder(&observation.recorder, || {
-        metrics::counter!("host__root__sig__design__storage__queries").increment(3);
-        metrics::counter!("host__root__sig__design__storage__commits").increment(1);
-        metrics::counter!("host__root__sig__design__storage__rollbacks").increment(2);
-        metrics::gauge!("host__root__sig__design__storage__active_transactions").set(0.0);
-        metrics::histogram!("host__root__sig__design__storage__query_elapsed_seconds").record(0.25);
+        metrics::counter!("host__peernetwork__sig__design__storage__queries").increment(3);
+        metrics::counter!("host__peernetwork__sig__design__storage__commits").increment(1);
+        metrics::counter!("host__peernetwork__sig__design__storage__rollbacks").increment(2);
+        metrics::gauge!("host__peernetwork__sig__design__storage__active_transactions").set(0.0);
+        metrics::histogram!("host__peernetwork__sig__design__storage__query_elapsed_seconds").record(0.25);
     });
     let summary = observation.recorder.snapshot(true);
     let rows = summary["instruments"].as_array().unwrap();
@@ -2771,13 +2777,13 @@ fn storage_instrument_accounting() {
             .filter(|r| r["name"].as_str().unwrap().ends_with(&suffix))
             .collect();
         assert_eq!(matches.len(), 1);
-        assert_eq!(matches[0]["name"], format!("host__root__sig__design__storage{suffix}"));
+        assert_eq!(matches[0]["name"], format!("host__peernetwork__sig__design__storage{suffix}"));
         assert_eq!(matches[0]["counter"], expected);
     }
     assert_eq!(summary["lost_updates"], 0);
     metrics::with_local_recorder(&observation.recorder, || {
-        metrics::counter!("host__root__sig__design__storage__unregistered").increment(1);
-        metrics::counter!("execwrap__root__rule__observe__privacy__commits").increment(1);
+        metrics::counter!("host__peernetwork__sig__design__storage__unregistered").increment(1);
+        metrics::counter!("execwrap__peernetwork__rule__observe__privacy__commits").increment(1);
     });
     assert_eq!(observation.recorder.snapshot(true)["lost_updates"], 2);
 }
@@ -2850,12 +2856,12 @@ fn wallet_owner_accounting() {
         let series = instruments.as_array().unwrap();
         let started = series
             .iter()
-            .find(|row| row["name"] == "wallet__root__sig__design__devnet__started_operations")
+            .find(|row| row["name"] == "wallet__peernetwork__sig__design__devnet__started_operations")
             .unwrap();
         assert_eq!(started["counter"], 1);
         let elapsed = series
             .iter()
-            .find(|row| row["name"] == "wallet__root__sig__design__devnet__elapsed_seconds")
+            .find(|row| row["name"] == "wallet__peernetwork__sig__design__devnet__elapsed_seconds")
             .unwrap();
         assert_eq!(elapsed["count"], 1);
         assert_eq!(elapsed["sum"], 0.25);
@@ -2898,12 +2904,12 @@ fn graph_owner_accounting() {
         let series = instruments.as_array().unwrap();
         let started = series
             .iter()
-            .find(|row| row["name"] == "graph__root__sig__design__graph__started_operations")
+            .find(|row| row["name"] == "graph__peernetwork__sig__design__graph__started_operations")
             .unwrap();
         assert_eq!(started["counter"], 1);
         let elapsed = series
             .iter()
-            .find(|row| row["name"] == "graph__root__sig__design__graph__elapsed_seconds")
+            .find(|row| row["name"] == "graph__peernetwork__sig__design__graph__elapsed_seconds")
             .unwrap();
         assert_eq!(elapsed["count"], 1);
         assert_eq!(elapsed["sum"], 0.25);
@@ -2945,7 +2951,7 @@ fn fixture_owner_accounting() {
             instruments = serde_json::from_slice(&bytes).unwrap();
         }
         let series = instruments.as_array().unwrap();
-        let stem = "fixtures__root__amend__storage__fixture_replay_interface__";
+        let stem = "fixtures__peernetwork__amend__storage__fixture_replay_interface__";
         let started = series
             .iter()
             .find(|row| row["name"] == format!("{stem}started_operations"))
@@ -3001,12 +3007,12 @@ fn epoch_owner_accounting() {
         let series = instruments.as_array().unwrap();
         let started = series
             .iter()
-            .find(|row| row["name"] == "epoch__root__sig__design__epoch__started_operations")
+            .find(|row| row["name"] == "epoch__peernetwork__sig__design__epoch__started_operations")
             .unwrap();
         assert_eq!(started["counter"], 1);
         let elapsed = series
             .iter()
-            .find(|row| row["name"] == "epoch__root__sig__design__epoch__elapsed_seconds")
+            .find(|row| row["name"] == "epoch__peernetwork__sig__design__epoch__elapsed_seconds")
             .unwrap();
         assert_eq!(elapsed["count"], 1);
         assert_eq!(elapsed["sum"], 0.25);

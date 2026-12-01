@@ -1,5 +1,5 @@
 //! Reconstructed scalar questions followed by source-adjacent endpoint transport.
-//! (´[ROOT-alg:design:transport]´)
+//! (´[PEERNETWORK-alg:design:transport]´)
 use super::{
     Error,
     arithmetic::{multiply, singleton},

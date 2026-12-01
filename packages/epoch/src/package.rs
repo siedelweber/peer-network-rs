@@ -78,14 +78,14 @@ pub enum PackageError {
 }
 
 /// Verify the structural prefix and its published coherence before compilation.
-/// (´[ROOT-dec:design:final-state]´)
+/// (´[PEERNETWORK-dec:design:final-state]´)
 /// # Errors
 /// Returns the first named coherence defect or failed public verification.
 #[tracing::instrument(
     name = "dec:design:final-state",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "dec:design:final-state",
         source_item = "package::verify_package"
     ),
@@ -110,7 +110,7 @@ impl VerifiedPackage {
 }
 
 /// Check common cause coherence without asserting candidate or publication authority.
-/// (´[ROOT-amend:design:candidate-admission-boundary]´)
+/// (´[PEERNETWORK-amend:design:candidate-admission-boundary]´)
 fn verify_causes(input: &PackageInput) -> Result<(), PackageError> {
     let count = input.bindings.len();
     let markers = input.markers.markers();
@@ -163,7 +163,7 @@ fn verify_causes(input: &PackageInput) -> Result<(), PackageError> {
 }
 
 /// Published closure conditions measured in the explicitly named clock's ticks.
-/// (´[ROOT-amend:design:candidate-admission-boundary]´)
+/// (´[PEERNETWORK-amend:design:candidate-admission-boundary]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClosurePolicy {
     pub target: u64,
@@ -173,7 +173,7 @@ pub struct ClosurePolicy {
 }
 
 /// The attested condition under which the candidate boundary closes.
-/// (´[ROOT-amend:design:candidate-admission-boundary]´)
+/// (´[PEERNETWORK-amend:design:candidate-admission-boundary]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClosureCause {
     TargetAfterMinimum,
@@ -181,7 +181,7 @@ pub enum ClosureCause {
 }
 
 /// Public assertion, whose earliest-host-determination premise needs a verifier.
-/// (´[ROOT-amend:design:candidate-admission-boundary]´)
+/// (´[PEERNETWORK-amend:design:candidate-admission-boundary]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClosureStatement {
     pub policy: ClosurePolicy,
@@ -192,7 +192,7 @@ pub struct ClosureStatement {
 }
 
 /// Proposed complete prefix, without an assertion that its last write is published.
-/// (´[ROOT-amend:design:candidate-admission-boundary]´)
+/// (´[PEERNETWORK-amend:design:candidate-admission-boundary]´)
 #[derive(Clone, Debug)]
 pub struct CandidateInput {
     pub causes: PackageInput,
@@ -203,20 +203,20 @@ pub struct CandidateInput {
 /// The current sequence is proposed; this method must not assume its publication.
 /// Approval, marker evidence, constants and price declarations require their declared
 /// public verification. Equality with unchecked caller assertions is insufficient.
-/// (´[ROOT-amend:design:candidate-admission-boundary]´)
+/// (´[PEERNETWORK-amend:design:candidate-admission-boundary]´)
 pub trait CandidateVerifier: std::fmt::Debug {
     fn candidate_causes(&self, input: &CandidateInput) -> bool;
 }
 
 /// Verify the published policy and its attested earliest host determination for this
 /// exact candidate. Timestamps and structural duration checks alone are insufficient.
-/// (´[ROOT-amend:design:candidate-admission-boundary]´)
+/// (´[PEERNETWORK-amend:design:candidate-admission-boundary]´)
 pub trait ClosureVerifier: std::fmt::Debug {
     fn host_determination(&self, input: &CandidateInput) -> bool;
 }
 
 /// Checked candidate context, neither a published package nor an admitted result.
-/// (´[ROOT-amend:design:candidate-admission-boundary]´)
+/// (´[PEERNETWORK-amend:design:candidate-admission-boundary]´)
 /// ```compile_fail
 /// fn publish(candidate: pn_epoch::package::CandidateContext, verifier: &impl pn_epoch::package::PackageVerifier) {
 ///     pn_epoch::package::verify_package(candidate, verifier);
@@ -228,7 +228,7 @@ pub struct CandidateContext {
 }
 
 /// Immutable admitted boundary constructed only after every final gate passes.
-/// (´[ROOT-inv:design:atomic-admission]´)
+/// (´[PEERNETWORK-inv:design:atomic-admission]´)
 /// ```compile_fail
 /// fn admit(candidate: pn_epoch::package::CandidateContext, evidence: pn_epoch::admission::FinalEvidence) -> pn_epoch::package::AdmittedBoundary {
 ///     pn_epoch::package::AdmittedBoundary { candidate, evidence }
@@ -241,14 +241,14 @@ pub struct AdmittedBoundary {
 }
 
 /// Validate candidate coherence and independent cause/closure premises, not final gates.
-/// (´[ROOT-alg:design:admission]´)
+/// (´[PEERNETWORK-alg:design:admission]´)
 /// # Errors
 /// Returns the shared cause defect, invalid closure condition or either verifier refusal.
 #[tracing::instrument(
     name = "alg:design:admission",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:admission",
         source_item = "package::verify_candidate"
     ),
@@ -271,7 +271,7 @@ pub fn verify_candidate(
 }
 
 /// Check only computable declared closure conditions; a verifier supplies earliestness.
-/// (´[ROOT-amend:design:candidate-admission-boundary]´)
+/// (´[PEERNETWORK-amend:design:candidate-admission-boundary]´)
 fn check_closure(input: &CandidateInput) -> Result<(), PackageError> {
     let statement = &input.closure;
     let policy = &statement.policy;
@@ -303,7 +303,7 @@ fn check_closure(input: &CandidateInput) -> Result<(), PackageError> {
 
 impl CandidateContext {
     /// Borrow proposed causes; this access carries no publication or admission authority.
-    /// (´[ROOT-amend:design:candidate-admission-boundary]´)
+    /// (´[PEERNETWORK-amend:design:candidate-admission-boundary]´)
     /// Justified: Immutable field access retains candidate verification without promotion.
     #[must_use]
     pub fn input(&self) -> &CandidateInput {
@@ -317,14 +317,14 @@ impl AdmittedBoundary {
     }
 
     /// Borrow the final gate evidence without changing the admitted result.
-    /// (´[ROOT-inv:design:atomic-admission]´)
+    /// (´[PEERNETWORK-inv:design:atomic-admission]´)
     /// Justified: Immutable field access inherits the complete admission operation.
     #[must_use]
     pub fn evidence(&self) -> &crate::admission::FinalEvidence {
         &self.evidence
     }
     /// Borrow the admitted result's candidate without a mutable or constructing path.
-    /// (´[ROOT-inv:design:atomic-admission]´)
+    /// (´[PEERNETWORK-inv:design:atomic-admission]´)
     /// Justified: Immutable field access does not create an admitted result.
     #[must_use]
     pub fn candidate(&self) -> &CandidateContext {

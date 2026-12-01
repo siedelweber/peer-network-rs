@@ -139,7 +139,7 @@ pub enum RejectionCause {
     name = "rule:observe:spans",
     fields(
         execution_owner = "ENVELOPE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "accept::dispatch"
     ),
@@ -217,7 +217,7 @@ pub fn dispatch<'r>(reg: &'r Registry, env: &Envelope) -> Instrument<'r> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "ENVELOPE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "accept::dispatch_prefix"
     ),
@@ -274,7 +274,7 @@ impl Verdict {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "accept::Verdict::is_accepted"
         ),
@@ -379,7 +379,7 @@ pub enum Under {
     name = "rule:observe:spans",
     fields(
         execution_owner = "ENVELOPE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "accept::accept"
     ),

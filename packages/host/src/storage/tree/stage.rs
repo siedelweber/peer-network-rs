@@ -1,5 +1,5 @@
 //! Private staged writes couple each mutation to its interruption boundary.
-//! (´[ROOT-amend:storage:admitted-transaction]´)
+//! (´[PEERNETWORK-amend:storage:admitted-transaction]´)
 
 use super::{
     ChildKey, DebitVintage, Descriptor, EpochScope, Error, Generation, Identity, Installed, Introduction, Meter, Node,

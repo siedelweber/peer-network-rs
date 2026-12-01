@@ -21,7 +21,7 @@ impl Direction {
 }
 
 /// Record one complete ordinary frame at its consumer, before control filtering.
-/// (´[ROOT-amend:storage:proxy-observation-records]´)
+/// (´[PEERNETWORK-amend:storage:proxy-observation-records]´)
 pub(crate) fn exchange(
     selection: EnvironmentSelection,
     direction: Direction,
@@ -40,7 +40,7 @@ pub(crate) fn exchange(
             tracing::trace!(
                 name: "sig:design:storage",
                 execution_owner = "HOST",
-                claim_owner = "ROOT",
+                claim_owner = "PEERNETWORK",
                 claim_label = "sig:design:storage",
                 operation,
                 event_kind = "progress",
@@ -56,7 +56,7 @@ pub(crate) fn exchange(
 }
 
 /// Record a complete ordinary client authentication or outbound frame.
-/// (´[ROOT-amend:storage:proxy-observation-records]´)
+/// (´[PEERNETWORK-amend:storage:proxy-observation-records]´)
 pub(crate) fn exchange_bytes(direction: Direction, operation: &'static str, kind: u8, payload: &[u8]) {
     if !cli_common::observation::trace_enabled() {
         return;
@@ -64,7 +64,7 @@ pub(crate) fn exchange_bytes(direction: Direction, operation: &'static str, kind
     tracing::trace!(
         name: "sig:design:storage",
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation,
         event_kind = "progress",
@@ -75,12 +75,12 @@ pub(crate) fn exchange_bytes(direction: Direction, operation: &'static str, kind
 }
 
 /// A cancellation capability contributes no bytes or length to observation.
-/// (´[ROOT-amend:storage:proxy-observation-records]´)
+/// (´[PEERNETWORK-amend:storage:proxy-observation-records]´)
 pub(crate) fn backend_key_received() {
     tracing::trace!(
         name: "sig:design:storage",
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "backend_key",
         event_kind = "progress",
@@ -92,12 +92,12 @@ pub(crate) fn backend_key_received() {
 }
 
 /// A cancellation request records its fixed exchange fields without borrowing the capability.
-/// (´[ROOT-amend:storage:server-trust]´)
+/// (´[PEERNETWORK-amend:storage:server-trust]´)
 pub(crate) fn cancel_request() {
     tracing::trace!(
         name: "sig:design:storage",
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "cancel_request",
         event_kind = "progress",
@@ -117,7 +117,7 @@ pub(crate) fn inbound(selection: EnvironmentSelection, operation: &'static str, 
 }
 
 /// Record the public startup declarations and separately guarded accounts.
-/// (´[ROOT-amend:storage:proxy-observation-records]´)
+/// (´[PEERNETWORK-amend:storage:proxy-observation-records]´)
 pub(crate) fn startup(
     protocol_version: u32,
     fixed_pairs: &[(&[u8], &[u8])],
@@ -139,7 +139,7 @@ pub(crate) fn startup(
     tracing::trace!(
         name: "sig:design:storage",
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "startup",
         event_kind = "progress",
@@ -334,13 +334,13 @@ pub(crate) enum Failure<'a> {
 }
 
 /// Emit at the owning raw call, before mapping into the existing closed refusal.
-/// (´[ROOT-rule:observe:failure-observation]´)
+/// (´[PEERNETWORK-rule:observe:failure-observation]´)
 pub(crate) fn raw_failure(failure: Failure<'_>) {
     match failure {
         Failure::Environment { place, kind, error } => tracing::warn!(
             name: "sig:design:storage",
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             operation = place.operation(),
             event_kind = "completion",
@@ -353,7 +353,7 @@ pub(crate) fn raw_failure(failure: Failure<'_>) {
         Failure::Lent { place, kind } => tracing::warn!(
             name: "sig:design:storage",
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             operation = place.operation(),
             event_kind = "completion",
@@ -369,7 +369,7 @@ pub(crate) fn panic_lent(place: Place) {
     tracing::error!(
         name: "sig:design:storage",
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = place.operation(),
         event_kind = "completion",
@@ -389,12 +389,12 @@ pub(crate) fn environment(selection: EnvironmentSelection, place: Place, kind: F
 }
 
 /// Report only the beneath-domain effect of a completed failed request.
-/// (´[ROOT-req:observe:proxy-owner]´)
+/// (´[PEERNETWORK-req:observe:proxy-owner]´)
 pub(crate) fn effect(value: &'static str) {
     tracing::warn!(
         name: "req:observe:proxy-owner",
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "req:observe:proxy-owner",
         operation = "statement_request",
         event_kind = "completion",
@@ -433,7 +433,7 @@ pub(crate) fn join(selection: EnvironmentSelection, place: Place, error: &tokio:
         tracing::error!(
             name: "sig:design:storage",
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             operation = place.operation(),
             event_kind = "completion",
@@ -609,7 +609,7 @@ mod tests {
         for end in &ends {
             assert_eq!(end["origin_name"], "sig:design:storage");
             assert_eq!(end["fields"]["claim_label"], "sig:design:storage");
-            assert_eq!(end["fields"]["claim_owner"], "ROOT");
+            assert_eq!(end["fields"]["claim_owner"], "PEERNETWORK");
             assert_eq!(end["fields"]["execution_owner"], "HOST");
             assert!(end["fields"].get("return").is_some());
             assert_eq!(

@@ -1,4 +1,4 @@
-//! Pinning of explicit chain evidence on the observed signed chain under (´[ROOT-rule:devnet:settlement]´).
+//! Pinning of explicit chain evidence on the observed signed chain under (´[PEERNETWORK-rule:devnet:settlement]´).
 //! Marker recognition, accepted sets and epoch snapshots are outside this carrier.
 use std::collections::BTreeMap;
 
@@ -122,7 +122,7 @@ impl Settlement {
         name = "sig:design:devnet",
         fields(
             execution_owner = "WALLET",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:devnet",
             operation = "settlement-observe",
             source_item = "settlement::Settlement::observe"

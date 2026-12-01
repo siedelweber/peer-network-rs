@@ -1,5 +1,5 @@
 //! Fixed typed operands for the pure successor marker admission.
-//! (´[ROOT-verif:identity:marker-controls]´)
+//! (´[PEERNETWORK-verif:identity:marker-controls]´)
 
 use pn_records::successor_marker::*;
 

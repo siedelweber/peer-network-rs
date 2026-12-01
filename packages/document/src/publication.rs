@@ -155,7 +155,7 @@ impl PublicationPlan {
         skip(fields, limits),
         fields(
             execution_owner = "DOCMODEL",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "PublicationPlan::derive"
         ),
@@ -244,7 +244,7 @@ pub const fn complete_extent(written: usize, expected: usize, length: usize, fra
     skip(writer, output, frames, limits),
     fields(
         execution_owner = "DOCMODEL",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "Publication::write_once"
     ),
@@ -286,7 +286,7 @@ impl Publication {
         name = "rule:observe:spans",
         fields(
             execution_owner = "DOCMODEL",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "Publication::reserve"
         ),

@@ -50,18 +50,18 @@ impl Buffer {
         self.drop_counter = Some(counter);
     }
     // Caveat: Role-owned bytes are lent to the named credential or cancellation consumer until that consumer and its started work complete; the byte-oriented consumer cannot accept Buffer.
-    // (´[ROOT-cav:observe:secret-host-secret-bytes-1]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-secret-bytes-1]´)
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
     pub(crate) fn expose_bytes(&self) -> &[u8] {
-        &self.bytes.expose_secret(/* (´[ROOT-cav:observe:secret-host-secret-bytes-1]´) */)[..self.length]
+        &self.bytes.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-host-secret-bytes-1]´) */)[..self.length]
     }
     // Caveat: Role-owned output storage is lent to the named acquisition or derivation consumer until that consumer and its started work complete; the mutable destination API requires bytes.
-    // (´[ROOT-cav:observe:secret-host-secret-storage-1]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-secret-storage-1]´)
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
     pub(crate) fn expose_storage(&mut self) -> &mut [u8] {
-        self.bytes.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-secret-storage-1]´) */)
+        self.bytes.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-host-secret-storage-1]´) */)
     }
     pub(crate) fn len(&self) -> usize {
         self.length
@@ -74,7 +74,7 @@ impl Buffer {
         Ok(())
     }
     // Caveat: The destination of a credential or cancellation aggregate is borrowed for the bounded append until copying returns; the copy requires mutable storage and the source keeps its own loan.
-    // (´[ROOT-cav:observe:secret-host-secret-append-2]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-secret-append-2]´)
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
     pub(crate) fn append(&mut self, bytes: &[u8]) -> Result<(), Refusal> {
@@ -82,7 +82,7 @@ impl Buffer {
         if end > self.capacity {
             return Err(Refusal::RepresentationLimit);
         }
-        self.bytes.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-secret-append-2]´) */)[self.length..end]
+        self.bytes.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-host-secret-append-2]´) */)[self.length..end]
             .copy_from_slice(bytes);
         self.length = end;
         Ok(())

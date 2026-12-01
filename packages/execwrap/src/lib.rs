@@ -31,7 +31,7 @@ impl Stream {
     /// Uppercase label, e.g. `"STDOUT"`.
     #[must_use]
     /// Justified: Const evaluation cannot emit runtime events; the caller operation accounts its execution without changing this compile-time contract.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub const fn label(self) -> &'static str {
         match self {
             Self::Stdout => "STDOUT",
@@ -54,7 +54,7 @@ pub enum ExecError {
     /// The child process could not be spawned.
     ///
     /// The failing program path remains in the enclosing operation's full public
-    /// arguments under (´[ROOT-rec:output:decision]´); this variant carries the
+    /// arguments under (´[PEERNETWORK-rec:output:decision]´); this variant carries the
     /// underlying error, without duplicating those arguments.
     #[error("failed to spawn child process: {source}")]
     Spawn {
@@ -96,7 +96,7 @@ impl RoutingConfig {
     /// True when the stream is being written to a log file.
     #[must_use]
     /// Justified: Const evaluation cannot emit runtime events; the caller operation accounts its execution without changing this compile-time contract.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub const fn is_stream_redirected(&self, stream: Stream) -> bool {
         if self.redirect.is_some() || self.redirect_prefixed.is_some() {
             return true;
@@ -328,7 +328,7 @@ fn collect_file_specs(cfg: &RoutingConfig) -> Result<Vec<FileSpec>, ExecError> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "EXECWRAP",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "preflight_routing"
     ),
@@ -347,7 +347,7 @@ pub fn preflight_routing(cfg: &RoutingConfig) -> Result<(), ExecError> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "EXECWRAP",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "safe_open"
     ),

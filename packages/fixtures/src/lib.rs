@@ -1,5 +1,5 @@
 //! Code-built publication input for the disposable fixture instance.
-//! (´[ROOT-amend:storage:fixture-replay-interface]´)
+//! (´[PEERNETWORK-amend:storage:fixture-replay-interface]´)
 
 mod base;
 mod expected;
@@ -89,7 +89,7 @@ fn resolve_name(name: &str) -> Option<FixtureName> {
     name = "amend:storage:fixture-replay-interface",
     fields(
         execution_owner = "FIXTURES",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:storage:fixture-replay-interface",
         operation = "fixture-name-membership",
         source_item = "recognizes_name"
@@ -107,7 +107,7 @@ pub fn recognizes_name(name: &str) -> bool {
     name = "amend:storage:fixture-replay-interface",
     fields(
         execution_owner = "FIXTURES",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:storage:fixture-replay-interface",
         operation = "fixture-select",
         source_item = "select"
@@ -322,7 +322,7 @@ impl Fixture {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-disclosure",
             source_item = "Fixture::disclosure"
@@ -339,7 +339,7 @@ impl Fixture {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-bytes",
             source_item = "Fixture::bytes"
@@ -359,7 +359,7 @@ impl Fixture {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-prepare",
             source_item = "Fixture::prepare"
@@ -406,7 +406,7 @@ impl Fixture {
                 name: "amend:storage:fixture-replay-interface",
                 tracing::Level::TRACE,
                 execution_owner = "FIXTURES",
-                claim_owner = "ROOT",
+                claim_owner = "PEERNETWORK",
                 claim_label = "amend:storage:fixture-replay-interface",
                 operation = "fixture-prepare",
                 event_kind = "completion",
@@ -422,7 +422,7 @@ impl Fixture {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-memory-schedule",
             source_item = "Fixture::memory_schedule"
@@ -447,7 +447,7 @@ impl Fixture {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-server-schedule",
             source_item = "Fixture::server_schedule"
@@ -475,7 +475,7 @@ impl Fixture {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-replay-memory",
             source_item = "Fixture::replay_memory"
@@ -499,7 +499,7 @@ impl Fixture {
                 name: "amend:storage:fixture-replay-interface",
                 tracing::Level::TRACE,
                 execution_owner = "FIXTURES",
-                claim_owner = "ROOT",
+                claim_owner = "PEERNETWORK",
                 claim_label = "amend:storage:fixture-replay-interface",
                 operation = "fixture-replay-memory",
                 event_kind = "completion",

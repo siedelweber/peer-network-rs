@@ -14,7 +14,7 @@ const BUILD_STATEMENT: cli_common::BuildStatement = cli_common::BuildStatement::
 mod process_adapter;
 
 /// The initial command grammar has no edition operand or override.
-/// (´[ROOT-amend:api:health-lifecycle]´)
+/// (´[PEERNETWORK-amend:api:health-lifecycle]´)
 #[derive(Parser)]
 #[command(
     name = "pn",
@@ -196,7 +196,7 @@ fn parse_and_prepare(
 }
 
 /// Capture entry before parsing and keep the shared runner's terminal and observation order.
-/// (´[ROOT-amend:observe:entry-origin]´) (´[ROOT-amend:api:health-lifecycle]´)
+/// (´[PEERNETWORK-amend:observe:entry-origin]´) (´[PEERNETWORK-amend:api:health-lifecycle]´)
 /// Justified: Entry capture must precede all instrumentation; this binary delegates the observed command root, terminal output and exit to the origin runner.
 fn main() -> ExitCode {
     let origin = EntryOrigin::capture();

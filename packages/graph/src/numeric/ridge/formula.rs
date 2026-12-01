@@ -1,5 +1,5 @@
 //! Closed clean-elasticity formula and analytic concavity majorant.
-//! (´[ROOT-rule:design:ridge-analytic-premises]´)
+//! (´[PEERNETWORK-rule:design:ridge-analytic-premises]´)
 
 use pn_records::primitive::{Goal, Node, Query};
 

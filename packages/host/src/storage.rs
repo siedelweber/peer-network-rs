@@ -76,7 +76,7 @@ fn classified<T>(result: Result<T, StorageError>) -> Result<T, StorageError> {
             StorageError::Transport | StorageError::CommitUnknown | StorageError::Injected
         )
     {
-        metrics::counter!("host__root__sig__design__storage__refusals").increment(1);
+        metrics::counter!("host__peernetwork__sig__design__storage__refusals").increment(1);
         tracing::event!(tracing::Level::TRACE, outcome = "refusal");
     }
     result
@@ -97,7 +97,7 @@ struct TransactionMeter {
 }
 impl TransactionMeter {
     fn new() -> Self {
-        metrics::gauge!("host__root__sig__design__storage__active_transactions").increment(1.0);
+        metrics::gauge!("host__peernetwork__sig__design__storage__active_transactions").increment(1.0);
         Self {
             started: std::time::Instant::now(),
             finished: false,
@@ -105,31 +105,31 @@ impl TransactionMeter {
     }
     fn commit(&mut self) {
         self.finished = true;
-        metrics::counter!("host__root__sig__design__storage__commits").increment(1);
+        metrics::counter!("host__peernetwork__sig__design__storage__commits").increment(1);
     }
 }
 impl Drop for TransactionMeter {
     /// Justified: Meter cleanup inherits the storage transaction and emits no recursive span; rollback counts abandoned transaction handles, not a claim that a lost acknowledgement rolled back.
     fn drop(&mut self) {
-        metrics::gauge!("host__root__sig__design__storage__active_transactions").decrement(1.0);
-        metrics::histogram!("host__root__sig__design__storage__transaction_elapsed_seconds")
+        metrics::gauge!("host__peernetwork__sig__design__storage__active_transactions").decrement(1.0);
+        metrics::histogram!("host__peernetwork__sig__design__storage__transaction_elapsed_seconds")
             .record(self.started.elapsed().as_secs_f64());
         if !self.finished {
-            metrics::counter!("host__root__sig__design__storage__rollbacks").increment(1);
+            metrics::counter!("host__peernetwork__sig__design__storage__rollbacks").increment(1);
         }
     }
 }
 struct QueueMeter;
 impl QueueMeter {
     fn new() -> Self {
-        metrics::gauge!("host__root__sig__design__storage__queue_depth").increment(1.0);
+        metrics::gauge!("host__peernetwork__sig__design__storage__queue_depth").increment(1.0);
         Self
     }
 }
 impl Drop for QueueMeter {
     /// Justified: Queue accounting inherits the pending storage lock operation, including cancellation.
     fn drop(&mut self) {
-        metrics::gauge!("host__root__sig__design__storage__queue_depth").decrement(1.0);
+        metrics::gauge!("host__peernetwork__sig__design__storage__queue_depth").decrement(1.0);
     }
 }
 
@@ -185,8 +185,8 @@ impl Payload {
         if bytes.len() > MAX_PACKAGE {
             return classified(Err(StorageError::Representation));
         }
-        metrics::counter!("host__root__sig__design__storage__encoded_bytes").increment(bytes.len() as u64);
-        metrics::histogram!("host__root__sig__design__storage__package_bytes").record(f64::from(
+        metrics::counter!("host__peernetwork__sig__design__storage__encoded_bytes").increment(bytes.len() as u64);
+        metrics::histogram!("host__peernetwork__sig__design__storage__package_bytes").record(f64::from(
             u32::try_from(bytes.len()).map_err(|_| StorageError::Representation)?,
         ));
         Ok(Self {
@@ -1195,7 +1195,7 @@ impl PostgresStore {
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::PostgresStore::commit_admitted_epoch",
             asynchronous = true
@@ -1214,7 +1214,7 @@ impl PostgresStore {
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::PostgresStore::open_store",
             asynchronous = true
@@ -1270,7 +1270,7 @@ impl PostgresStore {
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::PostgresStore::load_boundary",
             asynchronous = true
@@ -1308,7 +1308,7 @@ impl PostgresStore {
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::PostgresStore::audit_history",
             asynchronous = true
@@ -1334,7 +1334,7 @@ impl PostgresStore {
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::PostgresStore::append_effective_successor",
             asynchronous = true
@@ -1355,7 +1355,7 @@ impl PostgresStore {
         fault: u8,
     ) -> Result<bool, StorageError> {
         check(&version)?;
-        metrics::counter!("host__root__sig__design__storage__successor_attempts").increment(1);
+        metrics::counter!("host__peernetwork__sig__design__storage__successor_attempts").increment(1);
         let mut meter = TransactionMeter::new();
         let transaction = self.session.client.transaction(self.session.store_requests.clone()).await?;
         let result = async {
@@ -1370,7 +1370,7 @@ impl PostgresStore {
             )
             .await?;
             if !append(&mut history, version.clone(), predecessor)? {
-                metrics::counter!("host__root__sig__design__storage__retries").increment(1);
+                metrics::counter!("host__peernetwork__sig__design__storage__retries").increment(1);
                 return Ok(false);
             }
             let family = version.family.name();
@@ -1418,10 +1418,10 @@ impl PostgresStore {
     }
 }
 async fn observed<T>(future: impl std::future::Future<Output = Result<T, StorageError>>) -> Result<T, StorageError> {
-    metrics::counter!("host__root__sig__design__storage__queries").increment(1);
+    metrics::counter!("host__peernetwork__sig__design__storage__queries").increment(1);
     let started = std::time::Instant::now();
     let result = future.await;
-    metrics::histogram!("host__root__sig__design__storage__query_elapsed_seconds").record(started.elapsed().as_secs_f64());
+    metrics::histogram!("host__peernetwork__sig__design__storage__query_elapsed_seconds").record(started.elapsed().as_secs_f64());
     result
 }
 async fn read(
@@ -1455,7 +1455,7 @@ async fn read(
                     return Err(StorageError::CorruptHistory);
                 }
                 verify_payload(family, &bytes, disclosure.as_deref())?;
-                metrics::counter!("host__root__sig__design__storage__decoded_bytes").increment(bytes.len() as u64);
+                metrics::counter!("host__peernetwork__sig__design__storage__decoded_bytes").increment(bytes.len() as u64);
                 Some(Payload {
                     family,
                     digest: digest(PAYLOAD_RECIPE, &bytes),

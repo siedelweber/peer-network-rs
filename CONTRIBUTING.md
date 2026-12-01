@@ -40,7 +40,7 @@ These examples display the title's mint, a same-owner citation to it and a menti
 Mint at this document's title:
 # Contributing · `guide:foundation:contributing`
 
-Same-owner citation from another ROOT-owned document:
+Same-owner citation from another PEERNETWORK-owned document:
 Read the contributing guide (`guide:foundation:contributing`).
 
 Mention of the label's spelling:

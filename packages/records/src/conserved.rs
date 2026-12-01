@@ -1,12 +1,12 @@
 //! Ordered evidence for the frozen conserved map and its projected residual.
-//! (´[ROOT-alg:design:residual]´)
+//! (´[PEERNETWORK-alg:design:residual]´)
 
 use crate::{primitive::PrimitiveRecord, solve::Bounds};
 use std::collections::BTreeMap;
 
 /// A map's original point, ordered scalar premises and exact endpoint composition.
 /// Work is the producer's consumption; replay measures its own independent consumption.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MapRecord {
     pub edition: crate::DeclarationId,
@@ -25,7 +25,7 @@ pub struct MapRecord {
 
 /// The rational proposal prefix and final certified map remain separately accounted.
 /// These carriers grant no authority until the frozen-package checker accepts them.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SolveRecord {
     pub fence: crate::solve::Evidence,
@@ -37,7 +37,7 @@ pub struct SolveRecord {
 }
 
 /// One declared precision's complete proposal prefix and residual construction.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResidualRound {
     pub proposals: Vec<MapRecord>,
@@ -52,7 +52,7 @@ pub struct ResidualRound {
 
 /// Exact reference source parameters: rate = intercept + slope times the defining wall.
 /// This verification carrier does not replace a frozen charged price.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VerificationSource {
     pub name: String,
@@ -62,7 +62,7 @@ pub struct VerificationSource {
 }
 
 /// A positive off-diagonal base score is the square root of this exact radicand.
-/// (´[ROOT-alg:design:transport]´)
+/// (´[PEERNETWORK-alg:design:transport]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VerificationEdge {
     pub source: String,
@@ -72,7 +72,7 @@ pub struct VerificationEdge {
 
 /// Separately declared full-emission verification map; all lists retain their input order.
 /// The wall is a checked defining enclosure supplied by the owning composition.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VerificationInput {
     pub sources: Vec<VerificationSource>,
@@ -86,7 +86,7 @@ pub struct VerificationInput {
 }
 
 /// Independently reconstructed box map with its scalar evidence and charged composition.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BoxMapRecord {
     pub input: VerificationInput,
@@ -103,7 +103,7 @@ pub struct BoxMapRecord {
 }
 
 /// Image-first residual bound around the exact y=F(z), with a distinct one-map comparison.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TwoMapRecord {
     pub first: BoxMapRecord,
@@ -115,7 +115,7 @@ pub struct TwoMapRecord {
 }
 
 /// Inflation and a separate measured allowance for a corroborating local check.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LocalDeclaration {
     pub inflation: String,
@@ -124,7 +124,7 @@ pub struct LocalDeclaration {
 }
 
 /// A local inclusion never replaces the global residual certificate.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LocalVerdict {
     Included,
@@ -133,7 +133,7 @@ pub enum LocalVerdict {
 
 /// Reconstructible interval forward derivatives and the rational Krawczyk image.
 /// The preconditioner is the declared identity, with denominator one.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LocalRecord {
     pub declaration: LocalDeclaration,

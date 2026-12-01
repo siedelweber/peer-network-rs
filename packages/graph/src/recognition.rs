@@ -112,7 +112,7 @@ pub enum RecognitionError {
     name = "alg:design:recognition",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:recognition",
         source_item = "recognition::recognize_settlements"
     ),

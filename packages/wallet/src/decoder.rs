@@ -366,7 +366,7 @@ impl<'a> Reader<'a> {
     name = "sig:design:devnet",
     fields(
         execution_owner = "WALLET",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:devnet",
         operation = "decode-transaction",
         source_item = "decoder::decode_transaction"
@@ -398,7 +398,7 @@ pub fn decode_transaction(bytes: &[u8], limits: Limits) -> Result<Transaction, R
     name = "sig:design:devnet",
     fields(
         execution_owner = "WALLET",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:devnet",
         operation = "decode-block",
         source_item = "decoder::decode_block"
@@ -464,7 +464,7 @@ pub(crate) fn decode_header(bytes: &[u8], limits: Limits) -> Result<(), Refusal>
     name = "sig:design:devnet",
     fields(
         execution_owner = "WALLET",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:devnet",
         operation = "evidence-amount",
         source_item = "decoder::evidence_amount"

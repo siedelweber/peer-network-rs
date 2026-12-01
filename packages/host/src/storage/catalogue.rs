@@ -1,5 +1,5 @@
 //! Exact tree catalogue creation and verification, without result writes.
-//! (´[ROOT-amend:storage:admitted-layout]´)
+//! (´[PEERNETWORK-amend:storage:admitted-layout]´)
 use super::{Session, Statement, StorageError, TransactionMeter, classified, observed};
 
 #[cfg(test)]
@@ -9,14 +9,14 @@ const IDENTITY: &str = "pn-host/effective-history/v2";
 
 /// Create the exact tree catalogue only in an empty database, or verify it without repair.
 /// This returns no result-transaction capability and leaves the protected session with its caller.
-/// (´[ROOT-amend:storage:admitted-layout]´)
+/// (´[PEERNETWORK-amend:storage:admitted-layout]´)
 /// # Errors
 /// Refuses another schema identity, any catalogue mismatch or a transport failure.
 #[tracing::instrument(
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         source_item = "storage::catalogue::open",
         asynchronous = true

@@ -95,7 +95,7 @@ impl NamespaceLabel {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "label::NamespaceLabel::parse"
         ),
@@ -119,7 +119,7 @@ impl NamespaceLabel {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "label::NamespaceLabel::as_str"
         ),
@@ -142,7 +142,7 @@ impl NamespaceLabel {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "label::NamespaceLabel::atoms"
         ),
@@ -171,7 +171,7 @@ impl NamespaceLabel {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "label::NamespaceLabel::parent"
         ),
@@ -203,7 +203,7 @@ impl NamespaceLabel {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "label::NamespaceLabel::is_prefix_of"
         ),
@@ -229,7 +229,7 @@ impl FromStr for NamespaceLabel {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "label::<NamespaceLabel as FromStr>::from_str"
         ),
@@ -248,7 +248,7 @@ impl FromStr for NamespaceLabel {
 /// ```
 impl fmt::Display for NamespaceLabel {
     /// Justified: Formatting supplies the public representation to the enclosing observation boundary and must not recursively create another observation.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)
     }
@@ -266,7 +266,7 @@ impl AsRef<str> for NamespaceLabel {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "label::<NamespaceLabel as AsRef < str >>::as_ref"
         ),
@@ -290,7 +290,7 @@ impl TryFrom<&str> for NamespaceLabel {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "label::<NamespaceLabel as TryFrom < & str >>::try_from"
         ),
@@ -374,7 +374,7 @@ fn map_scan_error(s: &str, error: LabelScanError) -> LabelError {
             // The scanner stops at its first bad byte. Every preceding byte was ASCII, so
             // position is also the byte offset, and it starts a scalar in this valid UTF-8 str.
             // A missing scalar is unreachable by construction
-            // (´[ROOT-req:output:release-failure-return]´).
+            // (´[PEERNETWORK-req:output:release-failure-return]´).
             let Some(found) = s.get(position..).and_then(|tail| tail.chars().next()) else {
                 unreachable!("the first bad byte of a str starts a scalar");
             };

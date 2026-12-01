@@ -8,7 +8,7 @@
 //! representation is what carries that: a major line is a strictly
 //! increasing vector of held minors, so a minor missing below the ceiling
 //! was never assigned, and **its absence is knowledge, not ignorance**
-//! (´[ROOT-def:interchange:acceptance]´). Gaps are possible, and they are
+//! (´[PEERNETWORK-def:interchange:acceptance]´). Gaps are possible, and they are
 //! permanent: assignment proceeds in increasing minor order, and a gap
 //! below an assigned minor is never filled.
 //!
@@ -103,7 +103,7 @@ impl MajorLine {
 ///
 /// Crate-internal, and the one lookup dispatch performs: it exists so that
 /// choosing an instrument costs one descent and no allocation
-/// (´[ROOT-alg:xchg:companion]´).
+/// (´[PEERNETWORK-alg:xchg:companion]´).
 #[derive(Debug)]
 pub(crate) struct Holding<'r> {
     pub(crate) ceiling: u64,
@@ -135,7 +135,7 @@ impl Registry {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "registry::Registry::new"
         ),
@@ -171,7 +171,7 @@ impl Registry {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "registry::Registry::lenient"
         ),
@@ -238,7 +238,7 @@ impl Registry {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "registry::Registry::acquire"
         ),
@@ -384,7 +384,7 @@ impl Registry {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "registry::Registry::refuse"
         ),
@@ -431,7 +431,7 @@ impl Registry {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "registry::Registry::ceiling"
         ),
@@ -467,7 +467,7 @@ impl Registry {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "registry::Registry::holds"
         ),
@@ -494,7 +494,7 @@ impl Registry {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "registry::Registry::holds_major"
         ),
@@ -528,7 +528,7 @@ impl Registry {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "registry::Registry::theory"
         ),
@@ -554,7 +554,7 @@ impl Registry {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "registry::Registry::minors"
         ),
@@ -600,7 +600,7 @@ impl Registry {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "registry::Registry::target"
         ),
@@ -667,7 +667,7 @@ impl Registry {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "registry::Registry::stamp"
         ),

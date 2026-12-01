@@ -5,7 +5,7 @@
 //! printer, and the check below diffs the two printed forms and reads the
 //! hunks: exactly two, one freeing the minor position of key 1 and one
 //! adding the base theory's wildcard. Anything else the derivation touched
-//! would appear as a third hunk (´[ROOT-alg:xchg:companion]´).
+//! would appear as a third hunk (´[PEERNETWORK-alg:xchg:companion]´).
 
 use pn_interchange::{Content, ContentKey, Document, Envelope, NamespaceLabel, Theory, Value, Version, satisfies_open};
 
@@ -270,7 +270,7 @@ fn every_content_key_keeps_its_type_and_its_requiredness() {
 /// The cut binds an optional key's type under tolerant validation: a
 /// document carrying a value outside the enumerated type at a known
 /// optional key is rejected, where the companion's wildcard would
-/// otherwise have readmitted it (´[ROOT-alg:xchg:companion]´). A conforming value
+/// otherwise have readmitted it (´[PEERNETWORK-alg:xchg:companion]´). A conforming value
 /// there still holds, and so does the key's absence.
 ///
 /// Claim: The cut makes a wrong value at a known optional key a rejection under tolerance, where a conforming value and an absent key still hold.

@@ -1,5 +1,5 @@
 //! Exact endpoint compositions and deterministic rational rounding.
-//! (´[ROOT-alg:design:transport]´)
+//! (´[PEERNETWORK-alg:design:transport]´)
 use super::Error;
 use nrz_cas::{Rational, enclosure::Interval, limits::Budget};
 

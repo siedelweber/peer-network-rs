@@ -810,7 +810,7 @@ fn verify_capture(level: &str, recipe: &str, sink: &std::path::Path, output: &st
         .as_array()
         .unwrap()
         .iter()
-        .find(|row| row["name"] == "actprofile__root__amend__decomposition__act_profile__started_operations")
+        .find(|row| row["name"] == "actprofile__peernetwork__amend__decomposition__act_profile__started_operations")
         .unwrap();
     assert_eq!(started["counter"], if recipe == "proposal" { 2 } else { 1 });
 }

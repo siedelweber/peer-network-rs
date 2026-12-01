@@ -8,7 +8,7 @@
 //! comparison are both questions about a *whole parsed theory*. Neither is
 //! answerable over a theory the crate could not parse. Parsing is
 //! therefore complete even where evaluation is not
-//! (´[ROOT-dec:xchg:cddl-coverage]´).
+//! (´[PEERNETWORK-dec:xchg:cddl-coverage]´).
 //!
 //! # The modules
 //!
@@ -99,7 +99,7 @@ impl Theory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::Theory::parse"
         ),
@@ -136,7 +136,7 @@ impl Theory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::Theory::source"
         ),
@@ -160,7 +160,7 @@ impl Theory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::Theory::label"
         ),
@@ -184,7 +184,7 @@ impl Theory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::Theory::coordinate"
         ),
@@ -210,7 +210,7 @@ impl Theory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::Theory::slots"
         ),
@@ -239,7 +239,7 @@ impl Theory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::Theory::slot"
         ),
@@ -269,7 +269,7 @@ impl Theory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::Theory::to_cddl"
         ),
@@ -300,7 +300,7 @@ impl Theory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::Theory::open_companion"
         ),
@@ -315,7 +315,7 @@ impl Theory {
     /// The report is computed, never enforced: a theory reaching a float
     /// through `any` is refused where it is acquired, and the report is
     /// what such a refusal carries. Nothing here changes what a document
-    /// satisfies (´[ROOT-dec:xchg:restraint-enforcement]´).
+    /// satisfies (´[PEERNETWORK-dec:xchg:restraint-enforcement]´).
     ///
     /// ```
     /// use pn_envelope::Theory;
@@ -333,7 +333,7 @@ impl Theory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::Theory::restraint"
         ),
@@ -384,7 +384,7 @@ impl<'a> KeySlot<'a> {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::KeySlot < 'a >::key"
         ),
@@ -412,7 +412,7 @@ impl<'a> KeySlot<'a> {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::KeySlot < 'a >::required"
         ),
@@ -445,7 +445,7 @@ impl<'a> KeySlot<'a> {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::KeySlot < 'a >::type_source"
         ),
@@ -468,7 +468,7 @@ impl<'a> KeySlot<'a> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "ENVELOPE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "theory::global"
     ),
@@ -522,7 +522,7 @@ impl BaseTheory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::BaseTheory::source"
         ),
@@ -544,7 +544,7 @@ impl BaseTheory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::BaseTheory::to_cddl"
         ),
@@ -562,7 +562,7 @@ impl BaseTheory {
     /// Read out of the parsed theory rather than from a copy of the pattern
     /// text, which is what lets the cross-check of the two label
     /// recognizers be a check and not a restatement
-    /// (´[ROOT-verif:xchg:label-pattern-crosscheck]´).
+    /// (´[PEERNETWORK-verif:xchg:label-pattern-crosscheck]´).
     #[cfg(test)]
     pub(crate) fn pattern_of(&self, rule: &str) -> Option<&XsdPattern> {
         let prepared = self.prepared.as_ref()?;
@@ -662,13 +662,13 @@ mod tests {
         /// The crate recognizes namespace labels twice by two independent
         /// routes — the ABNF scanner and the base theory's `.regexp` — and
         /// the two agreeing is a checkable fact
-        /// (`adr/010-interchange-design.md`, (´[ROOT-verif:xchg:label-pattern-crosscheck]´)). The pattern
+        /// (`adr/010-interchange-design.md`, (´[PEERNETWORK-verif:xchg:label-pattern-crosscheck]´)). The pattern
         /// is read out of the parsed base theory, so the check holds for
         /// whatever pattern the conventions ship.
         ///
         /// The full biconditional: the scanner accepts a near miss exactly
         /// when the pattern matches it. Anchored matching
-        /// (´[ROOT-dec:xchg:regexp-engine]´) is what lets it hold in both
+        /// (´[PEERNETWORK-dec:xchg:regexp-engine]´) is what lets it hold in both
         /// directions — an unanchored matcher would answer true for every
         /// near miss that merely *contains* a label, and only the forward
         /// half would survive.

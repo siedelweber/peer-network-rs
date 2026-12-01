@@ -1,7 +1,7 @@
 //! Caller-budgeted position projection of a borrowed admitted package.
 //! Nested declaration, policy, address and amount projections remain pinned to
 //! publication 1.0.0 for the life of this recipe, independently of later writers.
-//! (´[ROOT-amend:identity:result-position-recipe]´)
+//! (´[PEERNETWORK-amend:identity:result-position-recipe]´)
 
 use pn_epoch::publication::{AdmittedPackage, Frame};
 use pn_interchange::{Array, Bytes, EncodingError, EncodingUsage, Map, Text, TransferError, Value};
@@ -9,12 +9,12 @@ use pn_records::{Declaration, DeclarationContent, burn};
 use std::collections::BTreeSet;
 
 /// The admitted result-position recipe; no alternate framing is inferred.
-/// (´[ROOT-amend:identity:result-position-recipe]´)
+/// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
 pub const RECIPE: &str = "pn-host/result-position/v1";
 const TAG: &str = "PN-result-position-v1";
 
 /// The representation cause is retained without a partial position.
-/// (´[ROOT-amend:identity:result-position-recipe]´)
+/// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Representation {
     Encoding(EncodingError),
@@ -23,7 +23,7 @@ pub enum Representation {
 }
 
 /// Refusal leaves admission unchanged and produces no usable position.
-/// (´[ROOT-amend:identity:result-position-recipe]´)
+/// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
     InvalidPosition,
@@ -32,7 +32,7 @@ pub enum Error {
 }
 impl From<EncodingError> for Error {
     /// Wrap the exact public encoding refusal without repairing it.
-    /// (´[ROOT-amend:identity:result-position-recipe]´)
+    /// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
     /// Justified: Pure refusal wrapping inherits the budgeted position boundary; it grants no admission and allocates nothing.
     fn from(error: EncodingError) -> Self {
         Self::Representation(Representation::Encoding(error))
@@ -40,7 +40,7 @@ impl From<EncodingError> for Error {
 }
 impl From<TransferError> for Error {
     /// Wrap the exact public ownership-transfer refusal without repairing it.
-    /// (´[ROOT-amend:identity:result-position-recipe]´)
+    /// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
     /// Justified: Pure refusal wrapping inherits the budgeted position boundary; it grants no admission and allocates nothing.
     fn from(error: TransferError) -> Self {
         Self::Representation(Representation::Transfer(error))
@@ -51,7 +51,7 @@ impl From<TransferError> for Error {
 /// Construction of the retaining `AdmittedEpoch` remains outside this projection meter:
 /// that existing operation clones and re-encodes the complete disclosure.
 /// Observation and the caller's callback are outside the meter; no allocator census is claimed.
-/// (´[ROOT-amend:identity:result-position-recipe]´)
+/// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
 /// ```compile_fail
 /// fn from_decoded(value: pn_epoch::publication::disclosures::Disclosure) {
 ///     pn_host::position::Position::from_package(&value, None,
@@ -73,7 +73,7 @@ impl<'a> Position<'a> {
     /// on success and refusal. The caller sizes the ceiling to the complete supplied sets.
     /// No tag value or nonempty map occurs in this projection; nested publication forms
     /// are constructed directly under the meter, never by the allocating publication writer.
-    /// (´[ROOT-amend:identity:result-position-recipe]´)
+    /// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
     /// # Errors
     /// Invalid shape, acceptance or parent binding refuses `InvalidPosition`; unsupported
     /// recipes refuse `UnsupportedPositionRecipe`. `Representation` retains all four encoder
@@ -135,7 +135,7 @@ impl<'a> Position<'a> {
     }
 
     /// Borrow the fixed residue whose parent commitment names this whole ancestry.
-    /// (´[ROOT-amend:identity:result-position-recipe]´)
+    /// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
     /// Justified: Immutable projection access inherits the recorded position constructor.
     #[must_use]
     pub const fn residue(&self) -> &[u8; 32] {
@@ -143,7 +143,7 @@ impl<'a> Position<'a> {
     }
 
     /// Borrow the explicit parent, absent only for a first result above the initial marker.
-    /// (´[ROOT-amend:storage:admitted-event]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-event]´)
     /// Justified: Immutable projection access inherits the recorded position constructor.
     #[must_use]
     pub const fn parent(&self) -> Option<&[u8; 32]> {
@@ -151,7 +151,7 @@ impl<'a> Position<'a> {
     }
 
     /// Tree depth is independent of a future policy edition's local marker index.
-    /// (´[ROOT-amend:storage:admitted-event]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-event]´)
     /// Justified: Immutable projection access inherits the recorded position constructor.
     #[must_use]
     pub const fn depth(&self) -> u64 {
@@ -185,7 +185,7 @@ pub(crate) fn from_stored_spans(
 
 /// Complete package retention with result-qualified observation versions.
 /// This carrier is not accepted by either existing chain-store commit operation.
-/// (´[ROOT-amend:storage:admitted-correspondence]´)
+/// (´[PEERNETWORK-amend:storage:admitted-correspondence]´)
 #[derive(Debug)]
 pub struct Retained {
     inner: super::AdmittedEpoch,
@@ -224,14 +224,14 @@ impl Retained {
 
     /// Retain complete canonical bytes and selections after the position is computed.
     /// This construction clones and re-encodes outside the position projection's meter.
-    /// (´[ROOT-amend:storage:admitted-correspondence]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-correspondence]´)
     /// # Errors
     /// Preserves the existing carrier's codec, correspondence and representation refusals.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "admitted_result::position::Retained::from_position"
         ),
@@ -276,7 +276,7 @@ impl Retained {
     }
 
     /// Borrow the complete retained canonical package, without admission from bytes.
-    /// (´[ROOT-amend:storage:admitted-correspondence]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-correspondence]´)
     /// Justified: Immutable field access inherits the recorded retaining constructor.
     #[must_use]
     pub fn bytes(&self) -> &[u8] {
@@ -284,7 +284,7 @@ impl Retained {
     }
 
     /// Borrow exact result-qualified observations and dated declarations.
-    /// (´[ROOT-amend:storage:admitted-correspondence]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-correspondence]´)
     /// Justified: Immutable field access inherits the recorded retaining constructor.
     #[must_use]
     pub fn declarations(&self) -> &[super::DeclarationUse] {
@@ -292,7 +292,7 @@ impl Retained {
     }
 
     /// Borrow the original public scope, position, parent and depth without selecting a tip.
-    /// (´[ROOT-amend:storage:admitted-event]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-event]´)
     /// Justified: Immutable field access inherits the recorded retaining constructor.
     #[must_use]
     pub fn event(&self) -> (&super::EpochScope, &[u8; 32], Option<&[u8; 32]>, u64) {
@@ -300,14 +300,14 @@ impl Retained {
     }
 
     /// Borrow the original complete debit vintages for ancestor-relative comparison.
-    /// (´[ROOT-amend:storage:admitted-debits]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-debits]´)
     /// Justified: Immutable projection access inherits the caller-owned retaining constructor.
     pub(crate) fn debits(&self) -> &[super::DebitVintage] {
         &self.inner.debits
     }
 
     /// Compare the complete starting context without interpreting evidence as identity.
-    /// (´[ROOT-amend:storage:admitted-event]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-event]´)
     /// Justified: Allocation-free comparison of the caller-owned context inherits transaction observation.
     pub(crate) fn same_context(&self, other: &Self) -> bool {
         let (a, b) = (&self.context, &other.context);
@@ -319,7 +319,7 @@ impl Retained {
     }
 
     /// Preserve complete inherited bindings while allowing disclosure-only marker evidence.
-    /// (´[ROOT-amend:storage:admitted-event]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-event]´)
     /// Justified: Borrowed prefix comparison inherits transaction observation and constructs no carrier.
     pub(crate) fn extends(&self, parent: &Self) -> bool {
         if self.inner.bindings.len() < parent.inner.bindings.len() {
@@ -1167,7 +1167,7 @@ mod tests;
 struct Children(Vec<Value>);
 impl Drop for Children {
     /// Release partial public projection children through the allocation-free route.
-    /// (´[ROOT-amend:identity:result-position-recipe]´)
+    /// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
     /// Justified: Private cleanup inherits the budgeted position boundary; observation here would add teardown work outside its meter.
     fn drop(&mut self) {
         #[cfg(test)]
@@ -1178,7 +1178,7 @@ impl Drop for Children {
 struct Owned(Option<Value>);
 impl Drop for Owned {
     /// Release a complete public projection on success, refusal or unwinding.
-    /// (´[ROOT-amend:identity:result-position-recipe]´)
+    /// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
     /// Justified: Private cleanup inherits the budgeted position boundary; observation here would add teardown work outside its meter.
     fn drop(&mut self) {
         if let Some(value) = self.0.take() {
@@ -1195,7 +1195,7 @@ struct CombinedUsage<'a> {
 }
 impl Drop for CombinedUsage<'_> {
     /// Restore cumulative admitted usage when encoding returns or unwinds.
-    /// (´[ROOT-amend:identity:result-position-recipe]´)
+    /// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
     /// Justified: Private accounting inherits the budgeted position boundary and adds no allocation or independently admitted result.
     fn drop(&mut self) {
         // Both stages share a ceiling and each nonzero reservation consumes bytes.

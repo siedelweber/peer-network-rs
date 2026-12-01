@@ -1,5 +1,5 @@
 //! Separate scalar evidence fragments; structural consistency is not numerical evidence.
-//! (´[ROOT-rule:design:binary64-evidence]´)
+//! (´[PEERNETWORK-rule:design:binary64-evidence]´)
 
 use nrz_cas::{
     Rational,
@@ -8,86 +8,86 @@ use nrz_cas::{
 use std::cmp::Ordering;
 
 /// Closed structural refusal classes, without a mathematical sign.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
     /// The sign bit is set on zero.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     NegativeZero,
     /// The exponent is all ones.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     NonFinite,
     /// The exact rational spelling is not canonical and reduced.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Rational,
     /// A name is malformed, duplicated or out of order.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Name,
     /// An enclosure is reversed or empty.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Enclosure,
     /// A coordinate domain is reversed, empty or excludes a required point.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Domain,
     /// An index, input name, path or numeric leaf is unavailable.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Reference,
     /// The quantity list is not maximally shared first-occurrence post-order.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     CanonicalNodes,
     /// The adjustment flag or enclosure pair contradicts its predicate.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Adjustment,
     /// The predicate is incompatible with the required carrier form.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Predicate,
     /// A stated polarity disagrees with its enclosure or operational outcome.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Polarity,
     /// The non-rung test list disagrees with its outcome or polarity.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Tests,
     /// The rung grid or prefix has an invalid shape or descent.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     RungPrefix,
     /// The completed prefix lacks its terminal pass or continues after one.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     TerminalPass,
     /// The operational prefix skips an attempt or exhausts its grid.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     RefusalPrefix,
     /// The supplied public inputs differ from the expected inputs.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     OriginalInputs,
     /// The supplied enclosure pair differs from the expected pair.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     ActualEnclosure,
     /// The supplied expression, domain or hypotheses differ from the expected question.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Question,
     /// The requested consumer cannot use the supplied predicate or polarity.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Consumer,
     /// A declared arithmetic or representation bound is exhausted.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Resource,
 }
 
 /// A finite binary64 pattern with one spelling for zero.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Endpoint(u64);
 
 impl Endpoint {
     /// Refuse negative zero and every all-ones exponent without floating arithmetic.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     /// # Errors
     /// Returns the named pattern refusal.
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "binary64-endpoint-new",
             source_item = "binary64::Endpoint::new"
@@ -105,13 +105,13 @@ impl Endpoint {
     }
 
     /// The retained pattern, not a host floating value.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     #[must_use]
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "binary64-endpoint-bits",
             source_item = "binary64::Endpoint::bits"
@@ -164,7 +164,7 @@ impl Endpoint {
 
 impl Ord for Endpoint {
     /// Integer order of the exact dyadic values.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     /// Justified: Pure integer comparison of validated public endpoints inherits the enclosing checked carrier operation and records no second operation.
     fn cmp(&self, other: &Self) -> Ordering {
         self.key().cmp(&other.key())
@@ -172,7 +172,7 @@ impl Ord for Endpoint {
 }
 impl PartialOrd for Endpoint {
     /// Total finite order; no unordered floating value exists.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     /// Justified: Pure integer comparison of validated public endpoints inherits the enclosing checked carrier operation and records no second operation.
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
@@ -180,9 +180,9 @@ impl PartialOrd for Endpoint {
 }
 
 /// A canonical reduced rational pair, validated under the caller's arithmetic ceiling.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 /// Its derived order compares decimal text and serves node uniqueness only; numeric comparison uses exact rational arithmetic.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Fraction {
     numerator: String,
@@ -191,14 +191,14 @@ pub struct Fraction {
 
 impl Fraction {
     /// Check canonical decimal syntax and reduction without rounded conversion.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     /// # Errors
     /// Refuses noncanonical pairs or exhausted arithmetic ceilings.
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "binary64-fraction-new",
             source_item = "binary64::Fraction::new"
@@ -213,13 +213,13 @@ impl Fraction {
     }
 
     /// The exact two text members in their fixed order.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     #[must_use]
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "binary64-fraction-parts",
             source_item = "binary64::Fraction::parts"
@@ -252,7 +252,7 @@ impl Fraction {
 }
 
 /// A nonempty finite interval with explicit endpoint inclusion.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Enclosure {
     lower: Endpoint,
@@ -262,14 +262,14 @@ pub struct Enclosure {
 }
 impl Enclosure {
     /// Refuse reversed endpoints and open singletons.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     /// # Errors
     /// Returns the enclosure refusal for an empty interval.
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "binary64-enclosure-new",
             source_item = "binary64::Enclosure::new"
@@ -288,13 +288,13 @@ impl Enclosure {
         })
     }
     /// The four fixed members of the enclosure.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     #[must_use]
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "binary64-enclosure-parts",
             source_item = "binary64::Enclosure::parts"
@@ -322,7 +322,7 @@ impl Enclosure {
 }
 
 /// Exact public data; its constructor follows the source field's type.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Data {
     Rational(Fraction),
@@ -336,7 +336,7 @@ pub enum Data {
 }
 
 /// A path into an original numeric source field.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Path {
     Index(u64),
@@ -344,7 +344,7 @@ pub enum Path {
 }
 
 /// Closed mathematical syntax, with ordered children and no execution schedule.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Node {
     Input(String, Vec<Path>),
@@ -386,7 +386,7 @@ impl Node {
 }
 
 /// Original source bytes and their separately retained interpretation.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Input {
     pub name: String,
@@ -394,7 +394,7 @@ pub struct Input {
     pub value: Data,
 }
 /// One coordinate of the complete original domain.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Coordinate {
     pub name: String,
@@ -404,7 +404,7 @@ pub struct Coordinate {
     pub upper_included: bool,
 }
 /// A hypothesis relation, retaining its declared position.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Relation {
     Equal,
@@ -412,7 +412,7 @@ pub enum Relation {
     AtMost,
 }
 /// A relation between two quantity nodes, not a proof of domain feasibility.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Hypothesis {
     pub relation: Relation,
@@ -420,7 +420,7 @@ pub struct Hypothesis {
     pub right: u64,
 }
 /// Original mathematical question, compared as a complete value.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Question {
     pub nodes: Vec<Node>,
@@ -430,7 +430,7 @@ pub struct Question {
     pub hypotheses: Vec<Hypothesis>,
 }
 /// Closed comparison predicates; membership alone has no rational threshold.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Predicate {
     Membership,
@@ -441,7 +441,7 @@ pub enum Predicate {
     Greater(Fraction),
 }
 /// Mathematical sign, separate from operational outcome.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Polarity {
     Proposition,
@@ -449,7 +449,7 @@ pub enum Polarity {
     Uncertified,
 }
 /// Consumer role; this code grants no authority to adjust a question.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Consumer {
     Free,
@@ -461,7 +461,7 @@ pub enum Consumer {
     Local,
 }
 /// Operational results never imply mathematical negation.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
     Completed,
@@ -473,7 +473,7 @@ pub enum Outcome {
     Interrupted,
 }
 /// One completed interval test; refusal creates no interval.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Test {
     pub subject: Option<u64>,
@@ -481,7 +481,7 @@ pub struct Test {
     pub result: Polarity,
 }
 /// One completed rung, with explicit consecutive grid and test indices.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Row {
     pub grid: u64,
@@ -489,7 +489,7 @@ pub struct Row {
     pub result: Polarity,
 }
 /// The candidate grid and its complete attempted prefix.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Rungs {
     pub coordinate: u64,
@@ -497,7 +497,7 @@ pub struct Rungs {
     pub rows: Vec<Row>,
 }
 /// Untrusted typed members awaiting structural validation; no evidence capability.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Fields {
     pub question: Question,
@@ -511,12 +511,12 @@ pub struct Fields {
     pub outcome: Outcome,
 }
 /// Structurally consistent supplied intervals, never an admission or soundness proof.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Carrier(Fields);
 
 /// Independently fixed consumer question and permitted result, never read from the carrier.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Expected {
     pub question: Question,
@@ -551,14 +551,14 @@ fn index(value: u64, len: usize) -> Result<usize, Error> {
 
 impl Carrier {
     /// Validate the closed carrier and interval implications under explicit arithmetic limits.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     /// # Errors
     /// Returns a named structural refusal or a resource refusal, never a sign.
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "binary64-carrier-new",
             source_item = "binary64::Carrier::new"
@@ -572,13 +572,13 @@ impl Carrier {
         Ok(Self(fields))
     }
     /// Immutable checked members; their intervals remain unproved assertions.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     #[must_use]
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "binary64-carrier-fields",
             source_item = "binary64::Carrier::fields"
@@ -590,14 +590,14 @@ impl Carrier {
     }
 
     /// Compare the complete independent question; success proves binding, not interval soundness.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     /// # Errors
     /// Refuses substitutions of inputs, context, target, sign or consumer permission.
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "binary64-carrier-bind",
             source_item = "binary64::Carrier::bind"
@@ -897,157 +897,157 @@ fn validate_rungs(fields: &Fields, budget: &mut Budget) -> Result<(), Error> {
 }
 
 /// Distinct structural refusals of the second edition, in the declared validation levels.
-/// (´[ROOT-dec:design:rung-anchor-representation]´)
+/// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ErrorV2 {
     /// An unchanged question, endpoint or arithmetic rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     Shared(Error),
     /// The adjustment rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     Adjustment,
     /// The after pass rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     AfterPass,
     /// The anchor pass rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     AnchorPass,
     /// The anchor polarity rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     AnchorPolarity,
     /// The anchor row rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     AnchorRow,
     /// The cause rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     Cause,
     /// The complete operational rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     CompleteOperational,
     /// The consumer polarity rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     ConsumerPolarity,
     /// The consumer predicate rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     ConsumerPredicate,
     /// The coordinate rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     Coordinate,
     /// The empty grid rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     EmptyGrid,
     /// The fixed predicate rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     FixedPredicate,
     /// The grid descent rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     GridDescent,
     /// The grid lower rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     GridLower,
     /// The grid lower open rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     GridLowerOpen,
     /// The grid upper rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     GridUpper,
     /// The grid upper open rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     GridUpperOpen,
     /// The grid zero rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     GridZero,
     /// The incomplete anchor rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     IncompleteAnchor,
     /// The lower fence rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     LowerFence,
     /// The membership enclosures rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     MembershipEnclosures,
     /// The missing pass rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     MissingPass,
     /// The missing rungs rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     MissingRungs,
     /// The missing test rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     MissingTest,
     /// The negative grid rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     NegativeGrid,
     /// The non rung anchor rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     NonRungAnchor,
     /// The non rung data rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     NonRungData,
     /// The operational pass rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     OperationalPass,
     /// The operational polarity rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     OperationalPolarity,
     /// The operational tests rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     OperationalTests,
     /// The pass polarity rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     PassPolarity,
     /// The row index rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     RowIndex,
     /// The row result rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     RowResult,
     /// The rung adjustment rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     RungAdjustment,
     /// The rung enclosures rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     RungEnclosures,
     /// The rung predicate rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     RungPredicate,
     /// The rung threshold rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     RungThreshold,
     /// The single count rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     SingleCount,
     /// The single polarity rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     SinglePolarity,
     /// The single subject rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     SingleSubject,
     /// The subject rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     Subject,
     /// The test count rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     TestCount,
     /// The test index rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     TestIndex,
     /// The test verdict rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     TestVerdict,
     /// The threshold adjustment rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     ThresholdAdjustment,
     /// The threshold enclosures rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     ThresholdEnclosures,
     /// The upper fence rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     UpperFence,
 }
 
 /// Edition-two ending; an operational cause is checked after the completed rows.
-/// (´[ROOT-dec:design:rung-anchor-representation]´)
+/// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ending {
     Complete,
@@ -1056,7 +1056,7 @@ pub enum Ending {
 }
 
 /// Untrusted edition-two members, separate from the preserved first edition.
-/// (´[ROOT-dec:design:rung-anchor-representation]´)
+/// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FieldsV2 {
     pub question: Question,
@@ -1071,20 +1071,20 @@ pub struct FieldsV2 {
 }
 
 /// Validated positive attempts and their ending; no soundness or admission capability.
-/// (´[ROOT-dec:design:rung-anchor-representation]´)
+/// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CarrierV2(FieldsV2);
 
 impl CarrierV2 {
     /// Check edition-two members in the declared outermost-first order.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     /// # Errors
     /// Returns the first structural refusal or exhausted arithmetic budget.
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "binary64-carrier-v2-new",
             source_item = "binary64::CarrierV2::new"
@@ -1099,13 +1099,13 @@ impl CarrierV2 {
     }
 
     /// Read checked members without assigning numerical evidence.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     #[must_use]
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "binary64-carrier-v2-fields",
             source_item = "binary64::CarrierV2::fields"
@@ -1345,7 +1345,7 @@ fn validate_v2_single(f: &FieldsV2, view: &Fields, budget: &mut Budget) -> Resul
 }
 
 /// Independently supplied second-edition question and permissions; no soundness claim.
-/// (´[ROOT-dec:design:rung-anchor-representation]´)
+/// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExpectedV2 {
     pub question: Question,
@@ -1359,14 +1359,14 @@ pub struct ExpectedV2 {
 
 impl CarrierV2 {
     /// Bind the complete independently supplied question without evaluating its interval.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     /// # Errors
     /// Refuses a substituted question, enclosure, polarity, permission or grid.
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "binary64-carrier-v2-bind",
             source_item = "binary64::CarrierV2::bind"

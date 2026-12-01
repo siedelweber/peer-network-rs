@@ -1,5 +1,5 @@
 //! Outward decisions for the reference controller, without an exact-price substitution.
-//! (´[ROOT-rule:design:reference-wall-branches]´)
+//! (´[PEERNETWORK-rule:design:reference-wall-branches]´)
 
 use super::{Error, positive, range};
 use nrz_cas::{Rational, limits::Budget};

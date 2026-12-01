@@ -205,14 +205,14 @@ impl Credential {
         name = "amend:crypto:secret-home",
         fields(
             execution_owner = "SECRETHOME",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:secret-home",
             source_item = "delivery::Credential::deliver_password"
         ),
         ret
     )]
     // Caveat: The checked password region is lent only to its named pipe until the write loop returns; the kernel copies accepted bytes into receiver custody and cannot accept a Home.
-    // (´[ROOT-cav:observe:secret-home-password-pipe]´)
+    // (´[PEERNETWORK-cav:observe:secret-home-password-pipe]´)
     // Justified: This typed delivery is the sole password-to-kernel exit.
     #[allow(clippy::disallowed_methods)]
     pub fn deliver_password(&mut self, mut receiver: PasswordReceiver) -> Result<usize, DeliveryError> {
@@ -220,7 +220,7 @@ impl Credential {
             accepted: 0,
             kind: DeliveryFailure::Home,
         })?;
-        write_protected /* (´[ROOT-cav:observe:secret-home-password-pipe]´) */ (&mut receiver.0, &bytes[..super::PASSWORD_LENGTH])
+        write_protected /* (´[PEERNETWORK-cav:observe:secret-home-password-pipe]´) */ (&mut receiver.0, &bytes[..super::PASSWORD_LENGTH])
     }
 
     /// Consume only the verifier receiver and deliver the exact protected verifier.
@@ -231,14 +231,14 @@ impl Credential {
         name = "amend:crypto:secret-home",
         fields(
             execution_owner = "SECRETHOME",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:secret-home",
             source_item = "delivery::Credential::deliver_verifier"
         ),
         ret
     )]
     // Caveat: The checked verifier region is lent only to its named pipe until the write loop returns; the kernel copies accepted verifier bytes into sealer custody and cannot accept a Home.
-    // (´[ROOT-cav:observe:secret-home-verifier-pipe]´)
+    // (´[PEERNETWORK-cav:observe:secret-home-verifier-pipe]´)
     // Justified: This typed delivery is the sole verifier-to-kernel exit.
     #[allow(clippy::disallowed_methods)]
     pub fn deliver_verifier(&mut self, mut receiver: VerifierReceiver) -> Result<usize, DeliveryError> {
@@ -246,7 +246,7 @@ impl Credential {
             accepted: 0,
             kind: DeliveryFailure::Home,
         })?;
-        write_protected /* (´[ROOT-cav:observe:secret-home-verifier-pipe]´) */ (&mut receiver.0, &bytes[..pn_credential_derivation::VERIFIER_LENGTH])
+        write_protected /* (´[PEERNETWORK-cav:observe:secret-home-verifier-pipe]´) */ (&mut receiver.0, &bytes[..pn_credential_derivation::VERIFIER_LENGTH])
     }
 }
 

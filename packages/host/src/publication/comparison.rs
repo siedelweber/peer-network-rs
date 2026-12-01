@@ -1,5 +1,5 @@
 //! Explicit comparison fragments, never publication or numerical admission.
-//! (´[ROOT-dec:design:comparison-verdict-record]´)
+//! (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 
 use super::wire::{Context, Wire, array};
 use pn_interchange::{CanonicalUsage, DecodeError, TransportLimits, TransportUsage, Value};
@@ -13,7 +13,7 @@ use pn_records::{
 };
 
 /// Mandatory byte-reader and exact-arithmetic reconstruction ceilings.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Debug)]
 pub struct Limits {
     pub transport: TransportLimits,
@@ -21,7 +21,7 @@ pub struct Limits {
 }
 
 /// Independent original question and binding, with optional checked defining evidence.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Debug)]
 pub struct Request<'a> {
     pub question: &'a Question,
@@ -30,41 +30,41 @@ pub struct Request<'a> {
 }
 
 /// Structural fragment refusal, never a mathematical verdict.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Debug)]
 pub enum Error {
     /// Existing canonical reader refused the spelling.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Canonical(DecodeError),
     /// A caller-declared representation or arithmetic ceiling was exhausted.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Resource,
     /// A tag is not part of a comparison fragment.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Tag,
     /// A floating item is not an exact rational endpoint.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Float,
     /// The explicitly selected edition does not match.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Edition,
     /// An array does not have its exact stated arity.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Arity,
     /// A member has the wrong item kind.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Member,
     /// The result constructor is outside the closed three.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Constructor,
     /// An exact rational pair is not canonical.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Number,
     /// An inherited publication field projection refused.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Projection(super::Error),
     /// The records validator refused its first semantic clause.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Record(pn_records::numerics::comparison::Error),
 }
 
@@ -274,14 +274,14 @@ pub(super) fn ridge_value(record: &ComparisonRecordV2, context: &mut Context<'_>
 }
 
 /// Decode only the explicitly selected second-edition floor fragment.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 /// # Errors
 /// Returns canonical, framing or first records refusal; decoding grants no admission.
 #[tracing::instrument(
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "comparison-floor-decode",
         source_item = "publication::comparison::decode_floor"
@@ -308,14 +308,14 @@ pub fn decode_floor(
 }
 
 /// Encode the explicitly selected second-edition floor fragment after validation.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 /// # Errors
 /// Refuses inconsistent fields or exhausted supplied ceilings.
 #[tracing::instrument(
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "comparison-floor-encode",
         source_item = "publication::comparison::encode_floor"
@@ -342,14 +342,14 @@ pub fn encode_floor(
 }
 
 /// Decode only the explicitly selected ridge fragment with a nested second edition.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 /// # Errors
 /// Refuses inherited projections, outer binding or the first nested clause.
 #[tracing::instrument(
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "comparison-ridge-decode",
         source_item = "publication::comparison::decode_ridge"
@@ -380,14 +380,14 @@ pub fn decode_ridge(
 }
 
 /// Encode retained ridge projections without switching any publication producer.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 /// # Errors
 /// Refuses inconsistent context, projections or exhausted supplied ceilings.
 #[tracing::instrument(
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "comparison-ridge-encode",
         source_item = "publication::comparison::encode_ridge"

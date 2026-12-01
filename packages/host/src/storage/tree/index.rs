@@ -1,5 +1,5 @@
 //! Ordered memory indexes with explicit node reservations before publication.
-//! (´[ROOT-amend:storage:admitted-transaction]´)
+//! (´[PEERNETWORK-amend:storage:admitted-transaction]´)
 
 use super::{Error, Meter};
 
@@ -23,7 +23,7 @@ pub(super) struct Index<K, V> {
 }
 impl<K, V> Default for Index<K, V> {
     /// Construct an empty private index without a reservation or stored content.
-    /// (´[ROOT-amend:storage:admitted-transaction]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-transaction]´)
     /// Justified: Empty structural construction inherits the tree operation; it has no input or allocation.
     fn default() -> Self {
         Self { root: None, length: 0 }

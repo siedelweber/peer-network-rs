@@ -39,7 +39,7 @@ pub struct CompiledState {
 }
 
 /// Derive every compiler output from the same verified package and writing vintages.
-/// (´[ROOT-sig:design:epoch]´)
+/// (´[PEERNETWORK-sig:design:epoch]´)
 /// The public formation verifier must be deterministic. This computes no equilibrium,
 /// certificate admission, next price or storage write. Irrational magnitudes remain holds.
 /// # Errors
@@ -48,7 +48,7 @@ pub struct CompiledState {
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "compiler::compact::compile_final_state"
     ),
@@ -72,14 +72,14 @@ pub fn compile_final_state(
 
 /// Compile checked proposed causes through the same structural and numerical derivation.
 /// The retained source remains a candidate and supplies no publication authority.
-/// (´[ROOT-alg:design:admission]´)
+/// (´[PEERNETWORK-alg:design:admission]´)
 /// # Errors
 /// Refuses any formation, ledger, support or bounded arithmetic defect atomically.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "compiler::compact::compile_candidate"
     ),
@@ -175,7 +175,7 @@ impl CompiledState {
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "compiler::compact::compile_admitted"
     ),

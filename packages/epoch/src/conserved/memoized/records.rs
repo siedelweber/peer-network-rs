@@ -1,12 +1,12 @@
 //! Ordered evidence for the frozen conserved map and its projected residual.
-//! (´[ROOT-alg:design:residual]´)
+//! (´[PEERNETWORK-alg:design:residual]´)
 
 use pn_records::{primitive::PrimitiveRecord, solve::Bounds};
 use std::collections::BTreeMap;
 
 /// A map's original point, ordered scalar premises and outward dyadic composition.
 /// Work is the producer's consumption; replay measures its own independent consumption.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MapRecord {
     pub edition: pn_records::DeclarationId,
@@ -26,7 +26,7 @@ pub struct MapRecord {
 
 /// The rational proposal prefix and final certified map remain separately accounted.
 /// These carriers grant no authority until the frozen-package checker accepts them.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SolveRecord {
     pub fence: pn_records::solve::Evidence,
@@ -38,7 +38,7 @@ pub struct SolveRecord {
 }
 
 /// One declared precision's complete proposal prefix and residual construction.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResidualRound {
     pub proposals: Vec<MapRecord>,
@@ -52,7 +52,7 @@ pub struct ResidualRound {
 }
 
 /// Original operands and the bounded plan's measured result, before any exact fallback.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScalarRecord {
     pub input: ScalarInput,
@@ -60,7 +60,7 @@ pub struct ScalarRecord {
     pub work: u64,
 }
 /// Activation and hop-power requests retain different original input theories.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ScalarInput {
     Activation(pn_graph::numeric::activation::Request),
@@ -71,7 +71,7 @@ pub enum ScalarInput {
 }
 
 /// Exact request lookups in this pass, independently reproduced by replay.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MemoStats {
     pub hits: u64,

@@ -1,5 +1,5 @@
 //! Supplied-fact preparation and the pure control lifecycle.
-//! (´[ROOT-amend:api:health-lifecycle]´) (´[ROOT-amend:api:node-package]´)
+//! (´[PEERNETWORK-amend:api:health-lifecycle]´) (´[PEERNETWORK-amend:api:node-package]´)
 
 use crate::{EntryError, ExecutionContext};
 use pn_interchange::{EncodingUsage, Map, Text, TransportLimits, TransportMessage, TransportUsage, Value};
@@ -13,7 +13,7 @@ const REGISTER_PREFIX: &str = ";register=org.peer-network.test.api-control-regis
 const MAX_EDITION_BYTES: usize = SCHEMA_PREFIX.len() + REGISTER_PREFIX.len() + 6 * 20 + 4;
 const START_QUERY: &str = "mutation { start { ready edition failure } }";
 
-/// The two public edition-delivery forms. (´[ROOT-amend:api:health-lifecycle]´)
+/// The two public edition-delivery forms. (´[PEERNETWORK-amend:api:health-lifecycle]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EditionSource {
     /// The public environment value was supplied.
@@ -23,7 +23,7 @@ pub enum EditionSource {
 }
 
 /// Supplied public and protected-capability validity facts; the process adapter owns their acquisition.
-/// (´[ROOT-amend:api:health-lifecycle]´)
+/// (´[PEERNETWORK-amend:api:health-lifecycle]´)
 // Justified: These independent supplied facts represent distinct public presence and endpoint checks without adding another public support type.
 #[expect(clippy::struct_excessive_bools)]
 pub struct PreparationFacts<'a> {
@@ -75,7 +75,7 @@ impl std::fmt::Debug for PreparationFacts<'_> {
 }
 
 /// A fixed public reason for a preparation refusal.
-/// (´[ROOT-amend:api:health-lifecycle]´)
+/// (´[PEERNETWORK-amend:api:health-lifecycle]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreparationRefusal {
     /// The argument grammar was not admitted.
@@ -92,7 +92,7 @@ pub enum PreparationRefusal {
 
 /// A checked public selection with the empty credential barrier established.
 /// It conveys no resolver, limits, artifact, or completion authority.
-/// (´[ROOT-amend:api:node-package]´)
+/// (´[PEERNETWORK-amend:api:node-package]´)
 #[derive(Debug)]
 pub struct CheckedBootstrap {
     edition: String,
@@ -101,7 +101,7 @@ pub struct CheckedBootstrap {
 
 impl CheckedBootstrap {
     /// Check the supplied start facts before any worker or dispatch can be requested.
-    /// (´[ROOT-amend:api:health-lifecycle]´)
+    /// (´[PEERNETWORK-amend:api:health-lifecycle]´)
     ///
     /// # Errors
     /// Returns a public usage reason for an invalid command, selection, reserved input, or endpoint.
@@ -110,7 +110,7 @@ impl CheckedBootstrap {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "lifecycle::CheckedBootstrap::new"
         )
@@ -133,7 +133,7 @@ impl CheckedBootstrap {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "lifecycle::CheckedBootstrap::edition"
         )
@@ -149,7 +149,7 @@ impl CheckedBootstrap {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "lifecycle::CheckedBootstrap::source"
         )
@@ -160,7 +160,7 @@ impl CheckedBootstrap {
 }
 
 /// The public inspection result; support is false until both assigned artifacts exist.
-/// (´[ROOT-amend:api:health-lifecycle]´)
+/// (´[PEERNETWORK-amend:api:health-lifecycle]´)
 #[derive(Debug)]
 pub struct EditionInspection {
     edition: String,
@@ -178,7 +178,7 @@ impl EditionInspection {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "lifecycle::EditionInspection::new"
         )
@@ -202,7 +202,7 @@ impl EditionInspection {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "lifecycle::EditionInspection::edition"
         )
@@ -218,7 +218,7 @@ impl EditionInspection {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "lifecycle::EditionInspection::source"
         )
@@ -234,7 +234,7 @@ impl EditionInspection {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "lifecycle::EditionInspection::supported"
         )
@@ -324,7 +324,7 @@ fn notification(facts: &PreparationFacts<'_>) -> Result<(), PreparationRefusal> 
 }
 
 /// Closed lifecycle states, inspected but never assigned by an adapter.
-/// (´[ROOT-amend:api:health-lifecycle]´)
+/// (´[PEERNETWORK-amend:api:health-lifecycle]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
     /// Captured origin only.
@@ -358,12 +358,12 @@ pub enum State {
 }
 
 /// A programming-error refusal with no state change or effect request.
-/// (´[ROOT-amend:api:node-package]´)
+/// (´[PEERNETWORK-amend:api:node-package]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TransitionRefused;
 
 /// Fixed public command causes retained without private adapter values.
-/// (´[ROOT-amend:api:health-lifecycle]´)
+/// (´[PEERNETWORK-amend:api:health-lifecycle]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cause {
     /// A graceful stop before readiness.
@@ -394,7 +394,7 @@ pub enum Cause {
 }
 
 /// A finite supplied fact for one transition; effects are reported separately.
-/// (´[ROOT-amend:api:node-package]´)
+/// (´[PEERNETWORK-amend:api:node-package]´)
 #[derive(Debug)]
 pub enum Event {
     /// Enter synchronous preparation at the supplied monotonic instant.
@@ -455,7 +455,7 @@ impl Event {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "lifecycle::Event::supported_signal"
         )
@@ -466,7 +466,7 @@ impl Event {
 }
 
 /// An adapter effect request; inspecting it performs no effect.
-/// (´[ROOT-amend:api:node-package]´)
+/// (´[PEERNETWORK-amend:api:node-package]´)
 #[derive(Debug)]
 pub enum Action {
     /// Attempt shared observation installation once.
@@ -500,7 +500,7 @@ pub enum Action {
 }
 
 /// Bounded public output selected by the controller; the binary owns JSON serialization.
-/// (´[ROOT-amend:api:health-lifecycle]´)
+/// (´[PEERNETWORK-amend:api:health-lifecycle]´)
 #[derive(Debug)]
 pub enum PublicOutput {
     /// The edition inspection object's exact member order is edition, source, supported.
@@ -529,7 +529,7 @@ pub(crate) struct Caps {
 
 /// Opaque owner of the finite state and its retained cause and deadlines.
 /// It never reads the process environment or executes an action.
-/// (´[ROOT-amend:api:node-package]´)
+/// (´[PEERNETWORK-amend:api:node-package]´)
 #[derive(Debug)]
 // Justified: Each Boolean tracks a different phase or one-time effect in the decided closed lifecycle table.
 #[expect(clippy::struct_excessive_bools)]
@@ -568,7 +568,7 @@ impl Controller {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "lifecycle::Controller::new"
         )
@@ -611,7 +611,7 @@ impl Controller {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "lifecycle::Controller::state"
         )
@@ -622,14 +622,14 @@ impl Controller {
 
     /// Inspect active absolute startup, stopping and cancellation-drain deadlines.
     /// Values use the supplied monotonic nanosecond timeline and inspection performs no effect.
-    /// (´[ROOT-amend:api:health-lifecycle]´)
+    /// (´[PEERNETWORK-amend:api:health-lifecycle]´)
     #[must_use]
     #[tracing::instrument(
         name = "rule:observe:spans",
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "lifecycle::Controller::active_deadlines"
         )
@@ -659,7 +659,7 @@ impl Controller {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "lifecycle::Controller::construct_context"
         )
@@ -711,7 +711,7 @@ impl Controller {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "lifecycle::Controller::advance"
         )

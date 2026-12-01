@@ -1,5 +1,5 @@
 //! Complete snapshot reconciliation over independently collected tree domains.
-//! (´[ROOT-amend:storage:tree-audit]´)
+//! (´[PEERNETWORK-amend:storage:tree-audit]´)
 
 use super::{Closure, Error, Generation, Identity, Meter, coordinate, unqualified};
 use crate::storage::{DebitVintage, DeclarationUse, EpochScope, ReadBudget, StorageError, Version};
@@ -14,7 +14,7 @@ pub(super) mod server;
 mod tests;
 
 /// Explicit ceilings for a complete audit invocation.
-/// (´[ROOT-amend:storage:tree-audit]´)
+/// (´[PEERNETWORK-amend:storage:tree-audit]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AuditBudget {
     pub page_rows: usize,
@@ -25,7 +25,7 @@ pub struct AuditBudget {
 }
 
 /// Cumulative work and logical retention consumed by one audit attempt.
-/// (´[ROOT-amend:storage:tree-audit]´)
+/// (´[PEERNETWORK-amend:storage:tree-audit]´)
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AuditUsage {
     pub rows: usize,
@@ -36,7 +36,7 @@ pub struct AuditUsage {
 }
 
 /// An owned diagnostic with borrowed, allocation-free scalar inspection.
-/// (´[ROOT-amend:storage:tree-audit]´)
+/// (´[PEERNETWORK-amend:storage:tree-audit]´)
 #[derive(Clone, PartialEq, Eq)]
 pub struct AuditLocation {
     state: LocationState,
@@ -245,7 +245,7 @@ impl<'a> AuditSite<'a> {
 }
 
 /// A tree refusal or an allocator refusal after admitted capacity.
-/// (´[ROOT-amend:storage:tree-audit]´)
+/// (´[PEERNETWORK-amend:storage:tree-audit]´)
 #[derive(Debug, PartialEq, Eq)]
 pub enum AuditFailure {
     Refused { error: Error, location: AuditLocation },
@@ -254,7 +254,7 @@ pub enum AuditFailure {
 
 /// Owned complete logical state of one audited snapshot.
 /// The value tree is an inspection view, not an admitted external encoding.
-/// (´[ROOT-amend:storage:tree-audit]´)
+/// (´[PEERNETWORK-amend:storage:tree-audit]´)
 #[derive(Debug, PartialEq, Eq)]
 pub struct AuditInventory {
     tree: Value,
@@ -268,7 +268,7 @@ pub struct AuditInventory {
 
 impl AuditInventory {
     /// Borrow the complete logical field tree in its decided order.
-    /// (´[ROOT-amend:storage:tree-audit]´)
+    /// (´[PEERNETWORK-amend:storage:tree-audit]´)
     #[doc = "Justified: Immutable audit inventory inspection inherits the enclosing audit observation."]
     #[must_use]
     pub fn fields(&self) -> &Value {
@@ -276,7 +276,7 @@ impl AuditInventory {
     }
 
     /// Observe the four collection counts and the logical byte and slot totals.
-    /// (´[ROOT-amend:storage:tree-audit]´)
+    /// (´[PEERNETWORK-amend:storage:tree-audit]´)
     #[doc = "Justified: Immutable audit inventory inspection inherits the enclosing audit observation."]
     #[must_use]
     pub const fn counts(&self) -> (usize, usize, usize, usize, usize, usize) {

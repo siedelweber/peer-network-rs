@@ -1,5 +1,5 @@
 //! Complete selected-use and debit correspondence on borrowed strict-validation spans.
-//! (´[ROOT-amend:storage:admitted-correspondence]´)
+//! (´[PEERNETWORK-amend:storage:admitted-correspondence]´)
 use super::super::Selected;
 use super::{
     EpochScope, Error, Family, Header, Meter, Scope, ServerDebit, ServerSelection, StorageError, content, decimal, fields,

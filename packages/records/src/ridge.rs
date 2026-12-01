@@ -1,5 +1,5 @@
 //! Defining inputs and untrusted evidence for the clean elasticity ridge.
-//! (´[ROOT-alg:design:binding-ridge]´)
+//! (´[PEERNETWORK-alg:design:binding-ridge]´)
 
 use crate::{
     numerics::{Floor, FloorComparison},
@@ -7,7 +7,7 @@ use crate::{
 };
 
 /// Closed formula identity, checked before any numerical evaluation.
-/// (´[ROOT-alg:design:binding-ridge]´)
+/// (´[PEERNETWORK-alg:design:binding-ridge]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Definition {
     pub schema: String,
@@ -17,7 +17,7 @@ pub struct Definition {
 }
 
 /// Declared bracket, complete-cover subdivision ceiling and independent Work limits.
-/// (´[ROOT-alg:design:binding-ridge]´)
+/// (´[PEERNETWORK-alg:design:binding-ridge]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Inputs {
     pub definition: Definition,
@@ -28,7 +28,7 @@ pub struct Inputs {
 }
 
 /// Retained attempted queries and full concavity cover; absence of an image is indecisive.
-/// (´[ROOT-alg:design:binding-ridge]´)
+/// (´[PEERNETWORK-alg:design:binding-ridge]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Record {
     pub input: Inputs,
@@ -40,7 +40,7 @@ pub struct Record {
 
 /// Either an exact rational wall or identity with the checked defining ridge.
 /// The defining alternative is not a rational charge representation.
-/// (´[ROOT-alg:design:binding-ridge]´)
+/// (´[PEERNETWORK-alg:design:binding-ridge]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Wall {
     Rational(String),
@@ -48,7 +48,7 @@ pub enum Wall {
 }
 
 /// Untrusted floor comparison, retaining every attempted precision and attachment.
-/// (´[ROOT-alg:design:binding-ridge]´)
+/// (´[PEERNETWORK-alg:design:binding-ridge]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ComparisonRecord {
     pub wall: Wall,
@@ -59,7 +59,7 @@ pub struct ComparisonRecord {
 }
 
 /// Untrusted defining evidence for a rational charge, never a graph authority carrier.
-/// (´[ROOT-rule:design:ridge-charge-contract]´)
+/// (´[PEERNETWORK-rule:design:ridge-charge-contract]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChargeEvidence {
     pub analytic_premises: String,
@@ -74,10 +74,10 @@ pub struct ChargeEvidence {
 /// it does not authorize a charge or turn an absent image into a floor.
 /// Only the graph kernel replay implementation is admitted by the current design.
 /// Implementing this trait does not mechanically establish that obligation.
-/// (´[ROOT-rule:design:ridge-charge-contract]´)
+/// (´[PEERNETWORK-rule:design:ridge-charge-contract]´)
 pub trait ChargeVerifier: std::fmt::Debug {
     /// Replay untrusted defining evidence in a fresh bounded context.
-    /// (´[ROOT-rule:design:ridge-charge-contract]´)
+    /// (´[PEERNETWORK-rule:design:ridge-charge-contract]´)
     /// # Errors
     /// Refuses malformed, substituted or unchecked evidence and operational exhaustion.
     fn replay(&self, evidence: &ChargeEvidence) -> Result<(), crate::numerics::NumericError>;

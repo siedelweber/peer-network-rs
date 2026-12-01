@@ -3,7 +3,7 @@
 //! The rows the design sizes: legal additions, illegal widening, relaxed
 //! and tightened requiredness, a changed type, a dropped key, a required
 //! new key, and the rule-rename case that the ruled literal reading of type
-//! identity makes a major boundary (´[ROOT-tab:xchg:test-sizing]´).
+//! identity makes a major boundary (´[PEERNETWORK-tab:xchg:test-sizing]´).
 
 use pn_envelope::{Inclusion, InclusionBreach, Theory, TheoryError, check_inclusion};
 
@@ -292,7 +292,7 @@ fn every_breach_is_reported_in_key_order() {
 /// definitions standing behind both names, is no additive minor. The cost
 /// is deliberate — it calls a rename a major boundary, which is stricter
 /// than the invariant's intent and conservative in the safe direction
-/// (´[ROOT-dec:xchg:type-identity]´).
+/// (´[PEERNETWORK-dec:xchg:type-identity]´).
 ///
 /// Claim: A pure rule rename is a breach, type identity being read literally.
 /// ´claim:inclusion:a-pure-rule-rename-is-a-breach´

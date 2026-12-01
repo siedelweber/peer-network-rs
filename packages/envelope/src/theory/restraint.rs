@@ -8,7 +8,7 @@
 //! admits. This module makes that machine-visible — it *computes* where a
 //! theory reaches such a value and how, and enforces nothing: refusing a
 //! theory that reaches one without naming it is acquisition's act
-//! (´[ROOT-sig:xchg:restraint-api]´).
+//! (´[PEERNETWORK-sig:xchg:restraint-api]´).
 //!
 //! # What separates a provision from a reach
 //!
@@ -115,7 +115,7 @@ impl RestraintReport {
     /// theory that reaches nothing restrained at all is restrained
     /// vacuously, and one whose every reach is named is restrained by
     /// provision. This is the predicate acquisition refuses on
-    /// (´[ROOT-dec:xchg:restraint-enforcement]´).
+    /// (´[PEERNETWORK-dec:xchg:restraint-enforcement]´).
     ///
     /// ```
     /// use pn_envelope::Theory;
@@ -133,7 +133,7 @@ impl RestraintReport {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::restraint::RestraintReport::is_restrained"
         ),
@@ -163,7 +163,7 @@ impl RestraintReport {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::restraint::RestraintReport::provisions"
         ),
@@ -189,7 +189,7 @@ impl RestraintReport {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::restraint::RestraintReport::implicit_reaches"
         ),
@@ -238,7 +238,7 @@ impl Provision {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::restraint::Provision::key"
         ),
@@ -263,7 +263,7 @@ impl Provision {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::restraint::Provision::kind"
         ),
@@ -289,7 +289,7 @@ impl Provision {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::restraint::Provision::named"
         ),
@@ -311,7 +311,7 @@ impl Provision {
     /// negative zero and subnormals are handled, whether integral-valued
     /// floats may be written as integers — is an open question the design
     /// records and does not settle, and this flag is not an answer to it
-    /// (´[ROOT-dec:xchg:restraint-enforcement]´).
+    /// (´[PEERNETWORK-dec:xchg:restraint-enforcement]´).
     ///
     /// ```
     /// use pn_envelope::Theory;
@@ -332,7 +332,7 @@ impl Provision {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::restraint::Provision::fixes_canonical_form"
         ),
@@ -384,7 +384,7 @@ impl ImplicitReach {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::restraint::ImplicitReach::key"
         ),
@@ -410,7 +410,7 @@ impl ImplicitReach {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::restraint::ImplicitReach::kind"
         ),
@@ -446,7 +446,7 @@ impl ImplicitReach {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::restraint::ImplicitReach::path"
         ),

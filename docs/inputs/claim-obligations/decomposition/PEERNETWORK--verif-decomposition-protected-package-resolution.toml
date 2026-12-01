@@ -1,0 +1,13 @@
+name = "PEERNETWORK::verif:decomposition:protected-package-resolution"
+witnessed_labels = []
+path = "adr/007-crate-decomposition.md"
+status = "scoped-supported"
+claims = []
+realizers = []
+premises = "The protected-packages entry step checks the current protected roster and package-scoped selections; former synthetic mutation controls are retired."
+evidence_paragraph = "PEERNETWORK::amend:decomposition:protected-package-resolution"
+hold = ""
+owner = "Dependency admission implementer and secret-boundary reviewer"
+missing = "A protected consumer added later must add its reviewed package-scoped record."
+closing_condition = "The fixture and package-scoped resolution, builds and tests pass."
+closing_step = "Protected package dependency admission."

@@ -1,5 +1,5 @@
 //! Bounded reconstruction and keyset enumeration of one immutable memory snapshot.
-//! (´[ROOT-amend:storage:admitted-reads]´)
+//! (´[PEERNETWORK-amend:storage:admitted-reads]´)
 use super::{
     DebitVintage, EpochScope, Error, Identity, Installed, MemoryTree, Meter, Node, Range, ReadBudget, Selected, StorageError,
     Usage, coordinate, scope_check, unqualified,
@@ -7,7 +7,7 @@ use super::{
 
 /// Public retained evidence; this does not reconstruct an admitted capability.
 /// Observation and caller cloning of the returned evidence are outside the meter.
-/// (´[ROOT-amend:storage:admitted-reads]´)
+/// (´[PEERNETWORK-amend:storage:admitted-reads]´)
 #[derive(Debug, PartialEq, Eq)]
 pub struct ResultRead<'a> {
     pub identity: Identity,
@@ -21,7 +21,7 @@ pub struct ResultRead<'a> {
 }
 
 /// A complete vintage and its introduction on the selected ancestor path.
-/// (´[ROOT-amend:storage:admitted-debits]´)
+/// (´[PEERNETWORK-amend:storage:admitted-debits]´)
 #[derive(Debug, PartialEq, Eq)]
 pub struct DebitRead<'a> {
     pub vintage: &'a DebitVintage,
@@ -30,7 +30,7 @@ pub struct DebitRead<'a> {
 }
 
 /// An exclusive continuation cursor is the last inspected candidate, including on an empty tip page.
-/// (´[ROOT-amend:storage:tree-enumeration]´)
+/// (´[PEERNETWORK-amend:storage:tree-enumeration]´)
 #[derive(Debug, PartialEq, Eq)]
 pub struct Page {
     pub identities: Vec<Identity>,
@@ -40,7 +40,7 @@ pub struct Page {
 
 /// Caller-owned snapshot and cumulative meter. Borrow this session across all pages or audit phases.
 /// The immutable store borrow prevents publication during its lifetime.
-/// (´[ROOT-amend:storage:tree-enumeration]´)
+/// (´[PEERNETWORK-amend:storage:tree-enumeration]´)
 pub struct Reader<'s, 'a> {
     store: &'s MemoryTree<'a>,
     meter: Meter,
@@ -48,7 +48,7 @@ pub struct Reader<'s, 'a> {
 
 impl<'a> MemoryTree<'a> {
     /// Pin the memory state with an explicit cumulative allowance, without fetching a row.
-    /// (´[ROOT-amend:storage:admitted-reads]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-reads]´)
     /// Justified: This creates a borrowed session only; its operations observe their own requests.
     #[must_use]
     pub fn reader(&self, budget: ReadBudget) -> Reader<'_, 'a> {
@@ -64,7 +64,7 @@ impl<'a> MemoryTree<'a> {
 
 impl<'s, 'a> Reader<'s, 'a> {
     /// Admitted row visits and exact allocation requests, including after a refusal.
-    /// (´[ROOT-amend:storage:admitted-reads]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-reads]´)
     /// Justified: Reading counters performs no storage work and inherits the session operation.
     #[must_use]
     pub fn usage(&self) -> Usage {
@@ -72,7 +72,7 @@ impl<'s, 'a> Reader<'s, 'a> {
     }
 
     /// Read an exact identity, returning absence without delivering an unknown header.
-    /// (´[ROOT-amend:storage:admitted-reads]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-reads]´)
     /// # Errors
     /// Refuses malformed scope ranges, corrupt retained content or a cumulative read limit.
     pub fn exact(&mut self, scope: &EpochScope, identity: Identity) -> Result<Option<ResultRead<'a>>, Error> {
@@ -96,7 +96,7 @@ impl<'s, 'a> Reader<'s, 'a> {
         self.reconstruct(row).map(Some)
     }
     /// Resolve a depth on the named tip's ancestor path, clamped at that tip.
-    /// (´[ROOT-amend:storage:tree-branches]´)
+    /// (´[PEERNETWORK-amend:storage:tree-branches]´)
     /// # Errors
     /// Refuses malformed ranges, an absent tip, corrupt placement or a cumulative read limit.
     pub fn as_of(&mut self, scope: &EpochScope, tip: Identity, depth: u64) -> Result<Option<ResultRead<'a>>, Error> {
@@ -340,7 +340,7 @@ impl<'s, 'a> Reader<'s, 'a> {
         Ok(debits)
     }
     /// Read roots in identity byte order, independently of cross-parent index ordering.
-    /// (´[ROOT-amend:storage:tree-enumeration]´)
+    /// (´[PEERNETWORK-amend:storage:tree-enumeration]´)
     /// # Errors
     /// Refuses malformed scope or limit, corrupt delivered rows, or a cumulative read limit.
     pub fn roots(&mut self, scope: &EpochScope, after: Option<Identity>, limit: usize) -> Result<Page, Error> {
@@ -355,7 +355,7 @@ impl<'s, 'a> Reader<'s, 'a> {
         result
     }
     /// Read all direct children in identity byte order, not arrival order.
-    /// (´[ROOT-amend:storage:tree-enumeration]´)
+    /// (´[PEERNETWORK-amend:storage:tree-enumeration]´)
     /// # Errors
     /// Refuses malformed scope or limit, an absent parent, corrupt delivered rows, or a read limit.
     pub fn children(
@@ -415,7 +415,7 @@ impl<'s, 'a> Reader<'s, 'a> {
         Ok(page)
     }
     /// Read bounded result candidates in identity byte order on this snapshot and meter.
-    /// (´[ROOT-amend:storage:tree-enumeration]´)
+    /// (´[PEERNETWORK-amend:storage:tree-enumeration]´)
     /// # Errors
     /// Refuses malformed scope or limit, corrupt delivered rows, or a cumulative read limit.
     pub fn candidates(&mut self, scope: &EpochScope, after: Option<Identity>, limit: usize) -> Result<Page, Error> {
@@ -457,7 +457,7 @@ impl<'s, 'a> Reader<'s, 'a> {
         Ok(page)
     }
     /// Perform one charged indexed child-existence probe for a candidate on this snapshot.
-    /// (´[ROOT-amend:storage:tree-enumeration]´)
+    /// (´[PEERNETWORK-amend:storage:tree-enumeration]´)
     /// # Errors
     /// Refuses malformed scope or a cumulative read limit.
     pub fn has_child(&mut self, scope: &EpochScope, parent: Identity) -> Result<bool, Error> {
@@ -481,7 +481,7 @@ impl<'s, 'a> Reader<'s, 'a> {
         })
     }
     /// Inspect at most the candidate limit, advancing even when every candidate has a child.
-    /// (´[ROOT-amend:storage:tree-enumeration]´)
+    /// (´[PEERNETWORK-amend:storage:tree-enumeration]´)
     /// # Errors
     /// Refuses malformed scope or limit, corrupt delivered rows, or a cumulative read limit.
     pub fn tips(&mut self, scope: &EpochScope, after: Option<Identity>, limit: usize) -> Result<Page, Error> {

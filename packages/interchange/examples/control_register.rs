@@ -1,5 +1,5 @@
 //! Regenerate or compare the admitted control register artifact.
-//! (´[ROOT-dec:api:schema]´)
+//! (´[PEERNETWORK-dec:api:schema]´)
 
 use std::{fmt::Write as _, path::PathBuf};
 

@@ -1,5 +1,5 @@
 //! Separately declared image-first verification over rational endpoint boxes.
-//! (´[ROOT-alg:design:residual]´)
+//! (´[PEERNETWORK-alg:design:residual]´)
 
 mod arithmetic;
 mod dual;
@@ -25,14 +25,14 @@ fn budget(p: &Procedure) -> Result<Budget, Error> {
 }
 
 /// Evaluate the declared full-emission map on the complete independent coordinate box.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 /// # Errors
 /// Refuses malformed inputs, unsupported branches, an unproved fence or exhausted resources.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::verification::evaluate_box"
     ),
@@ -43,14 +43,14 @@ pub fn evaluate_box(p: &Procedure, input: &VerificationInput, coordinates: &[Ran
 }
 
 /// Rebuild every box-map question and independently check its attachment.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 /// # Errors
 /// Refuses a changed declaration, coordinate, query, attachment or derived result.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::verification::replay_box"
     ),
@@ -142,14 +142,14 @@ fn assemble(p: &Procedure, first: BoxMapRecord, second: BoxMapRecord) -> Result<
 }
 
 /// Certify y=F(z), then F(Y), and bound the residual about the exact image y.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 /// # Errors
 /// Refuses a nonpoint candidate, failed map/fence evidence or resource exhaustion.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::verification::two_map"
     ),
@@ -162,14 +162,14 @@ pub fn two_map(p: &Procedure, input: &VerificationInput, candidate: &[Range]) ->
 }
 
 /// Independently replay both maps and reconstruct both reported residual radii.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 /// # Errors
 /// Refuses altered scope, evidence or residual outputs.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::verification::replay_two_map"
     ),

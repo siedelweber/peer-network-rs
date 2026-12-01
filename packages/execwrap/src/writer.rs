@@ -44,7 +44,7 @@ pub struct Writer {
 
 impl std::fmt::Debug for Writer {
     /// Justified: Formatting supplies the public representation to the enclosing observation boundary and must not recursively create another observation.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Writer")
             .field("file_type", &self.file_type)
@@ -111,7 +111,7 @@ impl Writer {
         name = "rule:observe:spans",
         fields(
             execution_owner = "EXECWRAP",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "writer::Writer::write"
         ),
@@ -165,7 +165,7 @@ impl Writer {
         name = "rule:observe:spans",
         fields(
             execution_owner = "EXECWRAP",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "writer::Writer::finalize"
         ),

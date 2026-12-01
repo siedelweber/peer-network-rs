@@ -1,5 +1,5 @@
 //! A private owning mapping; no byte export or signing operation is admitted.
-//! (´[ROOT-amend:crypto:secret-home]´)
+//! (´[PEERNETWORK-amend:crypto:secret-home]´)
 #![deny(unsafe_op_in_unsafe_fn)]
 
 use rustix::mm::{Advice, MapFlags, ProtFlags};
@@ -19,7 +19,7 @@ mod delivery;
 pub use delivery::{AcquisitionError, DeliveryError, DeliveryFailure, PasswordReceiver, VerifierReceiver, acquire_receivers};
 
 /// Content-free failure classes; operating-system details never contain a key.
-/// (´[ROOT-amend:crypto:secret-home]´)
+/// (´[PEERNETWORK-amend:crypto:secret-home]´)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
     Platform,
@@ -79,7 +79,7 @@ impl ProcessIdentity {
 }
 
 /// Process-start protection and the declared total mapping budget.
-/// (´[ROOT-amend:crypto:secret-home]´)
+/// (´[PEERNETWORK-amend:crypto:secret-home]´)
 pub struct Protection {
     page: usize,
     budget: usize,
@@ -95,7 +95,7 @@ impl std::fmt::Debug for Protection {
 
 /// A borrowed import buffer with constant diagnostics and erasure on drop.
 /// The caller's earlier copies remain its responsibility.
-/// (´[ROOT-amend:crypto:secret-home]´)
+/// (´[PEERNETWORK-amend:crypto:secret-home]´)
 pub struct Staging<'a>(&'a mut [u8]);
 
 impl<'a> Staging<'a> {
@@ -126,7 +126,7 @@ impl Protection {
         name = "amend:crypto:secret-home",
         fields(
             execution_owner = "SECRETHOME",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:secret-home",
             source_item = "Protection::for_credential"
         ),
@@ -139,7 +139,7 @@ impl Protection {
 
     /// Clear dumpability and the core limit, verify both, then admit one budget.
     /// Call at process start before accepting secret material or spawning workers.
-    /// (´[ROOT-amend:crypto:secret-home]´)
+    /// (´[PEERNETWORK-amend:crypto:secret-home]´)
     /// # Errors
     /// Refuses unsupported platforms, inaccessible kernel state or a budget
     /// outside the current memlock limit. Process protections are not rolled back.
@@ -147,7 +147,7 @@ impl Protection {
         name = "amend:crypto:secret-home",
         fields(
             execution_owner = "SECRETHOME",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:secret-home",
             source_item = "Protection::establish"
         ),
@@ -186,14 +186,14 @@ impl Protection {
     }
 
     /// Fill the new home directly from the OS; partial entropy failures erase it.
-    /// (´[ROOT-amend:crypto:secret-home]´)
+    /// (´[PEERNETWORK-amend:crypto:secret-home]´)
     /// # Errors
     /// Refuses failed protection, size, allocation, advice, locking or entropy.
     #[tracing::instrument(
         name = "amend:crypto:secret-home",
         fields(
             execution_owner = "SECRETHOME",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:secret-home",
             source_item = "Protection::generate"
         ),
@@ -205,14 +205,14 @@ impl Protection {
 
     /// Copy from caller staging, erasing that staging on success and refusal.
     /// Copies retained by the caller before this borrow are outside this contract.
-    /// (´[ROOT-amend:crypto:secret-home]´)
+    /// (´[PEERNETWORK-amend:crypto:secret-home]´)
     /// # Errors
     /// Refuses failed protection, size, allocation, advice or locking.
     #[tracing::instrument(
         name = "amend:crypto:secret-home",
         fields(
             execution_owner = "SECRETHOME",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:secret-home",
             source_item = "Protection::import"
         ),
@@ -295,7 +295,7 @@ fn page_size() -> Result<usize, Error> {
 
 /// A non-copying owner, with no public byte view or implicit cloning/formatting.
 /// Only moves of this pointer-bearing handle are allowed; mapping bytes stay put.
-/// (´[ROOT-amend:crypto:secret-home]´)
+/// (´[PEERNETWORK-amend:crypto:secret-home]´)
 pub struct Home {
     pointer: *mut c_void,
     len: usize,
@@ -317,7 +317,7 @@ impl Home {
     #[expect(unsafe_code, reason = "owned anonymous mapping")]
     fn map(len: usize, process: ProcessIdentity) -> Result<Self, Error> {
         // SAFETY: The nonzero bounded length requests a fresh private readable/writable anonymous mapping, with no fixed address or overlapping allocation. This owner alone releases it.
-        // (´[ROOT-cav:crypto:home-map]´)
+        // (´[PEERNETWORK-cav:crypto:home-map]´)
         let pointer = unsafe {
             rustix::mm::mmap_anonymous(
                 std::ptr::null_mut(),
@@ -346,7 +346,7 @@ impl Home {
         }
         for advice in [Advice::LinuxDontDump, Advice::LinuxDontFork] {
             // SAFETY: This single owner holds the live page-aligned mapping with its original full length; no slice exists and neither advice changes the parent's readable/writable mapping.
-            // (´[ROOT-cav:crypto:home-advice]´)
+            // (´[PEERNETWORK-cav:crypto:home-advice]´)
             unsafe { rustix::mm::madvise(self.pointer, self.len, advice) }.map_err(|_| Error::Advice)?;
         }
         Ok(())
@@ -356,7 +356,7 @@ impl Home {
     #[expect(unsafe_code, reason = "owned mapping lock")]
     fn lock(&mut self) -> Result<(), Error> {
         // SAFETY: This single owner holds the live page-aligned mapping with its original full length; it has not been unmapped and no slice is active.
-        // (´[ROOT-cav:crypto:home-lock]´)
+        // (´[PEERNETWORK-cav:crypto:home-lock]´)
         unsafe { rustix::mm::mlock(self.pointer, self.len) }.map_err(|_| Error::Lock)?;
         self.locked = true;
         Ok(())
@@ -383,7 +383,7 @@ impl Home {
     #[expect(unsafe_code, reason = "exclusive owned mapping bytes")]
     fn bytes(&mut self) -> &mut [u8] {
         // SAFETY: checked_bytes or Drop established this process as the owner and checked that the pointer is non-null before this private call, with no intervening fork or mapping invalidation. This owner's non-null live readable/writable anonymous mapping is zero-initialized. Its original length is within one allocation and isize::MAX. The exclusive self borrow bounds the slice lifetime and excludes other accesses; release requires that borrow to end.
-        // (´[ROOT-cav:crypto:home-bytes]´)
+        // (´[PEERNETWORK-cav:crypto:home-bytes]´)
         unsafe { std::slice::from_raw_parts_mut(self.pointer.cast(), self.len) }
     }
 
@@ -400,7 +400,7 @@ impl Home {
             return result;
         }
         // SAFETY: This single owner still holds the live page-aligned mapping and its original full length; all byte borrows have ended and the mapping has not been released.
-        // (´[ROOT-cav:crypto:home-unlock]´)
+        // (´[PEERNETWORK-cav:crypto:home-unlock]´)
         unsafe { rustix::mm::munlock(self.pointer, self.len) }
     }
 
@@ -412,7 +412,7 @@ impl Home {
             return result;
         }
         // SAFETY: This single owner releases its original page-aligned mapping and full length exactly once; no Rust reference survives and no later operation uses the pointer.
-        // (´[ROOT-cav:crypto:home-unmap]´)
+        // (´[PEERNETWORK-cav:crypto:home-unmap]´)
         unsafe { rustix::mm::munmap(self.pointer, self.len) }
     }
 }
@@ -444,7 +444,7 @@ impl Drop for Home {
 mod tests;
 
 /// Content-free completion failure; both cleanup results remain distinguishable.
-/// (´[ROOT-amend:crypto:secret-home]´)
+/// (´[PEERNETWORK-amend:crypto:secret-home]´)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CompletionError {
     Ownership,
@@ -466,14 +466,14 @@ impl std::error::Error for CompletionError {}
 impl Home {
     /// Consume the home and confirm erasure, unlock and release, without exporting bytes.
     /// A refused attempt is not retried by Drop; its unreleased mapping remains reserved.
-    /// (´[ROOT-amend:crypto:secret-home]´)
+    /// (´[PEERNETWORK-amend:crypto:secret-home]´)
     /// # Errors
     /// Returns ownership refusal before byte access, or both unconfirmed cleanup flags.
     #[tracing::instrument(
         name = "amend:crypto:secret-home",
         fields(
             execution_owner = "SECRETHOME",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:secret-home",
             source_item = "Home::complete"
         ),
@@ -581,7 +581,7 @@ impl Protection {
         name = "amend:crypto:secret-home",
         fields(
             execution_owner = "SECRETHOME",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:secret-home",
             source_item = "Protection::credential"
         ),
@@ -629,7 +629,7 @@ impl Credential {
         name = "amend:crypto:secret-home",
         fields(
             execution_owner = "SECRETHOME",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:secret-home",
             source_item = "Credential::complete"
         ),

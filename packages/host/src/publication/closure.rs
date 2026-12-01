@@ -1,5 +1,5 @@
 //! Caller-selected successor fragments; no version-one publication fallback.
-//! (´[ROOT-amend:identity:closure-components]´)
+//! (´[PEERNETWORK-amend:identity:closure-components]´)
 
 use pn_act_authentication::v3::{self as authentication, AuthenticationMaterial, HeaderParts, MaterialContext, VerifiedHeader};
 use pn_act_profile::{DependencyIds, v3 as profile};

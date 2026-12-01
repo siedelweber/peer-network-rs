@@ -111,7 +111,7 @@ fn emit(failure: &RpcFailureObservation<'_>) {
         RpcFailureObservation::Environment { place, kind, error } => {
             tracing::warn!(
                 name: "sig:design:devnet",
-                execution_owner = "WALLET", claim_owner = "ROOT", claim_label = "sig:design:devnet",
+                execution_owner = "WALLET", claim_owner = "PEERNETWORK", claim_label = "sig:design:devnet",
                 operation = "rpc-read", event_kind = "completion", source_item = "rpc_observation::emit",
                 failure_form = "environment", failure_kind = kind, failure_place = place.name(), error = ?error,
                 outcome = "refusal"
@@ -123,7 +123,7 @@ fn emit(failure: &RpcFailureObservation<'_>) {
         } => {
             tracing::error!(
                 name: "sig:design:devnet",
-                execution_owner = "WALLET", claim_owner = "ROOT", claim_label = "sig:design:devnet",
+                execution_owner = "WALLET", claim_owner = "PEERNETWORK", claim_label = "sig:design:devnet",
                 operation = "rpc-read", event_kind = "completion", source_item = "rpc_observation::emit",
                 failure_form = "lent", failure_kind = "panic", failure_place = place.name(),
                 outcome = "error"
@@ -132,7 +132,7 @@ fn emit(failure: &RpcFailureObservation<'_>) {
         RpcFailureObservation::Lent { kind, place } => {
             tracing::warn!(
                 name: "sig:design:devnet",
-                execution_owner = "WALLET", claim_owner = "ROOT", claim_label = "sig:design:devnet",
+                execution_owner = "WALLET", claim_owner = "PEERNETWORK", claim_label = "sig:design:devnet",
                 operation = "rpc-read", event_kind = "completion", source_item = "rpc_observation::emit",
                 failure_form = "lent", failure_kind = kind.name(), failure_place = place.name(),
                 outcome = "refusal"

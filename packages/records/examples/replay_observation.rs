@@ -1,4 +1,4 @@
-//! Finalized-history observation witness (´[ROOT-inv:observe:noninterference]´).
+//! Finalized-history observation witness (´[PEERNETWORK-inv:observe:noninterference]´).
 
 #[path = "../tests/common/mod.rs"]
 mod common;

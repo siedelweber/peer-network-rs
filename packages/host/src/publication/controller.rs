@@ -1,5 +1,5 @@
 //! Explicit controller edition-two fragment codecs, never a publication producer.
-//! (´[ROOT-dec:design:comparison-verdict-record]´)
+//! (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 
 use super::{
     comparison::{self, Limits},
@@ -17,23 +17,23 @@ use pn_records::{
 };
 
 /// Structural decoding or carrier-validation refusal, never a verdict.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Debug)]
 pub enum Error {
     /// Shared canonical or nested comparison framing refused.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Comparison(comparison::Error),
     /// An inherited publication projection refused its member.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Projection(super::Error),
     /// A stage code is outside the second edition's closed seven.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Stage,
     /// A result code is outside the four disjoint constructors.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Result,
     /// The typed carrier refused its first semantic clause.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Record(pn_records::controller::v2::Error),
 }
 
@@ -42,7 +42,7 @@ impl From<comparison::Error> for Error {
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "publication::controller::<Error as From < comparison :: Error >>::from"
         ),
@@ -223,14 +223,14 @@ fn attempt_value(attempt: &Attempt, context: &mut Context<'_>) -> Result<Value, 
 }
 
 /// Decode only the caller-selected second-edition attempt against an independent context.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 /// # Errors
 /// Refuses canonical spelling, framing, a nested edition or the first carrier clause.
 #[tracing::instrument(
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "controller-attempt-decode",
         source_item = "publication::controller::decode_attempt"
@@ -255,14 +255,14 @@ pub fn decode_attempt(
 }
 
 /// Encode an explicitly selected attempt without changing a publication producer.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 /// # Errors
 /// Refuses a carrier violation, invalid projection or exhausted supplied ceiling.
 #[tracing::instrument(
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "controller-attempt-encode",
         source_item = "publication::controller::encode_attempt"
@@ -287,14 +287,14 @@ pub fn encode_attempt(
 }
 
 /// Decode a record whose complete final attempt supplies the outcome.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 /// # Errors
 /// Refuses old nesting, extra summary members, foreign context or a carrier violation.
 #[tracing::instrument(
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "controller-record-decode",
         source_item = "publication::controller::decode_record"
@@ -332,14 +332,14 @@ pub fn decode_record(
 }
 
 /// Encode an explicit record with no duplicate top-level verdict.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 /// # Errors
 /// Refuses a carrier violation, invalid projection or exhausted supplied ceiling.
 #[tracing::instrument(
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         operation = "controller-record-encode",
         source_item = "publication::controller::encode_record"

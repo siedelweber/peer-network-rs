@@ -25,7 +25,7 @@ impl RegistrationVerifier for RawVerifier {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-raw-approval",
             source_item = "base::<RawVerifier as RegistrationVerifier>::approval"
@@ -40,7 +40,7 @@ impl RegistrationVerifier for RawVerifier {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-raw-removal",
             source_item = "base::<RawVerifier as RegistrationVerifier>::removal"
@@ -59,7 +59,7 @@ impl ProcedureVerifier for Published {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-published-procedure",
             source_item = "base::<Published as ProcedureVerifier>::published_procedure"
@@ -282,7 +282,7 @@ impl package::CandidateVerifier for Causes {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-causes-candidate",
             source_item = "base::<Causes as package :: CandidateVerifier>::candidate_causes"
@@ -301,7 +301,7 @@ impl package::ClosureVerifier for Causes {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-causes-host",
             source_item = "base::<Causes as package :: ClosureVerifier>::host_determination"

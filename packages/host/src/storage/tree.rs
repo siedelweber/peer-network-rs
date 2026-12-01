@@ -1,5 +1,5 @@
 //! The additive single-law memory transaction; the chain store retains its contract.
-//! (´[ROOT-amend:storage:admitted-transaction]´)
+//! (´[PEERNETWORK-amend:storage:admitted-transaction]´)
 
 use super::{EpochScope, Family, ReadBudget, StorageError, Version};
 use crate::admitted_result::{DebitVintage, DeclarationUse, position::Retained};
@@ -20,7 +20,7 @@ type PlacementKey<'a> = (&'a EpochScope, Identity, u64);
 type ChildKey<'a> = (&'a EpochScope, Option<Identity>, Identity);
 
 /// An appended closure in an explicitly declared admission generation.
-/// (´[ROOT-dec:storage:branch-declaration-authority]´)
+/// (´[PEERNETWORK-dec:storage:branch-declaration-authority]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Closure {
     pub family: Family,
@@ -30,7 +30,7 @@ pub struct Closure {
 }
 
 /// Complete declared input, with no default law, ordinal, minimum or delta.
-/// (´[ROOT-dec:storage:branch-declaration-authority]´)
+/// (´[PEERNETWORK-dec:storage:branch-declaration-authority]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Generation {
     pub scope: EpochScope,
@@ -42,7 +42,7 @@ pub struct Generation {
 }
 
 /// Tree input refusals remain distinct from damaged retained state and allowance exhaustion.
-/// (´[ROOT-amend:storage:admitted-transaction]´)
+/// (´[PEERNETWORK-amend:storage:admitted-transaction]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
     InvalidAdmissionGeneration,
@@ -57,7 +57,7 @@ pub enum Error {
 
 impl From<StorageError> for Error {
     /// Preserve the existing storage refusal without adding a new interpretation.
-    /// (´[ROOT-amend:storage:admitted-transaction]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-transaction]´)
     /// Justified: Pure refusal wrapping inherits the caller's transaction observation.
     fn from(value: StorageError) -> Self {
         Self::Storage(value)
@@ -65,7 +65,7 @@ impl From<StorageError> for Error {
 }
 
 /// Exact admitted requests, exposed without claiming an allocator census.
-/// (´[ROOT-amend:storage:admitted-transaction]´)
+/// (´[PEERNETWORK-amend:storage:admitted-transaction]´)
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Usage {
     pub rows: usize,
@@ -131,7 +131,7 @@ fn framed_length(mut length: usize) -> ([u8; 21], usize) {
 
 // K's byte order is the order of its four len:field parts after the shared "4:".
 // The ':' is compared too: "9:" and "1:" both sort after "10:".
-// (´[ROOT-amend:storage:tree-audit]´)
+// (´[PEERNETWORK-amend:storage:tree-audit]´)
 fn framed_scope_cmp(left: &EpochScope, right: &EpochScope) -> std::cmp::Ordering {
     for (left, right) in fields(left).into_iter().zip(fields(right)) {
         let (left_length, left_start) = framed_length(left.len());
@@ -337,7 +337,7 @@ struct Installed<'a> {
 
 /// A functional reference retaining immutable caller capabilities for its lifetime.
 /// No generation or label is installed by Default; all declarations are explicit inputs.
-/// (´[ROOT-amend:storage:admitted-transaction]´)
+/// (´[PEERNETWORK-amend:storage:admitted-transaction]´)
 #[derive(Debug, Default)]
 pub struct MemoryTree<'a> {
     generations: Vec<Installed<'a>>,
@@ -352,7 +352,7 @@ pub struct MemoryTree<'a> {
 }
 
 /// The retained selection and the result whose original judgement it preserves.
-/// (´[ROOT-dec:storage:branch-declaration-authority]´)
+/// (´[PEERNETWORK-dec:storage:branch-declaration-authority]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Selected<'a> {
     pub use_: &'a DeclarationUse,
@@ -360,7 +360,7 @@ pub struct Selected<'a> {
 }
 
 /// A commit returns the exact recorded judgement, including on an unchanged retry.
-/// (´[ROOT-dec:storage:public-generation-label]´)
+/// (´[PEERNETWORK-dec:storage:public-generation-label]´)
 #[derive(Debug, PartialEq, Eq)]
 pub struct Judgement<'a> {
     pub label: &'a str,
@@ -468,7 +468,7 @@ fn checked_result_input<'a>(input: &Retained, label: Option<&'a str>) -> Result<
 
 impl<'a> MemoryTree<'a> {
     /// Reconcile one immutable memory tree into a complete owned logical inventory.
-    /// (´[ROOT-amend:storage:tree-audit]´)
+    /// (´[PEERNETWORK-amend:storage:tree-audit]´)
     /// # Errors
     /// Refuses the first damaged domain, exhausted allowance or admitted allocator refusal.
     pub fn audit(&self, budget: AuditBudget, usage: &mut AuditUsage) -> Result<AuditInventory, AuditFailure> {
@@ -489,7 +489,7 @@ impl<'a> MemoryTree<'a> {
     /// Commit a caller-owned retaining carrier under its explicit public label.
     /// Construction of the input is outside this budget; no carrier is reconstructed here.
     /// The store retains immutable borrows, so input custody outlives the store.
-    /// (´[ROOT-amend:storage:admitted-transaction]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-transaction]´)
     /// # Errors
     /// Refuses input labels, incompatible ancestry, selected versions or vintages, damaged
     /// retained state, and each request beyond the caller's row or allocation allowance.
@@ -918,7 +918,7 @@ impl<'a> MemoryTree<'a> {
     }
     /// Install the explicit first generation atomically, or compare an unchanged retry.
     /// The immutable input remains caller-owned; reads and staging reservations are metered.
-    /// (´[ROOT-dec:storage:branch-declaration-authority]´)
+    /// (´[PEERNETWORK-dec:storage:branch-declaration-authority]´)
     /// # Errors
     /// Refuses malformed or prohibited generations, a conflicting delta, or a storage limit.
     pub fn install_generation(&mut self, input: &'a Generation, budget: ReadBudget, usage: &mut Usage) -> Result<bool, Error> {

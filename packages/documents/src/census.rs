@@ -34,7 +34,7 @@ fn markdown(root: &Path) -> Result<BTreeSet<String>> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "census::record"
     ),
@@ -54,7 +54,7 @@ pub fn record(path: &str) -> bool {
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "census::validate"
     ),

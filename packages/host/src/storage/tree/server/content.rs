@@ -1,5 +1,5 @@
 //! Storage-v1 projections compared in place with the pinned publication's validated spans.
-//! (´[ROOT-amend:storage:admitted-correspondence]´)
+//! (´[PEERNETWORK-amend:storage:admitted-correspondence]´)
 use super::spans::Item;
 use super::{Error, StorageError, decimal};
 

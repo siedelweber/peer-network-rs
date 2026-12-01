@@ -1,5 +1,5 @@
 //! Explicit prepared-rational revision one; legacy replay is a separate entry point.
-//! (´[ROOT-rule:design:evaluation-schedule]´)
+//! (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 use super::{Error, prepared_map as map, residual};
 use crate::solve::BoundProcedure;
 use nrz_cas::{Location, Rational, limits::Budget};
@@ -8,7 +8,7 @@ use pn_records::solve::{Evidence, Precision};
 
 /// Actual Work classified by purpose, never padded to an allowance.
 /// Setup, map execution, final checks and driver work are disjoint charged categories.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Accounting {
     pub setup: u64,
@@ -19,7 +19,7 @@ pub struct Accounting {
 
 /// Explicit procedure revision, pinned by the API and checked on replay.
 /// No legacy record is silently upgraded or accepted as this procedure's record.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Record {
     pub revision: String,
@@ -29,14 +29,14 @@ pub struct Record {
 }
 
 /// Execute prepared-rational-v1 and independently prepare and replay its original scope.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 /// # Errors
 /// Refuses invalid original premises, exhausted limits and evidence disagreement.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "conserved::prepared::solve"
     ),
@@ -56,14 +56,14 @@ pub fn solve(bound: &BoundProcedure<'_>, accepted: &crate::fence::Search) -> Res
 }
 
 /// Rebuild a revision-one receiver without producer handles or cached authority.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 /// # Errors
 /// Refuses unknown revisions, changed original requests and mismatched replay accounting.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "conserved::prepared::replay"
     ),

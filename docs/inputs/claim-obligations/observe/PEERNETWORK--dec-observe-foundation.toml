@@ -1,0 +1,13 @@
+name = "PEERNETWORK::dec:observe:foundation"
+witnessed_labels = []
+path = "adr/016-observability.md"
+status = "held"
+claims = []
+realizers = []
+hold = ""
+owner = "Foundation implementer and repository reviewer"
+missing = "The removed production-operation census supplied no current evidence. The entry checks observation vocabulary, and the remaining product tests cover their own narrower claims."
+closing_condition = "A focused operation-coverage witness is admitted for the current source, or the statement is revised to the entry's actual coverage."
+closing_step = "Observation-coverage admission with its owner"
+premises = "The removed production-operation census supplied no current evidence. The entry checks observation vocabulary, and the remaining product tests cover their own narrower claims."
+evidence_paragraph = "EXECWRAP::amend:foundation:evidence-dec-observe-foundation"

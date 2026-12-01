@@ -1,5 +1,5 @@
 //! Bounded activation revision three, retaining independent original-scope replay.
-//! (´[ROOT-rule:design:evaluation-schedule]´)
+//! (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 mod driver;
 mod fence;
 mod map;
@@ -31,7 +31,7 @@ fn hull(bound: &BoundProcedure<'_>) -> BTreeMap<String, Bounds> {
 
 /// Required working grid; no implicit deployment precision is selected.
 /// The original procedure's grid ceiling and end-to-end width remain binding.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Plan {
     pub working_precision: u32,

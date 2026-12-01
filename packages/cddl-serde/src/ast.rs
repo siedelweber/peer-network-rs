@@ -7,7 +7,7 @@
 //! evaluator will decline to evaluate, because fragment membership and the
 //! key-by-key identity comparison are questions about a whole parsed
 //! theory and neither is answerable over a region the crate could not read
-//! (´[ROOT-dec:xchg:cddl-coverage]´). A node that stood for "some
+//! (´[PEERNETWORK-dec:xchg:cddl-coverage]´). A node that stood for "some
 //! CDDL I did not understand" would make the identity comparison report
 //! two different types as the same one, which is the worst answer this
 //! crate could give.
@@ -354,7 +354,7 @@ pub enum Operator {
     ///
     /// The name is kept as a name and nothing more. This crate evaluates no
     /// name; which names a layer above evaluates, and which it refuses, is settled there
-    /// (´[ROOT-dec:xchg:evaluable-subset]´); the parser admits every
+    /// (´[PEERNETWORK-dec:xchg:evaluable-subset]´); the parser admits every
     /// name the grammar admits, including names no implementation defines.
     Control(Name),
 }

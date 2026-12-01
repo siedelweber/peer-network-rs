@@ -1,4 +1,4 @@
 "name" = "ACTPROFILE"
 "position" = 13
 "partitions" = [{ "position" = 17, "value" = { "name" = "act-profile-package", "owner" = "ACTPROFILE", "pattern" = "%s\"packages/act-profile/\" *VCHAR" } }]
-"may_cite" = [{ "position" = 41, "value" = { "owner" = "ACTPROFILE", "target" = "ROOT" } }, { "position" = 42, "value" = { "owner" = "ACTPROFILE", "target" = "RECORDS" } }, { "position" = 43, "value" = { "owner" = "ACTPROFILE", "target" = "INTERCHANGE" } }, { "position" = 44, "value" = { "owner" = "ACTPROFILE", "target" = "CLICOMMON" } }, { "position" = 45, "value" = { "owner" = "ACTPROFILE", "target" = "GRAPH" } }]
+"may_cite" = [{ "position" = 41, "value" = { "owner" = "ACTPROFILE", "target" = "PEERNETWORK" } }, { "position" = 42, "value" = { "owner" = "ACTPROFILE", "target" = "RECORDS" } }, { "position" = 43, "value" = { "owner" = "ACTPROFILE", "target" = "INTERCHANGE" } }, { "position" = 44, "value" = { "owner" = "ACTPROFILE", "target" = "CLICOMMON" } }, { "position" = 45, "value" = { "owner" = "ACTPROFILE", "target" = "GRAPH" } }]

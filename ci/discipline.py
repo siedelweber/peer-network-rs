@@ -177,16 +177,16 @@ def exposure_sites(path, source):
         owner = max(parents, key=lambda item: item[0])
         grouped.setdefault(owner, []).append(match)
     for (_, _, name, header), calls in grouped.items():
-        labels = re.findall(r"\(´\[ROOT-(cav:observe:secret-[a-z0-9-]+)\]´\)", header)
+        labels = re.findall(r"\(´\[PEERNETWORK-(cav:observe:secret-[a-z0-9-]+)\]´\)", header)
         reasons = dict((label, reason) for reason, label in re.findall(
-            r"// Caveat: ([^\n]+)\n\s*// \(´\[ROOT-(cav:observe:secret-[a-z0-9-]+)\]´\)", header))
+            r"// Caveat: ([^\n]+)\n\s*// \(´\[PEERNETWORK-(cav:observe:secret-[a-z0-9-]+)\]´\)", header))
         allowed = re.search(r"#\[allow\(clippy::disallowed_methods\)\]", header)
         justified = re.search(r"// Justified: [^\n]+\.\n\s*#\[allow\(clippy::disallowed_methods\)\]", header)
         if not allowed or not justified or len(labels) != len(calls) or len(set(labels)) != len(labels) or set(reasons) != set(labels):
             findings.append(f"secret exits in {name} require one unique Caveat label per exit and a justified item-local allow")
         for index, call in enumerate(calls):
             label = labels[index] if index < len(labels) else None
-            citation = re.match(r"\s*(?:\(\s*)?/\* \(´\[ROOT-(cav:observe:secret-[a-z0-9-]+)\]´\) \*/", source[call.end():])
+            citation = re.match(r"\s*(?:\(\s*)?/\* \(´\[PEERNETWORK-(cav:observe:secret-[a-z0-9-]+)\]´\) \*/", source[call.end():])
             if not citation or citation.group(1) != label:
                 findings.append(f"secret exit in {name} lacks its own site citation")
             rows.append({"path": str(path), "item": name, "line": source[:call.start()].count("\n") + 1,
@@ -510,7 +510,7 @@ def unsafe_inventory(sources, rows):
                      and expression.startswith(calls[name] + '(')
                      and normalize(expression) == normalize(row['expression'])
                      and '// SAFETY: '+row['safety'] in comment
-                     and '(´[ROOT-'+row['label']+']´)' in comment)
+                     and '(´[PEERNETWORK-'+row['label']+']´)' in comment)
             if not valid:
                 findings.append(f'{file}: mapping safety argument, expression or item permission differs: {name}')
             observed.append((str(file), name))
@@ -520,8 +520,8 @@ def unsafe_inventory(sources, rows):
 
 
 def exposure_reason(reason):
-    # A source-local ROOT citation renders as the record's local Markdown citation.
-    rendered = re.sub(r"\(´\[ROOT-([a-z][a-z0-9:-]+)\]´\)", r"(`\1`)", reason)
+    # A source-local PEERNETWORK citation renders as the record's local Markdown citation.
+    rendered = re.sub(r"\(´\[PEERNETWORK-([a-z][a-z0-9:-]+)\]´\)", r"(`\1`)", reason)
     return ' '.join(rendered.strip().rstrip('.').casefold().split())
 
 

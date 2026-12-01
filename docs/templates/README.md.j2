@@ -71,9 +71,9 @@ One named specification makes a reference identify its authority without repeati
 **Section (crypto)** · `sec:foundation:area-crypto` If the cryptographic base fails, shared curve assumptions can hide incompatible implementations or secret-bearing types can bypass the observation boundary. (`rec:crypto:decision`) chooses the base while holding each dependency, recipe and secret-owning integration to its evidence.
 
 ## CI claim areas · `sec:foundation:claim-areas`
-{% for area in rows('org.peer-network.testing.claim-areas') if area.owner == 'ROOT' %}
+{% for area in rows('org.peer-network.testing.claim-areas') if area.owner == 'PEERNETWORK' %}
 
-**Section ({{ area.area }})** · `{{ area.register | replace('ROOT::', '') }}` {{ area.stake }}
+**Section ({{ area.area }})** · `{{ area.register | replace('PEERNETWORK::', '') }}` {{ area.stake }}
 {% endfor %}
 
 **Section (buildgraph)** · `sec:foundation:area-buildgraph` If gate composition or file accounting fails, an omitted input or stale result can masquerade as checked evidence. (`rec:buildgraph:decision`) records the retired graph, census and migration slices under (`amend:foundation:verification-transition`); the entry is (`gate:foundation:verification`).

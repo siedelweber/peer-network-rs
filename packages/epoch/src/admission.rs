@@ -1,5 +1,5 @@
 //! Final-admission declarations and atomic candidate gate evaluation.
-//! (´[ROOT-amend:design:admission-declarations]´)
+//! (´[PEERNETWORK-amend:design:admission-declarations]´)
 
 use nrz_cas::{
     Rational,
@@ -12,14 +12,14 @@ mod finalize;
 pub use finalize::{FinalEvidence, FinalProcedure, FinalRefusal, Solvency, StampRound, admit};
 
 /// The closed set of controller editions admitted by this interface.
-/// (´[ROOT-amend:design:admission-declarations]´)
+/// (´[PEERNETWORK-amend:design:admission-declarations]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ControllerEdition {
     CanonicalInterim,
 }
 
 /// Required initialization fields, retained in missing-input refusals.
-/// (´[ROOT-amend:design:admission-declarations]´)
+/// (´[PEERNETWORK-amend:design:admission-declarations]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InitializationField {
     Floor,
@@ -30,7 +30,7 @@ pub enum InitializationField {
 }
 
 /// Exact rational parameters of the canonical controller, not host overrides.
-/// (´[ROOT-amend:design:admission-declarations]´)
+/// (´[PEERNETWORK-amend:design:admission-declarations]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ControllerParameters {
     pub absolute_cap: String,
@@ -40,7 +40,7 @@ pub struct ControllerParameters {
 }
 
 /// Untrusted initialization has explicit absence, never an inferred floor or wall.
-/// (´[ROOT-amend:design:admission-declarations]´)
+/// (´[PEERNETWORK-amend:design:admission-declarations]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InitializationInput {
     pub floor: Option<Floor>,
@@ -51,7 +51,7 @@ pub struct InitializationInput {
 }
 
 /// Rational delivery choices; all grid quantities are in reduced-wall units.
-/// (´[ROOT-rule:design:wall-delivery-declaration]´)
+/// (´[PEERNETWORK-rule:design:wall-delivery-declaration]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Delivery {
     /// Requires proof that the ideal update is this exact rational.
@@ -62,7 +62,7 @@ pub enum Delivery {
 }
 
 /// Finite public comparison sequence and independent production/replay ceilings.
-/// (´[ROOT-amend:design:admission-declarations]´)
+/// (´[PEERNETWORK-amend:design:admission-declarations]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refinement {
     pub precision_bits: Vec<u32>,
@@ -71,7 +71,7 @@ pub struct Refinement {
 }
 
 /// Supplied schedule declaration; validation is not schedule publication or admission.
-/// (´[ROOT-amend:design:admission-declarations]´)
+/// (´[PEERNETWORK-amend:design:admission-declarations]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScheduleInput {
     pub controller: String,
@@ -83,7 +83,7 @@ pub struct ScheduleInput {
 }
 
 /// Immutable structurally valid declaration. Ridge evidence and execution remain separate.
-/// (´[ROOT-amend:design:admission-declarations]´)
+/// (´[PEERNETWORK-amend:design:admission-declarations]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScheduleDeclaration {
     input: ScheduleInput,
@@ -91,7 +91,7 @@ pub struct ScheduleDeclaration {
 }
 
 /// Declaration defects are distinct from an evaluated gate or incomplete comparison.
-/// (´[ROOT-amend:design:admission-refusals]´)
+/// (´[PEERNETWORK-amend:design:admission-refusals]´)
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum DeclarationError {
     #[error("unsupported controller edition")]
@@ -113,7 +113,7 @@ pub enum DeclarationError {
 }
 
 /// Binding comparisons whose unresolved result withholds admission or publication.
-/// (´[ROOT-amend:design:admission-refusals]´)
+/// (´[PEERNETWORK-amend:design:admission-refusals]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Comparison {
     Floor,
@@ -126,7 +126,7 @@ pub enum Comparison {
 }
 
 /// Mathematically failed final gates, never aliases for resource exhaustion.
-/// (´[ROOT-amend:design:admission-refusals]´)
+/// (´[PEERNETWORK-amend:design:admission-refusals]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Gate {
     OwnSolvency,
@@ -135,7 +135,7 @@ pub enum Gate {
 }
 
 /// Operational stops publish no mathematical verdict.
-/// (´[ROOT-amend:design:admission-refusals]´)
+/// (´[PEERNETWORK-amend:design:admission-refusals]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stop {
     Work,
@@ -146,7 +146,7 @@ pub enum Stop {
 
 /// Reserved semantic outcomes for the later admission and schedule producers.
 /// No constructor in this cut produces an admitted boundary or a passing schedule.
-/// (´[ROOT-amend:design:admission-refusals]´)
+/// (´[PEERNETWORK-amend:design:admission-refusals]´)
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum AdmissionRefusal {
     #[error("declaration: {0}")]
@@ -170,7 +170,7 @@ pub enum AdmissionRefusal {
 }
 
 /// Validate a declaration before any numerical schedule execution.
-/// (´[ROOT-alg:design:schedules]´)
+/// (´[PEERNETWORK-alg:design:schedules]´)
 /// # Errors
 /// Refuses unsupported editions, absent inputs, invalid ranges, late declarations,
 /// malformed grid/refinement declarations or bounded arithmetic exhaustion.
@@ -178,7 +178,7 @@ pub enum AdmissionRefusal {
     name = "alg:design:schedules",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:schedules",
         source_item = "admission::declare_schedule"
     ),
@@ -257,7 +257,7 @@ pub fn declare_schedule(input: ScheduleInput, limits: Limits) -> Result<Schedule
 }
 
 /// Validate one exact positive declaration field within the caller's budget.
-/// (´[ROOT-alg:design:schedules]´)
+/// (´[PEERNETWORK-alg:design:schedules]´)
 fn positive(source: &str, budget: &mut Budget, error: DeclarationError) -> Result<Rational, DeclarationError> {
     let value = Rational::parse(source, budget)?;
     if value.is_zero() || value.is_negative() {
@@ -268,7 +268,7 @@ fn positive(source: &str, budget: &mut Budget, error: DeclarationError) -> Resul
 
 impl ScheduleDeclaration {
     /// Borrow the complete checked declaration, without authorizing its execution.
-    /// (´[ROOT-amend:design:admission-declarations]´)
+    /// (´[PEERNETWORK-amend:design:admission-declarations]´)
     /// Justified: Immutable field access retains validation and performs no decision.
     #[must_use]
     pub fn input(&self) -> &ScheduleInput {
@@ -276,7 +276,7 @@ impl ScheduleDeclaration {
     }
 
     /// Read the admitted closed edition discriminator.
-    /// (´[ROOT-amend:design:admission-declarations]´)
+    /// (´[PEERNETWORK-amend:design:admission-declarations]´)
     /// Justified: Immutable field access retains validation and performs no decision.
     #[must_use]
     pub fn controller(&self) -> ControllerEdition {

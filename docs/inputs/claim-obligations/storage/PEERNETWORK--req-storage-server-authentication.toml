@@ -1,0 +1,11 @@
+name = "PEERNETWORK::req:storage:server-authentication"
+witnessed_labels = []
+path = "adr/015-durable-storage.md"
+status = "held"
+claims = []
+realizers = []
+hold = "PEERNETWORK::open:observe:credential-installation"
+owner = "Storage implementer, deployment administrator and independent integration reviewer"
+missing = "Installed-server host-based rules and wrong-password and other-account local-socket refusals under PEERNETWORK::open:observe:credential-installation, with every connection including administrator provisioning authenticated by the salted-challenge mechanism and no account-trusting rule. The repository owes and claims no disposable-server witness."
+closing_condition = "The administrator witnesses both connection refusals and reads the installed server's own authentication rules before enablement under PEERNETWORK::open:observe:credential-installation; no repository test configuration closes this installation hold."
+closing_step = "Installation before executable admission"

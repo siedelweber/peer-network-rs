@@ -349,7 +349,7 @@ fn required(text: &str, field: Disclosure) -> Result<(), BurnError> {
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "validate-burn",
         source_item = "burn::validate_burn"
@@ -427,7 +427,7 @@ fn validate_disclosures(input: BurnInput) -> Result<ValidatedBurn, BurnError> {
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "validate-marker-policy",
         source_item = "burn::validate_policy"
@@ -509,7 +509,7 @@ fn recover(marker: &Marker, policy: &PolicyInput, verifier: &impl PublicVerifier
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "validate-marker-history",
         source_item = "burn::validate_marker_history"
@@ -572,7 +572,7 @@ pub fn validate_marker_history(
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "recognize-markers",
         source_item = "burn::recognize_markers"

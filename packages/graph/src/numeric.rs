@@ -55,14 +55,14 @@ pub enum Error {
 }
 
 /// Preflight admits the explicit scalar inventory, never an inference from a backend name.
-/// (´[ROOT-rule:design:backend-evidence]´)
+/// (´[PEERNETWORK-rule:design:backend-evidence]´)
 /// # Errors
 /// Refuses undeclared limits, binary-format precision and held compositions.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::preflight"
     ),
@@ -255,14 +255,14 @@ fn run_budget(
 }
 
 /// Evaluate one original request in a new explicitly bounded store; retain nothing across calls.
-/// (´[ROOT-rule:design:refinement]´)
+/// (´[PEERNETWORK-rule:design:refinement]´)
 /// # Errors
 /// Refuses declarations, domains and malformed scope; no refusal is a mathematical FAIL.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::evaluate"
     ),
@@ -273,14 +273,14 @@ pub fn evaluate(procedure: &Procedure, query: &Query, interrupt_at: Option<u64>)
 }
 
 /// Rebuild the expected original scope in a fresh store and replay the supplied certificate.
-/// (´[ROOT-rule:design:backend-evidence]´)
+/// (´[PEERNETWORK-rule:design:backend-evidence]´)
 /// # Errors
 /// Refuses changed scope, unknown schemas, invalid certificates or unavailable capabilities.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::replay"
     ),

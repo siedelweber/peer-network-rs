@@ -8,7 +8,7 @@
 //! cut, so a present-but-mistyped known key fails rather than falling
 //! through to the wildcard. Nothing else moves: every content key S names
 //! keeps its type and its requiredness
-//! (´[ROOT-alg:xchg:companion]´).
+//! (´[PEERNETWORK-alg:xchg:companion]´).
 //!
 //! # Why the rewrite is a tree rewrite
 //!
@@ -87,7 +87,7 @@ impl OpenTheory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::companion::OpenTheory::floor"
         ),
@@ -111,7 +111,7 @@ impl OpenTheory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::companion::OpenTheory::label"
         ),
@@ -140,7 +140,7 @@ impl OpenTheory {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::companion::OpenTheory::to_cddl"
         ),

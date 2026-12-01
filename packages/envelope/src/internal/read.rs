@@ -328,7 +328,7 @@ impl StageDriver {
     }
 
     fn advance(&mut self, next: Stage) -> Result<(), ReadFailure> {
-        // (´[ROOT-inv:xchg:document-stage]´) A read cannot seal after skipping an earlier stage.
+        // (´[PEERNETWORK-inv:xchg:document-stage]´) A read cannot seal after skipping an earlier stage.
         debug_assert!(stage_allows(self.current, next), "inv:xchg:document-stage: read stage order");
         if !stage_allows(self.current, next) {
             return Err(ReadFailure::InternalDefect);

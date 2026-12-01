@@ -51,7 +51,7 @@ fn main() -> ExitCode {
     name = "dec:observe:first-start-route",
     fields(
         execution_owner = "GENERATOR",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "dec:observe:first-start-route",
         source_item = "entry"
     ),

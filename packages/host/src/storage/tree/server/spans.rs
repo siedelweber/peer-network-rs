@@ -1,6 +1,6 @@
 //! Borrowed semantic access to the interchange validator's completed item spans.
 //! No CBOR head, integer or container grammar is decoded here.
-//! (´[ROOT-amend:storage:canonical-values]´)
+//! (´[PEERNETWORK-amend:storage:canonical-values]´)
 use super::{DISCLOSURE_RECIPE, Error, Family, Meter, PAYLOAD_RECIPE, StorageError, digest};
 use crate::storage::tree::audit::{AuditFailure, AuditMeter, AuditSite};
 use pn_interchange::{CanonicalUsage, DecodeError, Value};

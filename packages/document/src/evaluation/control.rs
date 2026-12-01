@@ -1,7 +1,7 @@
 //! mod:module:control
 //!
 //! Control-operator evaluation: the ten of RFC 8610 §3.8 the version-1
-//! evaluator implements (´[ROOT-dec:xchg:evaluable-subset]´).
+//! evaluator implements (´[PEERNETWORK-dec:xchg:evaluable-subset]´).
 //!
 //! A control ties a *target* type to a *controller* type. Every operator
 //! here therefore asks two questions and answers yes only to both: does the
@@ -74,7 +74,7 @@ pub(crate) fn apply<'a>(
     name: &Name,
     operation: &'a Operation,
 ) -> bool {
-    // (´[ROOT-inv:xchg:prepared-controls]´) A prepared instrument reaches only evaluable controls.
+    // (´[PEERNETWORK-inv:xchg:prepared-controls]´) A prepared instrument reaches only evaluable controls.
     debug_assert!(
         evaluable_control(&name.text),
         "inv:xchg:prepared-controls: prepared control is evaluable"

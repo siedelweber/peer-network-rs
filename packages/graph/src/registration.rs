@@ -104,7 +104,7 @@ pub(super) enum FamilyError {
 /// Project one complete Registration under the declared verifier.
 /// The scoped carrier spelling is family Registration with Named addr/prof
 /// endpoints naming its author; fixed parameters have no quantity fields.
-/// (´[ROOT-alg:design:formation]´)
+/// (´[PEERNETWORK-alg:design:formation]´)
 ///
 /// # Errors
 /// Refuses another family, invalid incidence, unapproved acts or unauthorized removals.
@@ -112,7 +112,7 @@ pub(super) enum FamilyError {
     name = "alg:design:formation",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:formation",
         source_item = "registration::project_complete_registration"
     ),
@@ -137,7 +137,7 @@ pub fn project_complete_registration(
 /// distinct binary edge. Removals are verified in published order and never
 /// delete structural projections. Recurrence, epoch admission and title are not
 /// inferred; attached times and non-compliant history remain unchanged inputs.
-/// (´[ROOT-alg:design:formation]´)
+/// (´[PEERNETWORK-alg:design:formation]´)
 ///
 /// # Errors
 /// Refuses unsupported or incomplete formation, ambiguous order or backend capacity.
@@ -145,7 +145,7 @@ pub fn project_complete_registration(
     name = "alg:design:formation",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:formation",
         source_item = "registration::reconstruct_registrations"
     ),
@@ -165,7 +165,7 @@ pub fn reconstruct_registrations(
 /// Revalidate live structural values and indices against complete public history.
 /// This compares typed content, never serialized graph bytes. A successful check
 /// supplies only this Registration scope; further mutation invalidates it.
-/// (´[ROOT-alg:design:formation]´)
+/// (´[PEERNETWORK-alg:design:formation]´)
 ///
 /// # Errors
 /// Returns reconstruction refusals or `GraphMismatch` for a partial, extra or altered graph.
@@ -173,7 +173,7 @@ pub fn reconstruct_registrations(
     name = "alg:design:formation",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:formation",
         source_item = "registration::validate_registration_graph"
     ),

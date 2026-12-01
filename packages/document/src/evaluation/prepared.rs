@@ -58,7 +58,7 @@ impl PreparedTheory {
     #[doc(hidden)]
     #[must_use]
     pub fn with_root_body(&self, body: RuleBody) -> Self {
-        // (´[ROOT-inv:xchg:prepared-controls]´) A derived body may use only prepared controls.
+        // (´[PEERNETWORK-inv:xchg:prepared-controls]´) A derived body may use only prepared controls.
         debug_assert!(
             root_controls_supported(&body),
             "inv:xchg:prepared-controls: derived root control is evaluable"

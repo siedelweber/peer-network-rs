@@ -20,14 +20,14 @@ pub struct Inputs {
 }
 
 /// Build the original question `mu * 2 * G_wall * S_deep * W <= 1`.
-/// (´[ROOT-alg:design:fence]´)
+/// (´[PEERNETWORK-alg:design:fence]´)
 /// # Errors
 /// Refuses malformed domains, unavailable primitives or exhausted preparation resources.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::activation::fence::query"
     ),

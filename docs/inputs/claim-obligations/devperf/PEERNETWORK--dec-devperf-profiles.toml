@@ -1,0 +1,13 @@
+name = "PEERNETWORK::dec:devperf:profiles"
+witnessed_labels = []
+path = "adr/021-development-performance.md"
+status = "held"
+claims = []
+realizers = []
+hold = "PEERNETWORK::open:testing:obligation-evidence"
+owner = "Foundation implementer and repository reviewer"
+missing = "No current entry step checks the workspace profile settings against their former profile guard."
+closing_condition = "Passing current-source evidence under the recorded premises; renew on a contract or configuration change."
+closing_step = "Admit and run a focused control for the current declaration before support is claimed"
+premises = "No current entry step checks the workspace profile settings against their former profile guard."
+evidence_paragraph = "EXECWRAP::amend:foundation:evidence-dec-devperf-profiles"

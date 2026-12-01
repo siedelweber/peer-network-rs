@@ -57,7 +57,7 @@ pub enum LedgerError {
 }
 
 /// Replay final balances and vintage debits from the empty marker and ledger.
-/// (´[ROOT-alg:design:ledger]´)
+/// (´[PEERNETWORK-alg:design:ledger]´)
 ///
 /// Inputs and prices cover epochs one through k; markers may extend beyond k.
 /// Marker recognition is a premise, not independent external finality evidence.
@@ -68,7 +68,7 @@ pub enum LedgerError {
     name = "alg:design:ledger",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:ledger",
         source_item = "ledger::compile_ledger"
     ),

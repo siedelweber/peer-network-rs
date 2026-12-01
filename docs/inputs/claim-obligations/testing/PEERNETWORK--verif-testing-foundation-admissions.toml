@@ -1,0 +1,13 @@
+name = "PEERNETWORK::verif:testing:foundation-admissions"
+witnessed_labels = []
+path = "adr/017-claim-based-testing.md"
+status = "held"
+claims = ["DOCUMENTS::claim:render:paired-census", "DOCUMENTS::claim:render:registry-relation", "DOCUMENTS::claim:render:repository-fixed-point", "INTERCHANGE::claim:properties:generated-values-have-unique-canonical-names", "INTERCHANGE::claim:properties:sampled-bytes-are-refused-or-preserved", "DOCMODEL::claim:regexp:a-pattern-matches-the-whole-subject", "DOCMODEL::claim:regexp:the-budget-bounds-every-walk", "DOCMODEL::claim:regexp:the-oracle-agrees-with-language-facts"]
+realizers = []
+hold = ""
+owner = "Foundation implementer and repository reviewer"
+missing = "The deleted timing and interchange-manifest claims were part of the admission. Retained document and property tests establish only their own rows."
+closing_step = "Timing and interchange manifest admissions with their owners"
+closing_condition = "Admit current timing and interchange-manifest evidence, with the retained package tests, before closing the whole admission."
+premises = "The deleted timing and interchange-manifest claims were part of the admission. Retained document and property tests establish only their own rows."
+evidence_paragraph = "EXECWRAP::amend:foundation:requirement-admissions"

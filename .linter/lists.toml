@@ -34,7 +34,7 @@ allowances = []
 [NODE."profile.tests-conform"]
 allowances = []
 
-[ROOT."profile.tests-conform"]
+[PEERNETWORK."profile.tests-conform"]
 allowances = []
 
 [VENDOR."labels.mints-well-formed"]
@@ -46,34 +46,34 @@ allowances = []
 [VENDOR."labels.citations-local-resolve"]
 allowances = []
 
-[ROOT."labels.citations-import-form"]
+[PEERNETWORK."labels.citations-import-form"]
 allowances = []
 
-[ROOT."labels.citations-imported-resolve"]
+[PEERNETWORK."labels.citations-imported-resolve"]
 allowances = []
 
-[ROOT."labels.citations-layer-conform"]
+[PEERNETWORK."labels.citations-layer-conform"]
 allowances = []
 
-[ROOT."labels.citations-local-resolve"]
+[PEERNETWORK."labels.citations-local-resolve"]
 allowances = []
 
-[ROOT."labels.generated-regions-conform"]
+[PEERNETWORK."labels.generated-regions-conform"]
 allowances = []
 
-[ROOT."labels.heads-conform"]
+[PEERNETWORK."labels.heads-conform"]
 allowances = []
 
-[ROOT."labels.mints-kind-conform"]
+[PEERNETWORK."labels.mints-kind-conform"]
 allowances = []
 
-[ROOT."labels.mints-unique"]
+[PEERNETWORK."labels.mints-unique"]
 allowances = []
 
-[ROOT."labels.mints-well-formed"]
+[PEERNETWORK."labels.mints-well-formed"]
 allowances = []
 
-[ROOT."labels.outlines-conform"]
+[PEERNETWORK."labels.outlines-conform"]
 allowances = []
 
 [DOCUMENTS."labels.citations-import-form"]
@@ -106,10 +106,10 @@ allowances = []
 [DOCUMENTS."labels.outlines-conform"]
 allowances = []
 
-[ROOT."owners.reach-conform"]
+[PEERNETWORK."owners.reach-conform"]
 allowances = []
 
-[ROOT."owners.crate-names-conform"]
+[PEERNETWORK."owners.crate-names-conform"]
 allowances = []
 
 [DOCUMENTS."profile.tests-conform"]

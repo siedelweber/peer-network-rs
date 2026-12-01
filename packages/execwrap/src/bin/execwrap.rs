@@ -2,7 +2,7 @@
 //! files, with optional notifications.
 //!
 //! Diagnostics follow the command-line output contract through `cli-common`
-//! (´[ROOT-rec:output:decision]´).
+//! (´[PEERNETWORK-rec:output:decision]´).
 
 use std::env;
 use std::ffi::OsString;
@@ -67,9 +67,9 @@ struct Args {
 }
 
 /// Justified: This executable bootstrap or termination adapter surrounds installation and handoff to the labelled command boundary; pre-installation control records remain direct and process termination fabricates no completion.
-/// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+/// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
 fn main() -> ExitCode {
-    // The panic hook precedes argument parsing (´[ROOT-rec:output:decision]´): a panic
+    // The panic hook precedes argument parsing (´[PEERNETWORK-rec:output:decision]´): a panic
     // anywhere in the process emits one JSON diagnostic, never Rust's
     // text hook.
     install_json_panic_hook(COMMAND_NAME);

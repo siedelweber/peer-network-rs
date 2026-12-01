@@ -203,7 +203,7 @@ def census(root):
             for function in node.body:
                 if isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)) and function.name.startswith('test_'):
                     sites.append(dict(operation=f'ci::{path.stem}.{node.name}.{function.name}',
-                                      owner='ROOT', path=str(path.relative_to(root)), line=function.lineno,
+                                      owner='PEERNETWORK', path=str(path.relative_to(root)), line=function.lineno,
                                       function=function.name, doc=ast.get_docstring(function) or '',
                                       language='python', property=False))
     if len({s['operation'] for s in sites}) != len(sites):

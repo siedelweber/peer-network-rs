@@ -61,13 +61,13 @@ impl<'de> Visitor<'de> for DatasetVisitor {
     type Value = Dataset;
 
     /// Justified: This private serde adapter inherits the dataset input boundary, which records the complete source and parsed result without adding Debug bounds to the deserializer.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("namespace then version then rows")
     }
 
     /// Justified: This private serde adapter inherits the dataset input boundary, which records the complete source and parsed result without adding Debug bounds to the deserializer.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> std::result::Result<Dataset, M::Error> {
         if map.next_key::<String>()?.as_deref() != Some("namespace") {
             return Err(de::Error::custom("namespace: missing, misspelled or misordered first key"));
@@ -96,7 +96,7 @@ impl<'de> Visitor<'de> for DatasetVisitor {
 
 impl<'de> Deserialize<'de> for Dataset {
     /// Justified: This private serde adapter inherits the dataset input boundary, which records the complete source and parsed result without adding Debug bounds to the deserializer.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
         deserializer.deserialize_map(DatasetVisitor)
     }
@@ -135,7 +135,7 @@ fn json_value(value: toml::Value, key: &str) -> Result<Value> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "envelope::input"
     ),
@@ -187,7 +187,7 @@ pub fn input(text: &str) -> Result<Dataset> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "envelope::json"
     ),
@@ -201,7 +201,7 @@ pub fn json(text: &str) -> Result<Dataset> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "envelope::bytes"
     ),

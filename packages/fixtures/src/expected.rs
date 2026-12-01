@@ -1,5 +1,5 @@
 //! Independently authored assertions for the selected first-boundary root.
-//! (´[ROOT-amend:storage:fixture-replay-interface]´)
+//! (´[PEERNETWORK-amend:storage:fixture-replay-interface]´)
 
 use pn_host::storage::{
     DeclarationUse, EpochScope, Family, Payload, Version,

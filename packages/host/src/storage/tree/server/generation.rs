@@ -1,5 +1,5 @@
 //! Atomic first-generation installation through the existing statement wrapper.
-//! (´[ROOT-amend:storage:admitted-transaction]´)
+//! (´[PEERNETWORK-amend:storage:admitted-transaction]´)
 
 use super::super::{Closure, Generation, Meter, ReadBudget, Usage, compare_generation_declaration, generation_parts};
 use super::{Error, ServerReader, ServerTree, Statement, StatementParameter, StatementTransaction, StorageError};

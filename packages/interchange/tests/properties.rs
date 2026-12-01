@@ -931,7 +931,7 @@ fn a_value_nested_one_million_deep_decodes_encodes_and_drops() {
 /// The same depth, put through the walks the compiler once derived —
 /// `Clone`, `PartialEq`, `Hash` — and through the two consumers that carry
 /// a deep value on their own stack, `Document::to_value` and satisfaction.
-/// Each is iterative (´[ROOT-impl:xchg:iterative-teardown]´), and a recursive one of
+/// Each is iterative (´[PEERNETWORK-impl:xchg:iterative-teardown]´), and a recursive one of
 /// any of them would overflow the stack here. The clone is a deep, iterative
 /// rebuild naming the same structure; equal values hash equal however deep,
 /// which is the `Hash`/`PartialEq` contract; and the document carrying the

@@ -50,7 +50,7 @@ impl PublicationMode {
     /// The Unix mode this publication class carries.
     #[must_use]
     /// Justified: Const evaluation cannot emit runtime events; the caller operation accounts its execution without changing this compile-time contract.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub const fn octal(self) -> u32 {
         match self {
             Self::Public => 0o644,
@@ -73,7 +73,7 @@ impl PublicationMode {
     name = "rule:observe:spans",
     fields(
         execution_owner = "CLICOMMON",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "publication::set_publication_mode"
     ),
@@ -118,7 +118,7 @@ pub enum DestinationState {
     name = "rule:observe:spans",
     fields(
         execution_owner = "CLICOMMON",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "publication::inspect_destination"
     ),
@@ -163,7 +163,7 @@ fn destination_mode_matches(_path: &Path, _mode: PublicationMode) -> bool {
     name = "rule:observe:spans",
     fields(
         execution_owner = "CLICOMMON",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "publication::repair_publication_mode"
     ),
@@ -211,7 +211,7 @@ impl PublicationChange {
     /// A destination that already carried the required bytes and mode.
     #[must_use]
     /// Justified: Const evaluation cannot emit runtime events; the caller operation accounts its execution without changing this compile-time contract.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub const fn unchanged(self) -> bool {
         !self.bytes_changed && !self.mode_changed
     }
@@ -288,7 +288,7 @@ enum PlannedPublication {
     name = "rule:observe:spans",
     fields(
         execution_owner = "CLICOMMON",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "publication::publish_batch"
     ),

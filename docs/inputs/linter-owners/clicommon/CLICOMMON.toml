@@ -1,4 +1,4 @@
 "name" = "CLICOMMON"
 "position" = 3
 "partitions" = [{ "position" = 14, "value" = { "name" = "cli-common", "owner" = "CLICOMMON", "pattern" = "%s\"packages/cli-common/\" *VCHAR" } }, { "position" = 30, "value" = { "name" = "environment-context", "owner" = "CLICOMMON", "pattern" = "%s\"packages/environment-context/\" *VCHAR" } }]
-"may_cite" = [{ "position" = 34, "value" = { "owner" = "CLICOMMON", "target" = "ROOT" } }]
+"may_cite" = [{ "position" = 34, "value" = { "owner" = "CLICOMMON", "target" = "PEERNETWORK" } }]

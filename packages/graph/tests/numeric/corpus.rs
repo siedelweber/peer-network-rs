@@ -1,5 +1,5 @@
 //! Retained exact rational figures for this historical reference matrix, identified by `NumberId` registry entries; the external-exact act-response and ridge join does not attribute this standing corpus to a later reference census.
-//! (´[ROOT-rec:design:pending-reference-corpus]´)
+//! (´[PEERNETWORK-rec:design:pending-reference-corpus]´)
 use super::NumberId;
 use nrz_cas::{Rational, limits::Budget};
 use pn_records::{
@@ -475,7 +475,7 @@ fn contributing_width(record: &pn_records::conserved::BoxMapRecord, wall: &str, 
 
 // Exact declaration rows supplement the outward certificate rows.
 // Local numerical declaration; the complete-state comparison remains held by
-// (´[ROOT-open:design:reference-registration-base]´).
+// (´[PEERNETWORK-open:design:reference-registration-base]´).
 fn declaration_rows(input: &pn_records::conserved::VerificationInput, budget: &mut Budget) -> Result<(), &'static str> {
     use NumberId as N;
     let coordinates = [

@@ -1,0 +1,13 @@
+name = "PEERNETWORK::req:xchg:timing"
+witnessed_labels = []
+path = "adr/010-interchange-design.md"
+status = "held"
+claims = []
+realizers = ["PEERNETWORK::verif:testing:foundation-admissions"]
+hold = ""
+owner = "Foundation implementer and repository reviewer"
+missing = "The retired performance runner supplied both listed claims. The current entry reports step walls but does not establish this requirement's case-level timing and predicate preservation."
+closing_condition = "Admit current case-level timing and unchanged predicates through an entry-run witness, or revise the requirement."
+closing_step = "Timing admission with its owner"
+premises = "The retired performance runner supplied both listed claims. The current entry reports step walls but does not establish this requirement's case-level timing and predicate preservation."
+evidence_paragraph = "EXECWRAP::amend:foundation:evidence-req-xchg-timing"

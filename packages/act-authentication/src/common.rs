@@ -1,5 +1,5 @@
 //! Pure major-one common act documents. These operations do not resolve a reference or verify an approval.
-//! (´[ROOT-amend:identity:common-static-admission]´)
+//! (´[PEERNETWORK-amend:identity:common-static-admission]´)
 
 use crate::verification::{FixedKeyError, FixedSignatureError, VerificationKey};
 use pn_interchange::{
@@ -72,7 +72,7 @@ fn unavailable(reason: BudgetReason, charged_bytes: usize) -> CommonError {
     name = "amend:identity:common-static-admission",
     fields(
         execution_owner = "ACTAUTH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:identity:common-static-admission",
         source_item = "common::registry"
     ),
@@ -101,7 +101,7 @@ impl ActDocumentName {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocumentName::from_bytes"
         ),
@@ -117,7 +117,7 @@ impl ActDocumentName {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocumentName::as_bytes"
         ),
@@ -139,7 +139,7 @@ impl WitnessedActDocumentName {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::WitnessedActDocumentName::from_bytes"
         ),
@@ -155,7 +155,7 @@ impl WitnessedActDocumentName {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::WitnessedActDocumentName::as_bytes"
         ),
@@ -185,7 +185,7 @@ impl ActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocument::new"
         ),
@@ -216,7 +216,7 @@ impl ActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocument::author"
         ),
@@ -230,7 +230,7 @@ impl ActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocument::sequence"
         ),
@@ -244,7 +244,7 @@ impl ActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocument::act_type"
         ),
@@ -258,7 +258,7 @@ impl ActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocument::typed_document"
         ),
@@ -272,7 +272,7 @@ impl ActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocument::parents_document"
         ),
@@ -286,7 +286,7 @@ impl ActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocument::content_document"
         ),
@@ -300,7 +300,7 @@ impl ActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocument::dependency_document"
         ),
@@ -330,7 +330,7 @@ impl ActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocument::encode"
         ),
@@ -348,7 +348,7 @@ impl ActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocument::decode_strict"
         ),
@@ -383,7 +383,7 @@ impl ActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocument::name"
         ),
@@ -401,7 +401,7 @@ impl ActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::ActDocument::matches_name"
         ),
@@ -428,7 +428,7 @@ impl WitnessedActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::WitnessedActDocument::new"
         ),
@@ -448,7 +448,7 @@ impl WitnessedActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::WitnessedActDocument::act"
         ),
@@ -462,7 +462,7 @@ impl WitnessedActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::WitnessedActDocument::key"
         ),
@@ -476,7 +476,7 @@ impl WitnessedActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::WitnessedActDocument::signature_first"
         ),
@@ -490,7 +490,7 @@ impl WitnessedActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::WitnessedActDocument::signature_second"
         ),
@@ -512,7 +512,7 @@ impl WitnessedActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::WitnessedActDocument::encode"
         ),
@@ -530,7 +530,7 @@ impl WitnessedActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::WitnessedActDocument::decode_strict"
         ),
@@ -549,7 +549,7 @@ impl WitnessedActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::WitnessedActDocument::name"
         ),
@@ -567,7 +567,7 @@ impl WitnessedActDocument {
         name = "amend:identity:common-static-admission",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:common-static-admission",
             source_item = "common::WitnessedActDocument::matches_name"
         ),
@@ -586,7 +586,7 @@ impl WitnessedActDocument {
     name = "amend:identity:common-static-admission",
     fields(
         execution_owner = "ACTAUTH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:identity:common-static-admission",
         source_item = "common::act_approval_message"
     ),
@@ -597,7 +597,7 @@ pub fn act_approval_message(act: &ActDocument, limits: Limits) -> Result<[u8; 32
 }
 
 /// Refusal of a typed recorded-key approval comparison.
-/// (´[ROOT-amend:crypto:common-approval-fixtures]´)
+/// (´[PEERNETWORK-amend:crypto:common-approval-fixtures]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ApprovalError {
     #[error("act message unavailable: {0}")]
@@ -615,7 +615,7 @@ pub enum ApprovalError {
 }
 
 /// A successful comparison of one witness, one act and the witness's recorded key.
-/// (´[ROOT-amend:crypto:common-approval-fixtures]´)
+/// (´[PEERNETWORK-amend:crypto:common-approval-fixtures]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RecordedKeyApproval {
     act_name: ActDocumentName,
@@ -628,7 +628,7 @@ impl RecordedKeyApproval {
         name = "amend:crypto:common-approval-fixtures",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:common-approval-fixtures",
             source_item = "common::RecordedKeyApproval::act_name"
         ),
@@ -643,7 +643,7 @@ impl RecordedKeyApproval {
         name = "amend:crypto:common-approval-fixtures",
         fields(
             execution_owner = "ACTAUTH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:common-approval-fixtures",
             source_item = "common::RecordedKeyApproval::key"
         ),
@@ -655,7 +655,7 @@ impl RecordedKeyApproval {
 }
 
 /// Compare a witness's recorded key and signature with this act's computed name.
-/// (´[ROOT-amend:crypto:common-approval-fixtures]´)
+/// (´[PEERNETWORK-amend:crypto:common-approval-fixtures]´)
 /// Success does not identify a signer: the key is the witness's own, and a claim about who approved needs a separate comparison of `key()` with an admitted key.
 ///
 /// # Errors
@@ -664,7 +664,7 @@ impl RecordedKeyApproval {
     name = "amend:crypto:common-approval-fixtures",
     fields(
         execution_owner = "ACTAUTH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:crypto:common-approval-fixtures",
         source_item = "common::verify_act_approval"
     ),

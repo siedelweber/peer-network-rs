@@ -1,5 +1,5 @@
 //! Charged signed interval arithmetic with a declared outward dyadic grid.
-//! (´[ROOT-rule:design:refinement]´)
+//! (´[PEERNETWORK-rule:design:refinement]´)
 use super::Error;
 use nrz_cas::{Rational, enclosure::Interval, limits::Budget};
 use pn_records::primitive::Range;

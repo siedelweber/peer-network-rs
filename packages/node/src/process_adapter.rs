@@ -1,5 +1,5 @@
 //! Private operating-system acquisition and lifecycle driving for the `pn` binary.
-//! (´[ROOT-amend:api:health-lifecycle]´)
+//! (´[PEERNETWORK-amend:api:health-lifecycle]´)
 
 use std::{
     ffi::{OsStr, OsString},
@@ -86,7 +86,7 @@ impl NotificationAddress {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "process_adapter::NotificationAddress::metadata_validity"
         )
@@ -138,7 +138,7 @@ impl NotificationAddress {
         ret,
         fields(
             execution_owner = "NODE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "process_adapter::NotificationAddress::send_once"
         )
@@ -246,7 +246,7 @@ fn no_notification() -> NotificationValidity {
 }
 
 /// Acquire only the selected public inputs before handing a checked decision to the runner.
-/// (´[ROOT-amend:api:health-lifecycle]´)
+/// (´[PEERNETWORK-amend:api:health-lifecycle]´)
 pub(super) fn prepare(
     command: &Command,
     arguments: &BoundObservedArguments,
@@ -509,7 +509,7 @@ fn edition_io_refusal(error: &std::io::Error, environment: cli_common::observati
     ret,
     fields(
         execution_owner = "NODE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "process_adapter::read_public_file"
     )
@@ -551,7 +551,7 @@ fn render_output(output: PublicOutput) -> Value {
     ret,
     fields(
         execution_owner = "NODE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "process_adapter::classify_complete"
     )
@@ -587,7 +587,7 @@ fn selected_completion(actions: Vec<Action>, controller: &mut Controller) -> Res
     ret,
     fields(
         execution_owner = "NODE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "process_adapter::complete_retirement"
     )
@@ -618,13 +618,13 @@ fn complete_retirement(prepared: &mut Prepared, mut actions: Vec<Action>) -> Res
 }
 
 /// Drive the checked pure lifecycle after the runner has attempted installation.
-/// (´[ROOT-amend:api:health-lifecycle]´)
+/// (´[PEERNETWORK-amend:api:health-lifecycle]´)
 #[tracing::instrument(
     name = "rule:observe:spans",
     ret,
     fields(
         execution_owner = "NODE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "process_adapter::run"
     )
@@ -704,7 +704,7 @@ struct WaitPlan {
     ret,
     fields(
         execution_owner = "NODE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "process_adapter::wait_plan"
     )
@@ -913,7 +913,7 @@ fn fail_served(mut prepared: Prepared, context: pn::ExecutionContext, event: Eve
     ret,
     fields(
         execution_owner = "NODE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "process_adapter::run_served"
     )
@@ -1013,7 +1013,7 @@ fn run_served(mut prepared: Prepared, context: pn::ExecutionContext) -> Result<V
     ret,
     fields(
         execution_owner = "NODE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "process_adapter::acquire_actual_public_inputs"
     )

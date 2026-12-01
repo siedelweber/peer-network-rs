@@ -1,6 +1,6 @@
 """Independent component encodings; no package codec or chain evaluator.
 
-(´[ROOT-amend:identity:local-authority-boundary]´)
+(´[PEERNETWORK-amend:identity:local-authority-boundary]´)
 Semantic substitutions are expected future consumer results, not executed claims.
 """
 import json

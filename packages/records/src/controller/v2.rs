@@ -1,5 +1,5 @@
 //! Controller comparison context and explicitly selected second-edition carriers.
-//! (´[ROOT-dec:design:comparison-verdict-record]´)
+//! (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 
 use super::{Delivery, Inputs};
 use crate::{
@@ -15,7 +15,7 @@ use crate::{
 use nrz_cas::{Rational, limits::Budget};
 
 /// The second edition distinguishes the three step-cap questions.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stage {
     Floor,
@@ -28,7 +28,7 @@ pub enum Stage {
 }
 
 /// A prefix of decided comparisons, with ranges bound to the recorded decision.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Branches {
     pub zero_width: bool,
@@ -42,25 +42,25 @@ pub struct Branches {
 }
 
 /// Disjoint results retain a complete comparison or an operational cause.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ResultKind {
     /// All required branch decisions accompany a delivered value.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Delivered,
     /// An evaluated straddle retains its enclosure and exact threshold.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Indecisive { stage: Stage, comparison: FloorComparisonV2 },
     /// No mathematical verdict is manufactured for an operational stop.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Operational { stage: Stage, cause: u64 },
     /// A complete failing comparison certifies a representation refusal.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Refused { stage: Stage, comparison: FloorComparisonV2 },
 }
 
 /// One explicitly selected attempt; no first-edition value is reinterpreted.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Attempt {
     pub precision: u32,
@@ -74,7 +74,7 @@ pub struct Attempt {
 }
 
 /// An ordered nonempty attempt sequence with no duplicate summary verdict.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Record {
     pub procedure: Procedure,
@@ -83,7 +83,7 @@ pub struct Record {
 }
 
 /// Independently supplied context and optional defining-ridge proof.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Debug)]
 pub struct Context<'a> {
     pub procedure: &'a Procedure,
@@ -93,173 +93,173 @@ pub struct Context<'a> {
 }
 
 /// A structural refusal, never an operational cause or a mathematical verdict.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
     /// The procedure differs from the independent declaration.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Procedure,
     /// Original input operands differ from the independent declaration.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Inputs,
     /// The declared precision is not an absolute-width sequence.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     PrecisionKind,
     /// No declared precision exists at this attempt index.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     AttemptIndex,
     /// The attempt precision differs from its declared entry.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Precision,
     /// Bounded exact arithmetic refused its supplied ceiling.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Resource,
     /// An exact contextual literal cannot be parsed.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Number,
     /// The contextual width is negative.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Width,
     /// The previous wall is not positive.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Previous,
     /// The grid declaration cannot define bounded nearest-point selection.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     DeliveryDeclaration,
     /// A retained floor check has a foreign floor.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     FloorBinding,
     /// A retained point check does not name a rational point.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Point,
     /// A nested comparison refuses its own first structural clause.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Comparison(crate::numerics::comparison::Error),
     /// The branch zero-width flag differs from the original input.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     ZeroWidth,
     /// Zero width carries a forbidden floor-position comparison.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     ZeroFloor,
     /// Positive width omits its floor-position comparison.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     MissingFloor,
     /// A target-dependent question lacks its retained inverse target.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Target,
     /// A branch cannot be selected by an operational result.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     BranchOperational,
     /// A branch cannot be selected by an evaluated straddle.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     BranchIndecisive,
     /// A required decided position before the stop is missing.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     MissingBeforeStop,
     /// A point Floor stop is unavailable on the rational floor.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     PointFloor,
     /// A point Floor stop omits its last retained comparison.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     LastFloor,
     /// The point Floor result differs from the retained nested comparison.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     FloorEquality,
     /// An inverse stop cannot carry a fabricated comparison.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     InverseComparison,
     /// Delivery lacks its complete branches and retained ideal.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     DeliveryBranches,
     /// Retained range endpoints are reversed.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Range,
     /// A required defining-ridge image is unavailable for grid selection.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     RidgeImage,
     /// The declared grid has no admissible point.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Grid,
     /// Variant one is not an evaluated comparison.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     IndecisiveKind,
     /// Variant one's comparison does not carry INDECISIVE.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     IndecisiveVerdict,
     /// A certified representation refusal is not at Delivery.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     RefusalStage,
     /// A certified refusal contains an operational comparison.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     RefusalKind,
     /// A certified refusal does not carry FAIL.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     RefusalVerdict,
     /// The operational cause lies outside the closed seven.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Cause,
     /// A delivered result lacks its delivered value.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     DeliveredValue,
     /// A delivered result also claims a stop.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     DeliveredStop,
     /// A delivered result omits its delivery error.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     DeliveredError,
     /// A stopped result carries a delivery error.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     StoppedError,
     /// The delivery error differs from the retained ideal and delivered value.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     DeliveryErrorRange,
     /// The bound delivery error exceeds the delivery declaration.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     DeliveryErrorBound,
     /// A stopped result omits stopped-at.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     MissingStop,
     /// Stopped-at differs from the result's stage.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     StopStage,
     /// A stopped result also claims a delivered value.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     StoppedValue,
     /// A record contains no attempt.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Empty,
     /// Branches contains no decided position.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     EmptyPrefix,
     /// A later position follows an absent earlier position.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     BrokenPrefix,
     /// A position follows a passing deadband.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     PastEnd,
     /// The prefix contains a position at or after its stop.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     PresentAfterStop,
     /// A direction or cap stop follows a completed hold.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     StopAfterHold,
     /// An incomplete decision carries an ideal.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     EarlyIdeal,
     /// A complete decision omits its ideal.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     MissingIdeal,
     /// The proposal range differs from its recorded defining range.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     ProposalRange,
     /// The ideal range differs from the recorded decision.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     IdealRange,
     /// Delivery requires the decision to be complete.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     IncompleteDecision,
     /// A terminal attempt has a successor.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     Successor,
 }
 
@@ -268,7 +268,7 @@ impl From<nrz_cas::Fault> for Error {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "controller-resource-error",
             source_item = "controller::v2::<Error as From < nrz_cas :: Fault >>::from"
@@ -894,14 +894,14 @@ fn validate_context(context: &Context<'_>, expected: &Context<'_>, precision: u3
 
 impl Attempt {
     /// Validate the explicitly selected attempt against independently supplied context.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     /// # Errors
     /// Returns the first structural refusal, without evaluating an enclosure's soundness.
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "controller-attempt-validate",
             source_item = "controller::v2::Attempt::validate"
@@ -976,14 +976,14 @@ impl Attempt {
 
 impl Record {
     /// Validate ordered attempts without manufacturing a top-level verdict.
-    /// (´[ROOT-dec:design:comparison-verdict-record]´)
+    /// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
     /// # Errors
     /// Refuses a foreign context, an empty sequence, a nested violation or a terminal successor.
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "controller-record-validate",
             source_item = "controller::v2::Record::validate"

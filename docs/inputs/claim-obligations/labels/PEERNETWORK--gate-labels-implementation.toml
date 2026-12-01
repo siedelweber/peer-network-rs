@@ -1,0 +1,16 @@
+name = "PEERNETWORK::gate:labels:implementation"
+witnessed_labels = []
+path = "adr/001-label-calculus.md"
+status = "held"
+claims = []
+realizers = []
+hold = "PEERNETWORK::open:testing:obligation-evidence"
+owner = "Linter integration reviewer"
+missing = "The deleted synthetic linter conformance fixtures supplied every listed claim. The entry labels-check validates the current tree, not all implementation-gate refusal cases."
+closing_condition = "Admit itemized conformance evidence for the deployed linter, including negative fixtures."
+closing_step = "Linter conformance admission with its owner"
+entry_gate = "PEERNETWORK::gate:design:bite-1"
+admission = { "owner" = "Linter integration reviewer", "evidence_kind" = "Deployed-checker conformance fixtures over isolated trees for each witnessable clause, the current-corpus check for this record's clause, and the adoption-data discharge of the synthetic-citation and anchor-harvest clauses", "status" = "admitted", "evidence" = "PEERNETWORK::amend:labels:entry-admission" }
+premises = "The deleted synthetic linter conformance fixtures supplied every listed claim. The entry labels-check validates the current tree, not all implementation-gate refusal cases."
+evidence_paragraph = "PEERNETWORK::amend:labels:entry-executed-evidence"
+admission_basis = "executed"

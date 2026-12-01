@@ -1,5 +1,5 @@
 //! Independent bounded server scans for one complete audit snapshot.
-//! (´[ROOT-amend:storage:tree-audit]´)
+//! (´[PEERNETWORK-amend:storage:tree-audit]´)
 
 use super::{AuditFailure, AuditMeter, AuditSite, SitePart};
 use super::{

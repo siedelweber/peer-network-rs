@@ -16,14 +16,14 @@ pub struct Evaluation {
 }
 
 /// Resolve one frozen base entry through the declared scalar adapter, without changing support.
-/// (´[ROOT-alg:design:base]´)
+/// (´[PEERNETWORK-alg:design:base]´)
 /// # Errors
 /// Refuses an absent entry, unavailable declaration or a failed scalar request.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "real_base::evaluate"
     ),
@@ -46,7 +46,7 @@ pub fn evaluate(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "real_base::replay"
     ),

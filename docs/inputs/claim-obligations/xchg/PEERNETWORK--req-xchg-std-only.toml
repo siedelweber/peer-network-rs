@@ -1,0 +1,13 @@
+name = "PEERNETWORK::req:xchg:std-only"
+witnessed_labels = []
+path = "adr/009-interchange-concept.md"
+status = "held"
+claims = []
+realizers = ["PEERNETWORK::dec:xchg:crate-layout", "PEERNETWORK::verif:testing:foundation-admissions"]
+hold = ""
+owner = "Foundation implementer and repository reviewer"
+missing = "The deleted interchange-manifest test was the only witness for std-only configuration."
+closing_condition = "An entry-run manifest assertion checks std-only configuration."
+closing_step = "Interchange manifest assertion in a later code cut"
+premises = "The deleted interchange-manifest test was the only witness for std-only configuration."
+evidence_paragraph = "EXECWRAP::amend:foundation:evidence-req-xchg-std-only"

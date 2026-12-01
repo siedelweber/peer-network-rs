@@ -1,5 +1,5 @@
 //! Atomic memory projection of the admitted-result contract.
-//! (´[ROOT-amend:storage:admitted-transaction]´)
+//! (´[PEERNETWORK-amend:storage:admitted-transaction]´)
 use super::{
     AdmittedEpoch, DebitKey, DeclarationUse, EpochKey, History, MAX_PACKAGE, MemoryStore, StorageError, TransactionMeter,
     classified, verify_row,
@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 /// Explicit reconstruction limits; no production allowance is implied.
 /// Bytes bound cumulative requested heap bytes for reconstruction, rows bound fetched rows.
 /// Index lookup and observation are outside reconstruction accounting.
-/// (´[ROOT-amend:storage:admitted-reads]´)
+/// (´[PEERNETWORK-amend:storage:admitted-reads]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ReadBudget {
     pub bytes: usize,
@@ -20,7 +20,7 @@ pub struct ReadBudget {
 }
 
 /// Retained public debit encoding, not a newly checked numerical value.
-/// (´[ROOT-amend:storage:admitted-reads]´)
+/// (´[PEERNETWORK-amend:storage:admitted-reads]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RetainedDebit<'a> {
     pub key: Cow<'a, DebitKey>,
@@ -29,7 +29,7 @@ pub struct RetainedDebit<'a> {
 
 /// A retained read is public evidence, never an admitted capability.
 /// Memory borrows immutable identities and selections; another store may own them.
-/// (´[ROOT-amend:storage:admitted-reads]´)
+/// (´[PEERNETWORK-amend:storage:admitted-reads]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EpochRead<'a> {
     pub event: Cow<'a, EpochKey>,
@@ -232,14 +232,14 @@ impl State {
 }
 impl MemoryStore {
     /// Read one retained event without decoding or re-admitting its package.
-    /// (´[ROOT-amend:storage:admitted-reads]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-reads]´)
     /// # Errors
     /// Refuses reconstruction beyond the explicit budget, or inconsistent retained rows.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::admitted::MemoryStore::read_admitted_epoch"
         ),
@@ -364,14 +364,14 @@ impl MemoryStore {
     }
 
     /// Read the last retained event at or before the requested boundary in one scope.
-    /// (´[ROOT-amend:storage:admitted-reads]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-reads]´)
     /// # Errors
     /// Refuses reconstruction beyond the explicit budget, or inconsistent retained rows.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::admitted::MemoryStore::read_admitted_as_of"
         ),
@@ -386,14 +386,14 @@ impl MemoryStore {
     }
 
     /// Commit one complete admitted event, or recognize an equal retry without writes.
-    /// (´[ROOT-amend:storage:admitted-transaction]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-transaction]´)
     /// # Errors
     /// Refuses missing or mismatched selections, invalid succession, or conflicting content/vintages.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::admitted::MemoryStore::commit_admitted_epoch"
         ),

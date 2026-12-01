@@ -407,7 +407,7 @@ fn placement(facts: &PlacementFacts) -> Result<(), Refusal> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "installation::evaluate"
     ),
@@ -453,7 +453,7 @@ pub fn evaluate(selected: &str, bytes: &[u8]) -> Result<Verdict, Refusal> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "installation::check_file"
     ),

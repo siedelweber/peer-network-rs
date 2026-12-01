@@ -23,9 +23,9 @@ impl Drop for Node {
 }
 
 // Caveat: Study entropy is filled directly in protected storage until the operating-system read returns; the input API requires a mutable slice.
-// (´[ROOT-cav:observe:secret-study-entropy-fill]´)
+// (´[PEERNETWORK-cav:observe:secret-study-entropy-fill]´)
 // Caveat: Study entropy is borrowed solely to construct the secret-owned fixture credential; hexadecimal formatting requires ordinary bytes for that call.
-// (´[ROOT-cav:observe:secret-study-entropy-format]´)
+// (´[PEERNETWORK-cav:observe:secret-study-entropy-format]´)
 // Fixture-only secret boundary: This helper reaches only the isolated regtest study, never deployment credentials.
 // Justified: The isolated test identity is acquired into erasing carriers with no deployment credential accepted.
 #[allow(clippy::disallowed_methods)]
@@ -34,10 +34,10 @@ fn identity() -> Identity {
     let mut entropy = SecretBox::new(vec![0; 32].into_boxed_slice());
     std::fs::File::open("/dev/urandom")
         .unwrap()
-        .read_exact(entropy.expose_secret_mut(/* (´[ROOT-cav:observe:secret-study-entropy-fill]´) */))
+        .read_exact(entropy.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-study-entropy-fill]´) */))
         .unwrap();
     let mut text = String::from("capability:");
-    for byte in entropy.expose_secret(/* (´[ROOT-cav:observe:secret-study-entropy-format]´) */) {
+    for byte in entropy.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-study-entropy-format]´) */) {
         write!(&mut text, "{byte:02x}").unwrap();
     }
     Identity(SecretString::from(text))
@@ -64,7 +64,7 @@ fn node(action: &str) -> Node {
 }
 
 // Caveat: The protected study credential leaves its carrier only through the private stdin pipe to the external fixture configurator; that producer uses temporary ordinary bytes to derive rpcauth and writes only the verifier into the restricted daemon configuration, then exits.
-// (´[ROOT-cav:observe:secret-study-config-producer]´)
+// (´[PEERNETWORK-cav:observe:secret-study-config-producer]´)
 // Fixture-only secret boundary: This helper reaches only the isolated regtest study, never deployment credentials.
 // Justified: The existing external producer owns daemon configuration; this test-only exit avoids a second cryptographic implementation or a codec-confinement exception.
 #[allow(clippy::disallowed_methods)]
@@ -87,7 +87,7 @@ fn configure(node: &Node, identity: &Identity, intersection: bool, methods: &str
         .stdin
         .take()
         .unwrap()
-        .write_all(identity.0.expose_secret(/* (´[ROOT-cav:observe:secret-study-config-producer]´) */).as_bytes())
+        .write_all(identity.0.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-study-config-producer]´) */).as_bytes())
         .unwrap();
     assert!(
         child.wait_with_output().unwrap().status.success(),
@@ -120,11 +120,11 @@ fn base64(bytes: &[u8]) -> String {
 }
 
 // Caveat: The isolated credential is borrowed to form a protected Basic-auth request; the encoding routine requires bytes and the temporary wire buffer is not observed.
-// (´[ROOT-cav:observe:secret-study-auth-encode]´)
+// (´[PEERNETWORK-cav:observe:secret-study-auth-encode]´)
 // Caveat: The protected authorization spelling is borrowed only to construct the secret-owned request; formatting cannot consume the secret carrier directly.
-// (´[ROOT-cav:observe:secret-study-auth-format]´)
+// (´[PEERNETWORK-cav:observe:secret-study-auth-format]´)
 // Caveat: The secret-owned HTTP request leaves its carrier only at the test daemon socket write; the daemon is the intended credential consumer.
-// (´[ROOT-cav:observe:secret-study-request-write]´)
+// (´[PEERNETWORK-cav:observe:secret-study-request-write]´)
 // Fixture-only secret boundary: This helper reaches only the isolated regtest study, never deployment credentials.
 // Justified: This closed test client reaches only its isolated loopback daemon and is not pn-wallet's production client.
 #[allow(clippy::disallowed_methods)]
@@ -143,15 +143,15 @@ fn rpc(node: &Node, identity: &Identity, wallet: &str, method: &str, params: Val
     body["params"] = params;
     let body = body.to_string();
     let auth = SecretString::from(base64(
-        identity.0.expose_secret(/* (´[ROOT-cav:observe:secret-study-auth-encode]´) */).as_bytes(),
+        identity.0.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-study-auth-encode]´) */).as_bytes(),
     ));
-    let auth = auth.expose_secret(/* (´[ROOT-cav:observe:secret-study-auth-format]´) */);
+    let auth = auth.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-study-auth-format]´) */);
     let request = SecretString::from(format!(
         "POST /wallet/{wallet} HTTP/1.1\r\nHost: localhost\r\nAuthorization: Basic {auth}\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
         body.len()
     ));
     socket
-        .write_all(request.expose_secret(/* (´[ROOT-cav:observe:secret-study-request-write]´) */).as_bytes())
+        .write_all(request.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-study-request-write]´) */).as_bytes())
         .unwrap_or_else(|error| {
             if matches!(error.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock) {
                 panic!("HANG awaiting study request write");

@@ -342,7 +342,7 @@ impl RpcClient {
         name = "sig:design:devnet",
         fields(
             execution_owner = "WALLET",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:devnet",
             operation = "rpc-provisioning",
             rpc_link_case = "host-secured",
@@ -392,7 +392,7 @@ impl RpcClient {
         name = "sig:design:devnet",
         fields(
             execution_owner = "WALLET",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:devnet",
             operation = "rpc-read",
             source_item = "rpc::RpcClient::read"
@@ -1195,7 +1195,7 @@ mod tests {
             "RpcConfig { link: \"host-secured\", endpoint: [environment withheld], port: [environment withheld], cookie: [environment withheld], uid: [environment withheld], root_fd: [environment withheld] }"
         );
         assert_eq!(format!("{encoded:?}"), "SecretRpcBuffer");
-        // The Basic exit of (´[ROOT-cav:devnet:basic-header-exposure]´): the header value is
+        // The Basic exit of (´[PEERNETWORK-cav:devnet:basic-header-exposure]´): the header value is
         // sensitive before any request holds it, the request formats only a placeholder, and
         // a credential the header grammar refuses leaves a typed cause without its bytes.
         let mut credential = Buffer::new(64);

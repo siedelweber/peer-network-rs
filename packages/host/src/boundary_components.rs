@@ -1,6 +1,6 @@
 //! Five separately selected public successor fragments. Historical publication is unchanged.
 //! Decoding checks representation; it does not authenticate a component's selection.
-//! (´[ROOT-amend:identity:paper-case-declaration]´)
+//! (´[PEERNETWORK-amend:identity:paper-case-declaration]´)
 
 use pn_act_profile::v3::valid_act_id;
 use pn_epoch::authentication::{

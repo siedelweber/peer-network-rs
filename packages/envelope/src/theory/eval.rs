@@ -8,7 +8,7 @@ use crate::{ContentKey, Document};
 ///
 /// A negative outcome is a verdict and not an error — the document was
 /// exactly the kind of thing the judgment takes, and the answer is no
-/// (´[ROOT-crit:xchg:error-or-verdict]´).
+/// (´[PEERNETWORK-crit:xchg:error-or-verdict]´).
 ///
 /// ```
 /// use pn_envelope::{satisfies_global, Content, Document, Envelope, NamespaceLabel, Version};
@@ -40,7 +40,7 @@ impl Satisfaction {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::eval::Satisfaction::holds"
         ),
@@ -106,7 +106,7 @@ impl Mismatch {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::eval::Mismatch::key"
         ),
@@ -136,7 +136,7 @@ impl Mismatch {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::eval::Mismatch::at"
         ),
@@ -151,7 +151,7 @@ impl Mismatch {
     ///
     /// Normalized rather than quoted from the source, because a companion's
     /// wildcard was never written in any source
-    /// (´[ROOT-dec:xchg:public-printer]´).
+    /// (´[PEERNETWORK-dec:xchg:public-printer]´).
     ///
     /// ```
     /// use pn_envelope::{satisfies, Content, ContentKey, Document, Envelope, NamespaceLabel, Satisfaction, Theory, Value, Version};
@@ -173,7 +173,7 @@ impl Mismatch {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::eval::Mismatch::expected"
         ),
@@ -205,7 +205,7 @@ impl Mismatch {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::eval::Mismatch::found"
         ),
@@ -235,7 +235,7 @@ impl Mismatch {
         name = "rule:observe:spans",
         fields(
             execution_owner = "ENVELOPE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "theory::eval::Mismatch::kind"
         ),
@@ -262,7 +262,7 @@ impl Mismatch {
 /// Total: a [`Theory`] exists only downstream of a successful
 /// [`Theory::parse`], which compiled every pattern and refused every
 /// operator the document evaluator does not evaluate, so there is nothing left for the
-/// judgment to fail *to compute* (´[ROOT-judg:xchg:satisfaction-total]´).
+/// judgment to fail *to compute* (´[PEERNETWORK-judg:xchg:satisfaction-total]´).
 ///
 /// ```
 /// use pn_envelope::{
@@ -290,7 +290,7 @@ impl Mismatch {
     name = "rule:observe:spans",
     fields(
         execution_owner = "ENVELOPE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "theory::eval::satisfies"
     ),
@@ -334,7 +334,7 @@ pub fn satisfies(d: &Document, s: &Theory) -> Satisfaction {
     name = "rule:observe:spans",
     fields(
         execution_owner = "ENVELOPE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "theory::eval::satisfies_open"
     ),
@@ -365,7 +365,7 @@ pub fn satisfies_open(d: &Document, s: &OpenTheory) -> Satisfaction {
     name = "rule:observe:spans",
     fields(
         execution_owner = "ENVELOPE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "theory::eval::satisfies_global"
     ),

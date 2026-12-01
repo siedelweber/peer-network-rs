@@ -1,10 +1,10 @@
 //! Exact defining inputs and replay carriers for the separate reference evaluator.
-//! (´[ROOT-alg:design:reference-wall]´)
+//! (´[PEERNETWORK-alg:design:reference-wall]´)
 
 use crate::primitive::{PrimitiveRecord, Range};
 
 /// Identity with this target is stronger than equality of two interval displays.
-/// (´[ROOT-rule:design:reference-wall-branches]´)
+/// (´[PEERNETWORK-rule:design:reference-wall-branches]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Previous {
     Target,
@@ -12,7 +12,7 @@ pub enum Previous {
 }
 
 /// The ridge declaration is supported only when its certified upper bound is nonbinding.
-/// (´[ROOT-rule:design:reference-wall-branches]´)
+/// (´[PEERNETWORK-rule:design:reference-wall-branches]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Floor {
     Rational,
@@ -20,7 +20,7 @@ pub enum Floor {
 }
 
 /// Public inputs in reduced units; no charged price or rounded target is admitted here.
-/// (´[ROOT-alg:design:reference-wall]´)
+/// (´[PEERNETWORK-alg:design:reference-wall]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Inputs {
     pub width: String,
@@ -39,7 +39,7 @@ pub struct Inputs {
 }
 
 /// Strict signs only; an unresolved enclosure cannot select a half bracket.
-/// (´[ROOT-alg:design:reference-wall]´)
+/// (´[PEERNETWORK-alg:design:reference-wall]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sign {
     Positive,
@@ -48,7 +48,7 @@ pub enum Sign {
 }
 
 /// Every attempted precision remains in execution order, including indecisive attempts.
-/// (´[ROOT-alg:design:reference-wall]´)
+/// (´[PEERNETWORK-alg:design:reference-wall]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Step {
     pub primitive: PrimitiveRecord,
@@ -57,7 +57,7 @@ pub struct Step {
 }
 
 /// Outward branch certification distinguishes an unresolved comparison from a false one.
-/// (´[ROOT-rule:design:reference-wall-branches]´)
+/// (´[PEERNETWORK-rule:design:reference-wall-branches]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Verdict {
     Pass,
@@ -66,7 +66,7 @@ pub enum Verdict {
 }
 
 /// The effective participation floor follows the certified policy comparison.
-/// (´[ROOT-rule:design:reference-wall-branches]´)
+/// (´[PEERNETWORK-rule:design:reference-wall-branches]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Participation {
     Door,
@@ -75,7 +75,7 @@ pub enum Participation {
 }
 
 /// Ordered controller decisions and both enclosures; these are not ledger publication values.
-/// (´[ROOT-rule:design:reference-wall-branches]´)
+/// (´[PEERNETWORK-rule:design:reference-wall-branches]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Branches {
     pub floor_binding: bool,
@@ -89,7 +89,7 @@ pub struct Branches {
 }
 
 /// A completed enclosure or a retained indecisive prefix, independently checked on replay.
-/// (´[ROOT-alg:design:reference-wall]´)
+/// (´[PEERNETWORK-alg:design:reference-wall]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Record {
     pub target: Option<Range>,

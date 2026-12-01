@@ -1,5 +1,5 @@
 //! Public launch refusals precede any protected receiver input.
-//! (´[ROOT-rule:observe:credential-store-contract]´)
+//! (´[PEERNETWORK-rule:observe:credential-store-contract]´)
 
 use pn_testkit::{RuntimePath, runtime_path};
 use std::fmt::Write as _;

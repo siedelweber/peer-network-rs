@@ -12,7 +12,7 @@ pub mod position;
 
 mod projection {
     //! Selection coordinates follow typed references, not the set of published declarations.
-    //! (´[ROOT-amend:storage:admitted-correspondence]´)
+    //! (´[PEERNETWORK-amend:storage:admitted-correspondence]´)
     use super::{CarrierError, DeclarationUse, EpochKey, array, item, key};
     use crate::storage::{self, Family, Payload, Version};
     use crate::storage_payload as encoding;
@@ -275,7 +275,7 @@ mod projection {
 }
 
 /// A complete expected immutable version and the coordinate at which it was selected.
-/// (´[ROOT-amend:storage:admitted-correspondence]´)
+/// (´[PEERNETWORK-amend:storage:admitted-correspondence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DeclarationUse {
     pub selected_at: u64,
@@ -283,7 +283,7 @@ pub struct DeclarationUse {
 }
 
 /// One complete act's immutable debit identity within its admitted sequence.
-/// (´[ROOT-amend:storage:admitted-debits]´)
+/// (´[PEERNETWORK-amend:storage:admitted-debits]´)
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct DebitKey {
     pub scope: EpochScope,
@@ -291,7 +291,7 @@ pub struct DebitKey {
 }
 
 /// Exact writing vintage and its existing canonical publication item.
-/// (´[ROOT-amend:storage:admitted-debits]´)
+/// (´[PEERNETWORK-amend:storage:admitted-debits]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DebitVintage {
     pub key: DebitKey,
@@ -300,7 +300,7 @@ pub struct DebitVintage {
 }
 
 /// A sequence's structural identity, independent of marker display names.
-/// (´[ROOT-amend:storage:admitted-event]´)
+/// (´[PEERNETWORK-amend:storage:admitted-event]´)
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct EpochScope {
     pub history: String,
@@ -310,7 +310,7 @@ pub struct EpochScope {
 }
 
 /// The admitted sequence and terminal marker index identify one storage event.
-/// (´[ROOT-amend:storage:admitted-event]´)
+/// (´[PEERNETWORK-amend:storage:admitted-event]´)
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct EpochKey {
     pub scope: EpochScope,
@@ -362,7 +362,7 @@ impl AdmittedEpoch {
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "admitted_result::AdmittedEpoch::from_package"
         ),
@@ -371,7 +371,7 @@ impl AdmittedEpoch {
     pub fn from_package(package: &AdmittedPackage, numeric: &mut NumericContext, limits: Limits) -> Result<Self, CarrierError> {
         let result = Self::project(package, numeric, limits);
         if result.is_err() {
-            metrics::counter!("host__root__sig__design__storage__refusals").increment(1);
+            metrics::counter!("host__peernetwork__sig__design__storage__refusals").increment(1);
             tracing::event!(tracing::Level::TRACE, outcome = "refusal");
         }
         result
@@ -426,7 +426,7 @@ impl AdmittedEpoch {
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "admitted_result::AdmittedEpoch::bytes"
         ),
@@ -438,12 +438,12 @@ impl AdmittedEpoch {
     }
 
     /// Borrow the structural tuple, excluding marker name, position and evidence.
-    /// (´[ROOT-amend:storage:admitted-event]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-event]´)
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "admitted_result::AdmittedEpoch::event"
         ),
@@ -455,12 +455,12 @@ impl AdmittedEpoch {
     }
 
     /// Borrow exact expected payloads, retaining selection and observation times separately.
-    /// (´[ROOT-amend:storage:admitted-correspondence]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-correspondence]´)
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "admitted_result::AdmittedEpoch::declarations"
         ),
@@ -472,12 +472,12 @@ impl AdmittedEpoch {
     }
 
     /// Borrow once-per-act writing vintages, not mutable balances or new debits.
-    /// (´[ROOT-amend:storage:admitted-debits]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-debits]´)
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "admitted_result::AdmittedEpoch::debits"
         ),
@@ -489,12 +489,12 @@ impl AdmittedEpoch {
     }
 
     /// Compare complete retained content separately from structural event equality.
-    /// (´[ROOT-amend:storage:admitted-event]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-event]´)
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "admitted_result::AdmittedEpoch::same_content"
         ),

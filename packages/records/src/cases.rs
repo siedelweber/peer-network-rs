@@ -1,6 +1,6 @@
 //! Public, typed descriptions of independently selected boundary cases.
 //! Neither a descriptor nor its equality authenticates its selection.
-//! (´[ROOT-amend:identity:paper-case-declaration]´)
+//! (´[PEERNETWORK-amend:identity:paper-case-declaration]´)
 
 /// A bounded successor reference. Historical `DeclarationId` is unchanged.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -70,7 +70,7 @@ impl ComponentRef {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "cases-component-ref-validate",
             source_item = "cases::ComponentRef::validate"
@@ -113,7 +113,7 @@ impl CaseScope {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "cases-case-scope-validate",
             source_item = "cases::CaseScope::validate"
@@ -136,7 +136,7 @@ impl PaperCaseDeclaration {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "cases-paper-case-declaration-validate",
             source_item = "cases::PaperCaseDeclaration::validate"
@@ -167,7 +167,7 @@ impl LocalAuthorityDeclaration {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "cases-local-authority-declaration-validate",
             source_item = "cases::LocalAuthorityDeclaration::validate"

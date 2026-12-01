@@ -1,4 +1,4 @@
-//! Process witness for (´[ROOT-inv:observe:noninterference]´).
+//! Process witness for (´[PEERNETWORK-inv:observe:noninterference]´).
 
 use cli_common::observation_export::{ExportConfig, ExportFailure, ExportTransport};
 use cli_common::secrets::{PrivateString, SecretRole, SecretString};

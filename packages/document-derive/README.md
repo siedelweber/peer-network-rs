@@ -1,8 +1,8 @@
 # Codec attribute · `guide:docderive:overview`
 
-pn-document-derive supplies the codec profile attribute re-exported by pn-cbor-serde under (`[ROOT-sig:xchg:cbor-serde-api]`). It emits immutable profile metadata and private field adapters beside serde's own derives, with no runtime document, namespace or hashing dependency.
+pn-document-derive supplies the codec profile attribute re-exported by pn-cbor-serde under (`[PEERNETWORK-sig:xchg:cbor-serde-api]`). It emits immutable profile metadata and private field adapters beside serde's own derives, with no runtime document, namespace or hashing dependency.
 
-The attribute is build-host execution under (`[ROOT-dec:decomposition:document-crates]`); its admission is distinct from serde_core's runtime review. Its expansion names pn-cbor-serde paths and introduces no unsafe code. The document attribute is re-exported by pn-document for the one-case declaration route; it emits a private serde-derived wire and its profile from one descriptor. The codec attribute retains its independent contract. Further declaration status is stated under (`[ROOT-rule:xchg:document-schema]`).
+The attribute is build-host execution under (`[PEERNETWORK-dec:decomposition:document-crates]`); its admission is distinct from serde_core's runtime review. Its expansion names pn-cbor-serde paths and introduces no unsafe code. The document attribute is re-exported by pn-document for the one-case declaration route; it emits a private serde-derived wire and its profile from one descriptor. The codec attribute retains its independent contract. Further declaration status is stated under (`[PEERNETWORK-rule:xchg:document-schema]`).
 
 **Expansion.**
 

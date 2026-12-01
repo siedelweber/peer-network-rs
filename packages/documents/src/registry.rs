@@ -14,7 +14,7 @@ fn field<'a>(row: &'a BTreeMap<String, Value>, name: &str) -> crate::Result<&'a 
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "registry::view"
     ),

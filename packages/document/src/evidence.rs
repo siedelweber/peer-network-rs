@@ -235,7 +235,7 @@ fn declaration_corresponds(spec: &BindingSpec, schema: &Schema, limit: usize) ->
     skip(spec, profile, evidence),
     fields(
         execution_owner = "DOCMODEL",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "inspect_fixed_binding"
     ),
@@ -279,14 +279,14 @@ pub fn assert_fixed_evidence(result: &Result<BindingEvidence, EvidenceFailure>) 
             stage: EvidenceStage::Description,
             cause,
         }) => {
-            // (´[ROOT-inv:xchg:schema-description]´) A failed description is never accepted as fixed evidence.
+            // (´[PEERNETWORK-inv:xchg:schema-description]´) A failed description is never accepted as fixed evidence.
             debug_assert!(false, "inv:xchg:schema-description: fixed evidence incomplete: {cause:?}");
         }
         Err(EvidenceFailure {
             stage: EvidenceStage::Correspondence,
             cause,
         }) => {
-            // (´[ROOT-inv:xchg:declaration-correspondence]´) Inability and mismatch cannot establish correspondence.
+            // (´[PEERNETWORK-inv:xchg:declaration-correspondence]´) Inability and mismatch cannot establish correspondence.
             debug_assert!(
                 false,
                 "inv:xchg:declaration-correspondence: fixed evidence incomplete: {cause:?}"
@@ -305,7 +305,7 @@ pub fn assert_fixed_membership(bytes: &[u8], limits: &InstanceLimits, cell: &Evi
             return;
         }
         None => {
-            // (´[ROOT-inv:xchg:document-description]´) Membership cannot be claimed before fixed evidence exists.
+            // (´[PEERNETWORK-inv:xchg:document-description]´) Membership cannot be claimed before fixed evidence exists.
             debug_assert!(
                 false,
                 "inv:xchg:document-description: fixed evidence incomplete: absent binding"
@@ -337,7 +337,7 @@ pub fn assert_fixed_membership(bytes: &[u8], limits: &InstanceLimits, cell: &Evi
             outcome = "accepted"
         ),
         Err(EvidenceCause::Mismatch) => {
-            // (´[ROOT-inv:xchg:document-description]´) A completed document must satisfy its fixed schema.
+            // (´[PEERNETWORK-inv:xchg:document-description]´) A completed document must satisfy its fixed schema.
             debug_assert!(false, "inv:xchg:document-description: fixed byte membership differs");
         }
         Err(cause) => {

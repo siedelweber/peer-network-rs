@@ -1,5 +1,5 @@
 //! Rational projection, deterministic grid proposals and the one-map residual check.
-//! (´[ROOT-alg:design:residual]´)
+//! (´[PEERNETWORK-alg:design:residual]´)
 use super::Error;
 use nrz_cas::{Rational, limits::Budget};
 use pn_records::{

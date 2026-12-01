@@ -104,7 +104,7 @@ fn question(procedure: &pn_records::solve::Procedure, prepared: &Inputs, rung: &
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "fence::compact::replay"
     ),
@@ -138,14 +138,14 @@ pub fn replay(bound: &BoundProcedure<'_>, rung: &str, record: &PrimitiveRecord) 
 }
 
 /// Run the published sequence from fresh stores and choose the greatest proved passing rung.
-/// (´[ROOT-alg:design:rungs]´)
+/// (´[PEERNETWORK-alg:design:rungs]´)
 /// # Errors
 /// Refuses a malformed or held profile and preparation or expected-scope errors.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "fence::compact::search"
     ),

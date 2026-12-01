@@ -52,7 +52,7 @@ pub enum PartitionError {
 }
 
 /// Partition records' principal closures relative to their fixed history.
-/// (´[ROOT-alg:design:dependency-partition]´)
+/// (´[PEERNETWORK-alg:design:dependency-partition]´)
 ///
 /// The returned graph has roots in authoritative order and each intersecting
 /// pair once in lexicographic position order. Each edge retains one least common
@@ -69,7 +69,7 @@ pub enum PartitionError {
     name = "alg:design:dependency-partition",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:dependency-partition",
         source_item = "partition_dependencies"
     ),

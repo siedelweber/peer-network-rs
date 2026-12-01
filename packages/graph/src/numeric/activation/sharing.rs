@@ -1,5 +1,5 @@
 //! Declared evaluation-local constant premises and identical-request evidence reuse.
-//! (´[ROOT-rule:design:evaluation-schedule]´)
+//! (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 
 use super::{Error, Evaluation, Request};
 use nrz_cas::{Location, Rational, limits::Budget};
@@ -10,7 +10,7 @@ use pn_records::{
 use std::collections::BTreeMap;
 
 /// One evaluation's checked constants, ordered requests and charged Work ledger.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 #[derive(Debug)]
 pub struct Session {
     procedure: Procedure,
@@ -199,7 +199,7 @@ fn key_work(input: &Request) -> Result<u64, Error> {
 
 impl Session {
     /// Release point-result memoization while retaining independently admitted forms and constants.
-    /// (´[ROOT-rule:design:evaluation-schedule]´)
+    /// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
     /// Justified: Removing cached results cannot admit evidence or widen an operational cap.
     /// # Errors
     /// Refuses a legacy receiver whose evaluation schedule cannot be changed.
@@ -213,7 +213,7 @@ impl Session {
     }
 
     /// Reduce the prepared receiver's remaining allowance before another map pass.
-    /// (´[ROOT-rule:design:evaluation-schedule]´)
+    /// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
     /// Justified: This only narrows an operational cap; it admits no evidence or mathematical premise.
     /// # Errors
     /// Refuses legacy receivers and arithmetic overflow; a cap is never increased.
@@ -234,14 +234,14 @@ impl Session {
         Ok(())
     }
     /// Prepare revision-one constants once in an independently owned solve receiver.
-    /// (´[ROOT-rule:design:evaluation-schedule]´)
+    /// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
     /// # Errors
     /// Refuses invalid declarations, substituted premises and exhausted setup.
     #[tracing::instrument(
         name = "sig:design:graph",
         fields(
             execution_owner = "GRAPH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:graph",
             source_item = "numeric::activation::sharing::Session::prepared"
         ),
@@ -252,7 +252,7 @@ impl Session {
     }
 
     /// Descriptor admission Work already included in the cumulative ledger.
-    /// (´[ROOT-rule:design:evaluation-schedule]´)
+    /// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
     /// Justified: Immutable accounting access cannot supply evidence.
     #[must_use]
     pub fn setup_work(&self) -> u64 {
@@ -260,14 +260,14 @@ impl Session {
     }
 
     /// Start empty and check beta followed by Q(1) at the declaration's precision.
-    /// (´[ROOT-rule:design:evaluation-schedule]´)
+    /// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
     /// # Errors
     /// Refuses invalid declarations, domains or constant requests without checked bounds.
     #[tracing::instrument(
         name = "sig:design:graph",
         fields(
             execution_owner = "GRAPH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:graph",
             source_item = "numeric::activation::sharing::Session::new"
         ),
@@ -278,14 +278,14 @@ impl Session {
     }
 
     /// Rebuild both constant questions in a replay-only receiver using fresh stores.
-    /// (´[ROOT-rule:design:evaluation-schedule]´)
+    /// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
     /// # Errors
     /// Refuses substituted constant queries, certificates, domains or declarations.
     #[tracing::instrument(
         name = "sig:design:graph",
         fields(
             execution_owner = "GRAPH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:graph",
             source_item = "numeric::activation::sharing::Session::from_evidence"
         ),
@@ -296,7 +296,7 @@ impl Session {
     }
 
     /// Borrow the two producing records in their declared order.
-    /// (´[ROOT-rule:design:evaluation-schedule]´)
+    /// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
     /// Justified: Immutable access preserves the sealed checked constant premises.
     #[must_use]
     pub fn premises(&self) -> &[PrimitiveRecord] {
@@ -305,7 +305,7 @@ impl Session {
 
     /// Charged Work, including constant production, lookup and successful requests.
     /// After a refusal this is only the retained prefix, not a completed evaluation total.
-    /// (´[ROOT-rule:design:evaluation-schedule]´)
+    /// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
     /// Justified: Immutable access reports the evaluation ledger without altering evidence.
     #[must_use]
     pub fn work(&self) -> u64 {
@@ -313,7 +313,7 @@ impl Session {
     }
 
     /// Borrow the retained result named by a successful request's local index.
-    /// (´[ROOT-rule:design:evaluation-schedule]´)
+    /// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
     /// Justified: Immutable borrowing neither copies evidence nor changes the evaluation ledger.
     #[must_use]
     pub fn evidence(&self, index: usize) -> Option<&Evaluation> {
@@ -321,14 +321,14 @@ impl Session {
     }
 
     /// Evaluate in supplied order or borrow identical retained evidence with charged lookup.
-    /// (´[ROOT-rule:design:evaluation-schedule]´)
+    /// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
     /// # Errors
     /// Refuses a changed bleed, invalid input, exhausted ledger or declared entry ceiling.
     #[tracing::instrument(
         name = "sig:design:graph",
         fields(
             execution_owner = "GRAPH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:graph",
             source_item = "numeric::activation::sharing::Session::evaluate"
         ),
@@ -391,14 +391,14 @@ impl Session {
     }
 
     /// Check a dependent request only after this session's constant premises were checked.
-    /// (´[ROOT-rule:design:evaluation-schedule]´)
+    /// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
     /// # Errors
     /// Refuses a substituted input, query, precision or attachment and resource exhaustion.
     #[tracing::instrument(
         name = "sig:design:graph",
         fields(
             execution_owner = "GRAPH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:graph",
             source_item = "numeric::activation::sharing::Session::replay"
         ),

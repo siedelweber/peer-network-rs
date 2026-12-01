@@ -71,7 +71,7 @@ pub enum BaseError {
 }
 
 /// Derive the base from complete cells, with no member multiplier or row normalization.
-/// (´[ROOT-alg:design:base]´)
+/// (´[PEERNETWORK-alg:design:base]´)
 /// # Errors
 /// Refuses malformed history, an unclosed Actor index or exhausted exact arithmetic.
 /// Irrational coefficients hold only their dependent entries, with explicit terms.
@@ -79,7 +79,7 @@ pub enum BaseError {
     name = "alg:design:base",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:base",
         source_item = "base::compile_base"
     ),

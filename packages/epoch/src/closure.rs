@@ -1,5 +1,5 @@
 //! Whole membership and consecutive marker registration around atomic admission.
-//! (´[ROOT-alg:design:closure-registration]´)
+//! (´[PEERNETWORK-alg:design:closure-registration]´)
 
 use crate::{admission, package, schedules, solve};
 use pn_graph::{DependencyBlocks, registration::RegistrationVerifier};
@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 
 /// One candidate, its declared whole-act partition, led schedule and preceding close.
 /// No demand set or timestamp-derived claim of earliest determination is supplied.
-/// (´[ROOT-alg:design:closure-registration]´)
+/// (´[PEERNETWORK-alg:design:closure-registration]´)
 #[derive(Debug)]
 pub struct ClosureInput<'a> {
     pub candidate: &'a package::CandidateContext,
@@ -18,7 +18,7 @@ pub struct ClosureInput<'a> {
 }
 
 /// Replayable public closure evidence; a standalone record grants no admission authority.
-/// (´[ROOT-alg:design:closure-registration]´)
+/// (´[PEERNETWORK-alg:design:closure-registration]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClosureRecord {
     pub markers: RecognizedMarkers,
@@ -31,7 +31,7 @@ pub struct ClosureRecord {
 
 /// A registered local close, constructed only after membership and final admission pass.
 /// It does not persist or authenticate a deployment publication.
-/// (´[ROOT-alg:design:closure-registration]´)
+/// (´[PEERNETWORK-alg:design:closure-registration]´)
 #[derive(Debug)]
 pub struct ClosedBoundary {
     admitted: package::AdmittedBoundary,
@@ -39,7 +39,7 @@ pub struct ClosedBoundary {
 }
 
 /// Closure, evidence and operational failures are not unresolved numeric comparisons.
-/// (´[ROOT-alg:design:closure-registration]´)
+/// (´[PEERNETWORK-alg:design:closure-registration]´)
 #[derive(Debug, thiserror::Error)]
 pub enum ClosureError {
     #[error("closure requires the next recognized marker, without skipping or repeating")]
@@ -105,14 +105,14 @@ fn records(candidate: &package::CandidateContext) -> Result<pn_records::Validate
 
 /// Revalidate current proposed dependencies against the fixed pre-epoch history and
 /// consume the existing graph exact-cover partition. Earlier current blocks never become history.
-/// (´[ROOT-alg:design:closure-registration]´)
+/// (´[PEERNETWORK-alg:design:closure-registration]´)
 /// # Errors
 /// Returns a missing-current-parent, co-leg, placement or exact-cover refusal.
 #[tracing::instrument(
     name = "alg:design:admission",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:admission",
         source_item = "closure::partition"
     ),
@@ -185,14 +185,14 @@ fn context(input: &ClosureInput<'_>) -> Result<DependencyBlocks, ClosureError> {
 /// Bind a complete candidate to consecutive marker registration, the declared partition,
 /// attested closure conditions and all final gates without changing the preceding close.
 /// Candidate verification already checked the declared closure verifier against this exact input.
-/// (´[ROOT-alg:design:closure-registration]´)
+/// (´[PEERNETWORK-alg:design:closure-registration]´)
 /// # Errors
 /// Refuses marker order, changed predecessor context, incomplete blocks or any final gate.
 #[tracing::instrument(
     name = "alg:design:admission",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:admission",
         source_item = "closure::close"
     ),
@@ -222,14 +222,14 @@ pub fn close(
 
 /// Independently recompute closure and final admission against the supplied common context.
 /// A valid numerical record from another context is refused before it can supply a gate.
-/// (´[ROOT-alg:design:closure-registration]´)
+/// (´[PEERNETWORK-alg:design:closure-registration]´)
 /// # Errors
 /// Refuses a context or evidence substitution and every refusal of close.
 #[tracing::instrument(
     name = "alg:design:admission",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:admission",
         source_item = "closure::replay"
     ),
@@ -264,7 +264,7 @@ impl ClosedBoundary {
     }
 
     /// Borrow the immutable registered record; this access creates no authority.
-    /// (´[ROOT-alg:design:closure-registration]´)
+    /// (´[PEERNETWORK-alg:design:closure-registration]´)
     /// Justified: Immutable evidence access inherits complete closure and admission.
     #[must_use]
     pub fn record(&self) -> &ClosureRecord {

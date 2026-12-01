@@ -1,5 +1,5 @@
 //! A public sequence, fresh per-map state and cumulative attempt accounting.
-//! (´[ROOT-rule:design:refinement]´)
+//! (´[PEERNETWORK-rule:design:refinement]´)
 use super::super::Error;
 use crate::solve::compact::BoundProcedure;
 use nrz_cas::{Rational, limits::Budget};

@@ -1,4 +1,4 @@
-//! Bounded public Elements layouts under (´[ROOT-amend:devnet:wallet-decoder]´).
+//! Bounded public Elements layouts under (´[PEERNETWORK-amend:devnet:wallet-decoder]´).
 //! Closed secret-owning RPC reads do not expose signing or proof verification.
 
 mod decoder;

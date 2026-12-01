@@ -45,7 +45,7 @@ pub struct CompiledState {
 }
 
 /// Retain the authority under which causes were checked; compilation never promotes a candidate.
-/// (´[ROOT-amend:design:candidate-admission-boundary]´)
+/// (´[PEERNETWORK-amend:design:candidate-admission-boundary]´)
 #[derive(Clone, Debug)]
 pub enum CompiledSource {
     Published(VerifiedPackage),
@@ -56,7 +56,7 @@ pub enum CompiledSource {
 
 impl CompiledSource {
     /// Borrow shared causes without asserting publication of a candidate.
-    /// (´[ROOT-amend:design:candidate-admission-boundary]´)
+    /// (´[PEERNETWORK-amend:design:candidate-admission-boundary]´)
     /// Justified: Immutable field access does not change the retained authority.
     #[must_use]
     pub fn input(&self) -> &PackageInput {
@@ -89,7 +89,7 @@ pub enum CompileError {
 }
 
 /// Derive every compiler output from the same verified package and writing vintages.
-/// (´[ROOT-sig:design:epoch]´)
+/// (´[PEERNETWORK-sig:design:epoch]´)
 /// The public formation verifier must be deterministic. This computes no equilibrium,
 /// certificate admission, next price or storage write. Irrational magnitudes remain holds.
 /// # Errors
@@ -98,7 +98,7 @@ pub enum CompileError {
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "compiler::compile_final_state"
     ),
@@ -122,14 +122,14 @@ pub fn compile_final_state(
 
 /// Compile checked proposed causes through the same structural and numerical derivation.
 /// The retained source remains a candidate and supplies no publication authority.
-/// (´[ROOT-alg:design:admission]´)
+/// (´[PEERNETWORK-alg:design:admission]´)
 /// # Errors
 /// Refuses any formation, ledger, support or bounded arithmetic defect atomically.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "compiler::compile_candidate"
     ),
@@ -225,7 +225,7 @@ impl CompiledState {
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "compiler::compile_admitted"
     ),

@@ -1,5 +1,5 @@
 //! Closed server reads on one caller-owned snapshot and cumulative allowance.
-//! (´[ROOT-amend:storage:admitted-reads]´)
+//! (´[PEERNETWORK-amend:storage:admitted-reads]´)
 
 use std::fmt::Write;
 use tracing::Instrument as _;
@@ -30,7 +30,7 @@ fn read_tree_end(error: Error) -> Error {
 }
 
 /// A verified tree catalogue, without a result-write capability.
-/// (´[ROOT-amend:storage:admitted-layout]´)
+/// (´[PEERNETWORK-amend:storage:admitted-layout]´)
 #[derive(Debug)]
 pub struct ServerTree {
     session: Session,
@@ -59,7 +59,7 @@ impl ServerTree {
     }
 
     /// Reconcile one complete read-only snapshot into an immutable logical inventory.
-    /// (´[ROOT-amend:storage:tree-audit]´)
+    /// (´[PEERNETWORK-amend:storage:tree-audit]´)
     /// # Errors
     /// Refuses the first damaged domain, exhausted allowance or wrapped request failure.
     /// Justified: The read-end projection inherits the observed computation's operation, whose record keeps the request's exact cause.
@@ -77,7 +77,7 @@ impl ServerTree {
         let span = tracing::info_span!(
             "rule:observe:spans",
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::tree::server::ServerTree::audit",
             operation = "tree_audit",
@@ -90,7 +90,7 @@ impl ServerTree {
             if let Err(error) = meter.begin(budget) {
                 *usage = meter.usage();
                 tracing::info!(
-                    name: "sig:design:storage", execution_owner = "HOST", claim_owner = "ROOT",
+                    name: "sig:design:storage", execution_owner = "HOST", claim_owner = "PEERNETWORK",
                     claim_label = "sig:design:storage", operation = "tree_audit", event_kind = "completion",
                     "return" = ?Err::<AuditInventory, _>(&error)
                 );
@@ -102,7 +102,7 @@ impl ServerTree {
                     let failure = meter.refused(error, super::audit::AuditSite::NotRead);
                     *usage = meter.usage();
                     tracing::info!(
-                        name: "sig:design:storage", execution_owner = "HOST", claim_owner = "ROOT",
+                        name: "sig:design:storage", execution_owner = "HOST", claim_owner = "PEERNETWORK",
                         claim_label = "sig:design:storage", operation = "tree_audit", event_kind = "completion",
                         "return" = ?Err::<AuditInventory, _>(&failure)
                     );
@@ -120,7 +120,7 @@ impl ServerTree {
             };
             *usage = meter.usage();
             tracing::info!(
-                name: "sig:design:storage", execution_owner = "HOST", claim_owner = "ROOT",
+                name: "sig:design:storage", execution_owner = "HOST", claim_owner = "PEERNETWORK",
                 claim_label = "sig:design:storage", operation = "tree_audit", event_kind = "completion",
                 "return" = ?result
             );
@@ -131,14 +131,14 @@ impl ServerTree {
     }
 
     /// Verify the exact catalogue before exposing its closed reader.
-    /// (´[ROOT-amend:storage:admitted-layout]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-layout]´)
     /// # Errors
     /// Refuses another catalogue or a transport failure, without repairing an occupied store.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::tree::server::ServerTree::open",
             asynchronous = true
@@ -155,14 +155,14 @@ impl ServerTree {
     }
 
     /// Begin a read-only repeatable snapshot with an explicit allowance.
-    /// (´[ROOT-amend:storage:admitted-reads]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-reads]´)
     /// # Errors
     /// Refuses a transport failure before any tree read.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::tree::server::ServerTree::reader",
             asynchronous = true
@@ -182,14 +182,14 @@ impl ServerTree {
     }
 
     /// Install one explicit first admission generation in a locked atomic transaction.
-    /// (´[ROOT-amend:storage:admitted-transaction]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-transaction]´)
     /// # Errors
     /// Refuses invalid input, damaged retained rows, allowance exhaustion or a wrapped request failure.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::tree::server::ServerTree::install_generation",
             asynchronous = true
@@ -201,14 +201,14 @@ impl ServerTree {
     }
 
     /// Commit one retained result under the installed first law.
-    /// (´[ROOT-amend:storage:admitted-transaction]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-transaction]´)
     /// # Errors
     /// Refuses invalid input, damaged retained state, allowance exhaustion or a wrapped request failure.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::tree::server::ServerTree::commit",
             asynchronous = true
@@ -227,7 +227,7 @@ impl ServerTree {
 }
 
 /// The recorded selection origins returned only after an acknowledged commit.
-/// (´[ROOT-dec:storage:public-generation-label]´)
+/// (´[PEERNETWORK-dec:storage:public-generation-label]´)
 #[derive(Debug, PartialEq, Eq)]
 pub struct ServerJudgement<'a> {
     pub label: &'a str,
@@ -268,7 +268,7 @@ async fn finish_transaction<T>(
 
 /// A borrowed server snapshot; every page shares this reader's cumulative meter.
 /// Delivery reservations cover bounded binary `DataRow` bodies, not relay frames or driver bookkeeping.
-/// (´[ROOT-amend:storage:admitted-reads]´)
+/// (´[PEERNETWORK-amend:storage:admitted-reads]´)
 pub struct ServerReader<'a> {
     transaction: StatementTransaction<'a>,
     meter: Meter,
@@ -310,7 +310,7 @@ const fn request_point(statement: Statement) -> &'static str {
 }
 
 /// A complete retained selection and its original judgement's result identity.
-/// (´[ROOT-amend:storage:admitted-reads]´)
+/// (´[PEERNETWORK-amend:storage:admitted-reads]´)
 #[derive(Debug, PartialEq, Eq)]
 pub struct ServerSelection {
     pub use_: DeclarationUse,
@@ -318,7 +318,7 @@ pub struct ServerSelection {
 }
 
 /// Exact retained debit bytes and their unique introduction on the selected ancestor path.
-/// (´[ROOT-amend:storage:admitted-reads]´)
+/// (´[PEERNETWORK-amend:storage:admitted-reads]´)
 #[derive(Debug, PartialEq, Eq)]
 pub struct ServerDebit {
     pub act: pn_records::ActId,
@@ -328,7 +328,7 @@ pub struct ServerDebit {
 }
 
 /// Untrusted retained public evidence, validated for storage consistency without granting admission.
-/// (´[ROOT-amend:storage:admitted-reads]´)
+/// (´[PEERNETWORK-amend:storage:admitted-reads]´)
 #[derive(Debug, PartialEq, Eq)]
 pub struct ServerResult {
     pub identity: Identity,
@@ -343,7 +343,7 @@ pub struct ServerResult {
 
 impl std::fmt::Debug for ServerReader<'_> {
     /// Summarize only public usage counters, never the session or its capabilities.
-    /// (´[ROOT-amend:storage:admitted-reads]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-reads]´)
     /// Justified: Formatting inherits the reader's bounded operation observation.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ServerReader")
@@ -363,7 +363,7 @@ impl ServerReader<'_> {
     }
 
     /// End the snapshot with one wrapped commit or explicit cleanup rollback.
-    /// (´[ROOT-amend:storage:relay-termination]´)
+    /// (´[PEERNETWORK-amend:storage:relay-termination]´)
     /// # Errors
     /// Retains the first store-decided read refusal, or reports the ending refusal.
     /// Justified: The read-end projection inherits the observed computation's operation, whose record keeps the request's exact cause.
@@ -375,7 +375,7 @@ impl ServerReader<'_> {
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::tree::server::ServerReader < '_ >::end",
             asynchronous = true
@@ -390,7 +390,7 @@ impl ServerReader<'_> {
         }
     }
     /// Observe admitted work, including reservations retained on refusal.
-    /// (´[ROOT-amend:storage:admitted-reads]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-reads]´)
     /// Justified: Counter observation inherits the enclosing read operation and performs no storage work.
     #[must_use]
     pub fn usage(&self) -> Usage {
@@ -398,14 +398,14 @@ impl ServerReader<'_> {
     }
 
     /// Read one retained identity without granting an admitted-package capability.
-    /// (´[ROOT-amend:storage:admitted-reads]´)
+    /// (´[PEERNETWORK-amend:storage:admitted-reads]´)
     /// # Errors
     /// Refuses malformed scope, corrupt retained consistency, transport failure or a cumulative limit.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::tree::server::ServerReader < '_ >::exact",
             asynchronous = true
@@ -445,14 +445,14 @@ impl ServerReader<'_> {
     }
 
     /// Resolve a depth only on the named tip's ancestor path, clamping at the tip.
-    /// (´[ROOT-amend:storage:tree-branches]´)
+    /// (´[PEERNETWORK-amend:storage:tree-branches]´)
     /// # Errors
     /// Refuses malformed requests, an absent tip, corrupt retained consistency, transport failure or a limit.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::tree::server::ServerReader < '_ >::as_of",
             asynchronous = true
@@ -1149,14 +1149,14 @@ impl ServerReader<'_> {
     }
 
     /// Read roots by identity bytes within one scope, independently of cross-parent order.
-    /// (´[ROOT-amend:storage:tree-enumeration]´)
+    /// (´[PEERNETWORK-amend:storage:tree-enumeration]´)
     /// # Errors
     /// Refuses malformed requests, damaged delivered rows, transport failure or an allowance limit.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::tree::server::ServerReader < '_ >::roots",
             asynchronous = true
@@ -1170,14 +1170,14 @@ impl ServerReader<'_> {
     }
 
     /// Read all direct children in identity byte order, with a charged parent-existence check.
-    /// (´[ROOT-amend:storage:tree-enumeration]´)
+    /// (´[PEERNETWORK-amend:storage:tree-enumeration]´)
     /// # Errors
     /// Also refuses an absent parent as `MissingTip`.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::tree::server::ServerReader < '_ >::children",
             asynchronous = true
@@ -1197,14 +1197,14 @@ impl ServerReader<'_> {
     }
 
     /// Read bounded identity candidates without filtering any branch.
-    /// (´[ROOT-amend:storage:tree-enumeration]´)
+    /// (´[PEERNETWORK-amend:storage:tree-enumeration]´)
     /// # Errors
     /// Refuses malformed requests, damaged delivered rows, transport failure or an allowance limit.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::tree::server::ServerReader < '_ >::candidates",
             asynchronous = true
@@ -1260,14 +1260,14 @@ impl ServerReader<'_> {
     }
 
     /// Probe whether a candidate has any direct child in this snapshot.
-    /// (´[ROOT-amend:storage:tree-enumeration]´)
+    /// (´[PEERNETWORK-amend:storage:tree-enumeration]´)
     /// # Errors
     /// Refuses malformed scope, transport failure or an allowance limit.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::tree::server::ServerReader < '_ >::has_child",
             asynchronous = true
@@ -1286,14 +1286,14 @@ impl ServerReader<'_> {
     }
 
     /// Inspect a bounded candidate page, advancing even if every candidate has children.
-    /// (´[ROOT-amend:storage:tree-enumeration]´)
+    /// (´[PEERNETWORK-amend:storage:tree-enumeration]´)
     /// # Errors
     /// Refuses malformed requests, damaged delivered rows, transport failure or an allowance limit.
     #[tracing::instrument(
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "storage::tree::server::ServerReader < '_ >::tips",
             asynchronous = true

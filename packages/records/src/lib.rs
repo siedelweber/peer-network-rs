@@ -1,8 +1,8 @@
 //! Internal carriers; no codec, host admission or graph algorithm.
-//! (´[ROOT-amend:design:bite-one-internal-envelopes]´)
+//! (´[PEERNETWORK-amend:design:bite-one-internal-envelopes]´)
 
 /// Separate binary64 fragments with no numerical admission authority.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 pub mod binary64;
 pub mod conserved;
 pub mod controller;
@@ -24,7 +24,7 @@ pub mod burn;
 pub mod frame;
 pub mod live_markers;
 /// Pure successor marker payloads and judgement over supplied facts.
-/// (´[ROOT-amend:identity:marker-static-admission]´)
+/// (´[PEERNETWORK-amend:identity:marker-static-admission]´)
 pub mod successor_marker;
 
 /// Typed opaque act commitments; interpretation belongs to the shared profile.
@@ -32,11 +32,11 @@ pub mod successor_marker;
 pub mod commitments;
 
 /// Immutable successor acts and separately supplied opening evidence.
-/// (´[ROOT-amend:identity:closure-components]´)
+/// (´[PEERNETWORK-amend:identity:closure-components]´)
 pub mod closure;
 
 /// Typed declarations used by the caller-selected successor boundary.
-/// (´[ROOT-amend:identity:paper-case-declaration]´)
+/// (´[PEERNETWORK-amend:identity:paper-case-declaration]´)
 pub mod cases;
 
 /// Named untrusted act handshake disclosures.
@@ -739,7 +739,7 @@ impl ValidatedRecords {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "complete-act-access",
             source_item = "ValidatedRecords::acts"
@@ -793,7 +793,7 @@ fn insert_minted_reference(act: &CandidateAct, references: &mut BTreeSet<PublicR
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "validate-record",
         source_item = "validate_record"
@@ -813,17 +813,17 @@ pub fn validate_record(
 
 fn validation_started(acts: &[CandidateAct]) -> f64 {
     let bytes = carrier_bytes(acts);
-    metrics::gauge!("records__root__sig__design__records__active_validation").increment(1.0);
-    metrics::gauge!("records__root__sig__design__records__live_carrier_bytes").increment(bytes);
-    metrics::histogram!("records__root__sig__design__records__input_bytes").record(bytes);
+    metrics::gauge!("records__peernetwork__sig__design__records__active_validation").increment(1.0);
+    metrics::gauge!("records__peernetwork__sig__design__records__live_carrier_bytes").increment(bytes);
+    metrics::histogram!("records__peernetwork__sig__design__records__input_bytes").record(bytes);
     bytes
 }
 
 fn validation_finished(bytes: f64, count: usize, success: bool) {
-    metrics::gauge!("records__root__sig__design__records__live_carrier_bytes").decrement(bytes);
-    metrics::gauge!("records__root__sig__design__records__active_validation").decrement(1.0);
+    metrics::gauge!("records__peernetwork__sig__design__records__live_carrier_bytes").decrement(bytes);
+    metrics::gauge!("records__peernetwork__sig__design__records__active_validation").decrement(1.0);
     if success {
-        metrics::counter!("records__root__sig__design__records__validated_records")
+        metrics::counter!("records__peernetwork__sig__design__records__validated_records")
             .increment(u64::try_from(count).unwrap_or(u64::MAX));
     } else {
         refused();
@@ -832,7 +832,7 @@ fn validation_finished(bytes: f64, count: usize, success: bool) {
 
 fn refused() {
     tracing::event!(tracing::Level::TRACE, outcome = "refusal");
-    metrics::counter!("records__root__sig__design__records__refusals").increment(1);
+    metrics::counter!("records__peernetwork__sig__design__records__refusals").increment(1);
 }
 
 // Estimated inline candidate storage only; heap allocations and history are not
@@ -1090,7 +1090,7 @@ fn validate_declarations(declarations: &[Declaration]) -> Result<(), ValidationE
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "resolve-public-reference",
         source_item = "resolve_public_reference"
@@ -1122,7 +1122,7 @@ pub fn resolve_public_reference(
         Err(ValidationError::UnresolvedReference(reference.clone()))
     };
     if result.is_ok() {
-        metrics::counter!("records__root__sig__design__records__resolved_references").increment(1);
+        metrics::counter!("records__peernetwork__sig__design__records__resolved_references").increment(1);
     } else {
         refused();
     }
@@ -1139,7 +1139,7 @@ pub fn resolve_public_reference(
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "select-effective-declaration",
         source_item = "select_effective_declaration"
@@ -1469,7 +1469,7 @@ fn parent_faults_structural(
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "validate-history",
         source_item = "validate_history"
@@ -1540,7 +1540,7 @@ fn history_snapshot(acts: &[CandidateAct], names: &[PublicReference]) -> Result<
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "replay-openings",
         source_item = "replay_openings"
@@ -1615,7 +1615,7 @@ pub fn replay_openings(
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "dependency-status",
         source_item = "dependency_status"
@@ -1682,7 +1682,7 @@ pub struct BoundaryInputs<'a> {
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "assemble-boundary-inputs",
         source_item = "assemble_boundary_inputs"
@@ -1692,7 +1692,7 @@ pub struct BoundaryInputs<'a> {
 pub fn assemble_boundary_inputs(records: &ValidatedRecords, boundary: Position) -> Result<BoundaryInputs<'_>, ValidationError> {
     let result = assemble(records, boundary);
     match &result {
-        Ok(inputs) => metrics::histogram!("records__root__sig__design__records__records_per_boundary")
+        Ok(inputs) => metrics::histogram!("records__peernetwork__sig__design__records__records_per_boundary")
             .record(carrier_count(inputs.acts.len())),
         Err(_) => refused(),
     }
@@ -1722,7 +1722,7 @@ fn assemble(records: &ValidatedRecords, boundary: Position) -> Result<BoundaryIn
     let mut work = Some(0_u64);
     let mut count = || {
         work = work.and_then(|total| total.checked_add(1));
-        metrics::counter!("records__root__sig__design__records__assembly_steps").increment(1);
+        metrics::counter!("records__peernetwork__sig__design__records__assembly_steps").increment(1);
     };
     for root in &roots {
         count();

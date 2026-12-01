@@ -1,7 +1,7 @@
-//! Application-owned observation under (´[ROOT-rule:observe:metering]´),
-//! (´[ROOT-dec:observe:sinks]´) and (´[ROOT-inv:observe:noninterference]´).
-//! Delivered fields follow (´[ROOT-rule:observe:privacy]´); dependency-origin
-//! envelopes identify (´[ROOT-rule:observe:spans]´) without claiming their work.
+//! Application-owned observation under (´[PEERNETWORK-rule:observe:metering]´),
+//! (´[PEERNETWORK-dec:observe:sinks]´) and (´[PEERNETWORK-inv:observe:noninterference]´).
+//! Delivered fields follow (´[PEERNETWORK-rule:observe:privacy]´); dependency-origin
+//! envelopes identify (´[PEERNETWORK-rule:observe:spans]´) without claiming their work.
 //! Explicit operation contexts account independently of filtered tracing spans.
 
 use std::ffi::OsStr;
@@ -260,7 +260,7 @@ fn command_scope_span(command_name: &str) -> tracing::Span {
     let command_field = required_scope_field(fields, "command_name");
     let pairs = [
         (&execution_owner, Some(&"CLICOMMON" as &dyn tracing::field::Value)),
-        (&claim_owner, Some(&"ROOT" as &dyn tracing::field::Value)),
+        (&claim_owner, Some(&"PEERNETWORK" as &dyn tracing::field::Value)),
         (&claim_label, Some(&"rule:observe:spans" as &dyn tracing::field::Value)),
         (
             &source_item,
@@ -292,7 +292,7 @@ impl Observing {
 }
 impl Drop for Observing {
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn drop(&mut self) {
         OBSERVING.set(false);
     }
@@ -303,7 +303,7 @@ impl Drop for Observing {
 /// representation rather than adding a new bound to a binding API.
 #[must_use]
 pub fn scope(owner: &'static str, label: &'static str, item: &'static str, arguments: &dyn fmt::Debug) -> Scope {
-    Scope(tracing::info_span!("rule:observe:spans", execution_owner=owner, claim_owner="ROOT", claim_label=label, source_item=item, arguments=?arguments).entered())
+    Scope(tracing::info_span!("rule:observe:spans", execution_owner=owner, claim_owner="PEERNETWORK", claim_label=label, source_item=item, arguments=?arguments).entered())
 }
 
 /// Synchronous span lifetime; never retain this guard across suspension.
@@ -312,7 +312,7 @@ pub struct Scope(tracing::span::EnteredSpan);
 impl Scope {
     /// Record the full public result before the synchronous boundary closes.
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub fn finish(self, result: &dyn fmt::Debug) {
         tracing::info!("return"=?result);
         drop(self.0);
@@ -320,7 +320,7 @@ impl Scope {
 
     /// Record a bounded terminal class with the full available public result.
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub fn finish_with(self, outcome: Outcome, result: &dyn fmt::Debug) {
         tracing::info!(outcome=outcome.name(),"return"=?result);
         drop(self.0);
@@ -337,7 +337,7 @@ impl UtcInstant {
     /// # Errors
     /// Names offset, naive or malformed input; never assigns a zone.
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub fn parse(value: &str) -> Result<Self, &'static str> {
         if !value.ends_with('Z') {
             return Err(if value.get(19..).is_some_and(|s| s.contains('+') || s.contains('-')) {
@@ -399,7 +399,7 @@ impl EntryOrigin {
     /// Read the monotonic clock without initializing observation or reading configuration.
     #[must_use]
     /// Justified: This entry-origin adapter precedes observation installation and transfers its duration to the explicit command root; instrumenting it separately would start observation during capture.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the entry-origin controls witness its inert capture and enclosing command root.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the entry-origin controls witness its inert capture and enclosing command root.
     pub fn capture() -> Self {
         Self::capture_with(Instant::now)
     }
@@ -426,7 +426,7 @@ pub struct OriginInstallation {
 
 impl OriginInstallation {
     /// Justified: This entry-origin adapter creates the one explicit command root after installation; a span here would create a second operation.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the prefix and root-once controls witness the enclosing operation.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the prefix and root-once controls witness the enclosing operation.
     pub(crate) fn from_guard(guard: BootstrapGuard, arguments: Value) -> Self {
         let root = guard.0.as_ref().map(|observation| {
             let mut root = observation.operation(OperationKind::Command, arguments);
@@ -445,7 +445,7 @@ impl OriginInstallation {
     /// # Errors
     /// Returns `RootAlreadyTaken` after the root has been transferred.
     /// Justified: This entry-origin adapter precedes the adopted command span and transfers ownership of the explicit root without starting another operation.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the root-once control witnesses the enclosing command operation.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the root-once control witnesses the enclosing command operation.
     pub fn take_root(&mut self) -> Result<RootLease<'_>, RootAlreadyTaken> {
         if self.root_taken {
             return Err(RootAlreadyTaken);
@@ -467,7 +467,7 @@ pub struct RootLease<'a> {
 impl RootLease<'_> {
     /// Complete the root using its ordinary accounting path.
     /// Justified: This entry-origin adapter completes the already started command operation; instrumenting it separately would create another accounting boundary.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the root-once control witnesses completion through the enclosing operation.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the root-once control witnesses completion through the enclosing operation.
     pub fn finish(self, outcome: Outcome, result: Value) {
         if let Some(operation) = self.operation {
             operation.finish(outcome, result);
@@ -475,7 +475,7 @@ impl RootLease<'_> {
     }
 
     /// Justified: This entry-origin adapter lends the existing root identity to a contextual span without creating another operation.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the runner-order control witnesses child attachment to the enclosing root.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the runner-order control witnesses child attachment to the enclosing root.
     pub(crate) fn enter_command_scope(&self, command_name: &str) -> Scope {
         let Some(operation) = self.operation.as_ref() else {
             return Scope(tracing::Span::none().entered());
@@ -494,7 +494,7 @@ impl RootLease<'_> {
 /// # Errors
 /// Returns the existing configuration or observer-availability refusal.
 /// Justified: This entry-origin adapter installs the observer before a command span exists and transfers its duration to the explicit command root.
-/// Coverage exception for (´[ROOT-rule:observe:spans]´); the prefix control witnesses the enclosing command operation.
+/// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the prefix control witnesses the enclosing command operation.
 pub fn install_from_origin(
     origin: EntryOrigin,
     debug: bool,
@@ -525,12 +525,12 @@ fn install_from_origin_with(
 }
 impl Clock for SystemClock {
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn elapsed(&self) -> Duration {
         self.0.elapsed()
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn utc(&self) -> Option<UtcInstant> {
         let mut text = String::new();
         tracing_subscriber::fmt::time::SystemTime
@@ -548,14 +548,14 @@ enum Message {
 struct Limited(Vec<u8>);
 impl fmt::Write for Limited {
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn write_str(&mut self, value: &str) -> fmt::Result {
         self.write_all(value.as_bytes()).map_err(|_| fmt::Error)
     }
 }
 impl Write for Limited {
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         if self.0.len().saturating_add(bytes.len()) > CAPTURE_LIMIT {
             return Err(io::Error::other("observation record capacity"));
@@ -564,7 +564,7 @@ impl Write for Limited {
         Ok(bytes.len())
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn flush(&mut self) -> io::Result<()> {
         Ok(())
     }
@@ -915,7 +915,7 @@ impl Observation {
     /// Borrow the context installed by the executable, if enabled.
     #[must_use]
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub fn current() -> Option<Self> {
         GLOBAL.get().cloned()
     }
@@ -1077,7 +1077,7 @@ impl Observation {
             "drain_timeouts":self.drain_timeouts.load(Ordering::Relaxed),
             "drain_unavailable":self.drain_unavailable.load(Ordering::Relaxed),
             "drain_deadline_milliseconds":millis,"process_id":process_environment_selection().value(std::process::id()),"timestamp":self.clock.utc(),
-            "claim_owner":"ROOT","claim_label":"dec:observe:sinks","execution_owner":"CLICOMMON"});
+            "claim_owner":"PEERNETWORK","claim_label":"dec:observe:sinks","execution_owner":"CLICOMMON"});
         #[cfg(feature = "observation-test-hook")]
         let record = {
             let mut record = record;
@@ -1145,7 +1145,7 @@ impl Observation {
 
     /// Emit a bounded snapshot from the same recorder that owns API instruments.
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub fn summarize(&self) {
         if self.error_only {
             return;
@@ -1153,10 +1153,10 @@ impl Observation {
         if let Some(bridge) = &self.bridge {
             bridge.flush();
             let failures = bridge.failures.try_lock().ok().map(|values| values.clone());
-            self.emit(json!({"kind":"export_summary","claim_owner":"ROOT","claim_label":"proposal:observe:export","execution_owner":"CLICOMMON","lost_exports":bridge.lost.load(Ordering::Relaxed),"failures":failures}));
+            self.emit(json!({"kind":"export_summary","claim_owner":"PEERNETWORK","claim_label":"proposal:observe:export","execution_owner":"CLICOMMON","lost_exports":bridge.lost.load(Ordering::Relaxed),"failures":failures}));
         }
         self.emit(
-            json!({"kind":"metric_summary","claim_owner":"ROOT","claim_label":"conv:observe:metrics",
+            json!({"kind":"metric_summary","claim_owner":"PEERNETWORK","claim_label":"conv:observe:metrics",
             "execution_owner":"CLICOMMON","metrics":self.recorder.snapshot(self.full_trace)}),
         );
     }
@@ -1210,16 +1210,16 @@ impl OperationKind {
             Self::Interchange => STEMS[4],
             Self::PublicCli => STEMS[5],
             Self::PublicExec => STEMS[6],
-            Self::Records => "records__root__sig__design__records",
-            Self::Host => "host__root__sig__design__storage",
-            Self::Wallet => "wallet__root__sig__design__devnet",
-            Self::Graph => "graph__root__sig__design__graph",
-            Self::Fixtures => "fixtures__root__amend__storage__fixture_replay_interface",
-            Self::Epoch => "epoch__root__sig__design__epoch",
-            Self::ActProfile => "actprofile__root__amend__decomposition__act_profile",
-            Self::SecretHome => "secrethome__root__amend__crypto__secret_home",
-            Self::CredentialDerivation => "derivation__root__dec__observe__credential_packages",
-            Self::CredentialGenerator => "generator__root__dec__observe__first_start_route",
+            Self::Records => "records__peernetwork__sig__design__records",
+            Self::Host => "host__peernetwork__sig__design__storage",
+            Self::Wallet => "wallet__peernetwork__sig__design__devnet",
+            Self::Graph => "graph__peernetwork__sig__design__graph",
+            Self::Fixtures => "fixtures__peernetwork__amend__storage__fixture_replay_interface",
+            Self::Epoch => "epoch__peernetwork__sig__design__epoch",
+            Self::ActProfile => "actprofile__peernetwork__amend__decomposition__act_profile",
+            Self::SecretHome => "secrethome__peernetwork__amend__crypto__secret_home",
+            Self::CredentialDerivation => "derivation__peernetwork__dec__observe__credential_packages",
+            Self::CredentialGenerator => "generator__peernetwork__dec__observe__first_start_route",
         }
     }
     const fn label(self) -> &'static str {
@@ -1340,7 +1340,7 @@ impl Operation {
                 detail.remove("result");
             }
         }
-        let mut envelope = json!({"kind":"metering","name":self.kind.label(),"claim_owner":"ROOT","claim_label":self.kind.label(),
+        let mut envelope = json!({"kind":"metering","name":self.kind.label(),"claim_owner":"PEERNETWORK","claim_label":self.kind.label(),
             "execution_owner":self.kind.owner(),"operation":format!("{:?}",self.kind),"operation_id":self.id,"parent_id":self.parent,"event_kind":event});
         envelope["detail"] = detail;
         self.observation.emit(envelope);
@@ -1349,14 +1349,14 @@ impl Operation {
     /// Start a child with its own work totals; parent elapsed time remains inclusive.
     #[must_use]
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub fn child(&self, kind: OperationKind, arguments: Value) -> Self {
         self.observation.operation_with_parent(kind, arguments, Some(self.id))
     }
 
     /// Add performed bytes, including retries and refused attempts, exactly once.
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub fn work_bytes(&mut self, bytes: u64) {
         self.work_observed = true;
         if let Some(total) = self.work.checked_add(bytes) {
@@ -1372,7 +1372,7 @@ impl Operation {
 
     /// Record current, high-water and cumulative resource bytes with explicit accuracy.
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub fn resources(&mut self, current: u64, current_accuracy: Accuracy, cumulative: u64, cumulative_accuracy: Accuracy) {
         let accuracy = current_accuracy;
         let previous = self.current.value.unwrap_or(0);
@@ -1414,7 +1414,7 @@ impl Operation {
 
     /// Record full public progress content without affecting the relayed bytes.
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub fn progress(&self, content: impl FnOnce() -> Value) {
         if self.observation.full_trace {
             self.record("progress", content());
@@ -1423,7 +1423,7 @@ impl Operation {
 
     /// Complete once with a bounded outcome and full public result or error.
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     pub fn finish(mut self, outcome: Outcome, result: Value) {
         self.complete(outcome.name(), result);
     }
@@ -1464,7 +1464,7 @@ impl Operation {
 }
 impl Drop for Operation {
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn drop(&mut self) {
         if !self.finished {
             self.complete(if std::thread::panicking() { "unwinding" } else { "incomplete" }, Value::Null);
@@ -1486,7 +1486,7 @@ impl Fields {
 }
 impl Visit for Fields {
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn record_debug(&mut self, field: &Field, value: &dyn fmt::Debug) {
         if field.name() == "return" {
             self.3 = Some(return_outcome(value));
@@ -1504,7 +1504,7 @@ impl Visit for Fields {
         }
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn record_str(&mut self, field: &Field, value: &str) {
         if value.len().saturating_add(self.1) > CAPTURE_LIMIT {
             self.2 = true;
@@ -1513,17 +1513,17 @@ impl Visit for Fields {
         }
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn record_u64(&mut self, field: &Field, value: u64) {
         self.insert(field, json!(value), 20);
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn record_i64(&mut self, field: &Field, value: i64) {
         self.insert(field, json!(value), 21);
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn record_bool(&mut self, field: &Field, value: bool) {
         self.insert(field, json!(value), 5);
     }
@@ -1602,7 +1602,7 @@ struct SpanAccount {
 struct AccountingLayer(Observation, Option<tracing_subscriber::EnvFilter>);
 impl<S: Subscriber + for<'a> LookupSpan<'a>> Layer<S> for AccountingLayer {
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn on_new_span(&self, attributes: &Attributes<'_>, id: &Id, context: Context<'_, S>) {
         let Some(_observing) = Observing::enter(&self.0) else {
             return;
@@ -1690,7 +1690,7 @@ impl<S: Subscriber + for<'a> LookupSpan<'a>> Layer<S> for AccountingLayer {
         }
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn on_record(&self, id: &Id, values: &Record<'_>, context: Context<'_, S>) {
         let Some(_observing) = Observing::enter(&self.0) else {
             return;
@@ -1703,7 +1703,7 @@ impl<S: Subscriber + for<'a> LookupSpan<'a>> Layer<S> for AccountingLayer {
         }
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn on_event(&self, event: &tracing::Event<'_>, context: Context<'_, S>) {
         let Some(_observing) = Observing::enter(&self.0) else {
             return;
@@ -1773,11 +1773,11 @@ impl<S: Subscriber + for<'a> LookupSpan<'a>> Layer<S> for AccountingLayer {
                 }
             }
         }
-        self.0.emit(json!({"kind":"trace","claim_owner":"ROOT","claim_label":"rule:observe:spans","execution_owner":"CLICOMMON",
+        self.0.emit(json!({"kind":"trace","claim_owner":"PEERNETWORK","claim_label":"rule:observe:spans","execution_owner":"CLICOMMON",
             "origin":event.metadata().target(),"name":"rule:observe:spans","origin_name":event.metadata().name(),"level":event.metadata().level().as_str(),"fields":fields.0,"spans":spans}));
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn on_close(&self, id: Id, context: Context<'_, S>) {
         let Some(_observing) = Observing::enter(&self.0) else {
             return;
@@ -1809,7 +1809,7 @@ impl<S: Subscriber + for<'a> LookupSpan<'a>> Layer<S> for AccountingLayer {
                 self.0.loss_causes.note(&self.0.lost, 3);
                 return;
             }
-            self.0.emit(json!({"kind":"span_envelope","claim_owner":"ROOT","claim_label":"rule:observe:spans","execution_owner":"CLICOMMON",
+            self.0.emit(json!({"kind":"span_envelope","claim_owner":"PEERNETWORK","claim_label":"rule:observe:spans","execution_owner":"CLICOMMON",
                 "name":"rule:observe:spans","origin_name":span.name(),"fields":account.fields.0,"duration_seconds":self.0.clock.elapsed().checked_sub(account.started).map(|d|d.as_secs_f64()),"outcome":"unobservable; explicit operation completion is authoritative"}));
         }
     }
@@ -1819,7 +1819,7 @@ impl<S: Subscriber + for<'a> LookupSpan<'a>> Layer<S> for AccountingLayer {
 pub struct BootstrapGuard(Option<Observation>);
 impl Drop for BootstrapGuard {
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn drop(&mut self) {
         if let Some(observation) = &self.0 {
             observation.summarize();
@@ -1894,7 +1894,7 @@ pub enum ObserverUnavailable {
 /// # Errors
 /// Refuses an unknown or non-UTF-8 `PN_OBSERVE_LEVEL`, an existing global installation or an unavailable writer thread by name.
 /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-/// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+/// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
 pub fn bootstrap(enabled: bool, debug: bool, default_level: tracing::Level) -> Result<BootstrapGuard, BootstrapError> {
     bootstrap_inner(enabled, debug, default_level, None, Instant::now())
 }
@@ -1907,7 +1907,7 @@ pub fn bootstrap(enabled: bool, debug: bool, default_level: tracing::Level) -> R
 /// # Errors
 /// Returns full public initialization errors, or names forbidden environment input.
 /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-/// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+/// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
 pub fn bootstrap_with_export(
     enabled: bool,
     debug: bool,
@@ -1999,13 +1999,13 @@ fn bootstrap_inner(
 struct StderrSink;
 impl Write for StderrSink {
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         crate::LockedStderrWriter::locked_stderr().write_all(bytes)?;
         Ok(bytes.len())
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn flush(&mut self) -> io::Result<()> {
         Ok(())
     }

@@ -1,5 +1,5 @@
 //! Closed control schema envelope and exact text carriage.
-//! (´[ROOT-dec:api:schema]´)
+//! (´[PEERNETWORK-dec:api:schema]´)
 
 use pn_interchange::{
     Content, ContentKey, Document, Envelope, NamespaceLabel, Theory, Value, Version, control_register, control_schema, satisfies,

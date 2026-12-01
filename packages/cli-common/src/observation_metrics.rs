@@ -1,4 +1,4 @@
-//! Bounded recorder for (´[ROOT-conv:observe:metrics]´).
+//! Bounded recorder for (´[PEERNETWORK-conv:observe:metrics]´).
 //! Only the declared instruments and finite outcomes can allocate a series.
 
 use std::collections::BTreeMap;
@@ -11,24 +11,24 @@ use serde_json::{Value, json};
 include!("observation_operations.rs");
 
 pub(super) const STEMS: [&str; 18] = [
-    "clicommon__root__rule__observe__metering",
-    "execwrap__root__rule__observe__privacy",
-    "clicommon__root__dec__observe__sinks",
-    "documents__root__rule__observe__spans",
-    "interchange__root__rule__observe__spans",
-    "clicommon__root__rule__observe__spans",
-    "execwrap__root__rule__observe__spans",
-    "records__root__sig__design__records",
-    "host__root__sig__design__storage",
-    "wallet__root__sig__design__devnet",
-    "graph__root__sig__design__graph",
-    "epoch__root__sig__design__epoch",
-    "actprofile__root__amend__decomposition__act_profile",
-    "secrethome__root__amend__crypto__secret_home",
-    "derivation__root__dec__observe__credential_packages",
-    "generator__root__dec__observe__first_start_route",
-    "node__root__rule__observe__spans",
-    "fixtures__root__amend__storage__fixture_replay_interface",
+    "clicommon__peernetwork__rule__observe__metering",
+    "execwrap__peernetwork__rule__observe__privacy",
+    "clicommon__peernetwork__dec__observe__sinks",
+    "documents__peernetwork__rule__observe__spans",
+    "interchange__peernetwork__rule__observe__spans",
+    "clicommon__peernetwork__rule__observe__spans",
+    "execwrap__peernetwork__rule__observe__spans",
+    "records__peernetwork__sig__design__records",
+    "host__peernetwork__sig__design__storage",
+    "wallet__peernetwork__sig__design__devnet",
+    "graph__peernetwork__sig__design__graph",
+    "epoch__peernetwork__sig__design__epoch",
+    "actprofile__peernetwork__amend__decomposition__act_profile",
+    "secrethome__peernetwork__amend__crypto__secret_home",
+    "derivation__peernetwork__dec__observe__credential_packages",
+    "generator__peernetwork__dec__observe__first_start_route",
+    "node__peernetwork__rule__observe__spans",
+    "fixtures__peernetwork__amend__storage__fixture_replay_interface",
 ];
 pub(super) const OUTCOMES: [&str; 6] = ["success", "refusal", "error", "cancelled", "unwinding", "incomplete"];
 
@@ -119,7 +119,7 @@ impl Instrument {
 
 impl CounterFn for Instrument {
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn increment(&self, value: u64) {
         let previous = self
             .counter
@@ -132,7 +132,7 @@ impl CounterFn for Instrument {
         }
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn absolute(&self, value: u64) {
         self.counter.fetch_max(value, Ordering::Relaxed);
         self.counter_observed.store(true, Ordering::Release);
@@ -141,7 +141,7 @@ impl CounterFn for Instrument {
 
 impl GaugeFn for Instrument {
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn increment(&self, value: f64) {
         if value.is_finite() {
             self.update(|t| {
@@ -155,12 +155,12 @@ impl GaugeFn for Instrument {
         }
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn decrement(&self, value: f64) {
         GaugeFn::increment(self, -value);
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn set(&self, value: f64) {
         if value.is_finite() {
             self.update(|t| {
@@ -177,7 +177,7 @@ impl GaugeFn for Instrument {
 
 impl HistogramFn for Instrument {
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn record(&self, value: f64) {
         if !value.is_finite() || value < 0.0 {
             self.lost.fetch_add(1, Ordering::Relaxed);
@@ -213,16 +213,16 @@ impl JsonRecorder {
         let counter_lost = Arc::new(AtomicU64::new(0));
         let mut instruments = BTreeMap::new();
         for stem in STEMS {
-            let extra: &[(&str, &str, &str)] = if stem == "records__root__sig__design__records" {
+            let extra: &[(&str, &str, &str)] = if stem == "records__peernetwork__sig__design__records" {
                 &RECORDS_MEASURES
-            } else if stem == "host__root__sig__design__storage" {
+            } else if stem == "host__peernetwork__sig__design__storage" {
                 &HOST_MEASURES
             } else {
                 &[]
             };
             for (measure, kind, unit) in MEASURES.into_iter().chain(extra.iter().copied()) {
                 let outcomes: &[&str] = if measure == "completed_operations" { &OUTCOMES } else { &[""] };
-                let operations: &[&str] = if stem == "records__root__sig__design__records"
+                let operations: &[&str] = if stem == "records__peernetwork__sig__design__records"
                     && matches!(measure, "started_operations" | "completed_operations")
                 {
                     &RECORDS_OPERATIONS
@@ -392,32 +392,32 @@ impl JsonRecorder {
 
 impl Recorder for JsonRecorder {
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn describe_counter(&self, key: KeyName, unit: Option<Unit>, _description: SharedString) {
         self.describe(&key, unit, "counter");
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn describe_gauge(&self, key: KeyName, unit: Option<Unit>, _description: SharedString) {
         self.describe(&key, unit, "gauge");
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn describe_histogram(&self, key: KeyName, unit: Option<Unit>, _description: SharedString) {
         self.describe(&key, unit, "histogram");
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn register_counter(&self, key: &Key, _metadata: &Metadata<'_>) -> Counter {
         self.instrument(key, "counter").map_or_else(Counter::noop, Counter::from_arc)
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn register_gauge(&self, key: &Key, _metadata: &Metadata<'_>) -> Gauge {
         self.instrument(key, "gauge").map_or_else(Gauge::noop, Gauge::from_arc)
     }
     /// Justified: This observation or protected-carrier primitive executes inside the explicit operation and delivery machinery; instrumenting it recursively would make observation observe itself.
-    /// Coverage exception for (´[ROOT-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
+    /// Coverage exception for (´[PEERNETWORK-rule:observe:spans]´); the checked operation registry binds this item to its enclosing boundary and executed witness.
     fn register_histogram(&self, key: &Key, _metadata: &Metadata<'_>) -> Histogram {
         self.instrument(key, "histogram")
             .map_or_else(Histogram::noop, Histogram::from_arc)

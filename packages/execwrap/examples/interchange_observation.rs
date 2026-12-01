@@ -1,4 +1,4 @@
-//! Locked workspace witness for (´[ROOT-amend:observe:refusal-outcomes]´).
+//! Locked workspace witness for (´[PEERNETWORK-amend:observe:refusal-outcomes]´).
 
 use pn_interchange::{Content, ContentKey, Document, Envelope, NamespaceLabel, Registry, Value, Version};
 

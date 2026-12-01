@@ -49,7 +49,7 @@ pub enum Error {
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "verify-live-markers",
         source_item = "live_markers::verify"

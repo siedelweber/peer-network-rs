@@ -1,5 +1,5 @@
 //! Exact source carriage for the admitted control register envelope.
-//! (´[ROOT-dec:api:schema]´)
+//! (´[PEERNETWORK-dec:api:schema]´)
 
 use crate::{Content, ContentKey, Document, Envelope, EnvelopeError, NamespaceLabel, Value, Version};
 
@@ -32,7 +32,7 @@ pub enum Refusal {
     name = "rule:observe:spans",
     fields(
         execution_owner = "INTERCHANGE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "control_register::encode"
     ),
@@ -53,7 +53,7 @@ pub fn encode(source: &str) -> Result<Vec<u8>, EnvelopeError> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "INTERCHANGE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "control_register::decode"
     ),

@@ -218,37 +218,37 @@
     },
     {
       "area": "design",
-      "contract": "ROOT::sec:foundation:claim-area-design",
-      "owner": "ROOT",
-      "register": "ROOT::sec:foundation:claim-area-design",
+      "contract": "PEERNETWORK::sec:foundation:claim-area-design",
+      "owner": "PEERNETWORK",
+      "register": "PEERNETWORK::sec:foundation:claim-area-design",
       "stake": "If correspondence claims fail, a changed paper key or value can be accepted without evidence."
     },
     {
       "area": "devperf",
-      "contract": "ROOT::sec:foundation:claim-area-devperf",
-      "owner": "ROOT",
-      "register": "ROOT::sec:foundation:claim-area-devperf",
+      "contract": "PEERNETWORK::sec:foundation:claim-area-devperf",
+      "owner": "PEERNETWORK",
+      "register": "PEERNETWORK::sec:foundation:claim-area-devperf",
       "stake": "If performance-reporting claims fail, durations can change semantic verdicts or missing observations can be invented."
     },
     {
       "area": "discipline",
-      "contract": "ROOT::sec:foundation:claim-area-discipline",
-      "owner": "ROOT",
-      "register": "ROOT::sec:foundation:claim-area-discipline",
+      "contract": "PEERNETWORK::sec:foundation:claim-area-discipline",
+      "owner": "PEERNETWORK",
+      "register": "PEERNETWORK::sec:foundation:claim-area-discipline",
       "stake": "If build-discipline claims fail, a package, test item or output path can evade the workspace checks."
     },
     {
       "area": "harness",
-      "contract": "ROOT::sec:foundation:claim-area-harness",
-      "owner": "ROOT",
-      "register": "ROOT::sec:foundation:claim-area-harness",
+      "contract": "PEERNETWORK::sec:foundation:claim-area-harness",
+      "owner": "PEERNETWORK",
+      "register": "PEERNETWORK::sec:foundation:claim-area-harness",
       "stake": "If harness claims fail, undeclared, missing or misidentified executions can appear as passing evidence."
     },
     {
       "area": "testing",
-      "contract": "ROOT::sec:foundation:claim-area-testing",
-      "owner": "ROOT",
-      "register": "ROOT::sec:foundation:claim-area-testing",
+      "contract": "PEERNETWORK::sec:foundation:claim-area-testing",
+      "owner": "PEERNETWORK",
+      "register": "PEERNETWORK::sec:foundation:claim-area-testing",
       "stake": "If evidence-gate claims fail, missing obligations, unowned claims or failed siblings can be hidden by coverage totals."
     },
     {
@@ -393,7 +393,7 @@
     },
     {
       "area": "admission",
-      "contract": "ROOT::amend:design:admission-declarations",
+      "contract": "PEERNETWORK::amend:design:admission-declarations",
       "owner": "EPOCH",
       "register": "EPOCH::sec:admission:area-admission",
       "stake": "Treating an incomplete schedule or proposed cause as admitted can bypass the final boundary's declared authority."

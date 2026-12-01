@@ -1,4 +1,4 @@
-//! Database proxy transport under (´[ROOT-dec:storage:secret-shim]´).
+//! Database proxy transport under (´[PEERNETWORK-dec:storage:secret-shim]´).
 //! Persistence remains disabled pending independent integration review.
 
 #[cfg(test)]
@@ -6,16 +6,16 @@
 mod admitted_carrier_tests;
 mod admitted_result;
 /// Explicit binary64 fragments, without publication or admission integration.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 pub mod binary64;
 /// Budgeted positions computed only from borrowed admitted packages.
-/// (´[ROOT-amend:identity:result-position-recipe]´)
+/// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
 pub use admitted_result::position;
 /// Conditional supplied-layout authority reconstruction for the development network.
 #[cfg(feature = "development-network")]
 pub mod authority;
 /// Caller-selected, standalone successor component fragments.
-/// (´[ROOT-amend:identity:paper-case-declaration]´)
+/// (´[PEERNETWORK-amend:identity:paper-case-declaration]´)
 pub mod boundary_components;
 mod config;
 #[cfg(test)]
@@ -99,7 +99,7 @@ impl Drop for TaskEnd {
 /// Waiting or dropping this handle neither queries nor cancels the session.
 /// A dropped wait records cancellation; a later wait can observe the retained end.
 /// Only transport-reported loss is observable; no keepalive or probe is used.
-/// (´[ROOT-amend:storage:relay-termination]´)
+/// (´[PEERNETWORK-amend:storage:relay-termination]´)
 #[derive(Clone, Debug)]
 pub struct SessionEnd {
     receiver: watch::Receiver<EndState>,
@@ -115,7 +115,7 @@ impl SessionEnd {
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "SessionEnd::wait",
             asynchronous = true
@@ -379,8 +379,8 @@ pub enum Refusal {
 
 /// Emit the single normal-return completion consumed by the common operation account.
 /// The explicit outcome preserves the distinction between a required refusal and a failure.
-/// (´[ROOT-conv:observe:names]´), (´[ROOT-rule:observe:spans]´),
-/// (´[ROOT-amend:observe:refusal-outcomes]´)
+/// (´[PEERNETWORK-conv:observe:names]´), (´[PEERNETWORK-rule:observe:spans]´),
+/// (´[PEERNETWORK-amend:observe:refusal-outcomes]´)
 pub(crate) fn record_completion<T: fmt::Debug>(
     operation: &'static str,
     result: &Result<T, Refusal>,
@@ -393,14 +393,14 @@ pub(crate) fn record_completion<T: fmt::Debug>(
             if let Some(store_link_case) = store_link_case {
                 tracing::info!(
                     name: "sig:design:storage",
-                    execution_owner = "HOST", claim_owner = "ROOT", claim_label = "sig:design:storage",
+                    execution_owner = "HOST", claim_owner = "PEERNETWORK", claim_label = "sig:design:storage",
                     operation, event_kind = "completion", outcome = "success", store_link_case,
                     "return" = ?result
                 );
             } else {
                 tracing::info!(
                     name: "sig:design:storage",
-                    execution_owner = "HOST", claim_owner = "ROOT", claim_label = "sig:design:storage",
+                    execution_owner = "HOST", claim_owner = "PEERNETWORK", claim_label = "sig:design:storage",
                     operation, event_kind = "completion", outcome = "success", "return" = ?result
                 );
             }
@@ -409,14 +409,14 @@ pub(crate) fn record_completion<T: fmt::Debug>(
             if let Some(warning) = warning {
                 tracing::warn!(
                     name: "sig:design:storage",
-                    execution_owner = "HOST", claim_owner = "ROOT", claim_label = "sig:design:storage",
+                    execution_owner = "HOST", claim_owner = "PEERNETWORK", claim_label = "sig:design:storage",
                     operation, event_kind = "completion", outcome = error_outcome(*cause),
                     "return" = ?result, "{warning}"
                 );
             } else {
                 tracing::warn!(
                     name: "sig:design:storage",
-                    execution_owner = "HOST", claim_owner = "ROOT", claim_label = "sig:design:storage",
+                    execution_owner = "HOST", claim_owner = "PEERNETWORK", claim_label = "sig:design:storage",
                     operation, event_kind = "completion", outcome = error_outcome(*cause),
                     "return" = ?result
                 );
@@ -533,7 +533,7 @@ impl Session {
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "Session::connect",
             asynchronous = true
@@ -661,7 +661,7 @@ impl Session {
         name = "sig:design:storage",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:storage",
             source_item = "Session::cancel",
             asynchronous = true
@@ -679,7 +679,7 @@ impl Session {
         result
     }
     // Caveat: The real BackendKeyData capability is lent to the protected cancellation packet append until copying returns; the capability is retained only in protected custody.
-    // (´[ROOT-cav:observe:secret-host-lib-cancel-inner-buffer-1]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-lib-cancel-inner-buffer-1]´)
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
     async fn cancel_inner(&self) -> Result<(), Refusal> {
@@ -691,7 +691,7 @@ impl Session {
                 lent(Place::CancellationKeyOwnership, FailureKind::Ownership);
                 Refusal::Cancellation
             })?;
-            packet.append(capability.as_ref().ok_or(Refusal::Cancellation)?.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-cancel-inner-buffer-1]´) */))?;
+            packet.append(capability.as_ref().ok_or(Refusal::Cancellation)?.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-lib-cancel-inner-buffer-1]´) */))?;
         }
         let mut socket = wire::Socket::open_cancellation(&self.endpoint).await?;
         write_cancellation(&mut socket, &packet, self.endpoint.selection()).await
@@ -737,7 +737,7 @@ impl Session {
 }
 
 // Caveat: The complete protected cancellation packet is lent to the cancellation socket write until write_all returns or is dropped with its work ended; the transport requires bytes.
-// (´[ROOT-cav:observe:secret-host-lib-cancel-inner-buffer-2]´)
+// (´[PEERNETWORK-cav:observe:secret-host-lib-cancel-inner-buffer-2]´)
 // Justified: This byte-oriented transport cannot accept the protected packet carrier.
 #[allow(clippy::disallowed_methods)]
 async fn write_cancellation(
@@ -747,7 +747,7 @@ async fn write_cancellation(
 ) -> Result<(), Refusal> {
     database_observation::cancel_request();
     stream
-        .write_all(packet.expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-cancel-inner-buffer-2]´) */))
+        .write_all(packet.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-lib-cancel-inner-buffer-2]´) */))
         .await
         .map_err(|error| {
             lent(Place::CancellationWrite, FailureKind::Io(error.kind()));
@@ -889,7 +889,7 @@ impl fmt::Debug for Outbound {
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         source_item = "relay",
         operation = "relay",
@@ -918,7 +918,7 @@ async fn relay(state: Relay) -> Result<(), Refusal> {
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         source_item = "relay_outbound",
         operation = "relay_outbound",
@@ -1276,7 +1276,7 @@ mod tests {
     #[test]
     // Fixture-only secret boundary: Only this test constructs and consumes these fixture secrets.
     // Caveat: The retained backend-key fixture is lent to the assertion against private! while its fixture mutex guard is held; the borrow ends at that assertion because exact equality requires a slice.
-    // (´[ROOT-cav:observe:secret-host-lib-wire-filter-boundary-buffer-2]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-lib-wire-filter-boundary-buffer-2]´)
     // Justified: The retained backend key is protected and its fixture assertion needs bytes.
     #[allow(clippy::disallowed_methods)]
     fn wire_filter_boundary() {
@@ -1303,7 +1303,7 @@ mod tests {
         .unwrap();
         assert_eq!(dummy.payload, [0, 0, 0, 1, 0, 0, 0, 2]);
         assert_eq!(
-            key.lock().unwrap().as_ref().unwrap().expose_bytes(/* (´[ROOT-cav:observe:secret-host-lib-wire-filter-boundary-buffer-2]´) */),
+            key.lock().unwrap().as_ref().unwrap().expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-lib-wire-filter-boundary-buffer-2]´) */),
             b"private!"
         );
         assert!(

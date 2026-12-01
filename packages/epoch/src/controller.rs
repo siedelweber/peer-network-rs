@@ -1,5 +1,5 @@
 //! Bind controller inputs to one frozen completed epoch and independently check delivery.
-//! (´[ROOT-alg:design:production-wall-controller]´)
+//! (´[PEERNETWORK-alg:design:production-wall-controller]´)
 
 use crate::{
     admission::{AdmissionRefusal, Comparison, Delivery, ScheduleDeclaration, ScheduleInput, Stop},
@@ -15,7 +15,7 @@ use pn_records::{
 };
 
 /// Finite inverse-search declarations, separate from measured epoch inputs.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InverseSearch {
     pub bracket: Range,
@@ -24,7 +24,7 @@ pub struct InverseSearch {
 }
 
 /// Candidate publication retains the epoch certificate and exact rational burn image.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Evidence {
     pub declaration: ScheduleInput,
@@ -35,14 +35,14 @@ pub struct Evidence {
 }
 
 /// Only independent replay creates this immutable controller result, not admission evidence.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 #[derive(Debug)]
 pub struct CheckedProposal {
     evidence: Evidence,
 }
 
 /// Typed controller refusals precede the later effective-schedule and admission joins.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("controller refusal: {0}")]
@@ -142,14 +142,14 @@ fn image(p: &Procedure, d: &ScheduleDeclaration, r: &Record) -> Result<Option<St
 }
 
 /// Bind width, chartered profile and current rational wall to the completed compiled epoch.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 /// # Errors
 /// Refuses unsupported frozen profiles, inconsistent declarations and bounded kernel failures.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "controller::evaluate"
     ),
@@ -175,14 +175,14 @@ pub fn evaluate(
 }
 
 /// Rebuild the frozen epoch joins, fence, inverse and delivery before exposing a checked proposal.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 /// # Errors
 /// Refuses altered inputs or evidence, unresolved comparisons and uncertified rational delivery.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "controller::replay"
     ),
@@ -220,7 +220,7 @@ pub fn replay(
 }
 impl CheckedProposal {
     /// Borrow independently replayed evidence; schedule activation and admission remain separate.
-    /// (´[ROOT-alg:design:production-wall-controller]´)
+    /// (´[PEERNETWORK-alg:design:production-wall-controller]´)
     /// Justified: Immutable access inherits independent controller replay and supplies no authority.
     #[must_use]
     pub fn evidence(&self) -> &Evidence {

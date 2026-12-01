@@ -1,0 +1,13 @@
+name = "PEERNETWORK::gate:buildgraph:implementation"
+witnessed_labels = []
+path = "adr/024-build-graph.md"
+status = "held"
+claims = []
+realizers = []
+hold = "PEERNETWORK::open:testing:obligation-evidence"
+owner = "Build-graph implementer and independent gate-contract reviewer"
+missing = "The cited support belonged to the retired build-graph gate, which the adopted entry no longer runs; surviving package claims, if any, cover narrower product behavior."
+closing_condition = "The retired machinery has no current execution-support closure."
+closing_step = "No closing step is owed for the retired build-graph gate."
+premises = "The cited support belonged to the retired build-graph gate, which the adopted entry no longer runs; surviving package claims, if any, cover narrower product behavior."
+evidence_paragraph = "PEERNETWORK::amend:buildgraph:implementation-admission"

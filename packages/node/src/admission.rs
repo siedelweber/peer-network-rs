@@ -524,7 +524,7 @@ fn check_compiled_once(
     register_coordinate: &str,
     sources: AgreementSources<'_>,
 ) {
-    // (´[ROOT-inv:api:compiled-control-agreement]´)
+    // (´[PEERNETWORK-inv:api:compiled-control-agreement]´)
     let agrees = latch.get_or_init(|| compiled_agreement(compiled, schema_coordinate, register_coordinate, sources));
     debug_assert!(*agrees, "inv:api:compiled-control-agreement");
 }

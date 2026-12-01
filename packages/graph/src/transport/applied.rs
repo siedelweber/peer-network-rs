@@ -1,10 +1,10 @@
 //! Revision-two sparse vector transport with outward dyadic arithmetic.
-//! (´[ROOT-alg:design:transport]´)
+//! (´[PEERNETWORK-alg:design:transport]´)
 use nrz_cas::{Rational, enclosure::Interval, limits::Budget};
 use pn_records::transport::Matrix;
 
 /// Scope and unresolved denominators remain distinct from resource exhaustion.
-/// (´[ROOT-alg:design:transport]´)
+/// (´[PEERNETWORK-alg:design:transport]´)
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("invalid sparse transport premises or capacity")]
@@ -17,7 +17,7 @@ pub enum Error {
 
 /// Two transported aggregates, never a source-target product matrix.
 /// Counters count visited support entries and allocated scalar slots.
-/// (´[ROOT-alg:design:transport]´)
+/// (´[PEERNETWORK-alg:design:transport]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Output {
     pub numerator: Vec<Interval>,
@@ -42,14 +42,14 @@ fn div(a: &Interval, d: &Interval, bits: u32, b: &mut Budget) -> Result<Interval
 /// The callback supplies one recipient tilt vector at a time. It cannot supply
 /// a composed matrix. Original exact counts, rates, emission and depth masses
 /// are checked before rounding; every subsequent operation rounds outward.
-/// (´[ROOT-alg:design:transport]´)
+/// (´[PEERNETWORK-alg:design:transport]´)
 /// # Errors
 /// Refuses invalid premises, capacity, unresolved divisors and exhausted resources.
 #[tracing::instrument(
     name = "alg:design:transport",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:transport",
         source_item = "transport::applied::evaluate"
     ),
@@ -145,7 +145,7 @@ pub fn evaluate(
 }
 
 /// Borrowed immutable source vectors and sparse base, not hop products.
-/// (´[ROOT-alg:design:transport]´)
+/// (´[PEERNETWORK-alg:design:transport]´)
 #[derive(Clone, Copy, Debug)]
 pub struct Input<'a> {
     pub rows: &'a Matrix<Interval>,
@@ -197,10 +197,10 @@ fn validate(input: &Input<'_>, maximum_cells: usize, b: &mut Budget) -> Result<(
 }
 
 /// A fully observable provider supplies one checked recipient-factor vector.
-/// (´[ROOT-alg:design:transport]´)
+/// (´[PEERNETWORK-alg:design:transport]´)
 pub trait HopFactors: std::fmt::Debug {
     /// Compute one hop under the supplied remaining budget.
-    /// (´[ROOT-alg:design:transport]´)
+    /// (´[PEERNETWORK-alg:design:transport]´)
     /// # Errors
     /// Refuses changed premises, unresolved enclosures or exhausted arithmetic.
     fn at(&mut self, depth: usize, budget: &mut Budget) -> Result<Vec<Interval>, Error>;

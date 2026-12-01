@@ -1,0 +1,13 @@
+name = "PEERNETWORK::gate:foundation:verification"
+witnessed_labels = []
+path = "README.md"
+status = "scoped-supported"
+claims = []
+realizers = []
+hold = ""
+owner = "Foundation implementer and repository reviewer"
+missing = "The adopted entry runs compiler identity and age, workspace lints, members-declared, the named source checks, tests, documents-generate, documents-render and labels-check on the committed tree. It does not execute the retired claim join or production-operation census."
+closing_condition = "Passing ci/check.sh on the current committed tree, limited to its named steps."
+closing_step = "The adopted verification entry"
+premises = "The adopted verification entry runs its named commands on the committed tree and reports each status and wall."
+evidence_paragraph = "EXECWRAP::amend:foundation:evidence-gate-foundation-verification"

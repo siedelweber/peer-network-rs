@@ -1,5 +1,5 @@
 //! Independently replayed clean ridge evidence, separate from deployed gain inversion.
-//! (´[ROOT-alg:design:binding-ridge]´)
+//! (´[PEERNETWORK-alg:design:binding-ridge]´)
 
 mod formula;
 use nrz_cas::{Rational, limits::Budget};
@@ -12,7 +12,7 @@ use pn_records::{
 };
 
 /// Refusals preserve the first failed defining, query, attachment or arithmetic check.
-/// (´[ROOT-alg:design:binding-ridge]´)
+/// (´[PEERNETWORK-alg:design:binding-ridge]´)
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     #[error("unsupported clean ridge defining object")]
@@ -40,7 +40,7 @@ pub enum Error {
 }
 
 /// Only independent replay constructs this immutable authority for ridge comparisons.
-/// (´[ROOT-alg:design:binding-ridge]´)
+/// (´[PEERNETWORK-alg:design:binding-ridge]´)
 #[derive(Clone, Debug)]
 pub struct CheckedRidge {
     procedure: Procedure,
@@ -51,7 +51,7 @@ pub struct CheckedRidge {
 
 impl CheckedRidge {
     /// Actual Work consumed by the independent defining replay, never the producer assertion.
-    /// (´[ROOT-alg:design:binding-ridge]´)
+    /// (´[PEERNETWORK-alg:design:binding-ridge]´)
     /// Justified: Immutable measurement access inherits the replay operation.
     #[must_use]
     pub fn replay_work(&self) -> u64 {
@@ -59,7 +59,7 @@ impl CheckedRidge {
     }
 
     /// Borrow the checked image; absence means the defining evidence stayed indecisive.
-    /// (´[ROOT-alg:design:binding-ridge]´)
+    /// (´[PEERNETWORK-alg:design:binding-ridge]´)
     /// Justified: Immutable access inherits the replay operation and supplies no new verdict.
     #[must_use]
     pub fn image(&self) -> Option<&Range> {
@@ -314,14 +314,14 @@ fn run(p: &Procedure, input: &Inputs, supplied: Option<&Record>) -> Result<Recor
 }
 
 /// Certify the defining ridge with endpoint signs and a complete concavity majorant cover.
-/// (´[ROOT-alg:design:binding-ridge]´)
+/// (´[PEERNETWORK-alg:design:binding-ridge]´)
 /// # Errors
 /// Refuses defining changes, malformed declarations, wrong endpoint signs and operational faults.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::ridge::evaluate"
     ),
@@ -332,14 +332,14 @@ pub fn evaluate(p: &Procedure, input: &Inputs) -> Result<Record, Error> {
 }
 
 /// Rebuild every defining query and coverage decision in a fresh independent budget.
-/// (´[ROOT-alg:design:binding-ridge]´)
+/// (´[PEERNETWORK-alg:design:binding-ridge]´)
 /// # Errors
 /// Refuses substituted inputs, queries, attachments, coverage and images.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::ridge::replay"
     ),
@@ -422,14 +422,14 @@ fn comparison(
 }
 
 /// Compare against a checked exact defining object, without constructing a charged price.
-/// (´[ROOT-alg:design:binding-ridge]´)
+/// (´[PEERNETWORK-alg:design:binding-ridge]´)
 /// # Errors
 /// Refuses invalid walls or defining inputs and operational faults; unresolved bounds remain indecisive.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::ridge::compare"
     ),
@@ -440,14 +440,14 @@ pub fn compare(checked: &CheckedRidge, wall: &Wall, floor: Floor) -> Result<Comp
 }
 
 /// Reconstruct the expected comparison and independently check each attempted attachment.
-/// (´[ROOT-alg:design:binding-ridge]´)
+/// (´[PEERNETWORK-alg:design:binding-ridge]´)
 /// # Errors
 /// Refuses changed walls, floors, queries, attachments or asserted verdicts.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::ridge::replay_comparison"
     ),
@@ -475,7 +475,7 @@ pub(super) fn compare_limited(
 }
 
 /// Independent records-layer charge verifier for the admitted clean ridge transcript.
-/// (´[ROOT-rule:design:ridge-charge-contract]´)
+/// (´[PEERNETWORK-rule:design:ridge-charge-contract]´)
 #[derive(Debug)]
 pub struct ChargeReplay;
 
@@ -484,7 +484,7 @@ impl pn_records::ridge::ChargeVerifier for ChargeReplay {
         name = "sig:design:graph",
         fields(
             execution_owner = "GRAPH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:graph",
             source_item = "numeric::ridge::<ChargeReplay as pn_records :: ridge :: ChargeVerifier>::replay"
         ),

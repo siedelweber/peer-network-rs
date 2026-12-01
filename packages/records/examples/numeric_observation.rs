@@ -1,4 +1,4 @@
-//! Runtime witness for (´[ROOT-inv:observe:noninterference]´).
+//! Runtime witness for (´[PEERNETWORK-inv:observe:noninterference]´).
 use cli_common::observation::{BootstrapError, bootstrap};
 use pn_records::numerics::{ActionCount, ComparisonLimits, ExactLimits, Floor, NumericContext};
 use std::process::ExitCode;

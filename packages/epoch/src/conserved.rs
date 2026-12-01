@@ -1,5 +1,5 @@
 //! Projected rational proposals and the frozen conserved map's residual certificate.
-//! (´[ROOT-alg:design:residual]´)
+//! (´[PEERNETWORK-alg:design:residual]´)
 
 mod arithmetic;
 mod driver;
@@ -20,7 +20,7 @@ use pn_records::{
 use std::collections::BTreeMap;
 
 /// A refusal never constitutes a standing or convergence verdict.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("conserved solve declaration or frozen scope refused")]
@@ -119,14 +119,14 @@ fn point_in_hull(point: &BTreeMap<String, String>, bounds: &BTreeMap<String, Bou
 
 /// Evaluate the frozen map at one rational point with a new evaluation-local session.
 /// A point-map record alone neither selects a rung nor certifies standing.
-/// (´[ROOT-alg:design:solve]´)
+/// (´[PEERNETWORK-alg:design:solve]´)
 /// # Errors
 /// Refuses scope, unsupported premises, exhausted limits and incomplete scalar evidence.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "conserved::evaluate_map"
     ),
@@ -143,14 +143,14 @@ pub fn evaluate_map(
 }
 
 /// Rebuild every scalar question and transport factor from the original frozen package.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 /// # Errors
 /// Refuses changed points, premises, factor joins or endpoint compositions.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "conserved::replay_map"
     ),
@@ -169,14 +169,14 @@ pub fn replay_map(bound: &BoundProcedure<'_>, record: &MapRecord) -> Result<MapR
 }
 
 /// Execute every declared precision with deterministic proposals and one residual map.
-/// (´[ROOT-alg:design:solve]´)
+/// (´[PEERNETWORK-alg:design:solve]´)
 /// # Errors
 /// Refuses an unproved fence, malformed schedule, exhausted attempt or unavailable map.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "conserved::solve"
     ),
@@ -200,14 +200,14 @@ pub fn solve(bound: &BoundProcedure<'_>, accepted: &crate::fence::Search) -> Res
 }
 
 /// Replay the frozen map scopes and independently reconstruct each residual and radius.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 /// # Errors
 /// Refuses changed candidates, scalar evidence, residuals, radii or published intersections.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "conserved::replay"
     ),
@@ -226,12 +226,12 @@ pub fn replay(
 }
 
 /// Explicit applied-dyadic procedure revision.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 pub mod compact;
 
 /// Bounded activation revision three, explicitly selected by its caller.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 pub mod bounded;
 /// Previous-pass exact-key revision four, explicitly selected by its caller.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 pub mod memoized;

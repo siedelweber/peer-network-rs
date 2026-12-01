@@ -67,7 +67,7 @@ pub enum Error {
     name = "dec:observe:credential-packages",
     fields(
         execution_owner = "DERIVATION",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "dec:observe:credential-packages",
         source_item = "salted_password"
     ),
@@ -93,7 +93,7 @@ pub fn salted_password(password: Input<'_>, salt: Input<'_>, iterations: u32, ou
     name = "dec:observe:credential-packages",
     fields(
         execution_owner = "DERIVATION",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "dec:observe:credential-packages",
         source_item = "mac"
     ),
@@ -117,7 +117,7 @@ pub fn mac(key: Input<'_>, message: Input<'_>, output: Output<'_>) -> Result<(),
     name = "dec:observe:credential-packages",
     fields(
         execution_owner = "DERIVATION",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "dec:observe:credential-packages",
         source_item = "stored_key"
     ),
@@ -143,7 +143,7 @@ pub fn stored_key(client_key: Input<'_>, output: Output<'_>) -> Result<(), Error
     name = "dec:observe:credential-packages",
     fields(
         execution_owner = "DERIVATION",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "dec:observe:credential-packages",
         source_item = "verifier"
     ),

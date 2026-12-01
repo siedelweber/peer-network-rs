@@ -1,4 +1,4 @@
-"""Independent projection fixtures, not publication documents. (´[ROOT-amend:identity:publication-core-digest]´)"""
+"""Independent projection fixtures, not publication documents. (´[PEERNETWORK-amend:identity:publication-core-digest]´)"""
 import hashlib
 import json
 import sys

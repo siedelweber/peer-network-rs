@@ -1,4 +1,4 @@
-//! Scoped Registration observation witness (´[ROOT-inv:observe:noninterference]´).
+//! Scoped Registration observation witness (´[PEERNETWORK-inv:observe:noninterference]´).
 
 use pn_graph::registration::{
     OpeningKind, RegistrationVerifier, project_complete_registration, reconstruct_registrations, validate_registration_graph,

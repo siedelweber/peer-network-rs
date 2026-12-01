@@ -81,7 +81,7 @@ impl pn_records::ridge::ChargeVerifier for ProfiledChargeReplay<'_> {
         name = "sig:design:epoch",
         fields(
             execution_owner = "EPOCH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:epoch",
             source_item = "publication::<ProfiledChargeReplay < '_ > as pn_records :: ridge :: ChargeVerifier>::replay"
         ),
@@ -439,7 +439,7 @@ fn standing(state: &compiler::CompiledState, frame: &Frame, verifier: &impl Veri
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "publication::consume"
     ),
@@ -559,7 +559,7 @@ fn consume_sections(carrier: Carrier, verifier: &impl Verifier, sections: bool) 
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "publication::assemble"
     ),

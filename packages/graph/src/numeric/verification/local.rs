@@ -1,5 +1,5 @@
 //! A separate local inclusion with a deterministic identity preconditioner.
-//! (´[ROOT-alg:design:residual]´)
+//! (´[PEERNETWORK-alg:design:residual]´)
 use super::{
     Error,
     arithmetic::{Arithmetic, magnitude},
@@ -248,14 +248,14 @@ fn run(
 }
 
 /// Corroborate a replayed two-map residual with a separate local inclusion verdict.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 /// # Errors
 /// Refuses malformed declarations, unverified residual evidence or exhausted Work.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::verification::local::local_check"
     ),
@@ -273,14 +273,14 @@ pub fn local_check(
 }
 
 /// Rebuild the box, identity preconditioner, all derivative queries and asserted image.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 /// # Errors
 /// Refuses changed preconditioner, box, asserted coordinate, scalar premise or input.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::verification::local::replay_local"
     ),

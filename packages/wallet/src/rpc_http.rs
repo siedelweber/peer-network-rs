@@ -467,7 +467,7 @@ enum Phase {
 }
 
 /// Raw-wire state of one exchange, shared by the connection adapter and the exchange. The
-/// received head is public service data under (´[ROOT-amend:devnet:rpc-bounds]´), held as
+/// received head is public service data under (´[PEERNETWORK-amend:devnet:rpc-bounds]´), held as
 /// ordinary bytes within the head bound.
 pub(crate) struct Watch {
     limits: RpcLimits,
@@ -870,7 +870,7 @@ async fn run(
     #[cfg(test)]
     deadline.source.reach(clock::Stage::HeadReleased);
     let mut body = Limited::new(response.into_body(), length);
-    // The body is public service data under (´[ROOT-amend:devnet:rpc-bounds]´), collected as
+    // The body is public service data under (´[PEERNETWORK-amend:devnet:rpc-bounds]´), collected as
     // ordinary bytes within its declared, admitted length.
     let mut buffer = Vec::with_capacity(length);
     while let Some(frame) = drive(&mut connection, &mut done, body.frame())

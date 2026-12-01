@@ -1,4 +1,4 @@
-"""Independent fixture route: standard-library CBOR framing and SHA-256 only. (´[ROOT-amend:identity:formation-three-vectors]´)"""
+"""Independent fixture route: standard-library CBOR framing and SHA-256 only. (´[PEERNETWORK-amend:identity:formation-three-vectors]´)"""
 import hashlib
 import json
 import sys

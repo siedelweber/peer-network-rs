@@ -192,13 +192,13 @@ async fn read_ordinary(
 }
 
 // Caveat: The destination for real BackendKeyData, or isolated protected fixture material, is lent to read_exact until its future returns or is dropped with its work ended; the reader requires mutable bytes.
-// (´[ROOT-cav:observe:secret-host-wire-read-buffer-1]´)
+// (´[PEERNETWORK-cav:observe:secret-host-wire-read-buffer-1]´)
 // Justified: The byte-oriented reader cannot accept protected output storage.
 #[allow(clippy::disallowed_methods)]
 async fn read_buffer(stream: &mut (impl AsyncRead + Unpin), length: usize) -> Result<Buffer, Refusal> {
     let mut payload = Buffer::with_capacity(length);
     stream
-        .read_exact(&mut payload.expose_storage(/* (´[ROOT-cav:observe:secret-host-wire-read-buffer-1]´) */)[..length])
+        .read_exact(&mut payload.expose_storage(/* (´[PEERNETWORK-cav:observe:secret-host-wire-read-buffer-1]´) */)[..length])
         .await
         .map_err(|error| {
             lent(Place::BackendKeyRead, FailureKind::Io(error.kind()));
@@ -267,7 +267,7 @@ pub(crate) async fn send(
 #[cfg(test)]
 // Fixture-only secret boundary: Only this isolated provisioning fixture sends protected verifier material.
 // Caveat: Isolated provisioning fixture material, including the verifier record, is lent to the protected fixture socket write until write_all returns or is cancelled with its work ended; this fixture-only wire path requires bytes.
-// (´[ROOT-cav:observe:secret-host-wire-send-buffer-1]´)
+// (´[PEERNETWORK-cav:observe:secret-host-wire-send-buffer-1]´)
 // Justified: The isolated fixture transport accepts bytes and cannot accept a protected carrier.
 #[allow(clippy::disallowed_methods)]
 pub(crate) async fn send_protected(stream: &mut (impl AsyncWrite + Unpin), kind: u8, payload: &[u8]) -> Result<(), Refusal> {
@@ -280,7 +280,7 @@ pub(crate) async fn send_protected(stream: &mut (impl AsyncWrite + Unpin), kind:
     frame.append(&length.to_be_bytes())?;
     frame.append(payload)?;
     stream
-        .write_all(frame.expose_bytes(/* (´[ROOT-cav:observe:secret-host-wire-send-buffer-1]´) */))
+        .write_all(frame.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-wire-send-buffer-1]´) */))
         .await
         .map_err(|_| Refusal::Transport)?;
     stream.flush().await.map_err(|_| Refusal::Transport)

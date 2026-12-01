@@ -31,14 +31,14 @@ fn merge(slot: &mut Option<(Rational, Rational)>, value: &(Rational, Rational), 
 }
 /// Derive extrema from the same exact ledger/base premises as the legacy compiler.
 /// Each depth scans only positive base support, independently of composed density.
-/// (´[ROOT-alg:design:emission-support]´)
+/// (´[PEERNETWORK-alg:design:emission-support]´)
 /// # Errors
 /// Refuses changed boundary, charges, source premises and resource exhaustion.
 #[tracing::instrument(
     name = "alg:design:emission-support",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:emission-support",
         source_item = "support::compact::compile_support"
     ),

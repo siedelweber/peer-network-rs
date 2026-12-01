@@ -1,5 +1,5 @@
 //! Interval forward differentiation of the mathematical transport, not its rounding.
-//! (´[ROOT-alg:design:residual]´)
+//! (´[PEERNETWORK-alg:design:residual]´)
 use super::{
     Error,
     arithmetic::Arithmetic,

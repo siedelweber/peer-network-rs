@@ -3,7 +3,7 @@
 
 pub mod admission;
 /// Caller-selected successor authentication components, separate from historical replay.
-/// (´[ROOT-amend:design:epoch-authentication-restoration]´)
+/// (´[PEERNETWORK-amend:design:epoch-authentication-restoration]´)
 pub mod authentication;
 pub mod base;
 pub mod cells;
@@ -116,7 +116,7 @@ pub enum InputError {
 }
 
 /// Bind one boundary's interpreted parameters to its effective constants edition.
-/// (´[ROOT-sig:design:epoch]´)
+/// (´[PEERNETWORK-sig:design:epoch]´)
 ///
 /// Authentication and canonical encoding remain at their existing boundaries.
 /// # Errors
@@ -125,7 +125,7 @@ pub enum InputError {
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "bind_inputs"
     ),
@@ -271,7 +271,7 @@ pub mod anchor;
 pub mod real_base;
 
 /// Effective schedules over frozen completed epochs.
-/// (´[ROOT-alg:design:effective-schedules]´)
+/// (´[PEERNETWORK-alg:design:effective-schedules]´)
 pub mod schedules;
 
 /// Development-only public disclosures; consumers must restore them independently.

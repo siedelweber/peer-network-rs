@@ -1,4 +1,4 @@
 "name" = "EXECWRAP"
 "position" = 4
 "partitions" = [{ "position" = 15, "value" = { "name" = "execwrap", "owner" = "EXECWRAP", "pattern" = "%s\"packages/execwrap/\" *VCHAR" } }]
-"may_cite" = [{ "position" = 31, "value" = { "owner" = "EXECWRAP", "target" = "CLICOMMON" } }, { "position" = 32, "value" = { "owner" = "EXECWRAP", "target" = "INTERCHANGE" } }, { "position" = 33, "value" = { "owner" = "EXECWRAP", "target" = "DOCUMENTS" } }, { "position" = 35, "value" = { "owner" = "EXECWRAP", "target" = "ROOT" } }, { "position" = 54, "value" = { "owner" = "EXECWRAP", "target" = "TESTKIT" } }]
+"may_cite" = [{ "position" = 31, "value" = { "owner" = "EXECWRAP", "target" = "CLICOMMON" } }, { "position" = 32, "value" = { "owner" = "EXECWRAP", "target" = "INTERCHANGE" } }, { "position" = 33, "value" = { "owner" = "EXECWRAP", "target" = "DOCUMENTS" } }, { "position" = 35, "value" = { "owner" = "EXECWRAP", "target" = "PEERNETWORK" } }, { "position" = 54, "value" = { "owner" = "EXECWRAP", "target" = "TESTKIT" } }]

@@ -257,14 +257,14 @@ fn run(
 }
 
 /// Evaluate the declared activation formula in one fresh bounded scalar request.
-/// (´[ROOT-alg:design:enclosures]´)
+/// (´[PEERNETWORK-alg:design:enclosures]´)
 /// # Errors
 /// Refuses invalid domains, unavailable primitives and exhausted construction work.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::activation::evaluate"
     ),
@@ -275,14 +275,14 @@ pub fn evaluate(procedure: &Procedure, input: &Request, interrupt_at: Option<u64
 }
 
 /// Rebuild the formula from expected inputs before independently checking its certificate.
-/// (´[ROOT-rule:design:backend-evidence]´)
+/// (´[PEERNETWORK-rule:design:backend-evidence]´)
 /// # Errors
 /// Refuses an input change that alters the rebuilt query, an invalid certificate, domain or policy.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::activation::replay"
     ),

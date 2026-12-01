@@ -1,5 +1,5 @@
 //! Explicitly premised fixture replay, prepared before any target write.
-//! (´[ROOT-amend:storage:fixture-replay-interface]´)
+//! (´[PEERNETWORK-amend:storage:fixture-replay-interface]´)
 
 use super::{
     AuditBudget, AuditFailure, AuditInventory, AuditUsage, EpochScope, Error as TreeError, Generation, MemoryTree, ReadBudget,
@@ -174,7 +174,7 @@ fn supplied_work_stop(disclosure: &disclosures::Disclosure) -> bool {
 }
 
 /// Complete all preparation phases before making any target available.
-/// (´[ROOT-amend:storage:fixture-replay-interface]´)
+/// (´[PEERNETWORK-amend:storage:fixture-replay-interface]´)
 /// # Errors
 /// Returns the first phase-ordered typed refusal and no prepared owner.
 // Justified: The admitted failure table keeps nested owner errors in its required owned representation.
@@ -732,7 +732,7 @@ fn ancestor_at(prepared: &PreparedReplay, tip_index: usize, depth: u64) -> Optio
 }
 
 /// Replay into a fresh internal memory target, then audit and compare every exact and tip-relative read.
-/// (´[ROOT-amend:storage:fixture-replay-interface]´)
+/// (´[PEERNETWORK-amend:storage:fixture-replay-interface]´)
 /// # Errors
 /// Reports the first writer, audit or comparison refusal with the target disposition.
 // Justified: The admitted failure table keeps nested owner errors in its required owned representation.
@@ -875,7 +875,7 @@ fn replay_memory_inner<'p>(
 }
 
 /// Replay the same prepared input into an exclusively reserved empty server target.
-/// (´[ROOT-amend:storage:fixture-replay-interface]´)
+/// (´[PEERNETWORK-amend:storage:fixture-replay-interface]´)
 /// # Errors
 /// Returns the first typed opening, writer, audit or paired-read refusal with its target disposition.
 // Justified: The admitted failure table keeps nested owner errors in its required owned representation.

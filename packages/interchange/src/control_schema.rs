@@ -1,14 +1,14 @@
 //! Exact source carriage for the admitted control schema envelope.
-//! (´[ROOT-dec:api:schema]´)
+//! (´[PEERNETWORK-dec:api:schema]´)
 
 use crate::{Content, ContentKey, Document, Envelope, EnvelopeError, NamespaceLabel, Value, Version};
 
 /// The admitted control-schema role; the other three artifact roles stay reserved.
-/// (´[ROOT-dec:api:schema]´)
+/// (´[PEERNETWORK-dec:api:schema]´)
 pub const NAMESPACE: &str = "org.peer-network.test.api-control-schema";
 
 /// Refusal of canonical document membership or the closed control-schema theory.
-/// (´[ROOT-dec:api:schema]´)
+/// (´[PEERNETWORK-dec:api:schema]´)
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Refusal {
@@ -27,7 +27,7 @@ pub enum Refusal {
 }
 
 /// Encode the initial control-schema envelope without interpreting or changing its source.
-/// (´[ROOT-dec:api:schema]´)
+/// (´[PEERNETWORK-dec:api:schema]´)
 ///
 /// # Errors
 /// Returns an envelope refusal if the fixed admitted label or content key is invalid.
@@ -35,7 +35,7 @@ pub enum Refusal {
     name = "rule:observe:spans",
     fields(
         execution_owner = "INTERCHANGE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "control_schema::encode"
     ),
@@ -49,7 +49,7 @@ pub fn encode(source: &str) -> Result<Vec<u8>, EnvelopeError> {
 }
 
 /// Validate the complete canonical envelope and return its source unchanged.
-/// (´[ROOT-dec:api:schema]´)
+/// (´[PEERNETWORK-dec:api:schema]´)
 /// This establishes text carriage only, not SDL validity or a served edition.
 ///
 /// # Errors
@@ -59,7 +59,7 @@ pub fn encode(source: &str) -> Result<Vec<u8>, EnvelopeError> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "INTERCHANGE",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "control_schema::decode"
     ),

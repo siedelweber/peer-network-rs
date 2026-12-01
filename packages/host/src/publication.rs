@@ -1,5 +1,5 @@
 //! Canonical test-publication bytes carry disclosures, never admission authority.
-//! (´[ROOT-amend:design:nested-publication-fields]´)
+//! (´[PEERNETWORK-amend:design:nested-publication-fields]´)
 mod backend_budget;
 mod backend_enclosure_derivative;
 mod backend_enclosure_exp;
@@ -9,14 +9,14 @@ mod backend_enclosure_model;
 mod backend_enclosure_power;
 mod backend_error;
 /// Explicit comparison fragments, separate from publication.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 pub mod comparison;
 
 /// Caller-selected successor act and opening fragments, separate from publication one.
 pub mod closure;
 
 /// Explicit controller fragments, separate from every publication producer.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 pub mod controller;
 mod epoch_admission;
 mod epoch_admission_finalize;
@@ -58,7 +58,7 @@ use pn_records::numerics::NumericContext;
 use wire::{Context, Wire, array, array_fields, finish, take};
 
 /// Structural refusal of a publication disclosure; none denotes failed admission.
-/// (´[ROOT-amend:design:nested-publication-fields]´)
+/// (´[PEERNETWORK-amend:design:nested-publication-fields]´)
 #[derive(Debug)]
 pub enum Error {
     /// Invalid canonical CBOR or envelope.
@@ -269,7 +269,7 @@ fn read_sections(values: [&Value; 7], c: &mut Context<'_>) -> Result<d::Disclosu
 }
 
 /// Encode all disclosure fields under the immutable test theory. No admission is performed.
-/// (´[ROOT-amend:design:nested-publication-fields]´)
+/// (´[PEERNETWORK-amend:design:nested-publication-fields]´)
 /// # Errors
 /// Refuses an exact scalar operation outside the caller's declared limits.
 #[tracing::instrument(
@@ -296,7 +296,7 @@ pub fn encode(disclosure: &d::Disclosure, numeric: &mut NumericContext, limits: 
 }
 
 /// Decode canonical bytes to untrusted disclosures. Only epoch's restore function grants authority.
-/// (´[ROOT-amend:design:nested-publication-fields]´)
+/// (´[PEERNETWORK-amend:design:nested-publication-fields]´)
 /// # Errors
 /// Refuses malformed, noncanonical or unsupported documents and bounded scalar reconstruction.
 #[tracing::instrument(

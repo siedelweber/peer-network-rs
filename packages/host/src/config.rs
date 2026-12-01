@@ -126,16 +126,16 @@ impl Configuration {
         result
     }
     // Caveat: The connection input storage is lent to Read::read for the current bounded acquisition call; the mutable borrow ends when that call returns because Read requires a byte slice.
-    // (´[ROOT-cav:observe:secret-host-config-read-buffer-1]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-config-read-buffer-1]´)
     // Caveat: The acquired connection JSON is lent to the Json cursor for field parsing; the borrow ends after the final cursor check before input is dropped because the parser requires a byte slice.
-    // (´[ROOT-cav:observe:secret-host-config-read-buffer-2]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-config-read-buffer-2]´)
     // Caveat: The parsed password value is lent to the NUL-byte predicate; the borrow ends when contains returns because slice validation cannot inspect a carrier.
-    // (´[ROOT-cav:observe:secret-host-config-read-buffer-4]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-config-read-buffer-4]´)
     // Caveat: The parsed password value is lent to data.append for copying into protected configuration storage; the borrow ends when append returns because bounded append accepts a byte slice.
-    // (´[ROOT-cav:observe:secret-host-config-read-buffer-6]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-config-read-buffer-6]´)
 
     // Caveat: The password-bearing parsed aggregate is lent for final validation and separation; its borrow ends before the aggregate is dropped.
-    // (´[ROOT-cav:observe:secret-host-config-read-field-4]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-config-read-field-4]´)
 
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
@@ -155,7 +155,7 @@ impl Configuration {
             let io_failure_kind = |error: &std::io::Error| FailureKind::Io(error.kind());
             let read = map_lent(Place::ConfigurationRead, io_failure_kind, Refusal::ConfigurationIo);
             let count = reader
-                .read(&mut input.expose_storage(/* (´[ROOT-cav:observe:secret-host-config-read-buffer-1]´) */)[length..])
+                .read(&mut input.expose_storage(/* (´[PEERNETWORK-cav:observe:secret-host-config-read-buffer-1]´) */)[length..])
                 .map_err(read)?;
             if count == 0 {
                 break;
@@ -164,7 +164,7 @@ impl Configuration {
         }
         input.set_length(length)?;
         let mut cursor = Json {
-            bytes: input.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-read-buffer-2]´) */),
+            bytes: input.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-config-read-buffer-2]´) */),
             at: 0,
         };
         let mut data = Buffer::new();
@@ -188,10 +188,10 @@ impl Configuration {
             let start = data.len();
             if index == 4 {
                 let value = cursor.string()?;
-                if value.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-read-buffer-4]´) */).contains(&0) {
+                if value.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-config-read-buffer-4]´) */).contains(&0) {
                     return Err(Refusal::ConfigurationSyntax);
                 }
-                data.append(value.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-read-buffer-6]´) */))?;
+                data.append(value.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-config-read-buffer-6]´) */))?;
             } else {
                 let value = cursor.ordinary_string()?;
                 if value.contains(&0) {
@@ -212,7 +212,7 @@ impl Configuration {
             return Err(Refusal::ConfigurationSyntax);
         }
         let fields = fields.map(Option::unwrap);
-        let parsed = data.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-read-field-4]´) */);
+        let parsed = data.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-config-read-field-4]´) */);
         let field = |index: usize| &parsed[fields[index].clone()];
         if !matches!(field(0), b"unix" | b"tcp")
             || field(1).is_empty()
@@ -240,11 +240,11 @@ impl Configuration {
         })
     }
     // Caveat: The password is borrowed from its protected buffer only for authentication; the borrow ends with the caller's use.
-    // (´[ROOT-cav:observe:secret-host-config-field-buffer-1]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-config-field-buffer-1]´)
     // Justified: Each labelled borrow below serves only its stated consumer until its stated endpoint; those byte-oriented APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
     pub(crate) fn expose_field(&self) -> &[u8] {
-        self.password.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-field-buffer-1]´) */)
+        self.password.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-config-field-buffer-1]´) */)
     }
     pub(crate) fn environment_field(&self, field: EnvironmentField) -> &[u8] {
         self.environment_value(field).borrow_for_use()
@@ -302,13 +302,13 @@ impl Json<'_> {
         Ok(value)
     }
     // Caveat: Decoded password text is borrowed only for UTF-8 validation before returning its carrier; the validator requires a slice.
-    // (´[ROOT-cav:observe:secret-host-config-string-buffer-1]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-config-string-buffer-1]´)
     // Justified: The validator accepts bytes, not a protected carrier.
     #[allow(clippy::disallowed_methods)]
     fn string(&mut self) -> Result<Buffer, Refusal> {
         let mut value = Buffer::new();
         self.string_into(|bytes| value.append(bytes), true)?;
-        std::str::from_utf8(value.expose_bytes(/* (´[ROOT-cav:observe:secret-host-config-string-buffer-1]´) */)).map_err(
+        std::str::from_utf8(value.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-config-string-buffer-1]´) */)).map_err(
             |_| {
                 raw_failure(Failure::Lent {
                     place: Place::ConfigurationParse,
@@ -364,7 +364,7 @@ impl Json<'_> {
         Ok(value)
     }
     // Caveat: The Unicode encoder writes password-bearing configuration text into protected storage; its API requires a mutable byte array.
-    // (´[ROOT-cav:observe:secret-host-config-string-1]´)
+    // (´[PEERNETWORK-cav:observe:secret-host-config-string-1]´)
     // Justified: The password-bearing decoder's Unicode buffer must remain protected until append completes.
     #[allow(clippy::disallowed_methods)]
     fn string_into(&mut self, mut append: impl FnMut(&[u8]) -> Result<(), Refusal>, secret: bool) -> Result<(), Refusal> {
@@ -405,7 +405,7 @@ impl Json<'_> {
                                 append(
                                     scalar
                                         .encode_utf8(
-                                            encoded.expose_secret_mut(/* (´[ROOT-cav:observe:secret-host-config-string-1]´) */),
+                                            encoded.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-host-config-string-1]´) */),
                                         )
                                         .as_bytes(),
                                 )?;

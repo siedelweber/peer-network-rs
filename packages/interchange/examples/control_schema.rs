@@ -1,10 +1,10 @@
 //! Regenerate or compare the single admitted control schema artifact.
-//! (´[ROOT-dec:api:schema]´)
+//! (´[PEERNETWORK-dec:api:schema]´)
 
 use std::path::PathBuf;
 
 /// Publish or compare the artifact using the supplied runtime arguments.
-/// (´[ROOT-dec:api:schema]´)
+/// (´[PEERNETWORK-dec:api:schema]´)
 ///
 /// # Errors
 /// Refuses missing, extra or invalid arguments, unreadable input, failed publication

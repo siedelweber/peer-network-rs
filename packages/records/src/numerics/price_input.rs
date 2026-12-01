@@ -41,7 +41,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-replay-charged-price",
             source_item = "numerics::price_input::NumericContext::restore_charged_price"

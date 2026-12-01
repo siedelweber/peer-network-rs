@@ -24,7 +24,7 @@ pub const HOST_MARKER_POLICY_RECIPE: &str = "pn-records/host-marker-policy/v1";
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "bind-marker-policy",
         source_item = "constants::bind_marker_policy"
@@ -100,7 +100,7 @@ pub fn bind_marker_policy(
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "digest-marker-policy",
         source_item = "constants::marker_policy_declaration"
@@ -131,7 +131,7 @@ pub fn marker_policy_declaration(
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "digest-marker-policy",
         source_item = "constants::marker_policy_digest"
@@ -271,7 +271,7 @@ pub enum ConstantsError {
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "bind-constants",
         source_item = "constants::bind_constants"
@@ -364,7 +364,7 @@ impl ConstantsHistory<'_> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "resolve-constants",
             source_item = "constants::ConstantsHistory < '_ >::resolve"

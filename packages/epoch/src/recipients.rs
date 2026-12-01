@@ -34,14 +34,14 @@ pub enum RecipientError {
 }
 
 /// Derive recipients from one completed history, retaining every compiled member.
-/// (´[ROOT-sig:design:epoch]´)
+/// (´[PEERNETWORK-sig:design:epoch]´)
 /// # Errors
 /// Refuses the entire result on cell or title validation failure or exact-arithmetic exhaustion. No partial allocation is returned.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "recipients::resolve_recipients"
     ),

@@ -51,7 +51,7 @@
       "policy": "profile.tests-conform"
     },
     {
-      "owner": "ROOT",
+      "owner": "PEERNETWORK",
       "policy": "profile.tests-conform"
     },
     {
@@ -67,43 +67,43 @@
       "policy": "labels.citations-local-resolve"
     },
     {
-      "owner": "ROOT",
+      "owner": "PEERNETWORK",
       "policy": "labels.citations-import-form"
     },
     {
-      "owner": "ROOT",
+      "owner": "PEERNETWORK",
       "policy": "labels.citations-imported-resolve"
     },
     {
-      "owner": "ROOT",
+      "owner": "PEERNETWORK",
       "policy": "labels.citations-layer-conform"
     },
     {
-      "owner": "ROOT",
+      "owner": "PEERNETWORK",
       "policy": "labels.citations-local-resolve"
     },
     {
-      "owner": "ROOT",
+      "owner": "PEERNETWORK",
       "policy": "labels.generated-regions-conform"
     },
     {
-      "owner": "ROOT",
+      "owner": "PEERNETWORK",
       "policy": "labels.heads-conform"
     },
     {
-      "owner": "ROOT",
+      "owner": "PEERNETWORK",
       "policy": "labels.mints-kind-conform"
     },
     {
-      "owner": "ROOT",
+      "owner": "PEERNETWORK",
       "policy": "labels.mints-unique"
     },
     {
-      "owner": "ROOT",
+      "owner": "PEERNETWORK",
       "policy": "labels.mints-well-formed"
     },
     {
-      "owner": "ROOT",
+      "owner": "PEERNETWORK",
       "policy": "labels.outlines-conform"
     },
     {
@@ -147,11 +147,11 @@
       "policy": "labels.outlines-conform"
     },
     {
-      "owner": "ROOT",
+      "owner": "PEERNETWORK",
       "policy": "owners.reach-conform"
     },
     {
-      "owner": "ROOT",
+      "owner": "PEERNETWORK",
       "policy": "owners.crate-names-conform"
     },
     {

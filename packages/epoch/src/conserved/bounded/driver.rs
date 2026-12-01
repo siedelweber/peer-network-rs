@@ -1,5 +1,5 @@
 //! Explicit bounded-activation revision three; legacy replay is a separate entry point.
-//! (´[ROOT-rule:design:evaluation-schedule]´)
+//! (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 use super::super::Error;
 use super::records::{ResidualRound, SolveRecord};
 use super::{map, residual};
@@ -9,7 +9,7 @@ use pn_records::solve::{Evidence, Precision};
 
 /// Actual Work classified by purpose, never padded to an allowance.
 /// Setup, map execution, final checks and driver work are disjoint charged categories.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Accounting {
     pub setup: u64,
@@ -20,7 +20,7 @@ pub struct Accounting {
 
 /// Explicit procedure revision, pinned by the API and checked on replay.
 /// No legacy record is silently upgraded or accepted as this procedure's record.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Record {
     pub revision: String,
@@ -31,14 +31,14 @@ pub struct Record {
 }
 
 /// Execute bounded-activation-v3 and independently prepare and replay its original scope.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 /// # Errors
 /// Refuses invalid original premises, exhausted limits and evidence disagreement.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "conserved::bounded::driver::solve"
     ),
@@ -59,14 +59,14 @@ pub fn solve(plan: super::Plan, bound: &BoundProcedure<'_>, accepted: &crate::fe
 }
 
 /// Rebuild a revision-three receiver without producer handles or cached authority.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 /// # Errors
 /// Refuses unknown revisions, changed original requests and mismatched replay accounting.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "conserved::bounded::driver::replay"
     ),

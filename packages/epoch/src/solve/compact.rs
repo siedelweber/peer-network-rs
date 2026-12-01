@@ -20,14 +20,14 @@ pub struct BoundProcedure<'a> {
 }
 
 /// Bind the complete payload through its verifier, not just a matching procedure name.
-/// (´[ROOT-sig:design:epoch]´)
+/// (´[PEERNETWORK-sig:design:epoch]´)
 /// # Errors
 /// Refuses a different package binding, malformed procedure or failed publication check.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "solve::compact::bind_procedure"
     ),
@@ -72,14 +72,14 @@ impl BoundProcedure<'_> {
     }
 
     /// Admit only the declared scalar inventory with explicit absolute-width policy.
-    /// (´[ROOT-open:design:numeric-backend]´)
+    /// (´[PEERNETWORK-open:design:numeric-backend]´)
     /// # Errors
     /// Refuses unsupported precision, missing policy and held compositions.
     #[tracing::instrument(
         name = "sig:design:epoch",
         fields(
             execution_owner = "EPOCH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:epoch",
             source_item = "solve::compact::BoundProcedure < '_ >::preflight"
         ),

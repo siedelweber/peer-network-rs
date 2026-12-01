@@ -11,98 +11,98 @@
       "reason": "These pure producers and comparison consumers implement only the admitted representation, without production selection or authority.",
       "relation": "realizes",
       "source": "ACTAUTH::def:authentication:version-three",
-      "target": "ROOT::amend:identity:formation-three"
+      "target": "PEERNETWORK::amend:identity:formation-three"
     },
     {
       "conditional_on": "",
       "reason": "This scopes legacy evidence and retains the implementation hold under the specification (`def:foundation:specification`), without proving private entropy.",
       "relation": "realizes",
       "source": "ACTAUTH::rec:authentication:encoding-evidence",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "This scopes legacy evidence and retains the implementation hold under the specification (`def:foundation:specification`), without proving private entropy.",
       "relation": "realizes",
       "source": "ACTPROFILE::amend:profile:opening-evidence",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "This preserves the historical byte scope and implementation hold, not private opening existence or entropy.",
       "relation": "realizes",
       "source": "ACTPROFILE::def:profile:payload",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "The package uses the public formats and bounds while production entropy and custody remain held.",
       "relation": "realizes",
       "source": "ACTPROFILE::def:profile:private-inputs",
-      "target": "ROOT::amend:identity:act-concealment"
+      "target": "PEERNETWORK::amend:identity:act-concealment"
     },
     {
       "conditional_on": "",
       "reason": "This uses the admitted bounds, not private entropy or custody.",
       "relation": "realizes",
       "source": "ACTPROFILE::def:profile:private-inputs",
-      "target": "ROOT::amend:identity:formation-three"
+      "target": "PEERNETWORK::amend:identity:formation-three"
     },
     {
       "conditional_on": "",
       "reason": "The package owns the immutable framed recipe and supplied-input comparison, not production concealment.",
       "relation": "realizes",
       "source": "ACTPROFILE::def:profile:recipes",
-      "target": "ROOT::amend:identity:act-content-admission"
+      "target": "PEERNETWORK::amend:identity:act-content-admission"
     },
     {
       "conditional_on": "",
       "reason": "The package owns the immutable framed recipe and supplied-input comparison, not production concealment.",
       "relation": "realizes",
       "source": "ACTPROFILE::def:profile:recipes",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "These pure producers and comparison consumers implement only the admitted representation, without production selection or authority.",
       "relation": "realizes",
       "source": "ACTPROFILE::def:profile:version-three",
-      "target": "ROOT::amend:identity:formation-three"
+      "target": "PEERNETWORK::amend:identity:formation-three"
     },
     {
       "conditional_on": "",
       "reason": "The pure commitment and comparison implement the admitted framing, not host entropy or custody.",
       "relation": "realizes",
       "source": "ACTPROFILE::def:profile:version-two",
-      "target": "ROOT::amend:identity:act-content-admission"
+      "target": "PEERNETWORK::amend:identity:act-content-admission"
     },
     {
       "conditional_on": "",
       "reason": "The pure supplied-input recipe implements the admitted framing, not entropy or private custody.",
       "relation": "realizes",
       "source": "ACTPROFILE::def:profile:version-two",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "The optional contribution remains absent and held; no derivation or entropy claim is implemented.",
       "relation": "realizes",
       "source": "ACTPROFILE::def:profile:version-two",
-      "target": "ROOT::open:identity:host-contribution-option"
+      "target": "PEERNETWORK::open:identity:host-contribution-option"
     },
     {
       "conditional_on": "",
       "reason": "the explicit exclusions from this finite claim",
       "relation": "realizes",
       "source": "EPOCH::claim:standing:split-and-burn-witnesses-preserve-scoped-guarantees",
-      "target": "ROOT::cav:design:standing-negative-probe-index"
+      "target": "PEERNETWORK::cav:design:standing-negative-probe-index"
     },
     {
       "conditional_on": "",
       "reason": "the finite supplied-input evidence join",
       "relation": "realizes",
       "source": "EPOCH::claim:standing:split-and-burn-witnesses-preserve-scoped-guarantees",
-      "target": "ROOT::rec:design:standing-witness-join"
+      "target": "PEERNETWORK::rec:design:standing-witness-join"
     },
     {
       "conditional_on": "",
@@ -116,7 +116,7 @@
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
       "source": "EPOCH::def:compiler:fence-search",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
@@ -130,35 +130,35 @@
       "reason": "This names the version-one implementation and its replacement hold without claiming portable Work.",
       "relation": "realizes",
       "source": "EPOCH::rule:compiler:fence-refinement",
-      "target": "ROOT::open:design:cross-build-replay"
+      "target": "PEERNETWORK::open:design:cross-build-replay"
     },
     {
       "conditional_on": "",
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
       "source": "GRAPH::amend:numerics:binding-ridge",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "This uses the held note’s scope: no rejected verdict is in the package and the note is unbuilt, without assuming a note, its showing or issuance.",
       "relation": "realizes",
       "source": "HOST::rule:publication:authority",
-      "target": "ROOT::open:design:rejected-comparison-publication"
+      "target": "PEERNETWORK::open:design:rejected-comparison-publication"
     },
     {
       "conditional_on": "",
       "reason": "This records issuance as an undesigned and unbuilt hold; it uses that scope boundary without assuming that any verdict is issued.",
       "relation": "realizes",
       "source": "HOST::rule:publication:authority",
-      "target": "ROOT::open:design:verdict-issuance"
+      "target": "PEERNETWORK::open:design:verdict-issuance"
     },
     {
       "conditional_on": "",
       "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
       "source": "RECORDS::def:acts:authentication-disclosure",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
@@ -172,1463 +172,1463 @@
       "reason": "This uses the held note’s scope: no rejected verdict is in the package and the note is unbuilt, without assuming a note, its showing or issuance.",
       "relation": "realizes",
       "source": "RECORDS::def:declarations:floor-comparison-evidence",
-      "target": "ROOT::open:design:rejected-comparison-publication"
+      "target": "PEERNETWORK::open:design:rejected-comparison-publication"
     },
     {
       "conditional_on": "",
       "reason": "This records issuance as an undesigned and unbuilt hold; it uses that scope boundary without assuming that any verdict is issued.",
       "relation": "realizes",
       "source": "RECORDS::def:declarations:floor-comparison-evidence",
-      "target": "ROOT::open:design:verdict-issuance"
+      "target": "PEERNETWORK::open:design:verdict-issuance"
     },
     {
       "conditional_on": "",
       "reason": "This names the version-one implementation and its replacement hold without claiming portable Work.",
       "relation": "realizes",
       "source": "RECORDS::def:numerics:solve-records",
-      "target": "ROOT::open:design:cross-build-replay"
+      "target": "PEERNETWORK::open:design:cross-build-replay"
     },
     {
       "conditional_on": "",
       "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::alg:design:authentication-handoff",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::alg:design:authentication-handoff",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "This retains the bounded historical candidate-conduct comparison, not external timing truth or successor static conformance.",
       "relation": "realizes",
-      "source": "ROOT::alg:design:closure-registration",
+      "source": "PEERNETWORK::alg:design:closure-registration",
       "target": "cond:deployment:boundary-conduct"
     },
     {
       "conditional_on": "",
       "reason": "This retains the bounded historical candidate-conduct comparison, not external timing truth or successor static conformance.",
       "relation": "realizes",
-      "source": "ROOT::alg:design:closure-registration",
+      "source": "PEERNETWORK::alg:design:closure-registration",
       "target": "rem:deployment:boundary-observation-limits"
     },
     {
       "conditional_on": "",
       "reason": "This surface enforces the carriage hold and claims no entropy or admitted replacement process.",
       "relation": "realizes",
-      "source": "ROOT::amend:api:direct-listener",
-      "target": "ROOT::open:design:proposal-carriage"
+      "source": "PEERNETWORK::amend:api:direct-listener",
+      "target": "PEERNETWORK::open:design:proposal-carriage"
     },
     {
       "conditional_on": "",
       "reason": "The library interface only, not executable persistence admission.",
       "relation": "realizes",
-      "source": "ROOT::amend:api:fixture-store-start",
-      "target": "ROOT::amend:storage:library-admission"
+      "source": "PEERNETWORK::amend:api:fixture-store-start",
+      "target": "PEERNETWORK::amend:storage:library-admission"
     },
     {
       "conditional_on": "",
       "reason": "The declared transport case only, not its installation witness.",
       "relation": "realizes",
-      "source": "ROOT::amend:api:fixture-store-start",
-      "target": "ROOT::amend:storage:transport-evidence-boundary"
+      "source": "PEERNETWORK::amend:api:fixture-store-start",
+      "target": "PEERNETWORK::amend:storage:transport-evidence-boundary"
     },
     {
       "conditional_on": "",
       "reason": "This surface enforces the carriage hold and claims no entropy or admitted replacement process.",
       "relation": "realizes",
-      "source": "ROOT::amend:api:listener-bootstrap",
-      "target": "ROOT::open:design:proposal-carriage"
+      "source": "PEERNETWORK::amend:api:listener-bootstrap",
+      "target": "PEERNETWORK::open:design:proposal-carriage"
     },
     {
       "conditional_on": "",
       "reason": "The operation entry specifies public verification and separate secret-operation admission, not concealment assurance.",
       "relation": "realizes",
-      "source": "ROOT::amend:crypto:authentication-entry",
-      "target": "ROOT::amend:identity:authentication-recipe-gate"
+      "source": "PEERNETWORK::amend:crypto:authentication-entry",
+      "target": "PEERNETWORK::amend:identity:authentication-recipe-gate"
     },
     {
       "conditional_on": "",
       "reason": "This retains the enablement boundary without claiming private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:decomposition:act-profile",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::amend:decomposition:act-profile",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::amend:decomposition:deployment-evidence",
+      "source": "PEERNETWORK::amend:decomposition:deployment-evidence",
       "target": "cond:deployment:canonical-replay"
     },
     {
       "conditional_on": "",
       "reason": "Only the publication of declarations, monitoring records and reproducible comparison inputs is assigned to packages.",
       "relation": "realizes",
-      "source": "ROOT::amend:decomposition:deployment-evidence",
+      "source": "PEERNETWORK::amend:decomposition:deployment-evidence",
       "target": "post:deployment:calibration-declarations"
     },
     {
       "conditional_on": "",
       "reason": "The accepted-record scope never waives floor, certification, exact standing or quarantine.",
       "relation": "realizes",
-      "source": "ROOT::amend:decomposition:deployment-evidence",
+      "source": "PEERNETWORK::amend:decomposition:deployment-evidence",
       "target": "post:deployment:centralized-monitoring"
     },
     {
       "conditional_on": "",
       "reason": "This assigns only supplied calibration records and exact comparisons, not acquisition truth or completed review.",
       "relation": "realizes",
-      "source": "ROOT::amend:decomposition:deployment-evidence",
+      "source": "PEERNETWORK::amend:decomposition:deployment-evidence",
       "target": "rem:deployment:calibration-publication-conduct"
     },
     {
       "conditional_on": "",
       "reason": "This assigns supplied observations and declarations, not their empirical truth or review performance.",
       "relation": "realizes",
-      "source": "ROOT::amend:decomposition:deployment-evidence",
+      "source": "PEERNETWORK::amend:decomposition:deployment-evidence",
       "target": "rem:deployment:centralized-monitoring-conduct"
     },
     {
       "conditional_on": "",
       "reason": "This uses only the defined scope to locate the unresolved route; it asserts neither its implementation nor an external or private premise.",
       "relation": "realizes",
-      "source": "ROOT::amend:decomposition:numeric-representation",
+      "source": "PEERNETWORK::amend:decomposition:numeric-representation",
       "target": "def:deployment:published-epoch-replay-floor"
     },
     {
       "conditional_on": "",
       "reason": "The inventory preserves authored integer pairs, not a private-hiding assurance.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:act-envelope-field-inventory",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "source": "PEERNETWORK::amend:design:act-envelope-field-inventory",
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:admission-declarations",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "source": "PEERNETWORK::amend:design:admission-declarations",
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:applied-dyadic-solve",
+      "source": "PEERNETWORK::amend:design:applied-dyadic-solve",
       "target": "cond:deployment:canonical-replay"
     },
     {
       "conditional_on": "",
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:bite-six-close",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "source": "PEERNETWORK::amend:design:bite-six-close",
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "This describes version-one behavior held for replacement, not a portable Work premise.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:bite-six-conserved-solve",
-      "target": "ROOT::open:design:cross-build-replay"
+      "source": "PEERNETWORK::amend:design:bite-six-conserved-solve",
+      "target": "PEERNETWORK::open:design:cross-build-replay"
     },
     {
       "conditional_on": "",
       "reason": "This retains the bounded historical candidate-conduct comparison, not external timing truth or successor static conformance.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:candidate-admission-boundary",
+      "source": "PEERNETWORK::amend:design:candidate-admission-boundary",
       "target": "cond:deployment:boundary-conduct"
     },
     {
       "conditional_on": "",
       "reason": "This retains the bounded historical candidate-conduct comparison, not external timing truth or successor static conformance.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:candidate-admission-boundary",
+      "source": "PEERNETWORK::amend:design:candidate-admission-boundary",
       "target": "rem:deployment:boundary-observation-limits"
     },
     {
       "conditional_on": "",
       "reason": "This locates the designed static input boundary and its held successor admission; it supplies no execution evidence or oracle premise.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:closure-record-scope",
+      "source": "PEERNETWORK::amend:design:closure-record-scope",
       "target": "def:deployment:published-epoch-replay-floor"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:epoch-authentication-fields",
+      "source": "PEERNETWORK::amend:design:epoch-authentication-fields",
       "target": "cond:deployment:canonical-replay"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:epoch-authentication-fields",
+      "source": "PEERNETWORK::amend:design:epoch-authentication-fields",
       "target": "post:deployment:canonical-standing-publication"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses exact public objects and endpoint verdicts only; enclosure soundness remains conditional on independent evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:epoch-authentication-fields",
+      "source": "PEERNETWORK::amend:design:epoch-authentication-fields",
       "target": "post:deployment:public-object-replay"
     },
     {
       "conditional_on": "",
       "reason": "This retains the local declaration and bounded supplied-record scope without adopting elapsed-time, search or fallback-execution truth.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:host-operational-declaration",
+      "source": "PEERNETWORK::amend:design:host-operational-declaration",
       "target": "cond:deployment:boundary-conduct"
     },
     {
       "conditional_on": "",
       "reason": "This declaration boundary retains supplied inputs and scoped measurements; it does not establish an unseen workload, acquisition truth or elapsed performance.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:host-operational-declaration",
+      "source": "PEERNETWORK::amend:design:host-operational-declaration",
       "target": "cond:deployment:boundary-search-evidence"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:host-operational-declaration",
+      "source": "PEERNETWORK::amend:design:host-operational-declaration",
       "target": "cond:deployment:canonical-replay"
     },
     {
       "conditional_on": "",
       "reason": "This declaration boundary retains supplied inputs and scoped measurements; it does not establish an unseen workload, acquisition truth or elapsed performance.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:host-operational-declaration",
+      "source": "PEERNETWORK::amend:design:host-operational-declaration",
       "target": "cond:deployment:standing-work"
     },
     {
       "conditional_on": "",
       "reason": "This retains the supplied target declaration without validating its oracle warrant or claiming a successor implementation",
       "relation": "realizes",
-      "source": "ROOT::amend:design:host-operational-declaration",
+      "source": "PEERNETWORK::amend:design:host-operational-declaration",
       "target": "cond:deployment:supplied-boundary-values"
     },
     {
       "conditional_on": "",
       "reason": "This declaration boundary retains supplied inputs and scoped measurements; it does not establish an unseen workload, acquisition truth or elapsed performance.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:host-operational-declaration",
+      "source": "PEERNETWORK::amend:design:host-operational-declaration",
       "target": "cond:deployment:wall-calibration"
     },
     {
       "conditional_on": "",
       "reason": "This declaration boundary retains supplied inputs and scoped measurements; it does not establish an unseen workload, acquisition truth or elapsed performance.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:host-operational-declaration",
+      "source": "PEERNETWORK::amend:design:host-operational-declaration",
       "target": "post:deployment:centralized-monitoring"
     },
     {
       "conditional_on": "",
       "reason": "This records supplied performance observations without establishing their acquisition or runtime truth.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:host-operational-declaration",
+      "source": "PEERNETWORK::amend:design:host-operational-declaration",
       "target": "rem:deployment:boundary-search-courtesies"
     },
     {
       "conditional_on": "",
       "reason": "This records supplied monitoring declarations without asserting completed monitoring or review.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:host-operational-declaration",
+      "source": "PEERNETWORK::amend:design:host-operational-declaration",
       "target": "rem:deployment:centralized-monitoring-conduct"
     },
     {
       "conditional_on": "",
       "reason": "This holds the supplied economic/work comparison declarations without establishing suitability.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:host-operational-declaration",
+      "source": "PEERNETWORK::amend:design:host-operational-declaration",
       "target": "rem:deployment:wall-calibration-oversight"
     },
     {
       "conditional_on": "",
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:numerical-boundary-audit",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "source": "PEERNETWORK::amend:design:numerical-boundary-audit",
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "The inventory specifies named public audit fields, not their external truth.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:publication-field-inventory",
+      "source": "PEERNETWORK::amend:design:publication-field-inventory",
       "target": "subsec:deployment:realization-observations"
     },
     {
       "conditional_on": "",
       "reason": "This retains the supplied local disclosure contract, not an epoch duty for a courtesy compilation or its external truth.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:publication-three-inventory",
+      "source": "PEERNETWORK::amend:design:publication-three-inventory",
       "target": "subsec:deployment:realization-observations"
     },
     {
       "conditional_on": "",
       "reason": "This describes version-one behavior held for replacement, not a portable Work premise.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:refinement-review",
-      "target": "ROOT::open:design:cross-build-replay"
+      "source": "PEERNETWORK::amend:design:refinement-review",
+      "target": "PEERNETWORK::open:design:cross-build-replay"
     },
     {
       "conditional_on": "",
       "reason": "This specifies the verification scope of the specification (`def:foundation:specification`) without claiming its implementation.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:replay-roles",
-      "target": "ROOT::resol:design:verification-canonical-amendment"
+      "source": "PEERNETWORK::amend:design:replay-roles",
+      "target": "PEERNETWORK::resol:design:verification-canonical-amendment"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:replay-roles",
+      "source": "PEERNETWORK::amend:design:replay-roles",
       "target": "cond:deployment:canonical-replay"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:rung-proof-contract",
+      "source": "PEERNETWORK::amend:design:rung-proof-contract",
       "target": "post:deployment:replay-verification"
     },
     {
       "conditional_on": "",
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:standing-comparison-plan",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "source": "PEERNETWORK::amend:design:standing-comparison-plan",
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "The integration roadmap carries the public body field and exact bindings, not a concealment guarantee.",
       "relation": "realizes",
-      "source": "ROOT::amend:design:token-authentication",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "source": "PEERNETWORK::amend:design:token-authentication",
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "The review obligations retain the fresh-entropy requirement without claiming that the requirement establishes unpredictability.",
       "relation": "realizes",
-      "source": "ROOT::amend:harness:authentication-review-needs",
-      "target": "ROOT::amend:identity:act-concealment"
+      "source": "PEERNETWORK::amend:harness:authentication-review-needs",
+      "target": "PEERNETWORK::amend:identity:act-concealment"
     },
     {
       "conditional_on": "",
       "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:act-concealment",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::amend:identity:act-concealment",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "The legacy format and held new content recipe use the declared construction; actual entropy is not established.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:act-content-admission",
-      "target": "ROOT::amend:identity:act-concealment"
+      "source": "PEERNETWORK::amend:identity:act-content-admission",
+      "target": "PEERNETWORK::amend:identity:act-concealment"
     },
     {
       "conditional_on": "",
       "reason": "The Actor nonce and proposal format uses the declared construction; the particular hiding premise is named separately.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:act-proposal-admission",
-      "target": "ROOT::amend:identity:act-concealment"
+      "source": "PEERNETWORK::amend:identity:act-proposal-admission",
+      "target": "PEERNETWORK::amend:identity:act-concealment"
     },
     {
       "conditional_on": "",
       "reason": "This uses the selected public format and implementation hold, not private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:act-proposal-admission",
-      "target": "ROOT::amend:identity:formation-three"
+      "source": "PEERNETWORK::amend:identity:act-proposal-admission",
+      "target": "PEERNETWORK::amend:identity:formation-three"
     },
     {
       "conditional_on": "",
       "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:act-proposal-admission",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::amend:identity:act-proposal-admission",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "The approval admission uses the fixed message and migration rule, not a concealment guarantee.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:approval-signature",
-      "target": "ROOT::amend:identity:authentication-recipe-gate"
+      "source": "PEERNETWORK::amend:identity:approval-signature",
+      "target": "PEERNETWORK::amend:identity:authentication-recipe-gate"
     },
     {
       "conditional_on": "",
       "reason": "The gate declares no hidden field and identifies the existing Y/D claim without taking its entropy or custody premise.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:authentication-recipe-gate",
-      "target": "ROOT::amend:identity:act-concealment"
+      "source": "PEERNETWORK::amend:identity:authentication-recipe-gate",
+      "target": "PEERNETWORK::amend:identity:act-concealment"
     },
     {
       "conditional_on": "",
       "reason": "The binding selects the designed edition while preserving identity; it asserts no private entropy.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:author-token-binding",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "source": "PEERNETWORK::amend:identity:author-token-binding",
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "This uses the specified public format and held implementation boundary, without asserting private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:body-three-admission",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "source": "PEERNETWORK::amend:identity:body-three-admission",
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "These carriers use the admitted public bindings and held implementation boundary, not the private entropy or custody premise.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:closure-components",
-      "target": "ROOT::amend:identity:formation-three"
+      "source": "PEERNETWORK::amend:identity:closure-components",
+      "target": "PEERNETWORK::amend:identity:formation-three"
     },
     {
       "conditional_on": "",
       "reason": "This uses the specified public format and held implementation boundary, without asserting private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:content-three-admission",
-      "target": "ROOT::amend:identity:formation-three"
+      "source": "PEERNETWORK::amend:identity:content-three-admission",
+      "target": "PEERNETWORK::amend:identity:formation-three"
     },
     {
       "conditional_on": "",
       "reason": "This uses the specified public format and held implementation boundary, without asserting private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:dependency-three-admission",
-      "target": "ROOT::amend:identity:formation-three"
+      "source": "PEERNETWORK::amend:identity:dependency-three-admission",
+      "target": "PEERNETWORK::amend:identity:formation-three"
     },
     {
       "conditional_on": "",
       "reason": "This uses the specified public format and held implementation boundary, without asserting private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:formation-three",
-      "target": "ROOT::amend:identity:act-concealment"
+      "source": "PEERNETWORK::amend:identity:formation-three",
+      "target": "PEERNETWORK::amend:identity:act-concealment"
     },
     {
       "conditional_on": "",
       "reason": "This uses the specified public format and held implementation boundary, without asserting private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:formation-three",
-      "target": "ROOT::open:identity:act-production-concealment"
+      "source": "PEERNETWORK::amend:identity:formation-three",
+      "target": "PEERNETWORK::open:identity:act-production-concealment"
     },
     {
       "conditional_on": "",
       "reason": "This uses the specified public format and held implementation boundary, without asserting private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:formation-three-roles",
-      "target": "ROOT::amend:identity:authentication-recipe-gate"
+      "source": "PEERNETWORK::amend:identity:formation-three-roles",
+      "target": "PEERNETWORK::amend:identity:authentication-recipe-gate"
     },
     {
       "conditional_on": "",
       "reason": "This uses the specified public format and held implementation boundary, without asserting private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:header-three-admission",
-      "target": "ROOT::amend:identity:formation-three"
+      "source": "PEERNETWORK::amend:identity:header-three-admission",
+      "target": "PEERNETWORK::amend:identity:formation-three"
     },
     {
       "conditional_on": "",
       "reason": "The seal authenticates the declared bytes and role, not the truth of host entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:host-seal",
-      "target": "ROOT::amend:identity:authentication-recipe-gate"
+      "source": "PEERNETWORK::amend:identity:host-seal",
+      "target": "PEERNETWORK::amend:identity:authentication-recipe-gate"
     },
     {
       "conditional_on": "",
       "reason": "The retirement rule uses the signed body field and unchanged identity, not proposal concealment.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:key-retirement",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "source": "PEERNETWORK::amend:identity:key-retirement",
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "This uses the specified public format and held implementation boundary, without asserting private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:material-three-admission",
-      "target": "ROOT::amend:identity:formation-three"
+      "source": "PEERNETWORK::amend:identity:material-three-admission",
+      "target": "PEERNETWORK::amend:identity:formation-three"
     },
     {
       "conditional_on": "",
       "reason": "This admits a bounded declaration representation and its comparison, not a selected external case or its truth.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:paper-case-declaration",
+      "source": "PEERNETWORK::amend:identity:paper-case-declaration",
       "target": "def:comparator:burn-provenance-oracle"
     },
     {
       "conditional_on": "",
       "reason": "This admits a bounded declaration representation and its comparison, not a selected external case or its truth.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:paper-case-declaration",
+      "source": "PEERNETWORK::amend:identity:paper-case-declaration",
       "target": "def:graph:author-authority-oracle"
     },
     {
       "conditional_on": "",
       "reason": "The signature admission selects the exact proposal recipe, not its conditional concealment assurance.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:proposal-signature",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "source": "PEERNETWORK::amend:identity:proposal-signature",
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "The signature admission uses the fixed message and signer restriction, not a concealment or entropy guarantee.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:proposal-signature",
-      "target": "ROOT::amend:identity:authentication-recipe-gate"
+      "source": "PEERNETWORK::amend:identity:proposal-signature",
+      "target": "PEERNETWORK::amend:identity:authentication-recipe-gate"
     },
     {
       "conditional_on": "",
       "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:proposal-signature",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::amend:identity:proposal-signature",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "This uses the specified public format and held implementation boundary, without asserting private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:proposal-three-admission",
-      "target": "ROOT::amend:identity:formation-three"
+      "source": "PEERNETWORK::amend:identity:proposal-three-admission",
+      "target": "PEERNETWORK::amend:identity:formation-three"
     },
     {
       "conditional_on": "",
       "reason": "Shared-key separation uses the framed body and edition, not an entropy guarantee.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:shared-key-messages",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "source": "PEERNETWORK::amend:identity:shared-key-messages",
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "The token edition changes authorization while preserving message bytes and the signer restriction, not claiming private entropy.",
       "relation": "realizes",
-      "source": "ROOT::amend:identity:shared-key-messages",
-      "target": "ROOT::amend:identity:authentication-recipe-gate"
+      "source": "PEERNETWORK::amend:identity:shared-key-messages",
+      "target": "PEERNETWORK::amend:identity:authentication-recipe-gate"
     },
     {
       "conditional_on": "",
       "reason": "The storage prerequisite names allocation and custody duties; their private-state assurance remains held.",
       "relation": "realizes",
-      "source": "ROOT::amend:storage:authentication-prerequisite",
-      "target": "ROOT::amend:identity:act-concealment"
+      "source": "PEERNETWORK::amend:storage:authentication-prerequisite",
+      "target": "PEERNETWORK::amend:identity:act-concealment"
     },
     {
       "conditional_on": "",
       "reason": "The public-record checks are the included scope, not an assertion that every enclosure is sound.",
       "relation": "realizes",
-      "source": "ROOT::amend:testing:replay-conformance-scope",
+      "source": "PEERNETWORK::amend:testing:replay-conformance-scope",
       "target": "amend:testing:canonical-replay-verification"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::amend:testing:replay-conformance-scope",
+      "source": "PEERNETWORK::amend:testing:replay-conformance-scope",
       "target": "cond:deployment:canonical-replay"
     },
     {
       "conditional_on": "",
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
-      "source": "ROOT::cav:design:burn-response-holds",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "source": "PEERNETWORK::cav:design:burn-response-holds",
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "Only the required realization disclosures are carried; external economic and settlement assurance is explicitly not established.",
       "relation": "realizes",
-      "source": "ROOT::cav:devnet:assurance",
+      "source": "PEERNETWORK::cav:devnet:assurance",
       "target": "subsec:deployment:realization-observations"
     },
     {
       "conditional_on": "",
       "reason": "This preserves the earlier declaration and account's integration hold without asserting implementation, custody or private entropy.",
       "relation": "realizes",
-      "source": "ROOT::conv:author:holds",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::conv:author:holds",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "This retains the implementation hold for the earlier signed carriers, without asserting their enablement.",
       "relation": "realizes",
-      "source": "ROOT::conv:author:paper",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::conv:author:paper",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "This uses the separation of recorded-key verification from authority assessment, without claiming external authority or an implemented oracle.",
       "relation": "realizes",
-      "source": "ROOT::conv:author:paper",
+      "source": "PEERNETWORK::conv:author:paper",
       "target": "def:graph:author-authority-oracle"
     },
     {
       "conditional_on": "",
       "reason": "This compares only the stated material boundary with the unbuilt concept; it asserts no external truth, execution or bound paper case.",
       "relation": "realizes",
-      "source": "ROOT::conv:lineage:paper-4",
+      "source": "PEERNETWORK::conv:lineage:paper-4",
       "target": "def:graph:author-authority-oracle"
     },
     {
       "conditional_on": "",
       "reason": "This compares only the stated material boundary with the unbuilt concept; it asserts no external truth, execution or bound paper case.",
       "relation": "realizes",
-      "source": "ROOT::conv:lineage:paper-5",
+      "source": "PEERNETWORK::conv:lineage:paper-5",
       "target": "def:graph:authority-history-inputs"
     },
     {
       "conditional_on": "",
       "reason": "This compares only the stated material boundary with the unbuilt concept; it asserts no external truth, execution or bound paper case.",
       "relation": "realizes",
-      "source": "ROOT::conv:lineage:paper-6",
+      "source": "PEERNETWORK::conv:lineage:paper-6",
       "target": "post:graph:public-author-authority-replay"
     },
     {
       "conditional_on": "",
       "reason": "This compares only the stated material boundary with the unbuilt concept; it asserts no external truth, execution or bound paper case.",
       "relation": "realizes",
-      "source": "ROOT::conv:lineage:paper-7",
+      "source": "PEERNETWORK::conv:lineage:paper-7",
       "target": "def:comparator:burn-history-inputs"
     },
     {
       "conditional_on": "",
       "reason": "This compares only the stated material boundary with the unbuilt concept; it asserts no external truth, execution or bound paper case.",
       "relation": "realizes",
-      "source": "ROOT::conv:lineage:paper-7",
+      "source": "PEERNETWORK::conv:lineage:paper-7",
       "target": "def:comparator:burn-provenance-oracle"
     },
     {
       "conditional_on": "",
       "reason": "This compares only the stated material boundary with the unbuilt concept; it asserts no external truth, execution or bound paper case.",
       "relation": "realizes",
-      "source": "ROOT::conv:lineage:paper-8",
+      "source": "PEERNETWORK::conv:lineage:paper-8",
       "target": "post:comparator:public-provenance-replay"
     },
     {
       "conditional_on": "",
       "reason": "The construction uses the defined counter and sequence formats, not an inference that format establishes entropy.",
       "relation": "realizes",
-      "source": "ROOT::dec:crypto:authentication-custody",
-      "target": "ROOT::amend:identity:act-concealment"
+      "source": "PEERNETWORK::dec:crypto:authentication-custody",
+      "target": "PEERNETWORK::amend:identity:act-concealment"
     },
     {
       "conditional_on": "",
       "reason": "The finite-history oracle compares supplied disclosures and recognition; external destruction and settlement remain an explicit hold.",
       "relation": "realizes",
-      "source": "ROOT::dec:design:burn-boundary",
+      "source": "PEERNETWORK::dec:design:burn-boundary",
       "target": "subsec:deployment:realization-observations"
     },
     {
       "conditional_on": "",
       "reason": "This locates the exact intersection and disjointness tests for the held reader relation; it supplies neither enclosure’s soundness premise nor an implemented consuming evaluator.",
       "relation": "realizes",
-      "source": "ROOT::dec:design:comparison-verdict-record",
+      "source": "PEERNETWORK::dec:design:comparison-verdict-record",
       "target": "lem:deployment:sound-verdict-agreement"
     },
     {
       "conditional_on": "",
       "reason": "This uses exact comparison of stated data without restating those data as enclosures, and asserts no soundness of an evaluated enclosure.",
       "relation": "realizes",
-      "source": "ROOT::dec:design:comparison-verdict-record",
+      "source": "PEERNETWORK::dec:design:comparison-verdict-record",
       "target": "post:deployment:replay-verification"
     },
     {
       "conditional_on": "",
       "reason": "The finite public-input check detects this missing or changed disclosure, without asserting external acquisition truth.",
       "relation": "realizes",
-      "source": "ROOT::dec:design:constants",
+      "source": "PEERNETWORK::dec:design:constants",
       "target": "case:deployment:transparency-of-protocol-formulas-silent-tuning"
     },
     {
       "conditional_on": "",
       "reason": "Effective edition lookup and locked overrides are determined by the supplied history.",
       "relation": "realizes",
-      "source": "ROOT::dec:design:constants",
+      "source": "PEERNETWORK::dec:design:constants",
       "target": "subsec:deployment:transparency-of-protocol-formulas"
     },
     {
       "conditional_on": "",
       "reason": "This bounds the designed successor’s publication scope, not its implementation or independent enclosure soundness.",
       "relation": "realizes",
-      "source": "ROOT::dec:design:epoch-record-order",
+      "source": "PEERNETWORK::dec:design:epoch-record-order",
       "target": "def:deployment:published-epoch-replay-floor"
     },
     {
       "conditional_on": "",
       "reason": "This locates the unselected static-check route with its existing admission owners and supplies no implementation evidence.",
       "relation": "realizes",
-      "source": "ROOT::dec:design:epoch-route-disposition",
-      "target": "ROOT::open:design:cross-build-replay"
+      "source": "PEERNETWORK::dec:design:epoch-route-disposition",
+      "target": "PEERNETWORK::open:design:cross-build-replay"
     },
     {
       "conditional_on": "",
       "reason": "This retains the existing local host conduct scope without adopting an external timing standard or making it static validity.",
       "relation": "realizes",
-      "source": "ROOT::dec:design:final-membership",
+      "source": "PEERNETWORK::dec:design:final-membership",
       "target": "cond:deployment:boundary-conduct"
     },
     {
       "conditional_on": "",
       "reason": "This retains only consistency of supplied assertions in the historical conduct audit, not elapsed-time truth.",
       "relation": "realizes",
-      "source": "ROOT::dec:design:final-membership",
+      "source": "PEERNETWORK::dec:design:final-membership",
       "target": "rem:deployment:boundary-observation-limits"
     },
     {
       "conditional_on": "",
       "reason": "The exact boundary-sequence model checks published schedules and controller arithmetic, not plant performance.",
       "relation": "realizes",
-      "source": "ROOT::dec:design:policy-schedules",
+      "source": "PEERNETWORK::dec:design:policy-schedules",
       "target": "subsec:deployment:transparency-of-protocol-formulas"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::dec:design:publication",
+      "source": "PEERNETWORK::dec:design:publication",
       "target": "post:deployment:canonical-standing-publication"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses exact public objects and endpoint verdicts only; enclosure soundness remains conditional on independent evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::dec:design:replay",
+      "source": "PEERNETWORK::dec:design:replay",
       "target": "post:deployment:public-object-replay"
     },
     {
       "conditional_on": "",
       "reason": "The ordered positive-attempt record realizes the public-record scope, not enclosure soundness or execution evidence.",
       "relation": "realizes",
-      "source": "ROOT::dec:design:rung-anchor-representation",
+      "source": "PEERNETWORK::dec:design:rung-anchor-representation",
       "target": "cond:deployment:canonical-replay"
     },
     {
       "conditional_on": "",
       "reason": "This uses the enablement hold and its admission prerequisites, without asserting implementation, custody or private entropy.",
       "relation": "realizes",
-      "source": "ROOT::dec:devnet:author-authority-case",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::dec:devnet:author-authority-case",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "This compares declaration, complete public inputs and result distinctions with the local extension; no paper case is bound and no external authority or execution is asserted.",
       "relation": "realizes",
-      "source": "ROOT::dec:devnet:author-authority-case",
+      "source": "PEERNETWORK::dec:devnet:author-authority-case",
       "target": "def:graph:author-authority-oracle"
     },
     {
       "conditional_on": "",
       "reason": "This compares declaration, complete public inputs and result distinctions with the local extension; no paper case is bound and no external authority or execution is asserted.",
       "relation": "realizes",
-      "source": "ROOT::dec:devnet:author-authority-case",
+      "source": "PEERNETWORK::dec:devnet:author-authority-case",
       "target": "def:graph:authority-history-inputs"
     },
     {
       "conditional_on": "",
       "reason": "This compares declaration, complete public inputs and result distinctions with the local extension; no paper case is bound and no external authority or execution is asserted.",
       "relation": "realizes",
-      "source": "ROOT::dec:devnet:author-authority-case",
+      "source": "PEERNETWORK::dec:devnet:author-authority-case",
       "target": "post:graph:public-author-authority-replay"
     },
     {
       "conditional_on": "",
       "reason": "This preserves the enablement hold; the earlier local transition duties are historical.",
       "relation": "realizes",
-      "source": "ROOT::dec:devnet:author-authority-convertibility",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::dec:devnet:author-authority-convertibility",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "The public run configuration selects an edition, not its private concealment premise.",
       "relation": "realizes",
-      "source": "ROOT::dec:devnet:elements",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "source": "PEERNETWORK::dec:devnet:elements",
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "This excludes the conduct operands from the successor static roster without removing historical host checks.",
       "relation": "realizes",
-      "source": "ROOT::def:actepoch:evidence",
+      "source": "PEERNETWORK::def:actepoch:evidence",
       "target": "cond:deployment:boundary-conduct"
     },
     {
       "conditional_on": "",
       "reason": "This designs custody of committed boundary inputs, with exact bindings held and no warrant evaluation.",
       "relation": "realizes",
-      "source": "ROOT::def:actepoch:evidence",
+      "source": "PEERNETWORK::def:actepoch:evidence",
       "target": "cond:deployment:supplied-boundary-values"
     },
     {
       "conditional_on": "",
       "reason": "This designs the supplied independent operand and attempted-support groups; no replay implementation or executed evidence is claimed.",
       "relation": "realizes",
-      "source": "ROOT::def:actepoch:evidence",
+      "source": "PEERNETWORK::def:actepoch:evidence",
       "target": "post:deployment:replay-verification"
     },
     {
       "conditional_on": "",
       "reason": "This separates the existing bounded host conduct scope from static success; it adopts no external timing or search truth.",
       "relation": "realizes",
-      "source": "ROOT::def:actepoch:schedule",
+      "source": "PEERNETWORK::def:actepoch:schedule",
       "target": "cond:deployment:boundary-conduct"
     },
     {
       "conditional_on": "",
       "reason": "This designs committed supplied-value resolution and the count-to-target calculation, not the warrant of asserted inputs or an implemented successor.",
       "relation": "realizes",
-      "source": "ROOT::def:actepoch:schedule",
+      "source": "PEERNETWORK::def:actepoch:schedule",
       "target": "cond:deployment:supplied-boundary-values"
     },
     {
       "conditional_on": "",
       "reason": "This separates external duration audit and oracle reading from closure without adopting external timing truth.",
       "relation": "realizes",
-      "source": "ROOT::def:actepoch:schedule",
+      "source": "PEERNETWORK::def:actepoch:schedule",
       "target": "rem:deployment:boundary-observation-limits"
     },
     {
       "conditional_on": "",
       "reason": "This retains irreducible public support and recomputation in the design; no implemented numerical route or external premise is established.",
       "relation": "realizes",
-      "source": "ROOT::def:actepoch:standing",
+      "source": "PEERNETWORK::def:actepoch:standing",
       "target": "post:deployment:replay-verification"
     },
     {
       "conditional_on": "",
       "reason": "This locates the optional display context beside complete replay without adopting a display service or claiming execution.",
       "relation": "realizes",
-      "source": "ROOT::def:actepoch:title-timeline",
+      "source": "PEERNETWORK::def:actepoch:title-timeline",
       "target": "cond:deployment:terminal-title-display-context"
     },
     {
       "conditional_on": "",
       "reason": "This designs complete branch replay independently of optional terminal selection, without claiming an implemented title fold.",
       "relation": "realizes",
-      "source": "ROOT::def:actepoch:title-timeline",
+      "source": "PEERNETWORK::def:actepoch:title-timeline",
       "target": "post:deployment:public-object-replay"
     },
     {
       "conditional_on": "",
       "reason": "This uses exact authored coordinate pairs, not private entropy, custody or production selection.",
       "relation": "realizes",
-      "source": "ROOT::def:actepoch:typed-acts",
-      "target": "ROOT::amend:identity:formation-three"
+      "source": "PEERNETWORK::def:actepoch:typed-acts",
+      "target": "PEERNETWORK::amend:identity:formation-three"
     },
     {
       "conditional_on": "",
       "reason": "The header reuses the exact typed projection and its bounds, not its concealment assertion.",
       "relation": "realizes",
-      "source": "ROOT::def:identity:verified-header-name",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "source": "PEERNETWORK::def:identity:verified-header-name",
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::def:identity:verified-header-name",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::def:identity:verified-header-name",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
-      "source": "ROOT::gate:design:bite-6",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "source": "PEERNETWORK::gate:design:bite-6",
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "This is the retained local evidence-presence comparison, not a claim that the paper prescribes disclosure or proves external acquisition.",
       "relation": "realizes",
-      "source": "ROOT::model:design:burn",
+      "source": "PEERNETWORK::model:design:burn",
       "target": "subsec:deployment:realization-observations"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::model:design:storage-history",
+      "source": "PEERNETWORK::model:design:storage-history",
       "target": "cond:deployment:canonical-replay"
     },
     {
       "conditional_on": "",
       "reason": "Stored editions and retained bytes preserve earlier supplied history; they do not prove absence of an undisclosed alternative history.",
       "relation": "realizes",
-      "source": "ROOT::model:design:storage-history",
+      "source": "PEERNETWORK::model:design:storage-history",
       "target": "subsec:deployment:immutability"
     },
     {
       "conditional_on": "",
       "reason": "This records issuance as an undesigned and unbuilt hold; it uses that scope boundary without assuming that any verdict is issued.",
       "relation": "realizes",
-      "source": "ROOT::model:design:wall-floor",
-      "target": "ROOT::open:design:verdict-issuance"
+      "source": "PEERNETWORK::model:design:wall-floor",
+      "target": "PEERNETWORK::open:design:verdict-issuance"
     },
     {
       "conditional_on": "",
       "reason": "This retains the historical required fields and the successor admission hold, not private entropy or a new authority implementation.",
       "relation": "realizes",
-      "source": "ROOT::open:actepoch:authority-boundary",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "source": "PEERNETWORK::open:actepoch:authority-boundary",
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "This compares the designed authority boundary and declared assessment placement with the supplied-input oracle scope; it asserts no external authority, bound paper case or implemented successor.",
       "relation": "realizes",
-      "source": "ROOT::open:actepoch:authority-boundary",
+      "source": "PEERNETWORK::open:actepoch:authority-boundary",
       "target": "def:graph:author-authority-oracle"
     },
     {
       "conditional_on": "",
       "reason": "This removes conduct from the static operand hold without adopting a timing or search duty.",
       "relation": "realizes",
-      "source": "ROOT::open:actepoch:source-selection",
+      "source": "PEERNETWORK::open:actepoch:source-selection",
       "target": "cond:deployment:boundary-conduct"
     },
     {
       "conditional_on": "",
       "reason": "This closes the material classification and retains exact custody and interpretation admissions without assuming assertion truth.",
       "relation": "realizes",
-      "source": "ROOT::open:actepoch:source-selection",
+      "source": "PEERNETWORK::open:actepoch:source-selection",
       "target": "cond:deployment:supplied-boundary-values"
     },
     {
       "conditional_on": "",
       "reason": "This uses only the explicit non-adoption of issuance, not an external performance or private conduct premise.",
       "relation": "realizes",
-      "source": "ROOT::open:design:binding-ridge-controller-admission",
-      "target": "ROOT::open:vision:deployment-profile"
+      "source": "PEERNETWORK::open:design:binding-ridge-controller-admission",
+      "target": "PEERNETWORK::open:vision:deployment-profile"
     },
     {
       "conditional_on": "amend:testing:standing-work-execution",
       "reason": "Current Work-bearing replay needs the declaring numerical build and its exact internal accounting; mathematical inputs alone do not establish cross-build Work equality.",
       "relation": "relies",
-      "source": "ROOT::open:design:cross-build-replay",
+      "source": "PEERNETWORK::open:design:cross-build-replay",
       "target": "amend:testing:standing-work-execution"
     },
     {
       "conditional_on": "",
       "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::open:design:dependency-opening-recipe",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::open:design:dependency-opening-recipe",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
-      "source": "ROOT::open:design:evaluated-scaling-joins",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "source": "PEERNETWORK::open:design:evaluated-scaling-joins",
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
-      "source": "ROOT::open:design:numeric-backend",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "source": "PEERNETWORK::open:design:numeric-backend",
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "This route retains the recipe and coordinated implementation hold, not its entropy premise.",
       "relation": "realizes",
-      "source": "ROOT::open:design:proposal-carriage",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::open:design:proposal-carriage",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "This uses only the defined scope to locate the unresolved route; it asserts neither its implementation nor an external or private premise.",
       "relation": "realizes",
-      "source": "ROOT::open:design:publication-profile",
+      "source": "PEERNETWORK::open:design:publication-profile",
       "target": "def:deployment:published-epoch-replay-floor"
     },
     {
       "conditional_on": "",
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
-      "source": "ROOT::open:design:reference-wall-route",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "source": "PEERNETWORK::open:design:reference-wall-route",
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "This uses only the explicit non-adoption of issuance, not an external performance or private conduct premise.",
       "relation": "realizes",
-      "source": "ROOT::open:design:rejected-comparison-publication",
-      "target": "ROOT::open:vision:deployment-profile"
+      "source": "PEERNETWORK::open:design:rejected-comparison-publication",
+      "target": "PEERNETWORK::open:vision:deployment-profile"
     },
     {
       "conditional_on": "",
       "reason": "This uses rejection of unresolved binding comparisons and accepted-package separation without assuming issuance or soundness.",
       "relation": "realizes",
-      "source": "ROOT::open:design:rejected-comparison-publication",
+      "source": "PEERNETWORK::open:design:rejected-comparison-publication",
       "target": "cond:deployment:wall-calibration"
     },
     {
       "conditional_on": "",
       "reason": "This uses completeness and membership of accepted-package evidence, not a private note or presentation duty.",
       "relation": "realizes",
-      "source": "ROOT::open:design:rejected-comparison-publication",
+      "source": "PEERNETWORK::open:design:rejected-comparison-publication",
       "target": "post:deployment:rejected-verdicts"
     },
     {
       "conditional_on": "",
       "reason": "This uses only the defined scope to locate the unresolved route; it asserts neither its implementation nor an external or private premise.",
       "relation": "realizes",
-      "source": "ROOT::open:design:replay-proof-fields",
+      "source": "PEERNETWORK::open:design:replay-proof-fields",
       "target": "def:deployment:published-epoch-replay-floor"
     },
     {
       "conditional_on": "",
       "reason": "This uses only the explicit non-adoption of issuance, not an external performance or private conduct premise.",
       "relation": "realizes",
-      "source": "ROOT::open:design:verdict-issuance",
-      "target": "ROOT::open:vision:deployment-profile"
+      "source": "PEERNETWORK::open:design:verdict-issuance",
+      "target": "PEERNETWORK::open:vision:deployment-profile"
     },
     {
       "conditional_on": "",
       "reason": "This uses the complete supplied support object without asserting soundness or actual presentation.",
       "relation": "realizes",
-      "source": "ROOT::open:design:verdict-issuance",
+      "source": "PEERNETWORK::open:design:verdict-issuance",
       "target": "def:deployment:verdict-certificate"
     },
     {
       "conditional_on": "",
       "reason": "This hold records which declarations and evidence remain missing; it does not assert liveness or plant performance.",
       "relation": "realizes",
-      "source": "ROOT::open:design:wall-performance",
+      "source": "PEERNETWORK::open:design:wall-performance",
       "target": "cond:deployment:controller-performance"
     },
     {
       "conditional_on": "",
       "reason": "This hold uses exact declarations and their comparisons without asserting independent soundness.",
       "relation": "realizes",
-      "source": "ROOT::open:design:wall-performance",
+      "source": "PEERNETWORK::open:design:wall-performance",
       "target": "cond:deployment:wall-calibration"
     },
     {
       "conditional_on": "",
       "reason": "This hold names missing floor-comparison declarations without asserting economic suitability.",
       "relation": "realizes",
-      "source": "ROOT::open:design:wall-performance",
+      "source": "PEERNETWORK::open:design:wall-performance",
       "target": "rem:deployment:wall-calibration-oversight"
     },
     {
       "conditional_on": "",
       "reason": "This hold names unimplemented production duties and claims no entropy or custody evidence.",
       "relation": "realizes",
-      "source": "ROOT::open:identity:act-production-concealment",
-      "target": "ROOT::amend:identity:act-concealment"
+      "source": "PEERNETWORK::open:identity:act-production-concealment",
+      "target": "PEERNETWORK::amend:identity:act-concealment"
     },
     {
       "conditional_on": "",
       "reason": "This hold distinguishes public recipe admission from the outstanding private production duties.",
       "relation": "realizes",
-      "source": "ROOT::open:identity:act-production-concealment",
-      "target": "ROOT::amend:identity:authentication-recipe-gate"
+      "source": "PEERNETWORK::open:identity:act-production-concealment",
+      "target": "PEERNETWORK::amend:identity:authentication-recipe-gate"
     },
     {
       "conditional_on": "",
       "reason": "This locates the designed static input boundary and its held successor admission; it supplies no execution evidence or oracle premise.",
       "relation": "realizes",
-      "source": "ROOT::open:identity:act-realization-admission",
+      "source": "PEERNETWORK::open:identity:act-realization-admission",
       "target": "def:deployment:published-epoch-replay-floor"
     },
     {
       "conditional_on": "",
       "reason": "This locates the separate local extension and its held enablement route by comparison with the paper case; it asserts neither that case is bound nor an external premise.",
       "relation": "realizes",
-      "source": "ROOT::open:identity:act-realization-admission",
+      "source": "PEERNETWORK::open:identity:act-realization-admission",
       "target": "def:graph:author-authority-oracle"
     },
     {
       "conditional_on": "",
       "reason": "This retains the coordinated implementation hold under the specification (`def:foundation:specification`), not evidence of private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::open:identity:optional-act-carriage",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::open:identity:optional-act-carriage",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "This scope hold names unassigned publication and comparison duties without asserting measured terminal performance.",
       "relation": "realizes",
-      "source": "ROOT::open:inventory:deployment-terminal-evidence",
+      "source": "PEERNETWORK::open:inventory:deployment-terminal-evidence",
       "target": "cond:deployment:cadence-maturity"
     },
     {
       "conditional_on": "",
       "reason": "This scope hold names unassigned publication and comparison duties without asserting measured terminal performance.",
       "relation": "realizes",
-      "source": "ROOT::open:inventory:deployment-terminal-evidence",
+      "source": "PEERNETWORK::open:inventory:deployment-terminal-evidence",
       "target": "cond:deployment:payload-cache-envelope"
     },
     {
       "conditional_on": "",
       "reason": "This scope hold names unassigned publication and comparison duties without asserting measured terminal performance.",
       "relation": "realizes",
-      "source": "ROOT::open:inventory:deployment-terminal-evidence",
+      "source": "PEERNETWORK::open:inventory:deployment-terminal-evidence",
       "target": "cond:deployment:terminal-regression"
     },
     {
       "conditional_on": "",
       "reason": "This retains the scope and enablement hold without claiming its implementation or entropy premises.",
       "relation": "realizes",
-      "source": "ROOT::open:vision:deployment-profile",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::open:vision:deployment-profile",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "This hold names missing declarations and evidence; it asserts neither economic suitability nor controller performance.",
       "relation": "realizes",
-      "source": "ROOT::open:vision:deployment-profile",
+      "source": "PEERNETWORK::open:vision:deployment-profile",
       "target": "cond:deployment:controller-performance"
     },
     {
       "conditional_on": "",
       "reason": "This hold names the optional economic comparison scope without asserting performance.",
       "relation": "realizes",
-      "source": "ROOT::open:vision:deployment-profile",
+      "source": "PEERNETWORK::open:vision:deployment-profile",
       "target": "rem:deployment:wall-calibration-oversight"
     },
     {
       "conditional_on": "",
       "reason": "This locates the unselected static-check route with its existing admission owners and supplies no implementation evidence.",
       "relation": "realizes",
-      "source": "ROOT::preview:design:replay-proof-cuts",
-      "target": "ROOT::open:design:cross-build-replay"
+      "source": "PEERNETWORK::preview:design:replay-proof-cuts",
+      "target": "PEERNETWORK::open:design:cross-build-replay"
     },
     {
       "conditional_on": "",
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
-      "source": "ROOT::rec:design:effective-schedule-fixtures",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "source": "PEERNETWORK::rec:design:effective-schedule-fixtures",
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "This inventories the implementation hold, not evidence of entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::rec:identity:reference-code-transition",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::rec:identity:reference-code-transition",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "The requirement trace names consistency of retained local disclosures, not an audit-standard undertaking or external acquisition truth.",
       "relation": "realizes",
-      "source": "ROOT::req:vision:burn-boundary",
+      "source": "PEERNETWORK::req:vision:burn-boundary",
       "target": "subsec:deployment:realization-observations"
     },
     {
       "conditional_on": "",
       "reason": "The requirement trace names published effective constants and formula editions.",
       "relation": "realizes",
-      "source": "ROOT::req:vision:constants",
+      "source": "PEERNETWORK::req:vision:constants",
       "target": "subsec:deployment:transparency-of-protocol-formulas"
     },
     {
       "conditional_on": "",
       "reason": "This retains the existing local host conduct scope without adopting an external timing standard or making it static validity.",
       "relation": "realizes",
-      "source": "ROOT::req:vision:final-membership",
+      "source": "PEERNETWORK::req:vision:final-membership",
       "target": "cond:deployment:boundary-conduct"
     },
     {
       "conditional_on": "",
       "reason": "The requirement trace names declared schedules and formula identities, not elapsed-time truth.",
       "relation": "realizes",
-      "source": "ROOT::req:vision:policy-schedules",
+      "source": "PEERNETWORK::req:vision:policy-schedules",
       "target": "subsec:deployment:transparency-of-protocol-formulas"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::req:vision:publication",
+      "source": "PEERNETWORK::req:vision:publication",
       "target": "post:deployment:canonical-standing-publication"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses exact public objects and endpoint verdicts only; enclosure soundness remains conditional on independent evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::req:vision:replay",
+      "source": "PEERNETWORK::req:vision:replay",
       "target": "post:deployment:public-object-replay"
     },
     {
       "conditional_on": "",
       "reason": "The principle of the specification (`def:foundation:specification`) settles the textual scope while implementation and identity admission remain owed.",
       "relation": "realizes",
-      "source": "ROOT::resol:design:replay-paper-contract",
-      "target": "ROOT::resol:design:verification-canonical-amendment"
+      "source": "PEERNETWORK::resol:design:replay-paper-contract",
+      "target": "PEERNETWORK::resol:design:verification-canonical-amendment"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::resol:design:replay-paper-contract",
+      "source": "PEERNETWORK::resol:design:replay-paper-contract",
       "target": "cond:deployment:canonical-replay"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::resol:design:replay-paper-contract",
+      "source": "PEERNETWORK::resol:design:replay-paper-contract",
       "target": "post:deployment:canonical-standing-publication"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::resol:design:replay-paper-contract",
+      "source": "PEERNETWORK::resol:design:replay-paper-contract",
       "target": "post:deployment:replay-verification"
     },
     {
       "conditional_on": "",
       "reason": "This resolution uses the exact-record verification scope and does not assert enclosure soundness before a reader checks it.",
       "relation": "realizes",
-      "source": "ROOT::resol:design:verification-canonical-amendment",
+      "source": "PEERNETWORK::resol:design:verification-canonical-amendment",
       "target": "amend:testing:canonical-replay-verification"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::resol:design:verification-canonical-amendment",
+      "source": "PEERNETWORK::resol:design:verification-canonical-amendment",
       "target": "post:deployment:replay-verification"
     },
     {
       "conditional_on": "",
       "reason": "This keeps conduct checks outside static success while preserving their historical local scope.",
       "relation": "realizes",
-      "source": "ROOT::rule:actepoch:checking",
+      "source": "PEERNETWORK::rule:actepoch:checking",
       "target": "cond:deployment:boundary-conduct"
     },
     {
       "conditional_on": "",
       "reason": "This designs resolution of required supplied values and the independent budget calculation, without evaluating input warrants.",
       "relation": "realizes",
-      "source": "ROOT::rule:actepoch:checking",
+      "source": "PEERNETWORK::rule:actepoch:checking",
       "target": "cond:deployment:supplied-boundary-values"
     },
     {
       "conditional_on": "",
       "reason": "This designs checking complete supplied static inputs and support, not external truth or implemented replay.",
       "relation": "realizes",
-      "source": "ROOT::rule:actepoch:checking",
+      "source": "PEERNETWORK::rule:actepoch:checking",
       "target": "post:deployment:replay-verification"
     },
     {
       "conditional_on": "",
       "reason": "This identifies the separate conduct audit and does not claim it as epoch replay.",
       "relation": "realizes",
-      "source": "ROOT::rule:actepoch:checking",
+      "source": "PEERNETWORK::rule:actepoch:checking",
       "target": "rem:deployment:boundary-observation-limits"
     },
     {
       "conditional_on": "",
       "reason": "This designs complete public static input carriage and separates optional computed copies; it asserts no implemented successor or oracle truth.",
       "relation": "realizes",
-      "source": "ROOT::rule:actepoch:computed-publication",
+      "source": "PEERNETWORK::rule:actepoch:computed-publication",
       "target": "def:deployment:published-epoch-replay-floor"
     },
     {
       "conditional_on": "",
       "reason": "This states the successor public-input duty without importing historical host constructions; exact successor approval admission remains held.",
       "relation": "realizes",
-      "source": "ROOT::rule:actepoch:host-conformance",
+      "source": "PEERNETWORK::rule:actepoch:host-conformance",
       "target": "def:deployment:published-epoch-replay-floor"
     },
     {
       "conditional_on": "",
       "reason": "This designs assessment of supplied history separately from calculation, without proving external history or implementation.",
       "relation": "realizes",
-      "source": "ROOT::rule:actepoch:oracle-checking",
+      "source": "PEERNETWORK::rule:actepoch:oracle-checking",
       "target": "post:comparator:public-provenance-replay"
     },
     {
       "conditional_on": "",
       "reason": "This designs key authority assessment separately from recorded signature verification, without proving external history or implementation.",
       "relation": "realizes",
-      "source": "ROOT::rule:actepoch:oracle-checking",
+      "source": "PEERNETWORK::rule:actepoch:oracle-checking",
       "target": "post:graph:public-author-authority-replay"
     },
     {
       "conditional_on": "",
       "reason": "This designs equality checks on edition-fixed selections and holds structural-change comparison until admission; it establishes no implemented run check or external announcement conduct.",
       "relation": "realizes",
-      "source": "ROOT::rule:actepoch:parent-connection",
+      "source": "PEERNETWORK::rule:actepoch:parent-connection",
       "target": "case:deployment:transparency-of-protocol-formulas-edition-fixed"
     },
     {
       "conditional_on": "",
       "reason": "This excludes conduct settings from successor seam comparisons; historical local declarations retain their meaning.",
       "relation": "realizes",
-      "source": "ROOT::rule:actepoch:parent-connection",
+      "source": "PEERNETWORK::rule:actepoch:parent-connection",
       "target": "cond:deployment:boundary-conduct"
     },
     {
       "conditional_on": "",
       "reason": "This designs the supplied-target and existing schedule boundary without a target-equality, warrant or external-time claim.",
       "relation": "realizes",
-      "source": "ROOT::rule:actepoch:parent-connection",
+      "source": "PEERNETWORK::rule:actepoch:parent-connection",
       "target": "cond:deployment:supplied-boundary-values"
     },
     {
       "conditional_on": "",
       "reason": "The conduct audit is separate from declared-run accounting and structural consistency and supplies no timing premise to it.",
       "relation": "realizes",
-      "source": "ROOT::rule:actepoch:parent-connection",
+      "source": "PEERNETWORK::rule:actepoch:parent-connection",
       "target": "rem:deployment:boundary-observation-limits"
     },
     {
       "conditional_on": "",
       "reason": "The planned exit follows retained-projection custody requirements; no production custody evidence is supplied.",
       "relation": "realizes",
-      "source": "ROOT::rule:crypto:retry-private-exit",
-      "target": "ROOT::amend:identity:act-concealment"
+      "source": "PEERNETWORK::rule:crypto:retry-private-exit",
+      "target": "PEERNETWORK::amend:identity:act-concealment"
     },
     {
       "conditional_on": "",
       "reason": "This uses the separation of a rejected verdict from accepted publication and records the note as held, without relying on a note being made.",
       "relation": "realizes",
-      "source": "ROOT::rule:design:binary64-evidence",
-      "target": "ROOT::open:design:rejected-comparison-publication"
+      "source": "PEERNETWORK::rule:design:binary64-evidence",
+      "target": "PEERNETWORK::open:design:rejected-comparison-publication"
     },
     {
       "conditional_on": "",
       "reason": "This records issuance as an undesigned and unbuilt hold; it uses that scope boundary without assuming that any verdict is issued.",
       "relation": "realizes",
-      "source": "ROOT::rule:design:binary64-evidence",
-      "target": "ROOT::open:design:verdict-issuance"
+      "source": "PEERNETWORK::rule:design:binary64-evidence",
+      "target": "PEERNETWORK::open:design:verdict-issuance"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::rule:design:binary64-evidence",
+      "source": "PEERNETWORK::rule:design:binary64-evidence",
       "target": "post:deployment:replay-verification"
     },
     {
       "conditional_on": "",
       "reason": "This rule decides the replacement contract without claiming that current Work-bearing bytes implement it.",
       "relation": "realizes",
-      "source": "ROOT::rule:design:build-relative-work",
-      "target": "ROOT::open:design:cross-build-replay"
+      "source": "PEERNETWORK::rule:design:build-relative-work",
+      "target": "PEERNETWORK::open:design:cross-build-replay"
     },
     {
       "conditional_on": "",
       "reason": "This describes the held format, without asserting portable Work accounting.",
       "relation": "realizes",
-      "source": "ROOT::rule:design:refinement",
-      "target": "ROOT::open:design:cross-build-replay"
+      "source": "PEERNETWORK::rule:design:refinement",
+      "target": "PEERNETWORK::open:design:cross-build-replay"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::rule:design:refinement",
+      "source": "PEERNETWORK::rule:design:refinement",
       "target": "cond:deployment:canonical-replay"
     },
     {
       "conditional_on": "",
       "reason": "This statement uses the exact public-record and endpoint-verdict scope; enclosure soundness remains conditional on the reader’s own sound evaluation, and no execution evidence follows.",
       "relation": "realizes",
-      "source": "ROOT::rule:design:refinement",
+      "source": "PEERNETWORK::rule:design:refinement",
       "target": "post:deployment:replay-verification"
     },
     {
       "conditional_on": "",
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
-      "source": "ROOT::rule:design:ridge-comparison",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "source": "PEERNETWORK::rule:design:ridge-comparison",
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "Public reconstruction reads the structural field without claiming the private opening or its entropy.",
       "relation": "realizes",
-      "source": "ROOT::rule:devnet:author-public-evidence",
-      "target": "ROOT::amend:identity:act-proposal-admission"
+      "source": "PEERNETWORK::rule:devnet:author-public-evidence",
+      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",
       "reason": "The carrier checks the public form and reuse obligations, not actual generator entropy.",
       "relation": "realizes",
-      "source": "ROOT::rule:devnet:content-carrier",
-      "target": "ROOT::rule:devnet:content-nonce"
+      "source": "PEERNETWORK::rule:devnet:content-carrier",
+      "target": "PEERNETWORK::rule:devnet:content-nonce"
     },
     {
       "conditional_on": "",
       "reason": "This assigns the profile generation and carrier checks without proving private entropy.",
       "relation": "realizes",
-      "source": "ROOT::rule:devnet:content-nonce",
-      "target": "ROOT::amend:identity:act-concealment"
+      "source": "PEERNETWORK::rule:devnet:content-nonce",
+      "target": "PEERNETWORK::amend:identity:act-concealment"
     },
     {
       "conditional_on": "",
       "reason": "This compares the recorded-signature and conditional authority scopes; it does not bind the local extension as a paper case or assume external authority.",
       "relation": "realizes",
-      "source": "ROOT::rule:identity:author-chain-view",
+      "source": "PEERNETWORK::rule:identity:author-chain-view",
       "target": "def:graph:author-authority-oracle"
     },
     {
       "conditional_on": "",
       "reason": "Repository acquisition ordering and custody only.",
       "relation": "realizes",
-      "source": "ROOT::verif:api:fixture-store-start",
-      "target": "ROOT::amend:observe:supervisor-entry"
+      "source": "PEERNETWORK::verif:api:fixture-store-start",
+      "target": "PEERNETWORK::amend:observe:supervisor-entry"
     },
     {
       "conditional_on": "",
       "reason": "The boundary of the unestablished installation facts, not their truth.",
       "relation": "realizes",
-      "source": "ROOT::verif:api:fixture-store-start",
-      "target": "ROOT::open:observe:credential-installation"
+      "source": "PEERNETWORK::verif:api:fixture-store-start",
+      "target": "PEERNETWORK::open:observe:credential-installation"
     },
     {
       "conditional_on": "",
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
-      "source": "ROOT::verif:design:core-standing-properties",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "source": "PEERNETWORK::verif:design:core-standing-properties",
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "This retains the coordinated reference implementation hold, not evidence of private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::verif:design:dependency-opening-cases",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::verif:design:dependency-opening-cases",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
       "reason": "The witness checks the two declared responses to supplied breach histories, not the permanence of external finality.",
       "relation": "realizes",
-      "source": "ROOT::verif:design:finality-breach-cases",
+      "source": "PEERNETWORK::verif:design:finality-breach-cases",
       "target": "case:deployment:realization-observations-finality-breach-follow"
     },
     {
       "conditional_on": "",
       "reason": "The witness checks the two declared responses to supplied breach histories, not the permanence of external finality.",
       "relation": "realizes",
-      "source": "ROOT::verif:design:finality-breach-cases",
+      "source": "PEERNETWORK::verif:design:finality-breach-cases",
       "target": "case:deployment:realization-observations-finality-breach-reanchor"
     },
     {
       "conditional_on": "",
       "reason": "The finite witness recomputes the branch certificate against a supplied optional display and the declared mismatch response, not continuous monitoring or actual review performance.",
       "relation": "realizes",
-      "source": "ROOT::verif:design:title-certificate-cases",
+      "source": "PEERNETWORK::verif:design:title-certificate-cases",
       "target": "cond:deployment:title-certificate-monitoring"
     },
     {
       "conditional_on": "",
       "reason": "This checks the supplied disagreement/response record, not continuous observation or actual review.",
       "relation": "realizes",
-      "source": "ROOT::verif:design:title-certificate-cases",
+      "source": "PEERNETWORK::verif:design:title-certificate-cases",
       "target": "rem:deployment:title-certificate-monitoring-courtesies"
     },
     {
       "conditional_on": "",
       "reason": "The finite encoding fixtures exercise public bytes and comparison, not private entropy or custody.",
       "relation": "realizes",
-      "source": "ROOT::verif:identity:authentication-encoding",
-      "target": "ROOT::amend:identity:authentication-recipe-gate"
+      "source": "PEERNETWORK::verif:identity:authentication-encoding",
+      "target": "PEERNETWORK::amend:identity:authentication-recipe-gate"
     },
     {
       "conditional_on": "",
       "reason": "The evidence scope retains the implementation hold under the specification (`def:foundation:specification`), not an entropy claim.",
       "relation": "realizes",
-      "source": "ROOT::verif:identity:authentication-encoding",
-      "target": "ROOT::open:identity:act-realization-admission"
+      "source": "PEERNETWORK::verif:identity:authentication-encoding",
+      "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
       "conditional_on": "",
@@ -1663,14 +1663,14 @@
       "reason": "This uses the boundary between the finite implemented scope and the later owned admission hold, without assuming admission or issuance of a rejected verdict.",
       "relation": "realizes",
       "source": "input:org.peer-network.design.implementation-bites:5",
-      "target": "ROOT::open:design:binding-ridge-controller-admission"
+      "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
     },
     {
       "conditional_on": "",
       "reason": "This describes version-one behavior held for replacement, not a portable Work premise.",
       "relation": "realizes",
       "source": "input:org.peer-network.design.implementation-claims:rung-policy-cases",
-      "target": "ROOT::open:design:cross-build-replay"
+      "target": "PEERNETWORK::open:design:cross-build-replay"
     },
     {
       "conditional_on": "",

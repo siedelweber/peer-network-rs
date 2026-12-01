@@ -15,7 +15,7 @@
         },
         {
           "owner": "EPOCH",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "EPOCH",
@@ -31,7 +31,7 @@
         },
         {
           "owner": "GRAPH",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "GRAPH",
@@ -51,7 +51,7 @@
         },
         {
           "owner": "WALLET",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "WALLET",
@@ -79,7 +79,7 @@
         },
         {
           "owner": "HOST",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "HOST",
@@ -91,7 +91,7 @@
         },
         {
           "owner": "VERIFICATION",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "VERIFICATION",
@@ -102,12 +102,12 @@
           "target": "TESTKIT"
         },
         {
-          "owner": "ROOT",
+          "owner": "PEERNETWORK",
           "target": "VERIFICATION"
         },
         {
           "owner": "RECORDS",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "RECORDS",
@@ -115,18 +115,18 @@
         },
         {
           "owner": "INTERCHANGE",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
-          "owner": "ROOT",
+          "owner": "PEERNETWORK",
           "target": "INTERCHANGE"
         },
         {
           "owner": "DOCUMENTS",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
-          "owner": "ROOT",
+          "owner": "PEERNETWORK",
           "target": "DOCUMENTS"
         },
         {
@@ -147,23 +147,23 @@
         },
         {
           "owner": "CLICOMMON",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "EXECWRAP",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
-          "owner": "ROOT",
+          "owner": "PEERNETWORK",
           "target": "CLICOMMON"
         },
         {
-          "owner": "ROOT",
+          "owner": "PEERNETWORK",
           "target": "EXECWRAP"
         },
         {
           "owner": "TESTKIT",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "INTERCHANGE",
@@ -175,7 +175,7 @@
         },
         {
           "owner": "ACTPROFILE",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "ACTPROFILE",
@@ -195,11 +195,11 @@
         },
         {
           "owner": "SECRETHOME",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "ACTAUTH",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "WALLET",
@@ -218,7 +218,7 @@
           "target": "RECORDS"
         },
         {
-          "owner": "ROOT",
+          "owner": "PEERNETWORK",
           "target": "RECORDS"
         },
         {
@@ -231,7 +231,7 @@
         },
         {
           "owner": "DERIVATION",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "HOST",
@@ -243,7 +243,7 @@
         },
         {
           "owner": "NODE",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "NODE",
@@ -251,7 +251,7 @@
         },
         {
           "owner": "GENERATOR",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "GENERATOR",
@@ -279,7 +279,7 @@
         },
         {
           "owner": "FIXTURES",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "FIXTURES",
@@ -307,11 +307,11 @@
         },
         {
           "owner": "HASH",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "CBORSERDE",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "CBORSERDE",
@@ -327,11 +327,11 @@
         },
         {
           "owner": "CDDLSERDE",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "DOCMODEL",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "DOCMODEL",
@@ -355,7 +355,7 @@
         },
         {
           "owner": "ENVELOPE",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "ENVELOPE",
@@ -375,7 +375,7 @@
         },
         {
           "owner": "DOCDERIVE",
-          "target": "ROOT"
+          "target": "PEERNETWORK"
         },
         {
           "owner": "CBORSERDE",
@@ -388,7 +388,7 @@
       ],
       "name": "declaration",
       "owners": [
-        "ROOT",
+        "PEERNETWORK",
         "DOCUMENTS",
         "INTERCHANGE",
         "CLICOMMON",
@@ -453,7 +453,7 @@
         },
         {
           "name": "root",
-          "owner": "ROOT",
+          "owner": "PEERNETWORK",
           "pattern": "( %s\".cargo/config.toml\" / %s\"clippy.toml\" / %s\".gitignore\" / %s\"Cargo.toml\" / %s\"Cargo.lock\" / %s\"rust-toolchain.toml\" / %s\"rustfmt.toml\" / %s\"LICENSE-CODE\" / %s\"LICENSE-DOCS\" / %s\"CONTRIBUTING.md\" / %s\"README.md\" )"
         },
         {
@@ -468,22 +468,22 @@
         },
         {
           "name": "records",
-          "owner": "ROOT",
+          "owner": "PEERNETWORK",
           "pattern": "%s\"adr/\" *VCHAR"
         },
         {
           "name": "data",
-          "owner": "ROOT",
+          "owner": "PEERNETWORK",
           "pattern": "%s\"docs/\" *VCHAR"
         },
         {
           "name": "declarations",
-          "owner": "ROOT",
+          "owner": "PEERNETWORK",
           "pattern": "%s\".linter/\" *VCHAR"
         },
         {
           "name": "gate",
-          "owner": "ROOT",
+          "owner": "PEERNETWORK",
           "pattern": "%s\"ci/\" *VCHAR"
         },
         {
@@ -572,7 +572,7 @@
           "pattern": "%s\"packages/environment-context/\" *VCHAR"
         }
       ],
-      "root_owner": "ROOT"
+      "root_owner": "PEERNETWORK"
     }
   ]
 }

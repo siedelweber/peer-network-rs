@@ -1,5 +1,5 @@
 //! Successor structural reconstruction without a removal or holder input.
-//! (´[ROOT-amend:identity:closure-components]´)
+//! (´[PEERNETWORK-amend:identity:closure-components]´)
 
 use std::collections::BTreeMap;
 
@@ -27,7 +27,7 @@ impl ClosureFormationGraph {
         name = "alg:design:formation",
         fields(
             execution_owner = "GRAPH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "alg:design:formation",
             source_item = "formation::closure::ClosureFormationGraph::graph"
         ),
@@ -172,7 +172,7 @@ fn build<H: ClosureHeader>(
     name = "alg:design:formation",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:formation",
         source_item = "formation::closure::reconstruct"
     ),
@@ -192,7 +192,7 @@ pub fn reconstruct<H: ClosureHeader>(
     name = "alg:design:formation",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:formation",
         source_item = "formation::closure::reconstruct_replay"
     ),
@@ -212,7 +212,7 @@ pub fn reconstruct_replay<H: ClosureHeader>(
     name = "alg:design:formation",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:formation",
         source_item = "formation::closure::validate_formation"
     ),

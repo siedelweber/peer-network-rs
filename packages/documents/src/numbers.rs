@@ -203,7 +203,7 @@ fn validate(entry: &Entry) -> Result<()> {
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "numbers::project"
     ),
@@ -324,7 +324,7 @@ fn rust_integer_literal(value: usize) -> String {
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "numbers::pins"
     ),
@@ -380,7 +380,7 @@ pub(super) fn pins(dataset: &Dataset, input: &str, carrier_name: &str) -> Result
     name = "rule:observe:spans",
     fields(
         execution_owner = "DOCUMENTS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
         source_item = "numbers::constants"
     ),

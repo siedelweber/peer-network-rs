@@ -1,4 +1,4 @@
-//! Syntax census for (´[ROOT-proposal:observe:enforcement]´).
+//! Syntax census for (´[PEERNETWORK-proposal:observe:enforcement]´).
 //! Parsing proves item and helper shape, not full recording or secret flow.
 
 use std::collections::BTreeSet;

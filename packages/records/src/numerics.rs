@@ -8,7 +8,7 @@ use nrz_cas::{
 use std::cmp::Ordering;
 
 /// Explicit comparison fragments with disjoint result kinds.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 pub mod comparison;
 mod price_input;
 mod ridge_charge;
@@ -262,7 +262,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-new",
             source_item = "numerics::NumericContext::new"
@@ -295,7 +295,7 @@ impl UnitCost {
 
 impl NumericContext {
     /// Embed every bit of a frame's unsigned gross amount as an exact integer.
-    /// (´[ROOT-rule:identity:frame-amount-boundary]´)
+    /// (´[PEERNETWORK-rule:identity:frame-amount-boundary]´)
     ///
     /// # Errors
     /// Propagates exact numerical resource inability with its backend cause.
@@ -303,7 +303,7 @@ impl NumericContext {
         name = "amend:identity:frame-document-design",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:frame-document-design",
             operation = "frame-integer",
             source_item = "numerics::NumericContext::frame_integer"
@@ -340,7 +340,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-literal",
             source_item = "numerics::NumericContext::literal"
@@ -372,7 +372,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-computed",
             source_item = "numerics::NumericContext::computed"
@@ -406,7 +406,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-burn",
             source_item = "numerics::NumericContext::burn"
@@ -439,7 +439,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-burn-per-action",
             source_item = "numerics::NumericContext::burn_per_action"
@@ -472,7 +472,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-standing",
             source_item = "numerics::NumericContext::standing"
@@ -512,7 +512,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-numeraire",
             source_item = "numerics::NumericContext::numeraire"
@@ -545,7 +545,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-reduce",
             source_item = "numerics::NumericContext::reduce"
@@ -578,7 +578,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-unit-cost",
             source_item = "numerics::NumericContext::unit_cost"
@@ -628,7 +628,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-apply-cost",
             source_item = "numerics::NumericContext::apply_cost"
@@ -662,7 +662,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-recording-cost",
             source_item = "numerics::NumericContext::recording_cost"
@@ -702,7 +702,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-recoin",
             source_item = "numerics::NumericContext::recoin"
@@ -753,7 +753,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-reprice",
             source_item = "numerics::NumericContext::reprice"
@@ -786,7 +786,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-compare-floor",
             source_item = "numerics::NumericContext::compare_floor"
@@ -836,7 +836,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-charged-price",
             source_item = "numerics::NumericContext::charged_price"
@@ -876,7 +876,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-consummate",
             source_item = "numerics::NumericContext::consummate"
@@ -919,7 +919,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-display",
             source_item = "numerics::NumericContext::display"
@@ -1195,7 +1195,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-per-action",
             source_item = "numerics::NumericContext::per_action"
@@ -1235,7 +1235,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-door-amount",
             source_item = "numerics::NumericContext::door_amount"
@@ -1277,7 +1277,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-reduce-burn",
             source_item = "numerics::NumericContext::reduce_burn"
@@ -1309,7 +1309,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-recoin-standing",
             source_item = "numerics::NumericContext::recoin_standing"
@@ -1359,7 +1359,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-reprice-standing",
             source_item = "numerics::NumericContext::reprice_standing"

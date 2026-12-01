@@ -82,7 +82,7 @@ fn assess(carrier: &Carrier, verifier: &impl live_markers::LiveVerifier) -> Resu
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         operation = "live-consume",
         source_item = "live_publication::consume"
@@ -135,7 +135,7 @@ impl LiveState {
         name = "sig:design:epoch",
         fields(
             execution_owner = "EPOCH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:epoch",
             operation = "live-refresh",
             source_item = "live_publication::LiveState::refresh"
@@ -163,7 +163,7 @@ impl LiveState {
         name = "sig:design:epoch",
         fields(
             execution_owner = "EPOCH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:epoch",
             operation = "live-successor",
             source_item = "live_publication::LiveState::successor"
@@ -197,7 +197,7 @@ impl LiveState {
         name = "sig:design:epoch",
         fields(
             execution_owner = "EPOCH",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:epoch",
             operation = "live-respond",
             source_item = "live_publication::LiveState::respond"

@@ -456,7 +456,7 @@ impl Value {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "decode::Value::from_transport_bytes"
         ),
@@ -498,7 +498,7 @@ impl Value {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "decode::Value::from_canonical_bytes"
         ),
@@ -534,7 +534,7 @@ impl Value {
         name = "rule:observe:spans",
         fields(
             execution_owner = "CBORSERDE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "decode::Value::from_canonical_prefix"
         ),

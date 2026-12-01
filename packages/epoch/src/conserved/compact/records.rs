@@ -1,12 +1,12 @@
 //! Ordered evidence for the frozen conserved map and its projected residual.
-//! (´[ROOT-alg:design:residual]´)
+//! (´[PEERNETWORK-alg:design:residual]´)
 
 use pn_records::{primitive::PrimitiveRecord, solve::Bounds};
 use std::collections::BTreeMap;
 
 /// A map's original point, ordered scalar premises and outward dyadic composition.
 /// Work is the producer's consumption; replay measures its own independent consumption.
-/// (´[ROOT-rule:design:evaluation-schedule]´)
+/// (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MapRecord {
     pub edition: pn_records::DeclarationId,
@@ -24,7 +24,7 @@ pub struct MapRecord {
 
 /// The rational proposal prefix and final certified map remain separately accounted.
 /// These carriers grant no authority until the frozen-package checker accepts them.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SolveRecord {
     pub fence: pn_records::solve::Evidence,
@@ -36,7 +36,7 @@ pub struct SolveRecord {
 }
 
 /// One declared precision's complete proposal prefix and residual construction.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResidualRound {
     pub proposals: Vec<MapRecord>,

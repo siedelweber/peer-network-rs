@@ -1,5 +1,5 @@
 //! Reconstructed scalar queries and finite-depth box transport.
-//! (´[ROOT-alg:design:transport]´)
+//! (´[PEERNETWORK-alg:design:transport]´)
 use super::{Error, arithmetic::Arithmetic, budget};
 use crate::numeric::activation::{self, Quantity, Request};
 use nrz_cas::{Location, Rational, enclosure::Interval};

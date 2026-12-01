@@ -1,5 +1,5 @@
 //! Pure final-set admission over checked candidate causes and effective schedules.
-//! (´[ROOT-alg:design:admission]´)
+//! (´[PEERNETWORK-alg:design:admission]´)
 
 use super::{AdmissionRefusal, Comparison, Gate};
 use crate::{compiler, conserved, fence, package, schedules, solve};
@@ -12,7 +12,7 @@ use pn_records::{ActId, numerics::NumericContext, solve::Bounds};
 use std::collections::BTreeMap;
 
 /// Declared solve and exact assembly limits; no demand or rejected-submission input.
-/// (´[ROOT-alg:design:admission]´)
+/// (´[PEERNETWORK-alg:design:admission]´)
 ///
 /// ```compile_fail,E0609
 /// use pn_epoch::admission::FinalProcedure;
@@ -28,7 +28,7 @@ pub struct FinalProcedure {
 }
 
 /// Own balance immediately before and after one complete act's single debit.
-/// (´[ROOT-alg:design:admission]´)
+/// (´[PEERNETWORK-alg:design:admission]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Solvency {
     pub act: ActId,
@@ -38,7 +38,7 @@ pub struct Solvency {
 }
 
 /// Boundary-frozen action stamps, act-weighted mean and output-only headroom.
-/// (´[ROOT-alg:design:admission]´)
+/// (´[PEERNETWORK-alg:design:admission]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StampRound {
     pub precision: u32,
@@ -50,7 +50,7 @@ pub struct StampRound {
 /// Public final-gate record; only attachment to the privately constructed
 /// admitted boundary carries admission authority. A standalone record is untrusted.
 /// Empty epochs retain no stamp, mean or diagnostic invented from a zero denominator.
-/// (´[ROOT-inv:design:atomic-admission]´)
+/// (´[PEERNETWORK-inv:design:atomic-admission]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FinalEvidence {
     pub effective: schedules::Effective,
@@ -60,7 +60,7 @@ pub struct FinalEvidence {
 }
 
 /// Invalid causes and operational kernel errors never assert a failed mathematical gate.
-/// (´[ROOT-amend:design:admission-refusals]´)
+/// (´[PEERNETWORK-amend:design:admission-refusals]´)
 #[derive(Debug, thiserror::Error)]
 pub enum FinalRefusal {
     #[error("final admission: {0}")]
@@ -200,7 +200,7 @@ fn verdict(round: &StampRound, effective: &schedules::Effective, b: &mut Budget)
 /// Candidate verification supplies the complete proposed causes; it never asserts
 /// publication. Capacity is checked by candidate construction before this call. The numerical context is consumed, so no mutable caller state escapes
 /// a refusal. Closure and common-marker deployment verification remain separate premises.
-/// (´[ROOT-alg:design:admission]´)
+/// (´[PEERNETWORK-alg:design:admission]´)
 /// # Errors
 /// Refuses schedule binding, own insolvency, certified stamp failures,
 /// unresolved comparisons after declared refinement, and bounded kernel failures.
@@ -208,7 +208,7 @@ fn verdict(round: &StampRound, effective: &schedules::Effective, b: &mut Budget)
     name = "alg:design:admission",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "alg:design:admission",
         source_item = "admission::finalize::admit"
     ),

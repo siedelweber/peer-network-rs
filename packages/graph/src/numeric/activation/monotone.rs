@@ -120,7 +120,7 @@ fn endpoints(input: &Request, budget: &mut Budget) -> Result<(Rational, Rational
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::activation::monotone::evaluate"
     ),
@@ -221,7 +221,7 @@ fn assemble(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::activation::monotone::power"
     ),

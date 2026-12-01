@@ -1,6 +1,6 @@
 //! Conditional development-network account scan over supplied public layouts.
 //! The caller still selects and establishes binding, signed-chain and role premises.
-//! (´[ROOT-amend:identity:authority-account]´)
+//! (´[PEERNETWORK-amend:identity:authority-account]´)
 
 use std::fmt;
 use std::sync::OnceLock;
@@ -230,7 +230,7 @@ impl<B: BoundaryConsumer> BoundaryConsumer for SuppliedAccountConsumer<'_, B> {
         name = "amend:identity:authority-account",
         fields(
             execution_owner = "HOST",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:authority-account",
             operation = "authority-supplied-account-set",
             source_item = "authority::SuppliedAccountConsumer::authority_set"

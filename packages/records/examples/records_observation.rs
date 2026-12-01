@@ -1,4 +1,4 @@
-//! Process witness for (´[ROOT-inv:observe:noninterference]´).
+//! Process witness for (´[PEERNETWORK-inv:observe:noninterference]´).
 
 #[path = "../tests/common/mod.rs"]
 mod common;

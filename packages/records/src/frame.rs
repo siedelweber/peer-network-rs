@@ -1,20 +1,20 @@
 //! Passive successor frame amounts, names and ordered entries.
-//! (´[ROOT-amend:identity:frame-document-design]´)
+//! (´[PEERNETWORK-amend:identity:frame-document-design]´)
 
 /// An unsigned integer amount in the edition's named calculation dimension; its source meaning belongs to the oracle.
 /// Every fixed-width byte pattern is an amount; this is not a historical burn amount.
-/// (´[ROOT-def:identity:frame-amount]´)
+/// (´[PEERNETWORK-def:identity:frame-amount]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct GrossAmount([u8; 32]);
 
 impl GrossAmount {
     /// Interpret all 32 big-endian bytes without a representational refusal.
-    /// (´[ROOT-def:identity:frame-amount]´)
+    /// (´[PEERNETWORK-def:identity:frame-amount]´)
     #[tracing::instrument(
         name = "amend:identity:frame-document-design",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:frame-document-design",
             operation = "gross-amount-from-be-bytes",
             source_item = "frame::GrossAmount::from_be_bytes"
@@ -36,18 +36,18 @@ impl GrossAmount {
 
 /// An untrusted expected reference to a complete frame document.
 /// Construction establishes no binding to any document.
-/// (´[ROOT-amend:identity:frame-document-design]´)
+/// (´[PEERNETWORK-amend:identity:frame-document-design]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FrameName([u8; 32]);
 
 impl FrameName {
     /// Retain the supplied reference bytes without a binding claim.
-    /// (´[ROOT-amend:identity:frame-document-design]´)
+    /// (´[PEERNETWORK-amend:identity:frame-document-design]´)
     #[tracing::instrument(
         name = "amend:identity:frame-document-design",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:frame-document-design",
             operation = "frame-name-from-bytes",
             source_item = "frame::FrameName::from_bytes"
@@ -68,7 +68,7 @@ impl FrameName {
 }
 
 /// Explicit per-construction entry and storage ceilings.
-/// (´[ROOT-amend:identity:frame-document-design]´)
+/// (´[PEERNETWORK-amend:identity:frame-document-design]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FrameAllowances {
     /// Maximum number of entries retained in this frame.
@@ -78,7 +78,7 @@ pub struct FrameAllowances {
 }
 
 /// Diagnostic reason for an unavailable frame construction budget.
-/// (´[ROOT-amend:identity:frame-document-design]´)
+/// (´[PEERNETWORK-amend:identity:frame-document-design]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrameBudgetReason {
     /// The entry count exceeds the declared ceiling.
@@ -92,7 +92,7 @@ pub enum FrameBudgetReason {
 }
 
 /// First cause of a refused ordered frame construction.
-/// (´[ROOT-amend:identity:frame-document-design]´)
+/// (´[PEERNETWORK-amend:identity:frame-document-design]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum FrameError {
     /// At least one adjacent Actor name descends.
@@ -122,7 +122,7 @@ fn reserve_entries(entries: usize) -> Result<Vec<([u8; 32], GrossAmount)>, Frame
 
 /// Ordered association of opaque Actor names and unsigned gross amounts.
 /// It does not certify the required Actor domain or any recognized destruction.
-/// (´[ROOT-rule:identity:frame-document-domain]´)
+/// (´[PEERNETWORK-rule:identity:frame-document-domain]´)
 #[derive(Debug, PartialEq, Eq)]
 pub struct Frame {
     entries: Vec<([u8; 32], GrossAmount)>,
@@ -130,7 +130,7 @@ pub struct Frame {
 
 impl Frame {
     /// Copy an already ordered finite slice under explicit entry and storage allowances.
-    /// (´[ROOT-amend:identity:frame-document-design]´)
+    /// (´[PEERNETWORK-amend:identity:frame-document-design]´)
     ///
     /// # Errors
     /// Returns unavailable budget before checking names, then Order before Duplicate,
@@ -139,7 +139,7 @@ impl Frame {
         name = "amend:identity:frame-document-design",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:frame-document-design",
             operation = "frame-from-entries",
             source_item = "frame::Frame::from_entries"

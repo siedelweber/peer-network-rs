@@ -6,7 +6,7 @@ _Phase 1 of this four-record structure: concept. The requirements and verificati
 
 This document is the concept for pn-interchange at packages/interchange: one first-party CBOR and CDDL library implementing the adopted conventions for producers and readers. Canonical bytes and structural satisfaction must have one implementation shared by every producer and reader. It states why the crate exists, who consumes it, what it must do, what it will not do, and how it is verified. The adopted conventions provide a bounded domain for establishing these practices before domain packages consume the library.
 
-The document practices the labeling discipline: the label at each heading or environment head is that environment's mint; a parenthesized label in running text is a same-owner citation; material in fenced blocks and double-backtick spans is displayed without participating. Every label minted here has area `xchg`; the document title mints nothing. Citations of the conventions resolve to record 008; the implementation records share the ROOT owner.
+The document practices the labeling discipline: the label at each heading or environment head is that environment's mint; a parenthesized label in running text is a same-owner citation; material in fenced blocks and double-backtick spans is displayed without participating. Every label minted here has area `xchg`; the document title mints nothing. Citations of the conventions resolve to record 008; the implementation records share the PEERNETWORK owner.
 
 ## Purpose · `sec:xchg:purpose`
 

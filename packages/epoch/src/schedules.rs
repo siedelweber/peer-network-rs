@@ -1,5 +1,5 @@
 //! Effective wall and policy sequences, separate from final admission.
-//! (´[ROOT-alg:design:effective-schedules]´)
+//! (´[PEERNETWORK-alg:design:effective-schedules]´)
 
 use crate::{
     admission::{AdmissionRefusal, Comparison, ScheduleDeclaration},
@@ -17,7 +17,7 @@ use pn_records::{
 };
 
 /// Public announcement beside a completed epoch; no demand or admission statistics.
-/// (´[ROOT-alg:design:effective-schedules]´)
+/// (´[PEERNETWORK-alg:design:effective-schedules]´)
 /// Admission statistics are not a schedule or controller input:
 /// ```compile_fail
 /// use pn_epoch::schedules::Boundary;
@@ -36,7 +36,7 @@ pub struct Boundary<'a, 'b> {
 }
 
 /// Exact effective coordinate pair and policy; never an enclosure endpoint charge.
-/// (´[ROOT-alg:design:effective-schedules]´)
+/// (´[PEERNETWORK-alg:design:effective-schedules]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Effective {
     pub boundary: u64,
@@ -47,7 +47,7 @@ pub struct Effective {
 }
 
 /// Candidate publication retains its completed marker and independently replayable proposal.
-/// (´[ROOT-alg:design:effective-schedules]´)
+/// (´[PEERNETWORK-alg:design:effective-schedules]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Publication {
     pub marker: Marker,
@@ -57,7 +57,7 @@ pub struct Publication {
 }
 
 /// Untrusted sequence evidence. Only replay constructs a checked schedule.
-/// (´[ROOT-alg:design:effective-schedules]´)
+/// (´[PEERNETWORK-alg:design:effective-schedules]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Record {
     pub declaration: crate::admission::ScheduleInput,
@@ -66,7 +66,7 @@ pub struct Record {
 }
 
 /// Immutable replayed sequence; it does not admit a write or authenticate deployment publication.
-/// (´[ROOT-alg:design:effective-schedules]´)
+/// (´[PEERNETWORK-alg:design:effective-schedules]´)
 #[derive(Debug)]
 pub struct CheckedSchedule {
     record: Record,
@@ -74,7 +74,7 @@ pub struct CheckedSchedule {
 }
 
 /// Schedule defects, unresolved comparisons and arithmetic stops remain distinct.
-/// (´[ROOT-alg:design:effective-schedules]´)
+/// (´[PEERNETWORK-alg:design:effective-schedules]´)
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("schedule refusal: {0}")]
@@ -206,14 +206,14 @@ fn run(
 }
 
 /// Derive a sequential candidate from completed epochs and explicit led announcements.
-/// (´[ROOT-alg:design:effective-schedules]´)
+/// (´[PEERNETWORK-alg:design:effective-schedules]´)
 /// # Errors
 /// Refuses skipped boundaries, changed vintages, invalid policy pairings and controller failures.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "schedules::evaluate"
     ),
@@ -229,14 +229,14 @@ pub fn evaluate(
 }
 
 /// Independently rebuild each completed-epoch certificate, led wall, charge and effective policy.
-/// (´[ROOT-alg:design:effective-schedules]´)
+/// (´[PEERNETWORK-alg:design:effective-schedules]´)
 /// # Errors
 /// Refuses any changed input, publication or historical prefix and unresolved numerical evidence.
 #[tracing::instrument(
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "schedules::replay"
     ),
@@ -276,7 +276,7 @@ impl CheckedSchedule {
     }
 
     /// Borrow checked evidence; this access creates no publication or admission authority.
-    /// (´[ROOT-alg:design:effective-schedules]´)
+    /// (´[PEERNETWORK-alg:design:effective-schedules]´)
     /// Justified: Immutable access inherits schedule replay and performs no decision.
     #[must_use]
     pub fn record(&self) -> &Record {

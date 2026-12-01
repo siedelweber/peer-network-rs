@@ -1,4 +1,4 @@
-//! Scoped binary formation observation witness (´[ROOT-inv:observe:noninterference]´).
+//! Scoped binary formation observation witness (´[PEERNETWORK-inv:observe:noninterference]´).
 
 use pn_graph::formation::{project_complete_act, reconstruct, validate_formation};
 use pn_graph::registration::{OpeningKind, RegistrationVerifier};

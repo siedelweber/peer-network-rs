@@ -9,7 +9,7 @@ pub(crate) use pn_cbor_serde::test_support as budget_tests;
 
 /// Borrowed presentation of a response value. Object entries retain caller order.
 /// A typed value is checked recursively, including every map inside it.
-/// (´[ROOT-amend:api:ordered-response-writer]´)
+/// (´[PEERNETWORK-amend:api:ordered-response-writer]´)
 #[derive(Debug)]
 pub enum ResponseView<'a> {
     /// An existing typed CBOR value.
@@ -21,19 +21,19 @@ pub enum ResponseView<'a> {
 }
 
 /// A complete transient response. Its bytes carry no canonical membership.
-/// (´[ROOT-amend:api:ordered-response-writer]´)
+/// (´[PEERNETWORK-amend:api:ordered-response-writer]´)
 #[derive(Debug)]
 pub struct TransportMessage(Vec<u8>);
 
 impl TransportMessage {
     /// Borrow the completed bytes for transport.
-    /// (´[ROOT-amend:api:ordered-response-writer]´)
+    /// (´[PEERNETWORK-amend:api:ordered-response-writer]´)
     #[must_use]
     #[tracing::instrument(
         name = "rule:observe:spans",
         fields(
             execution_owner = "INTERCHANGE",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "encode::TransportMessage::as_bytes"
         ),
@@ -45,7 +45,7 @@ impl TransportMessage {
 }
 
 /// A response refused before any message is returned.
-/// (´[ROOT-amend:api:ordered-response-writer]´)
+/// (´[PEERNETWORK-amend:api:ordered-response-writer]´)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResponseWriteError {
     /// The cause distinguishes counted excess from a failed reservation or allocation.
@@ -174,7 +174,7 @@ fn write_response_name(name: &str, output: &mut PublicOutput<'_>) -> Result<(), 
 /// Write one response map with an explicit positive byte ceiling.
 /// Both encoded length and cumulative workspace and output reservations obey it.
 /// Usage is reset at entry and retains admitted requests on refusal.
-/// (´[ROOT-amend:api:ordered-response-writer]´)
+/// (´[PEERNETWORK-amend:api:ordered-response-writer]´)
 ///
 /// # Errors
 /// Returns `ResponseLimit` with its `EncodingError` cause for an invalid or

@@ -896,7 +896,7 @@ fn emit_constructor(context: &EmitContext) -> TokenStream {
             /// # Errors
             ///
             /// Returns a case, field, predicate, or resource refusal before sealing.
-            #[::pn_document::__private::tracing::instrument(name = "rule:observe:spans", fields(execution_owner = #owner, claim_owner = "ROOT", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::try_new")), ret)]
+            #[::pn_document::__private::tracing::instrument(name = "rule:observe:spans", fields(execution_owner = #owner, claim_owner = "PEERNETWORK", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::try_new")), ret)]
             pub fn try_new(case: #case_type, #(#argument_names: #field_types,)* limits: ::pn_document::InstanceLimits) -> ::core::result::Result<Self, ::pn_document::ConstructError> {
                 #[cfg(debug_assertions)] {
                     let #evidence = ::pn_document::__private::EvidenceSpec { schema: #schema, limits: #evidence_path };
@@ -952,7 +952,7 @@ fn emit_reading(context: &EmitContext) -> TokenStream {
             /// # Errors
             ///
             /// Returns a canonical, field, predicate, or resource refusal before sealing.
-            #[::pn_document::__private::tracing::instrument(name = "rule:observe:spans", fields(execution_owner = #owner, claim_owner = "ROOT", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::read")), ret)]
+            #[::pn_document::__private::tracing::instrument(name = "rule:observe:spans", fields(execution_owner = #owner, claim_owner = "PEERNETWORK", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::read")), ret)]
             pub fn read(bytes: &[u8], limits: ::pn_document::InstanceLimits) -> ::core::result::Result<Self, ::pn_document::StructuralReadError> {
                 #[cfg(debug_assertions)] {
                     let #evidence = ::pn_document::__private::EvidenceSpec { schema: #schema, limits: #evidence_path };
@@ -1000,7 +1000,7 @@ fn emit_publication(context: &EmitContext) -> TokenStream {
             ///
             /// # Panics
             /// A defect of the fixed generated writer or a poisoned one-shot latch can panic.
-            #[::pn_document::__private::tracing::instrument(name = "rule:observe:spans", skip(self), fields(execution_owner = #owner, claim_owner = "ROOT", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::bytes")), ret)]
+            #[::pn_document::__private::tracing::instrument(name = "rule:observe:spans", skip(self), fields(execution_owner = #owner, claim_owner = "PEERNETWORK", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::bytes")), ret)]
             pub fn bytes(&self) -> ::pn_document::ByteLease {
                 let #result = self.__publication.bytes(|output, scratch, limits| {
                     let wire = #wire::Wire { #(#identifiers: #wire_values,)* };
@@ -1018,17 +1018,17 @@ fn emit_publication(context: &EmitContext) -> TokenStream {
                 match #result {
                     ::core::result::Result::Ok(lease) => lease,
                     ::core::result::Result::Err(::pn_document::__private::PublicationWriteError::Reservation { present }) => {
-                        // (´[ROOT-inv:xchg:document-budget]´) Construction installed the reservation before escape.
+                        // (´[PEERNETWORK-inv:xchg:document-budget]´) Construction installed the reservation before escape.
                         ::core::debug_assert!(::pn_document::__private::reservation_present(present), "inv:xchg:document-budget: reservation present");
                         ::core::unreachable!("a generated document has its pre-seal reservation on first demand in the declaring module's discipline");
                     },
                     ::core::result::Result::Err(::pn_document::__private::PublicationWriteError::Writer { succeeded }) => {
-                        // (´[ROOT-inv:xchg:document-budget]´) The admitted fixed wire and profile cannot refuse.
+                        // (´[PEERNETWORK-inv:xchg:document-budget]´) The admitted fixed wire and profile cannot refuse.
                         ::core::debug_assert!(::pn_document::__private::writer_succeeded(succeeded), "inv:xchg:document-budget: writer succeeded");
                         ::core::unreachable!("the admitted generated writer has no refusing event or exhausted resource in the declaring module's discipline");
                     },
                     ::core::result::Result::Err(::pn_document::__private::PublicationWriteError::Extent { written, expected, length, frames, expected_frames }) => {
-                        // (´[ROOT-inv:xchg:document-budget]´) Exact derived extent and retained storage agree.
+                        // (´[PEERNETWORK-inv:xchg:document-budget]´) Exact derived extent and retained storage agree.
                         ::core::debug_assert!(::pn_document::__private::complete_extent(written, expected, length, frames, expected_frames), "inv:xchg:document-budget: complete extent");
                         ::core::unreachable!("the generated writer's exact length and retained reservation agree in the declaring module's discipline");
                     },

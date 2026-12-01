@@ -1,12 +1,12 @@
 //! Pure successor marker payloads and judgement over supplied facts.
-//! (´[ROOT-amend:identity:marker-static-admission]´)
+//! (´[PEERNETWORK-amend:identity:marker-static-admission]´)
 
 /// The fixed test namespace of the successor marker payload.
 pub const MARKER_NAMESPACE: &str = "o.pn.t.m";
 
 /// Constructed major-one marker payload, with its complete unsigned stamp.
 /// The fixed namespace is `MARKER_NAMESPACE` and is never a digest identity.
-/// (´[ROOT-tab:identity:marker-operations]´)
+/// (´[PEERNETWORK-tab:identity:marker-operations]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MarkerPayload {
     /// Major, minor and patch, in that order.
@@ -17,12 +17,12 @@ pub struct MarkerPayload {
 
 impl MarkerPayload {
     /// Read the complete constructed stamp.
-    /// (´[ROOT-tab:identity:marker-operations]´)
+    /// (´[PEERNETWORK-tab:identity:marker-operations]´)
     #[tracing::instrument(
         name = "amend:identity:marker-static-admission",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:marker-static-admission",
             operation = "marker-payload-version",
             source_item = "successor_marker::MarkerPayload::version"
@@ -35,12 +35,12 @@ impl MarkerPayload {
     }
 
     /// Read the exact constructed value word.
-    /// (´[ROOT-tab:identity:marker-operations]´)
+    /// (´[PEERNETWORK-tab:identity:marker-operations]´)
     #[tracing::instrument(
         name = "amend:identity:marker-static-admission",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:marker-static-admission",
             operation = "marker-payload-value",
             source_item = "successor_marker::MarkerPayload::value"
@@ -55,7 +55,7 @@ impl MarkerPayload {
 
 /// Major-one decoded view supplied by the canonical adapter.
 /// It retains the received stamp and exact value; it conveys no chain evidence.
-/// (´[ROOT-tab:identity:marker-operations]´)
+/// (´[PEERNETWORK-tab:identity:marker-operations]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DecodedMarker {
     /// Received major, minor and patch, in that order.
@@ -65,7 +65,7 @@ pub struct DecodedMarker {
 }
 
 /// A supplied decoded stamp cannot form a major-one view.
-/// (´[ROOT-tab:identity:marker-operations]´)
+/// (´[PEERNETWORK-tab:identity:marker-operations]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum MarkerDecodedError {
     /// The stamp names a major other than one.
@@ -77,7 +77,7 @@ impl DecodedMarker {
     /// Form the major-one view from parts already decoded by the epoch reader.
     /// This checks the view's major only. The caller must have validated the
     /// canonical bytes and selected theory before this handoff.
-    /// (´[ROOT-tab:identity:marker-operations]´)
+    /// (´[PEERNETWORK-tab:identity:marker-operations]´)
     ///
     /// # Errors
     /// Returns `WrongMajor` for every major other than one.
@@ -85,7 +85,7 @@ impl DecodedMarker {
         name = "amend:identity:marker-static-admission",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:marker-static-admission",
             operation = "decoded-marker-from-decoded-parts",
             source_item = "successor_marker::DecodedMarker::from_decoded_parts"
@@ -101,12 +101,12 @@ impl DecodedMarker {
     }
 
     /// Read the complete received stamp.
-    /// (´[ROOT-tab:identity:marker-operations]´)
+    /// (´[PEERNETWORK-tab:identity:marker-operations]´)
     #[tracing::instrument(
         name = "amend:identity:marker-static-admission",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:marker-static-admission",
             operation = "decoded-marker-version",
             source_item = "successor_marker::DecodedMarker::version"
@@ -119,12 +119,12 @@ impl DecodedMarker {
     }
 
     /// Read the exact received value word.
-    /// (´[ROOT-tab:identity:marker-operations]´)
+    /// (´[PEERNETWORK-tab:identity:marker-operations]´)
     #[tracing::instrument(
         name = "amend:identity:marker-static-admission",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:identity:marker-static-admission",
             operation = "decoded-marker-value",
             source_item = "successor_marker::DecodedMarker::value"
@@ -138,7 +138,7 @@ impl DecodedMarker {
 }
 
 /// Whether the held theory was exact or a higher-minor open companion.
-/// (´[ROOT-rule:identity:marker-read-order]´)
+/// (´[PEERNETWORK-rule:identity:marker-read-order]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerAcceptance {
     /// An assigned theory accepted the complete payload.
@@ -148,7 +148,7 @@ pub enum MarkerAcceptance {
 }
 
 /// The one local refusal of following construction.
-/// (´[ROOT-tab:identity:marker-operations]´)
+/// (´[PEERNETWORK-tab:identity:marker-operations]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum MarkerConstructionError {
     /// Major one reserves zero for the authenticated origin.
@@ -157,7 +157,7 @@ pub enum MarkerConstructionError {
 }
 
 /// Exact root comparison, with no lookup or byte-order conversion.
-/// (´[ROOT-tab:identity:marker-operations]´)
+/// (´[PEERNETWORK-tab:identity:marker-operations]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerRootComparison {
     /// The supplied words are equal in every byte.
@@ -167,7 +167,7 @@ pub enum MarkerRootComparison {
 }
 
 /// The coordinate of the standard for the epoch following this marker.
-/// (´[ROOT-rule:identity:marker-standard]´)
+/// (´[PEERNETWORK-rule:identity:marker-standard]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MarkerStandard {
     /// Fixed namespace of the marker theory.
@@ -177,7 +177,7 @@ pub struct MarkerStandard {
 }
 
 /// Where independently authenticated evidence places the marker.
-/// (´[ROOT-rule:identity:marker-judgement]´)
+/// (´[PEERNETWORK-rule:identity:marker-judgement]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerPlace {
     /// The selected marker is the authenticated origin.
@@ -189,7 +189,7 @@ pub enum MarkerPlace {
 }
 
 /// Whether the caller established the selected marker-token movement context.
-/// (´[ROOT-rule:identity:marker-judgement]´)
+/// (´[PEERNETWORK-rule:identity:marker-judgement]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerMovementContext {
     /// The caller supplies one selected marker-token context.
@@ -199,7 +199,7 @@ pub enum MarkerMovementContext {
 }
 
 /// Supplied result of the applicable movement rule.
-/// (´[ROOT-rule:identity:marker-judgement]´)
+/// (´[PEERNETWORK-rule:identity:marker-judgement]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerMovement {
     /// Movement satisfies the selected rule.
@@ -211,7 +211,7 @@ pub enum MarkerMovement {
 }
 
 /// Separately supplied preceding accepted root.
-/// (´[ROOT-rule:identity:marker-judgement]´)
+/// (´[PEERNETWORK-rule:identity:marker-judgement]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PrecedingRoot {
     /// A separately established preceding root.
@@ -222,7 +222,7 @@ pub enum PrecedingRoot {
 
 /// Closed facts from one selected marker context and history.
 /// Their authenticity remains the external producer's duty.
-/// (´[ROOT-rule:identity:marker-judgement]´)
+/// (´[PEERNETWORK-rule:identity:marker-judgement]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MarkerFacts {
     /// Selected marker-token context.
@@ -237,7 +237,7 @@ pub struct MarkerFacts {
 
 /// Bounded canonical-validation usage in records-owned plain values.
 /// The last two fields mirror interchange `CanonicalUsage` exactly.
-/// (´[ROOT-rule:identity:marker-read-order]´)
+/// (´[PEERNETWORK-rule:identity:marker-read-order]´)
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct MarkerReadUsage {
     /// Received input length, including the length-before-budget case.
@@ -251,7 +251,7 @@ pub struct MarkerReadUsage {
 }
 
 /// The three budgeted read inability causes.
-/// (´[ROOT-rule:identity:marker-read-order]´)
+/// (´[PEERNETWORK-rule:identity:marker-read-order]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerReadBudgetReason {
     /// Received bytes exceed the caller's input declaration.
@@ -263,7 +263,7 @@ pub enum MarkerReadBudgetReason {
 }
 
 /// Records-owned malformed-payload causes.
-/// (´[ROOT-rule:identity:marker-read-order]´)
+/// (´[PEERNETWORK-rule:identity:marker-read-order]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerInvalidReason {
     /// The protocol's 80-byte ceiling was exceeded.
@@ -277,7 +277,7 @@ pub enum MarkerInvalidReason {
 }
 
 /// Reader-relative version rejection, before content validation.
-/// (´[ROOT-rule:identity:marker-read-order]´)
+/// (´[PEERNETWORK-rule:identity:marker-read-order]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerVersionRejection {
     /// No theory for this major is held.
@@ -288,7 +288,7 @@ pub enum MarkerVersionRejection {
 
 /// Fixed assessment view returned by the later canonical adapter.
 /// The view itself proves neither movement nor accepted-epoch lookup.
-/// (´[ROOT-tab:identity:marker-operations]´)
+/// (´[PEERNETWORK-tab:identity:marker-operations]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerRead {
     /// A fully validated supported major-one payload.
@@ -306,7 +306,7 @@ pub enum MarkerRead {
 }
 
 /// Ordered, fixed record of independently established errors.
-/// (´[ROOT-rule:identity:marker-judgement]´)
+/// (´[PEERNETWORK-rule:identity:marker-judgement]´)
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 // Justified: The marker judgement requires six independently established error flags in one fixed record.
 #[expect(clippy::struct_excessive_bools)]
@@ -337,7 +337,7 @@ impl MarkerErrors {
 }
 
 /// Ordered, fixed record of missing supplied facts.
-/// (´[ROOT-rule:identity:marker-judgement]´)
+/// (´[PEERNETWORK-rule:identity:marker-judgement]´)
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct MarkerMissingFacts {
     /// The authenticated place is unknown.
@@ -355,7 +355,7 @@ impl MarkerMissingFacts {
 }
 
 /// Why a marker cannot yet be judged from supplied evidence.
-/// (´[ROOT-rule:identity:marker-judgement]´)
+/// (´[PEERNETWORK-rule:identity:marker-judgement]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerMissing {
     /// Selected marker-token context has not been established.
@@ -369,7 +369,7 @@ pub enum MarkerMissing {
 }
 
 /// Pure lineage judgement over supplied facts only.
-/// (´[ROOT-rule:identity:marker-judgement]´)
+/// (´[PEERNETWORK-rule:identity:marker-judgement]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerJudgement {
     /// One stopped marker with every established error.
@@ -382,7 +382,7 @@ pub enum MarkerJudgement {
 
 /// Boundary left to the owner of invalid-payload policy.
 /// A consumer must carry this without turning it into a lineage verdict.
-/// (´[ROOT-rule:identity:marker-judgement]´)
+/// (´[PEERNETWORK-rule:identity:marker-judgement]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerBoundary {
     /// Otherwise invalid bytes or a different namespace.
@@ -390,7 +390,7 @@ pub enum MarkerBoundary {
 }
 
 /// The two forms of an unclassified payload boundary.
-/// (´[ROOT-rule:identity:marker-judgement]´)
+/// (´[PEERNETWORK-rule:identity:marker-judgement]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerUnclassifiedPayload {
     /// Records-owned invalidity, without an assigned lineage decision.
@@ -400,12 +400,12 @@ pub enum MarkerUnclassifiedPayload {
 }
 
 /// Construct the fixed major-one origin payload without claiming its place.
-/// (´[ROOT-tab:identity:marker-operations]´)
+/// (´[PEERNETWORK-tab:identity:marker-operations]´)
 #[tracing::instrument(
     name = "amend:identity:marker-static-admission",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:identity:marker-static-admission",
         operation = "first-marker",
         source_item = "successor_marker::first_marker"
@@ -421,7 +421,7 @@ pub fn first_marker(patch: u64) -> MarkerPayload {
 }
 
 /// Construct a following payload, refusing the major-one reserved zero root.
-/// (´[ROOT-tab:identity:marker-operations]´)
+/// (´[PEERNETWORK-tab:identity:marker-operations]´)
 ///
 /// # Errors
 /// Returns `ZeroFollowingRoot` when the supplied root is all zero.
@@ -429,7 +429,7 @@ pub fn first_marker(patch: u64) -> MarkerPayload {
     name = "amend:identity:marker-static-admission",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:identity:marker-static-admission",
         operation = "following-marker",
         source_item = "successor_marker::following_marker"
@@ -448,12 +448,12 @@ pub fn following_marker(root: [u8; 32], patch: u64) -> Result<MarkerPayload, Mar
 }
 
 /// Compare every version component and every value byte exactly.
-/// (´[ROOT-tab:identity:marker-operations]´)
+/// (´[PEERNETWORK-tab:identity:marker-operations]´)
 #[tracing::instrument(
     name = "amend:identity:marker-static-admission",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:identity:marker-static-admission",
         operation = "same-marker",
         source_item = "successor_marker::same_marker"
@@ -466,12 +466,12 @@ pub fn same_marker(left: MarkerPayload, right: MarkerPayload) -> bool {
 }
 
 /// Compare a decoded major-one value with a separately supplied root.
-/// (´[ROOT-tab:identity:marker-operations]´)
+/// (´[PEERNETWORK-tab:identity:marker-operations]´)
 #[tracing::instrument(
     name = "amend:identity:marker-static-admission",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:identity:marker-static-admission",
         operation = "compare-marker-root",
         source_item = "successor_marker::compare_marker_root"
@@ -488,12 +488,12 @@ pub fn compare_marker_root(decoded: DecodedMarker, root: [u8; 32]) -> MarkerRoot
 }
 
 /// Name only the supported major-one standard coordinate.
-/// (´[ROOT-rule:identity:marker-standard]´)
+/// (´[PEERNETWORK-rule:identity:marker-standard]´)
 #[tracing::instrument(
     name = "amend:identity:marker-static-admission",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:identity:marker-static-admission",
         operation = "marker-standard",
         source_item = "successor_marker::marker_standard"
@@ -510,7 +510,7 @@ pub fn marker_standard(decoded: DecodedMarker) -> MarkerStandard {
 }
 
 /// Judge only the supplied assessment view and supplied facts.
-/// (´[ROOT-rule:identity:marker-judgement]´)
+/// (´[PEERNETWORK-rule:identity:marker-judgement]´)
 ///
 /// # Errors
 /// Returns an unclassified-payload boundary for an invalid or foreign payload
@@ -519,7 +519,7 @@ pub fn marker_standard(decoded: DecodedMarker) -> MarkerStandard {
     name = "amend:identity:marker-static-admission",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:identity:marker-static-admission",
         operation = "assess-marker",
         source_item = "successor_marker::assess_marker"

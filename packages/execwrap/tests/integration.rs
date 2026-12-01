@@ -396,7 +396,7 @@ fn unredirected_streams_pass_through_pipes() {
 }
 
 /// Help and version are JSON results on stdout with exit 0.
-/// Usage failures exit 2 (´[ROOT-rec:output:decision]´).
+/// Usage failures exit 2 (´[PEERNETWORK-rec:output:decision]´).
 ///
 /// Claim: `Help` and version exit 0 with a JSON stdout result naming execwrap; unknown flags, missing separator and missing command exit 2.
 /// ´claim:cli:help-version-and-usage-follow-the-output-contract´
@@ -477,7 +477,7 @@ fn data_loss_fails_a_successful_child() {
     assert_eq!(output.status.code(), Some(1), "wrapper must fail when log bytes were lost");
 }
 
-/// Diagnostics are JSON on stderr (´[ROOT-rec:output:decision]´): a spawn failure produces
+/// Diagnostics are JSON on stderr (´[PEERNETWORK-rec:output:decision]´): a spawn failure produces
 /// parseable JSON records and no stdout.
 ///
 /// Claim: A nonexistent executable yields exit 1, empty stdout and at least one stderr JSON object with every nonempty line parseable, preserving diagnostic framing on failure.

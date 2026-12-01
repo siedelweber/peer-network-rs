@@ -1,14 +1,14 @@
 //! Canonical controller inputs and retained decisions, separate from schedule admission.
-//! (´[ROOT-alg:design:production-wall-controller]´)
+//! (´[PEERNETWORK-alg:design:production-wall-controller]´)
 
 use crate::{numerics::Floor, primitive::Range, ridge::ComparisonRecord, wall::Record as InverseRecord};
 
 /// Explicit second-edition carriers without a controller producer or admission path.
-/// (´[ROOT-dec:design:comparison-verdict-record]´)
+/// (´[PEERNETWORK-dec:design:comparison-verdict-record]´)
 pub mod v2;
 
 /// Public representation rule, in reduced-wall units.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Delivery {
     ExactRational,
@@ -16,7 +16,7 @@ pub enum Delivery {
 }
 
 /// Declared finite inverse search and controller constants; no admission statistics.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Inputs {
     pub width: String,
@@ -38,7 +38,7 @@ pub struct Inputs {
 }
 
 /// An interval comparison is never converted to a guessed branch.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Relation {
     Below,
@@ -48,7 +48,7 @@ pub enum Relation {
 }
 
 /// Separate mathematical choices retain equality at every binding edge.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Branches {
     pub zero_width: bool,
@@ -62,7 +62,7 @@ pub struct Branches {
 }
 
 /// The first unresolved mathematical comparison, distinct from delivery refusal.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stage {
     Floor,
@@ -73,7 +73,7 @@ pub enum Stage {
 }
 
 /// A complete comparison attempt, including its independent scalar evidence.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Attempt {
     pub precision: u32,
@@ -86,7 +86,7 @@ pub struct Attempt {
 }
 
 /// Certified representation failure differs from unresolved comparison and operational error.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Verdict {
     Delivered,
@@ -95,7 +95,7 @@ pub enum Verdict {
 }
 
 /// The mathematical proposal and its evidence are never replaced by a rounded charge.
-/// (´[ROOT-alg:design:production-wall-controller]´)
+/// (´[PEERNETWORK-alg:design:production-wall-controller]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Record {
     pub procedure: crate::solve::Procedure,

@@ -1,5 +1,5 @@
 //! Explicit canonical fragments, separate from publication and store codecs.
-//! (´[ROOT-rule:design:binary64-evidence]´)
+//! (´[PEERNETWORK-rule:design:binary64-evidence]´)
 
 use model::{
     Carrier, Coordinate, Data, Enclosure, Endpoint, Fields, Fraction, Hypothesis, Input, Node, Path, Predicate, Question, Row,
@@ -9,62 +9,62 @@ use pn_records::binary64 as model;
 use pn_records::numerics::ExactLimits;
 
 /// Closed byte refusals, separate from typed structural refusals.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
     /// A required byte is absent.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Truncated,
     /// Bytes remain after the complete fragment.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Trailing,
     /// An indefinite-length head is present.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Indefinite,
     /// A tag is present.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Tag,
     /// A floating-point item is present.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Float,
     /// A head is longer than its value requires.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     ShortestHead,
     /// An item has the wrong major or simple kind.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     ItemKind,
     /// A closed map, array or constructor has the wrong member count.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Arity,
     /// A map key is outside the closed roster.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     UnknownKey,
     /// A map key is repeated, or the canonical writer reports a duplicate.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     DuplicateKey,
     /// A known map key is out of order.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     MemberOrder,
     /// An edition or vocabulary code is unknown.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     UnknownCode,
     /// A text item is not valid UTF-8.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Utf8,
     /// A byte, item, depth, allocation or arithmetic bound is exhausted.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Resource,
     /// A typed carrier invariant refuses the decoded members.
-    /// (´[ROOT-rule:design:binary64-evidence]´)
+    /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
     Structure(model::Error),
     /// An edition-two structural rule refuses.
-    /// (´[ROOT-dec:design:rung-anchor-representation]´)
+    /// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
     SecondEdition(model::ErrorV2),
 }
 
 /// Explicit reader ceilings; exhaustion supplies no mathematical result.
 /// Each fraction is first constructed under a fresh arithmetic budget before the carrier checks all fractions under one cumulative budget; there are at most items preliminary constructions, each bounded by arithmetic, followed by the cumulative pass.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 #[derive(Clone, Debug)]
 pub struct Limits {
     pub bytes: usize,
@@ -301,14 +301,14 @@ fn polarity(value: &Value) -> Result<model::Polarity, Error> {
 }
 
 /// Decode only the explicitly selected fragment; success grants no evidence authority.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 /// # Errors
 /// Refuses noncanonical bytes, unsupported members, invalid structure or exhausted bounds.
 #[tracing::instrument(
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         source_item = "binary64::decode"
     ),
@@ -535,14 +535,14 @@ fn outcome_code(outcome: model::Outcome) -> u64 {
 }
 
 /// Encode the separate checked fragment; no surrounding document or identity is assigned.
-/// (´[ROOT-rule:design:binary64-evidence]´)
+/// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 /// # Errors
 /// Maps an unrepresentable member index to `Resource` and a canonical writer's duplicate key to `DuplicateKey`; the fixed ten-key construction supplies neither condition for a validated carrier.
 #[tracing::instrument(
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         source_item = "binary64::encode"
     ),
@@ -705,14 +705,14 @@ fn read_rungs(value: &Value, limits: &Limits) -> Result<Option<Rungs>, Error> {
 }
 
 /// Decode the explicitly selected second edition without numerical admission.
-/// (´[ROOT-dec:design:rung-anchor-representation]´)
+/// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
 /// # Errors
 /// Returns the first named byte or structural refusal under the supplied bounds.
 #[tracing::instrument(
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         source_item = "binary64::decode_v2"
     ),
@@ -837,14 +837,14 @@ fn read_fields_v2(values: &[Value], limits: &Limits) -> Result<model::CarrierV2,
     .map_err(Error::SecondEdition)
 }
 /// Encode the explicitly selected second edition without numerical admission.
-/// (´[ROOT-dec:design:rung-anchor-representation]´)
+/// (´[PEERNETWORK-dec:design:rung-anchor-representation]´)
 /// # Errors
 /// Returns the first named byte or structural refusal under the supplied bounds.
 #[tracing::instrument(
     name = "sig:design:storage",
     fields(
         execution_owner = "HOST",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:storage",
         source_item = "binary64::encode_v2"
     ),

@@ -1,6 +1,6 @@
 //! Immutable successor acts and opening evidence supplied beside them.
 //! Equality of a carrier does not establish signature validity or inclusion.
-//! (´[ROOT-amend:identity:closure-components]´)
+//! (´[PEERNETWORK-amend:identity:closure-components]´)
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -50,7 +50,7 @@ impl<H: ClosureHeader> ClosureAct<H> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-closureact-h-new",
             source_item = "closure::ClosureAct < H >::new"
@@ -82,7 +82,7 @@ impl<H: ClosureHeader> ClosureAct<H> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-closureact-h-header",
             source_item = "closure::ClosureAct < H >::header"
@@ -97,7 +97,7 @@ impl<H: ClosureHeader> ClosureAct<H> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-closureact-h-material",
             source_item = "closure::ClosureAct < H >::material"
@@ -112,7 +112,7 @@ impl<H: ClosureHeader> ClosureAct<H> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-closureact-h-host-seal",
             source_item = "closure::ClosureAct < H >::host_seal"
@@ -127,7 +127,7 @@ impl<H: ClosureHeader> ClosureAct<H> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-closureact-h-actor-approval",
             source_item = "closure::ClosureAct < H >::actor_approval"
@@ -142,7 +142,7 @@ impl<H: ClosureHeader> ClosureAct<H> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-closureact-h-epoch",
             source_item = "closure::ClosureAct < H >::epoch"
@@ -157,7 +157,7 @@ impl<H: ClosureHeader> ClosureAct<H> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-closureact-h-position",
             source_item = "closure::ClosureAct < H >::position"
@@ -172,7 +172,7 @@ impl<H: ClosureHeader> ClosureAct<H> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-closureact-h-logical-time",
             source_item = "closure::ClosureAct < H >::logical_time"
@@ -187,7 +187,7 @@ impl<H: ClosureHeader> ClosureAct<H> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-closureact-h-id",
             source_item = "closure::ClosureAct < H >::id"
@@ -228,7 +228,7 @@ impl DependencyProof {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-dependencyproof-new",
             source_item = "closure::DependencyProof::new"
@@ -260,7 +260,7 @@ impl DependencyProof {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-dependencyproof-id",
             source_item = "closure::DependencyProof::id"
@@ -275,7 +275,7 @@ impl DependencyProof {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-dependencyproof-epoch",
             source_item = "closure::DependencyProof::epoch"
@@ -290,7 +290,7 @@ impl DependencyProof {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-dependencyproof-position",
             source_item = "closure::DependencyProof::position"
@@ -305,7 +305,7 @@ impl DependencyProof {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-dependencyproof-proposal",
             source_item = "closure::DependencyProof::proposal"
@@ -320,7 +320,7 @@ impl DependencyProof {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-dependencyproof-dependency",
             source_item = "closure::DependencyProof::dependency"
@@ -335,7 +335,7 @@ impl DependencyProof {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-dependencyproof-host-dependency-blinding-value",
             source_item = "closure::DependencyProof::host_dependency_blinding_value"
@@ -350,7 +350,7 @@ impl DependencyProof {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-dependencyproof-dependencies",
             source_item = "closure::DependencyProof::dependencies"
@@ -377,7 +377,7 @@ impl<H: ClosureHeader> ClosureHistory<H> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-closurehistory-h-acts",
             source_item = "closure::ClosureHistory < H >::acts"
@@ -392,7 +392,7 @@ impl<H: ClosureHeader> ClosureHistory<H> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-closurehistory-h-get",
             source_item = "closure::ClosureHistory < H >::get"
@@ -407,7 +407,7 @@ impl<H: ClosureHeader> ClosureHistory<H> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-closurehistory-h-parent-faults",
             source_item = "closure::ClosureHistory < H >::parent_faults"
@@ -422,7 +422,7 @@ impl<H: ClosureHeader> ClosureHistory<H> {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "closure-closurehistory-h-references",
             source_item = "closure::ClosureHistory < H >::references"
@@ -442,7 +442,7 @@ impl<H: ClosureHeader> ClosureHistory<H> {
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "closure-validate-history",
         source_item = "closure::validate_history"
@@ -635,7 +635,7 @@ pub struct ClosureEvidence {
     name = "sig:design:records",
     fields(
         execution_owner = "RECORDS",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:records",
         operation = "closure-assess-openings",
         source_item = "closure::assess_openings"

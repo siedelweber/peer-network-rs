@@ -687,7 +687,7 @@ fn entry_origin_existing_paths() {
         } else {
             "rule:observe:spans"
         };
-        json!({"kind":"metering","name":name,"claim_owner":"ROOT","claim_label":name,"execution_owner":"CLICOMMON",
+        json!({"kind":"metering","name":name,"claim_owner":"PEERNETWORK","claim_label":name,"execution_owner":"CLICOMMON",
             "operation":operation,"operation_id":operation_id,"parent_id":parent_id,"event_kind":event_kind,"detail":detail,
             "process_id":process_id,"timestamp":timestamp,"timestamp_accuracy":"wall_clock","lost_records":0})
     };
@@ -838,7 +838,7 @@ fn emit_propagates_writer_error() {
 fn partial_stdout_write_during_emit_is_not_reverted() {
     // A pipe that breaks partway through result emission: `emit` surfaces
     // the error, but the prefix it already wrote cannot be un-written.
-    // The command-line output contract (´[ROOT-rec:output:decision]´) therefore promises empty stdout only *before* result
+    // The command-line output contract (´[PEERNETWORK-rec:output:decision]´) therefore promises empty stdout only *before* result
     // publication begins, never during it (´guide:clicommon:cli-common´).
     let value = serde_json::json!({
         "key": "a moderately long value that exceeds the prefix limit"

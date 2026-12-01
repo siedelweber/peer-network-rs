@@ -86,7 +86,7 @@ pub struct TransactionTokenEvidence {
     name = "rule:devnet:author-public-evidence",
     fields(
         execution_owner = "WALLET",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:devnet:author-public-evidence",
         operation = "token-evidence",
         source_item = "token::transaction_token_evidence"

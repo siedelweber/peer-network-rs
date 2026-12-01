@@ -1,4 +1,4 @@
-//! Runtime witness for (´[ROOT-inv:observe:noninterference]´).
+//! Runtime witness for (´[PEERNETWORK-inv:observe:noninterference]´).
 use cli_common::observation::{BootstrapError, bootstrap};
 use pn_records::test_support::burn as fixtures;
 use std::process::ExitCode;

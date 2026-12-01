@@ -122,7 +122,7 @@ fn base_args_rejects_unknown_short_flag() {
     // Pins clap's contract that unknown flags surface as a
     // parse error rather than being silently dropped — every
     // helper binary depends on this for the `unknown-flag →
-    // exit 2` mapping documented in the command-line output contract (´[ROOT-rec:output:decision]´).
+    // exit 2` mapping documented in the command-line output contract (´[PEERNETWORK-rec:output:decision]´).
     let Err(err) = FixtureCli::try_parse_from(["fixture-helper", "--no-such-flag"]) else {
         panic!("unknown flag must be rejected by clap");
     };

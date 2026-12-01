@@ -1,5 +1,5 @@
 //! Applied-dyadic revision two, retaining independent original-scope replay.
-//! (´[ROOT-rule:design:evaluation-schedule]´)
+//! (´[PEERNETWORK-rule:design:evaluation-schedule]´)
 mod driver;
 mod fence;
 mod map;
@@ -30,7 +30,7 @@ fn hull(bound: &BoundProcedure<'_>) -> BTreeMap<String, Bounds> {
 }
 
 /// A threshold verdict uses certified bounds, never a comparison tolerance.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Threshold {
     Pass,
@@ -38,7 +38,7 @@ pub enum Threshold {
     Indecisive,
 }
 /// One-map evidence is separate from full iteration replay.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClaimCheck {
     pub residual: records::ResidualRound,
@@ -48,7 +48,7 @@ pub struct ClaimCheck {
 /// Check an approximate point with one map, its residual and declared thresholds.
 /// The supplied accepted fence is independently checked against the compact state.
 /// This does not replay proposal history or certify controller delivery.
-/// (´[ROOT-alg:design:residual]´)
+/// (´[PEERNETWORK-alg:design:residual]´)
 /// # Errors
 /// Refuses unproved fences, points outside the invariant hull, undeclared precision,
 /// changed Actor sets, and exhausted resources. Straddles remain INDECISIVE.
@@ -56,7 +56,7 @@ pub struct ClaimCheck {
     name = "sig:design:epoch",
     fields(
         execution_owner = "EPOCH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:epoch",
         source_item = "conserved::compact::check_claim"
     ),

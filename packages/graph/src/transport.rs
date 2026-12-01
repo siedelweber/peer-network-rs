@@ -78,14 +78,14 @@ fn validate<A: ExactArithmetic>(input: &TransportInput<A::Number>, a: &mut A, ma
 }
 
 /// Normalize each hop, multiply source-adjacent products, then apply emission once.
-/// (´[ROOT-alg:design:transport]´)
+/// (´[PEERNETWORK-alg:design:transport]´)
 /// # Errors
 /// Refuses malformed indices, weights, counts, fractions or exhausted cell/arithmetic limits.
 #[tracing::instrument(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "transport::exact_transport"
     ),
@@ -182,9 +182,9 @@ pub fn exact_transport<A: ExactArithmetic>(
     })
 }
 /// Positive endpoint composition under separately checked scalar premises.
-/// (´[ROOT-alg:design:transport]´)
+/// (´[PEERNETWORK-alg:design:transport]´)
 pub mod enclosed;
 
 /// Bounded sparse-vector revision, without a materialized transport.
-/// (´[ROOT-alg:design:transport]´)
+/// (´[PEERNETWORK-alg:design:transport]´)
 pub mod applied;

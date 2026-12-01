@@ -119,7 +119,7 @@ def diagnostic_access(source,relative,test_only,fixture):
         match=re.search(r'\bfn\s+error_class\s*\(',text)
         if not match:raise ValueError('credential diagnostic boundary missing')
         begin=text.index('{',match.end());_,end=enclosure(source,begin)
-        if source[match.start():end].count('ROOT-cav:observe:secret-host-credential-error-class')!=1:
+        if source[match.start():end].count('PEERNETWORK-cav:observe:secret-host-credential-error-class')!=1:
             raise ValueError('credential diagnostic boundary exit missing')
         text=text[:match.start()]+' '*(end-match.start())+text[end:]
     # Rust driver diagnostic APIs cannot be selected, aliased or called outside

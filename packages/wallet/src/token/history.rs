@@ -1,6 +1,6 @@
 //! Bounded reconstruction from complete supplied public block layouts.
 //! Selection, signed-chain validity and record binding remain caller premises.
-//! (´[ROOT-rule:identity:author-key-history]´)
+//! (´[PEERNETWORK-rule:identity:author-key-history]´)
 
 use std::collections::BTreeSet;
 
@@ -87,7 +87,7 @@ pub enum ScanError {
     name = "rule:identity:author-key-history",
     fields(
         execution_owner = "WALLET",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:identity:author-key-history",
         operation = "token-history-scan-account",
         source_item = "token::history::scan_account"
@@ -138,7 +138,7 @@ pub fn scan_account(input: AccountScan<'_>) -> Result<Vec<ActorHistory>, ScanErr
     name = "amend:identity:authority-account",
     fields(
         execution_owner = "WALLET",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:identity:authority-account",
         operation = "token-history-qualify-account",
         source_item = "token::history::qualify_account"
@@ -407,7 +407,7 @@ pub struct OriginalEpoch<'a> {
     name = "rule:identity:retirement-order",
     fields(
         execution_owner = "WALLET",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:identity:retirement-order",
         operation = "token-history-project-retirements",
         source_item = "token::history::project_retirements"

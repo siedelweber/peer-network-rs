@@ -95,7 +95,7 @@ impl burn::PublicVerifier for Check {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-burn-profile",
             source_item = "root::<Check as burn :: PublicVerifier>::profile"
@@ -109,7 +109,7 @@ impl burn::PublicVerifier for Check {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-burn-destruction",
             source_item = "root::<Check as burn :: PublicVerifier>::destruction"
@@ -123,7 +123,7 @@ impl burn::PublicVerifier for Check {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-burn-opening",
             source_item = "root::<Check as burn :: PublicVerifier>::opening"
@@ -140,7 +140,7 @@ impl RegistrationVerifier for Check {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-registration-approval",
             source_item = "root::<Check as RegistrationVerifier>::approval"
@@ -155,7 +155,7 @@ impl RegistrationVerifier for Check {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-registration-removal",
             source_item = "root::<Check as RegistrationVerifier>::removal"
@@ -172,7 +172,7 @@ impl package::CandidateVerifier for Check {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-candidate-causes",
             source_item = "root::<Check as package :: CandidateVerifier>::candidate_causes"
@@ -199,7 +199,7 @@ impl package::ClosureVerifier for Check {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-host-determination",
             source_item = "root::<Check as package :: ClosureVerifier>::host_determination"
@@ -220,7 +220,7 @@ impl pn_epoch::solve::ProcedureVerifier for Check {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-solve-procedure",
             source_item = "root::<Check as pn_epoch :: solve :: ProcedureVerifier>::published_procedure"
@@ -236,7 +236,7 @@ impl publication::Verifier for Check {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-ridge-charge",
             source_item = "root::<Check as publication :: Verifier>::ridge_charge_profile"
@@ -251,7 +251,7 @@ impl publication::Verifier for Check {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-publication-profile",
             source_item = "root::<Check as publication :: Verifier>::publication_profile"
@@ -271,7 +271,7 @@ impl publication::Verifier for Check {
         name = "amend:storage:fixture-replay-interface",
         fields(
             execution_owner = "FIXTURES",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "amend:storage:fixture-replay-interface",
             operation = "fixture-verifier-disclosure-profile",
             source_item = "root::<Check as publication :: Verifier>::disclosure_profile"
@@ -531,7 +531,7 @@ fn announce(
     name = "amend:storage:fixture-replay-interface",
     fields(
         execution_owner = "FIXTURES",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:storage:fixture-replay-interface",
         operation = "fixture-construct",
         source_item = "root::fixture"

@@ -53,7 +53,7 @@ pub enum RecipeError {
 /// This is raw recipe recomputation, not membership computation; use
 /// `membership_key` before a membership comparison.
 /// Membership and signature verification must parse the key before use.
-/// (´[ROOT-amend:identity:signing-key-hash]´)
+/// (´[PEERNETWORK-amend:identity:signing-key-hash]´)
 ///
 /// # Errors
 /// Refuses any length other than 32.
@@ -61,7 +61,7 @@ pub enum RecipeError {
     name = "amend:identity:signing-key-hash",
     fields(
         execution_owner = "ACTAUTH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:identity:signing-key-hash",
         operation = "signing-key-hash",
         source_item = "signing_key_hash"
@@ -80,7 +80,7 @@ pub fn signing_key_hash(bytes: &[u8]) -> Result<KeyHash, RecipeError> {
 
 /// Derive an initial asset from a display-order transaction id, an unflagged
 /// output index and the raw contract field. No semantic digest is introduced.
-/// (´[ROOT-amend:identity:author-asset-recipe]´)
+/// (´[PEERNETWORK-amend:identity:author-asset-recipe]´)
 ///
 /// # Errors
 /// Refuses an index containing issuance or peg-in flags.
@@ -88,7 +88,7 @@ pub fn signing_key_hash(bytes: &[u8]) -> Result<KeyHash, RecipeError> {
     name = "amend:identity:author-asset-recipe",
     fields(
         execution_owner = "ACTAUTH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "amend:identity:author-asset-recipe",
         operation = "initial-asset-id",
         source_item = "initial_asset_id"
@@ -138,12 +138,12 @@ fn midpoint(left: [u8; 32], right: [u8; 32]) -> [u8; 32] {
 ///
 /// # Errors
 /// Distinguishes unsupported versions, lengths, push forms, tags and flags.
-/// (´[ROOT-rule:devnet:author-token]´)
+/// (´[PEERNETWORK-rule:devnet:author-token]´)
 #[tracing::instrument(
     name = "rule:devnet:author-token",
     fields(
         execution_owner = "ACTAUTH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:devnet:author-token",
         operation = "qualification-script",
         source_item = "qualification_script"
@@ -173,13 +173,13 @@ pub fn qualification_script(script: &[u8]) -> Result<Qualification, Qualificatio
 
 /// Decode the exact PNAK script; output asset/value/nonce are separate
 /// obligations. A malformed tagged script names no key.
-/// (´[ROOT-rule:devnet:author-key-output]´)
+/// (´[PEERNETWORK-rule:devnet:author-key-output]´)
 #[must_use]
 #[tracing::instrument(
     name = "rule:devnet:author-key-output",
     fields(
         execution_owner = "ACTAUTH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "rule:devnet:author-key-output",
         operation = "key-script",
         source_item = "key_script"

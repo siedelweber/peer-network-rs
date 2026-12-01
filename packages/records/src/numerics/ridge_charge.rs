@@ -1,5 +1,5 @@
 //! Records checks the exact defining envelope; a declared kernel verifier checks its proof.
-//! (´[ROOT-rule:design:ridge-charge-contract]´)
+//! (´[PEERNETWORK-rule:design:ridge-charge-contract]´)
 
 use super::{ChargedPrice, Computed, Floor, Numeraire, NumericContext, NumericError};
 use crate::ridge::{ChargeEvidence, ChargeVerifier};
@@ -52,7 +52,7 @@ impl NumericContext {
 
     /// Independently validate defining evidence, decide the exact rational wall's side
     /// from its checked envelope, and derive only that wall's rational burn image.
-    /// (´[ROOT-rule:design:ridge-charge-contract]´)
+    /// (´[PEERNETWORK-rule:design:ridge-charge-contract]´)
     /// # Errors
     /// Refuses changed definitions, invalid proof structure or replay, walls below the
     /// floor, unresolved envelope comparisons and exhausted explicit budgets.
@@ -60,7 +60,7 @@ impl NumericContext {
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-ridge-charged-price",
             source_item = "numerics::ridge_charge::NumericContext::charged_price_with_ridge"
@@ -103,14 +103,14 @@ impl NumericContext {
 
     /// Reconstruct a retained charge under the expected floor and numeraire.
     /// Ridge evidence is replayed afresh; rational floors use the original exact path.
-    /// (´[ROOT-rule:design:ridge-charge-contract]´)
+    /// (´[PEERNETWORK-rule:design:ridge-charge-contract]´)
     /// # Errors
     /// Refuses missing or invalid ridge evidence, unresolved comparisons and arithmetic limits.
     #[tracing::instrument(
         name = "sig:design:records",
         fields(
             execution_owner = "RECORDS",
-            claim_owner = "ROOT",
+            claim_owner = "PEERNETWORK",
             claim_label = "sig:design:records",
             operation = "numeric-replay-charged-price",
             source_item = "numerics::ridge_charge::NumericContext::replay_charged_price"

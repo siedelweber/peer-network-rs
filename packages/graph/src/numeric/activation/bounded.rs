@@ -126,7 +126,7 @@ fn exponential_endpoint(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::activation::bounded::exponential"
     ),
@@ -154,7 +154,7 @@ pub fn exponential(
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::activation::bounded::square_root"
     ),
@@ -192,7 +192,7 @@ fn root_endpoint(value: &Rational, grid: u32, b: &mut Budget) -> Result<Interval
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::activation::bounded::sigmoid"
     ),
@@ -224,7 +224,7 @@ pub fn sigmoid(value: &Interval, precision: u32, grid: u32, terms: u32, b: &mut 
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::activation::bounded::tanh"
     ),
@@ -261,7 +261,7 @@ pub fn tanh(value: &Interval, precision: u32, grid: u32, terms: u32, b: &mut Bud
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::activation::bounded::power"
     ),
@@ -283,7 +283,7 @@ pub fn power(value: &Interval, exponent: &Rational, grid: u32, b: &mut Budget) -
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::activation::bounded::legacy_power"
     ),
@@ -336,7 +336,7 @@ pub fn legacy_power(value: &Interval, exponent: &Rational, grid: u32, b: &mut Bu
     name = "sig:design:graph",
     fields(
         execution_owner = "GRAPH",
-        claim_owner = "ROOT",
+        claim_owner = "PEERNETWORK",
         claim_label = "sig:design:graph",
         source_item = "numeric::activation::bounded::activation"
     ),
