@@ -39,7 +39,7 @@ fn main() -> ExitCode {
             };
         }
     };
-    cli_common::run_stdout_json_command("pn-credential-generator", args.common.debug, tracing::Level::INFO, || {
+    cli_common::run_host_stdout_json_command("pn-credential-generator", args.common.debug, tracing::Level::INFO, || {
         entry(receivers, protection)
     })
 }

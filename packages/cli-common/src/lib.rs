@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 use std::ffi::{OsStr, OsString};
+use std::fmt;
 use std::future::Future;
 use std::io::{self, Write};
 use std::process::ExitCode;
@@ -705,25 +706,21 @@ fn debug_name_to_snake_case(name: &str) -> String {
 /// # Errors
 ///
 /// Returns an error if serialisation or writing to stderr fails.
-#[tracing::instrument(
-    name = "rule:observe:spans",
-    fields(
-        execution_owner = "CLICOMMON",
-        claim_owner = "ROOT",
-        claim_label = "rule:observe:spans",
-        source_item = "emit_control_plane_record"
-    ),
-    ret
-)]
 pub fn emit_control_plane_record(record: &ControlPlaneRecord) -> io::Result<()> {
+    let scope = crate::observation::scope("CLICOMMON", "rule:observe:spans", "emit_control_plane_record", &record.kind);
     if matches!(record.kind, ControlPlaneRecordKind::Help | ControlPlaneRecordKind::Version) {
-        return emit(record);
+        let result = emit(record);
+        scope.finish_with(io_outcome(&result), &());
+        return result;
     }
     if observation::process_policy() == observation::EmissionPolicy::Off {
+        scope.finish_with(observation::Outcome::Success, &());
         return Ok(());
     }
     let mut writer = LockedStderrWriter::locked_stderr();
-    write_json_line(&mut writer, record)
+    let result = write_json_line(&mut writer, record);
+    scope.finish_with(io_outcome(&result), &io_completion(&result, "control_write"));
+    result
 }
 
 fn try_emit_control_plane_record(record: &ControlPlaneRecord) -> io::Result<bool> {
@@ -1038,8 +1035,110 @@ pub fn emit<T: serde::Serialize>(value: &T) -> io::Result<()> {
         out.write_all(&bytes)?;
         out.flush()
     };
-    scope.finish(&result);
+    scope.finish_with(io_outcome(&result), &io_completion(&result, "result_write"));
     result
+}
+
+#[derive(Clone, Copy)]
+enum ResultIoRoute {
+    Tool,
+    Host,
+}
+
+struct IoDisplay<'a>(&'a io::Error);
+
+impl fmt::Debug for IoDisplay<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(self.0, formatter)
+    }
+}
+
+fn io_outcome(result: &io::Result<()>) -> observation::Outcome {
+    if result.is_ok() {
+        observation::Outcome::Success
+    } else {
+        observation::Outcome::Error
+    }
+}
+
+#[derive(PartialEq, Eq)]
+struct IoFailureCoordinates {
+    form: &'static str,
+    kind: &'static str,
+    place: &'static str,
+}
+
+impl fmt::Debug for IoFailureCoordinates {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("IoFailureCoordinates")
+            .field("failure_form", &self.form)
+            .field("failure_kind", &self.kind)
+            .field("failure_place", &self.place)
+            .finish()
+    }
+}
+
+fn io_completion(result: &io::Result<()>, place: &'static str) -> Option<IoFailureCoordinates> {
+    result.as_ref().err().map(|_| IoFailureCoordinates {
+        form: "environment",
+        kind: "io_error",
+        place,
+    })
+}
+
+fn record_result_io_error(error: &io::Error, route: ResultIoRoute) {
+    match route {
+        ResultIoRoute::Tool => tracing::error!(error = %error, "failed to write JSON to stdout"),
+        ResultIoRoute::Host => {
+            let error = pn_environment_context::process_environment_selection().value(IoDisplay(error));
+            tracing::error!(
+                name: "dec:output:policy",
+                claim_label = "dec:output:policy",
+                execution_owner = "CLICOMMON",
+                claim_owner = "ROOT",
+                operation = "result_write",
+                event_kind = "completion",
+                outcome = "error",
+                failure_form = "environment",
+                failure_kind = "io_error",
+                failure_place = "result_write",
+                error = ?error,
+                "failed to publish command result"
+            );
+        }
+    }
+}
+
+fn record_host_control_failure(record: &ControlPlaneRecord, result: &io::Result<()>) {
+    if let Err(error) = result
+        && !matches!(record.kind, ControlPlaneRecordKind::Help | ControlPlaneRecordKind::Version)
+    {
+        let error = pn_environment_context::process_environment_selection().value(IoDisplay(error));
+        tracing::warn!(
+            name: "dec:output:policy",
+            claim_label = "dec:output:policy",
+            execution_owner = "CLICOMMON",
+            claim_owner = "ROOT",
+            operation = "control_write",
+            event_kind = "completion",
+            outcome = "refusal",
+            failure_form = "environment",
+            failure_kind = "io_error",
+            failure_place = "control_write",
+            error = ?error,
+            "failed to deliver control record"
+        );
+    }
+}
+
+fn emit_host_control_record_with(
+    record: &ControlPlaneRecord,
+    emit_control: impl FnOnce(&ControlPlaneRecord) -> io::Result<()>,
+) -> io::Result<()> {
+    let delivered = emit_control(record);
+    record_host_control_failure(record, &delivered);
+    delivered
 }
 
 /// Run a stdout-producing single-JSON-object command.
@@ -1052,6 +1151,36 @@ pub fn run_stdout_json_command<Output, CommandError, Run>(
     debug: bool,
     default_level: tracing::Level,
     run: Run,
+) -> ExitCode
+where
+    Output: serde::Serialize,
+    CommandError: std::fmt::Display,
+    Run: FnOnce() -> Result<Output, CommandError>,
+{
+    run_stdout_json_command_inner(command_name, debug, default_level, run, ResultIoRoute::Tool)
+}
+
+/// Run a host stdout command with result-publication failures bound to its environment selection.
+pub fn run_host_stdout_json_command<Output, CommandError, Run>(
+    command_name: &str,
+    debug: bool,
+    default_level: tracing::Level,
+    run: Run,
+) -> ExitCode
+where
+    Output: serde::Serialize,
+    CommandError: std::fmt::Display,
+    Run: FnOnce() -> Result<Output, CommandError>,
+{
+    run_stdout_json_command_inner(command_name, debug, default_level, run, ResultIoRoute::Host)
+}
+
+fn run_stdout_json_command_inner<Output, CommandError, Run>(
+    command_name: &str,
+    debug: bool,
+    default_level: tracing::Level,
+    run: Run,
+    route: ResultIoRoute,
 ) -> ExitCode
 where
     Output: serde::Serialize,
@@ -1077,7 +1206,10 @@ where
     );
     let result = (|| {
         if let Some(record) = stdout_tty_refusal_record(command_name) {
-            let _ignored = emit_control_plane_record(&record);
+            let delivered = emit_control_plane_record(&record);
+            if matches!(route, ResultIoRoute::Host) {
+                record_host_control_failure(&record, &delivered);
+            }
             return CommandExit::Usage.exit_code();
         }
 
@@ -1085,7 +1217,7 @@ where
             Ok(output) => match emit(&output) {
                 Ok(()) => CommandExit::Success.exit_code(),
                 Err(error) => {
-                    tracing::error!(error = %error, "failed to write JSON to stdout");
+                    record_result_io_error(&error, route);
                     CommandExit::Failure.exit_code()
                 }
             },
@@ -1188,6 +1320,38 @@ where
         emit_control_plane_record,
         emit,
         run,
+        ResultIoRoute::Tool,
+    )
+}
+
+/// Run a host origin command while guarding its result-publication I/O failure.
+pub fn run_host_stdout_json_command_from_origin_with_load<Context, Output, CommandError, Prepare, Load, Run>(
+    origin: observation::EntryOrigin,
+    command_name: &str,
+    debug: bool,
+    default_level: tracing::Level,
+    prepare: Prepare,
+    load: Load,
+    run: Run,
+) -> ExitCode
+where
+    Output: serde::Serialize,
+    CommandError: std::fmt::Display,
+    Prepare: FnOnce(EnvironmentParse) -> OriginPreparation<Context>,
+    Load: FnOnce(),
+    Run: FnOnce(Context) -> Result<Output, CommandError>,
+{
+    run_stdout_json_command_from_origin_inner(
+        command_name,
+        || install_json_panic_hook(command_name),
+        || prepare(EnvironmentParse { _private: () }),
+        || stdout_tty_refusal_record(command_name),
+        |arguments| observation::install_from_origin(origin, debug, default_level, arguments).map(Some),
+        load,
+        |record| emit_host_control_record_with(record, emit_control_plane_record),
+        emit,
+        run,
+        ResultIoRoute::Host,
     )
 }
 
@@ -1222,6 +1386,7 @@ where
         emit_control_plane_record,
         emit,
         run,
+        ResultIoRoute::Tool,
     )
 }
 
@@ -1252,6 +1417,7 @@ fn run_stdout_json_command_from_origin_inner<
     mut emit_control: EmitControl,
     mut emit_output: EmitOutput,
     run: Run,
+    route: ResultIoRoute,
 ) -> ExitCode
 where
     Output: serde::Serialize,
@@ -1306,12 +1472,21 @@ where
     let (exit, outcome, result) = match prepared {
         OriginPreparation::Terminal { exit, .. } => {
             let emitted = emit_control(&exit.record);
-            if emitted.is_err() && exit.exit == CommandExit::Success {
-                tracing::error!("failed to write JSON result to stdout");
+            if let Err(error) = emitted
+                && exit.exit == CommandExit::Success
+            {
+                match route {
+                    ResultIoRoute::Tool => tracing::error!("failed to write JSON result to stdout"),
+                    ResultIoRoute::Host => record_result_io_error(&error, route),
+                }
                 (
                     CommandExit::Failure.exit_code(),
                     observation::Outcome::Error,
-                    serde_json::json!({"error":"failed to write JSON result to stdout"}),
+                    if matches!(route, ResultIoRoute::Host) {
+                        serde_json::json!({"failure_form":"environment","failure_kind":"io_error","failure_place":"result_write"})
+                    } else {
+                        serde_json::json!({"error":"failed to write JSON result to stdout"})
+                    },
                 )
             } else {
                 let result = serde_json::json!({"record":exit.record,"exit":exit.exit});
@@ -1333,11 +1508,11 @@ where
                     serde_json::to_value(&output).unwrap_or(serde_json::Value::Null),
                 ),
                 Err(error) => {
-                    tracing::error!(error = %error, "failed to write JSON to stdout");
+                    record_result_io_error(&error, route);
                     (
                         CommandExit::Failure.exit_code(),
                         observation::Outcome::Error,
-                        serde_json::json!({"error":error.to_string()}),
+                        serde_json::json!({"failure_form":"environment","failure_kind":"io_error","failure_place":"result_write"}),
                     )
                 }
             },

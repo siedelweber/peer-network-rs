@@ -202,7 +202,7 @@ fn main() -> ExitCode {
     let origin = EntryOrigin::capture();
     cli_common::select_observation_policy_or_exit("pn");
     let version_query_switch = cli_common::select_version_query_switch_or_exit("pn");
-    cli_common::run_stdout_json_command_from_origin_with_load(
+    cli_common::run_host_stdout_json_command_from_origin_with_load(
         origin,
         "pn",
         false,

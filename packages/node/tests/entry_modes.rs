@@ -2,6 +2,48 @@
 
 use std::process::Command;
 
+/// A failed host help result on a full stdout device leaves one guarded terminal error and one root completion.
+/// ´test:integration:node-host-help-full-device´
+#[test]
+fn node_host_help_full_device() {
+    let device = std::fs::OpenOptions::new()
+        .write(true)
+        .open("/dev/full")
+        .expect("full output device is required");
+    let binary = std::env::var_os("CARGO_BIN_EXE_pn").expect("Cargo supplies the tested binary path");
+    let output = Command::new(binary)
+        .arg("--help")
+        .env(
+            "PN_EDITION",
+            "schema=org.peer-network.test.api-control-schema@1.0.0;register=org.peer-network.test.api-control-register@1.0.0",
+        )
+        .env_remove("PN_EDITION_FILE")
+        .env_remove("PN_OBSERVE_DISABLE")
+        .env_remove("PN_OBSERVE_LEVEL")
+        .stdout(std::process::Stdio::from(device))
+        .output()
+        .expect("node help request runs");
+    assert_eq!(output.status.code(), Some(1));
+    let records: Vec<serde_json::Value> = output
+        .stderr
+        .split(|byte| *byte == b'\n')
+        .filter(|line| !line.is_empty())
+        .map(|line| serde_json::from_slice(line).expect("bounded JSON observation"))
+        .collect();
+    let errors: Vec<_> = records.iter().filter(|row| row["level"] == "ERROR").collect();
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0]["origin_name"], "dec:output:policy");
+    assert_eq!(errors[0]["fields"]["failure_place"], "result_write");
+    assert!(errors[0].to_string().contains("[environment withheld]"));
+    let roots: Vec<_> = records
+        .iter()
+        .filter(|row| row["operation"] == "Command" && row["event_kind"] == "completion")
+        .collect();
+    assert_eq!(roots.len(), 1);
+    assert_eq!(roots[0]["detail"]["outcome"], "error");
+    assert_eq!(roots[0]["detail"]["outcome"], "error");
+}
+
 /// Version, help and usage results retain their public status and output across the compiled observation selections.
 /// ´test:integration:node-entry-results´
 #[test]

@@ -51,6 +51,147 @@ use crate::{
     TracingFilterSource, panic_payload_message_from_payload, parse_args_from, tracing_filter_from_rust_log, write_json_line,
 };
 
+/// A denied host I/O projection withholds its operand and retains the fixed failure coordinates.
+/// ´test:crate:host-result-io-projection´
+#[test]
+fn host_result_io_projection() {
+    let error = io::Error::other("host-io-sentinel");
+    let denied = crate::observation::EnvironmentSelection::denied().value(crate::IoDisplay(&error));
+    let allowed = crate::observation::EnvironmentSelection::allowed_for_test().value(crate::IoDisplay(&error));
+    assert_eq!(format!("{denied:?}"), crate::observation::ENVIRONMENT_WITHHELD);
+    assert_eq!(format!("{allowed:?}"), "host-io-sentinel");
+    assert_eq!(
+        crate::io_completion(&Err(error), "result_write"),
+        Some(crate::IoFailureCoordinates {
+            form: "environment",
+            kind: "io_error",
+            place: "result_write",
+        })
+    );
+}
+
+/// A failed host result write records one guarded error and a text-free root outcome.
+/// ´test:crate:host-result-io-reaches-one-error-and-root´
+#[test]
+fn host_result_io_reaches_one_error_and_root() {
+    use crate::observation::tests::{fixture_installation, records, with_fixture_subscriber};
+    let (installed, observation, _clock, capture) = fixture_installation(json!({"command":"fixture"}));
+    let exit = with_fixture_subscriber(&observation, || {
+        crate::run_stdout_json_command_from_origin_inner(
+            "fixture",
+            || {},
+            || crate::OriginPreparation::Continue {
+                context: (),
+                arguments: json!({"command":"fixture"}),
+            },
+            || None,
+            |_| Ok(Some(installed)),
+            || {},
+            |_| panic!("unexpected control record"),
+            |_: &u8| Err(io::Error::other("host-io-sentinel")),
+            |()| Ok::<u8, &str>(1),
+            crate::ResultIoRoute::Host,
+        )
+    });
+    assert_eq!(exit, CommandExit::Failure.exit_code());
+    let rows = records(&observation, &capture);
+    let root = rows
+        .iter()
+        .find(|row| row["operation"] == "Command" && row["event_kind"] == "completion")
+        .unwrap();
+    assert_eq!(root["detail"]["outcome"], "error");
+    assert_eq!(root["detail"]["result"]["failure_place"], "result_write");
+    assert!(!root.to_string().contains("host-io-sentinel"));
+    let errors: Vec<_> = rows.iter().filter(|row| row["level"] == "ERROR").collect();
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0]["origin_name"], "dec:output:policy");
+    assert_eq!(errors[0]["fields"]["failure_form"], "environment");
+    assert_eq!(errors[0]["fields"]["failure_kind"], "io_error");
+    assert_eq!(errors[0]["fields"]["failure_place"], "result_write");
+    assert!(errors[0].to_string().contains(crate::observation::ENVIRONMENT_WITHHELD));
+    assert!(!errors[0].to_string().contains("host-io-sentinel"));
+}
+
+/// A failed host control delivery is observed even when terminal refusal ignores delivery failure.
+/// ´test:crate:host-control-io-failure´
+#[test]
+fn host_control_io_failure() {
+    use crate::observation::tests::{fixture_installation, records, with_fixture_subscriber};
+    let (installed, observation, _clock, capture) = fixture_installation(json!({"command":"fixture"}));
+    let exit = with_fixture_subscriber(&observation, || {
+        crate::run_stdout_json_command_from_origin_inner(
+            "fixture",
+            || {},
+            || crate::OriginPreparation::Continue {
+                context: (),
+                arguments: json!({"command":"fixture"}),
+            },
+            || None,
+            |_| Ok(Some(installed)),
+            || {},
+            |record| crate::emit_host_control_record_with(record, |_| Err(io::Error::other("control-io-sentinel"))),
+            |_: &u8| panic!("refusal emitted a result"),
+            |()| -> crate::OriginCallbackOutcome<u8, &str> {
+                crate::OriginCallbackOutcome::TerminalRefusal(ControlPlaneRecord::usage_error("fixture", "refused"))
+            },
+            crate::ResultIoRoute::Host,
+        )
+    });
+    assert_eq!(exit, CommandExit::Usage.exit_code());
+    let rows = records(&observation, &capture);
+    let root = rows
+        .iter()
+        .find(|row| row["operation"] == "Command" && row["event_kind"] == "completion")
+        .unwrap();
+    assert_eq!(root["detail"]["outcome"], "refusal");
+    assert!(!root.to_string().contains("control-io-sentinel"));
+    let warnings: Vec<_> = rows.iter().filter(|row| row["level"] == "WARN").collect();
+    assert_eq!(warnings.len(), 1);
+    assert_eq!(warnings[0]["origin_name"], "dec:output:policy");
+    assert_eq!(warnings[0]["fields"]["failure_place"], "control_write");
+    assert_eq!(warnings[0]["fields"]["outcome"], "refusal");
+    assert!(warnings[0].to_string().contains(crate::observation::ENVIRONMENT_WITHHELD));
+    assert!(!warnings[0].to_string().contains("control-io-sentinel"));
+}
+
+/// A failed help result names the stdout result writer rather than the enclosing control helper.
+/// ´test:crate:host-help-io-failure´
+#[test]
+fn host_help_io_failure() {
+    use crate::observation::tests::{fixture_installation, records, with_fixture_subscriber};
+    let (installed, observation, _clock, capture) = fixture_installation(json!({"command":"fixture"}));
+    let exit = with_fixture_subscriber(&observation, || {
+        crate::run_stdout_json_command_from_origin_inner(
+            "fixture",
+            || {},
+            || crate::OriginPreparation::Terminal {
+                exit: crate::CliExit::new(ControlPlaneRecord::help("fixture", "help"), CommandExit::Success),
+                arguments: json!({"command":"fixture"}),
+            },
+            || None,
+            |_| Ok(Some(installed)),
+            || {},
+            |record| crate::emit_host_control_record_with(record, |_| Err(io::Error::other("help-io-sentinel"))),
+            |_: &u8| panic!("terminal emitted an output"),
+            |()| -> Result<u8, &str> { panic!("terminal ran the callback") },
+            crate::ResultIoRoute::Host,
+        )
+    });
+    assert_eq!(exit, CommandExit::Failure.exit_code());
+    let rows = records(&observation, &capture);
+    let root = rows
+        .iter()
+        .find(|row| row["operation"] == "Command" && row["event_kind"] == "completion")
+        .unwrap();
+    assert_eq!(root["detail"]["result"]["failure_place"], "result_write");
+    let errors: Vec<_> = rows.iter().filter(|row| row["level"] == "ERROR").collect();
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0]["origin_name"], "dec:output:policy");
+    assert_eq!(errors[0]["fields"]["failure_place"], "result_write");
+    assert!(errors[0].to_string().contains(crate::observation::ENVIRONMENT_WITHHELD));
+    assert!(!errors[0].to_string().contains("help-io-sentinel"));
+}
+
 /// Claim: Preparation selects the path before installation, the load callback runs once after installation and before a terminal result or command work, continuation children adopt the sole root, and terminal paths skip command work.
 /// ´claim:cli:entry-origin-runner-order´
 /// ´test:crate:entry-origin-runner-order´
@@ -101,6 +242,7 @@ fn entry_origin_runner_order() {
                 clock.0.store(700, Ordering::Relaxed);
                 Ok(9)
             },
+            crate::ResultIoRoute::Tool,
         )
     });
     assert_eq!(exit, std::process::ExitCode::SUCCESS);
@@ -194,6 +336,7 @@ fn entry_origin_failed_result() {
             |_| Err(io::Error::other("injected stdout failure")),
             |_: &u8| panic!("terminal emitted stdout"),
             |()| -> Result<u8, &str> { panic!("terminal ran command") },
+            crate::ResultIoRoute::Tool,
         )
     });
     assert_eq!(exit, CommandExit::Failure.exit_code());
@@ -243,6 +386,7 @@ fn callback_terminal_refusal() {
                 |()| -> crate::OriginCallbackOutcome<u8, &str> {
                     crate::OriginCallbackOutcome::TerminalRefusal(expected.clone())
                 },
+                crate::ResultIoRoute::Tool,
             )
         });
         assert_eq!(exit, CommandExit::Usage.exit_code());
@@ -279,6 +423,7 @@ fn callback_terminal_refusal() {
         },
         |_: &u8| panic!("unavailable installation emitted a result"),
         |()| -> crate::OriginCallbackOutcome<u8, &str> { crate::OriginCallbackOutcome::TerminalRefusal(expected.clone()) },
+        crate::ResultIoRoute::Tool,
     );
     assert_eq!(exit, CommandExit::Usage.exit_code());
     assert_eq!(*controls.borrow(), [expected]);
@@ -299,6 +444,7 @@ fn callback_terminal_refusal() {
             |()| -> crate::OriginCallbackOutcome<u8, &str> {
                 crate::OriginCallbackOutcome::TerminalRefusal(ControlPlaneRecord::help("fixture", "help"))
             },
+            crate::ResultIoRoute::Tool,
         )
     });
     assert_eq!(exit, CommandExit::Failure.exit_code());
@@ -346,6 +492,7 @@ fn assert_callback_outcome_neighbours() {
                     Ok(())
                 },
                 |()| outcome,
+                crate::ResultIoRoute::Tool,
             )
         });
         assert_eq!(exit, expected_exit.exit_code());
@@ -402,6 +549,7 @@ fn assert_origin_terminal_cases() {
                     command_called.set(true);
                     Ok(0)
                 },
+                crate::ResultIoRoute::Tool,
             )
         });
         assert_eq!(exit, expected.exit_code());
@@ -437,6 +585,7 @@ fn assert_origin_terminal_cases() {
             },
             |_: &u8| panic!("TTY emitted stdout"),
             |()| -> Result<u8, &str> { panic!("TTY ran command") },
+            crate::ResultIoRoute::Tool,
         )
     });
     assert_eq!(exit, CommandExit::Usage.exit_code());
@@ -478,6 +627,7 @@ fn entry_origin_installation_failure() {
             },
             |_: &u8| panic!("configuration emitted stdout"),
             |()| -> Result<u8, &str> { panic!("configuration ran command") },
+            crate::ResultIoRoute::Tool,
         );
         assert_eq!(exit, CommandExit::Usage.exit_code());
         assert_eq!(emitted.borrow().len(), 1);
@@ -506,6 +656,7 @@ fn entry_origin_installation_failure() {
         },
         |_: &u8| panic!("terminal emitted stdout"),
         |()| -> Result<u8, &str> { panic!("terminal ran command") },
+        crate::ResultIoRoute::Tool,
     );
     assert_eq!(exit, CommandExit::Success.exit_code());
     assert_eq!(*emitted.borrow(), [help]);

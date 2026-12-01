@@ -17,7 +17,12 @@ fn process_protocol() {
             .expect("runner must supply the credential generator executable at runtime"),
     );
     assert!(binary.is_absolute() && binary.is_file(), "runtime executable must exist");
-    let output = Command::new("python3").args(["-c", launcher()]).arg(binary).output().unwrap();
+    let output = Command::new("python3")
+        .arg("-c")
+        .arg(launcher())
+        .arg(binary)
+        .output()
+        .unwrap();
     assert!(output.status.success(), "terminal process protocol: {output:?}");
     assert_eq!(
         output.stdout, b"process protocol passed\n",
@@ -25,8 +30,9 @@ fn process_protocol() {
     );
 }
 
-fn launcher() -> &'static str {
-    r"
+fn launcher() -> String {
+    let mut script = String::from(
+        r"
 import os,sys,subprocess,json,fcntl,select,time,array,termios
 binary=sys.argv[1]
 child='''
@@ -74,6 +80,7 @@ for case in ('normal','reverse','default','missing','closed'):
         if case in ('normal','reverse','default'):
             if case=='default':
                 assert b'generator__root__dec__observe__first_start_route__started_operations' in err, ('registered generator metric observed',case,err.decode(errors='replace'))
+                assert sum(row.get('operation')=='Command' and row.get('event_kind')=='completion' for row in map(json.loads,err.splitlines()))==1, 'default policy retains one generator command completion'
             else:
                 assert b'GENERATOR' in err and b'dec:observe:first-start-route' in err, ('registered generator trace observed',case,err.decode(errors='replace'))
         for line in err.splitlines(): json.loads(line)
@@ -81,7 +88,10 @@ for case in ('normal','reverse','default','missing','closed'):
         if p is not None and p.poll() is None: p.kill(); wait_exit(p)
         for fd in (ar,aw,br,bw):
             if fd is not None: os.close(fd)
-ar,aw=os.pipe(); br,bw=os.pipe(); p=None
+",
+    );
+    script.push_str(FULL_DEVICE_CONTROL);
+    script.push_str(r"ar,aw=os.pipe(); br,bw=os.pipe(); p=None
 try:
     capacity=fcntl.fcntl(aw,fcntl.F_GETPIPE_SZ)
     assert os.write(aw,b'Z'*capacity)==capacity, 'fixture fills the entire pipe'
@@ -118,5 +128,28 @@ finally:
     for fd in (ar,aw,br,bw):
         if fd is not None: os.close(fd)
 print('process protocol passed')
-"
+");
+    script
 }
+
+const FULL_DEVICE_CONTROL: &str = r"ar,aw=os.pipe(); br,bw=os.pipe(); p=None
+full=open('/dev/full','wb')
+try:
+    p=subprocess.Popen([sys.executable,'-c',child,binary,str(aw),str(bw),'default'],pass_fds=(aw,bw),stdout=full,stderr=subprocess.PIPE)
+    os.close(aw); aw=None; os.close(bw); bw=None
+    _,err=wait_output(p)
+    assert p.returncode==1, 'full stdout device refuses the published result'
+    assert len(os.read(ar,1024))==64 and len(os.read(br,1024))==135, 'private deliveries completed before result publication'
+    rows=[json.loads(line) for line in err.splitlines()]
+    errors=[row for row in rows if row.get('level')=='ERROR']
+    assert len(errors)==1 and errors[0].get('origin_name')=='dec:output:policy', 'one labelled generator result error'
+    assert errors[0]['fields']['failure_place']=='result_write', 'generator error names the result writer'
+    assert '[environment withheld]' in json.dumps(errors[0]), 'generator error follows denied environment selection'
+    roots=[row for row in rows if row.get('operation')=='Command' and row.get('event_kind')=='completion']
+    assert len(roots)==1 and roots[0]['detail']['outcome']=='error', 'generator command completes once with failure'
+finally:
+    if p is not None and p.poll() is None: p.kill(); wait_exit(p)
+    full.close()
+    for fd in (ar,aw,br,bw):
+        if fd is not None: os.close(fd)
+";
