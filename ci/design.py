@@ -549,7 +549,7 @@ def validate():
     inventory = data('inventory')
     constants = data('constants')
     material_classes(inventory)
-    if not (len(inventory) == 1776 and len({row['label'] for row in inventory}) == 1776):
+    if not (len(inventory) == 1780 and len({row['label'] for row in inventory}) == 1780):
         raise ValueError('inventory label census')
     placeholders = [row for row in inventory if re.search(r'^Track\s+.+\s+as a separately addressable\s+', row['statement'])]
     structural = {'section', 'subsection', 'appendix', 'motto'}
@@ -666,10 +666,10 @@ def validate():
     print('PAPER-KINDS=' + json.dumps({kind: dict(citable=sum(row['citable'] for row in inventory if row['label'].split(':')[0] == kind), ineligible=sum(not row['citable'] for row in inventory if row['label'].split(':')[0] == kind)) for kind in sorted({row['label'].split(':')[0] for row in inventory})}, sort_keys=True))
 
 
-PAPER_TAG = 'network-v0.37.6'
-CURRENT_INVENTORY_PIN = 'fd1fac1ec92f2f4573e90b2fe440e95e86c60895783c00c594e228cced5cda9c'
-REFRESHED_CONSTANTS_PIN = 'ec3c0c120047e3c6eba08120817b674670bcfe9f5add7ed0cdf30274d022d670'
-RELEASE_QUESTIONS_PIN = '13a97ae39bed673c6b1ef4260d297c598b3bc21be1c56eee9632cb71c4098f93'
+PAPER_TAG = 'network-v0.37.7'
+CURRENT_INVENTORY_PIN = '9a6bf4c927f27e514852cdbc9220ff2e023c85ea6720825c26647119038856c6'
+REFRESHED_CONSTANTS_PIN = 'c899c9ea4abda702901ae5fff1d1fc33786c5095d6b7deb52c1ab4b2f337b7a2'
+RELEASE_QUESTIONS_PIN = '7e60828b3e9c2e99b3112a85c926b4b92d473e9ce1f53478c9e671cc249b6103'
 
 
 CRATES_PIN = '1567509b6e394ad0843b1a045401f3e5760b979b38b4d5bd0a58458a8c714ae6'

@@ -144,7 +144,7 @@
         "alg:design:raw-paths",
         "rule:design:raw-comparison"
       ],
-      "evidence": "Keep the service optional; pass exhaustive simple-path/parity comparisons and all limit refusals without changing standing or admission.",
+      "evidence": "Keep the service optional; pass exhaustive simple-path/parity comparisons and all limit refusals without changing standing or admission. Successor raw results consuming numeric Registration tenure remain conditional under (`open:actepoch:state-provenance`).",
       "ordinal": 10,
       "requirements": [
         "raw-readings",
