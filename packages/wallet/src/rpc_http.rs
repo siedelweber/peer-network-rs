@@ -4,7 +4,11 @@
 //! does not keep: CRLF-only lines without folds, the head's byte and field bounds on every
 //! status, an exact HTTP/1.1 status line, refused interim responses and no body byte read
 //! before the head is admitted.
-use crate::rpc::{RpcLimits, RpcRefusal};
+use crate::{
+    rpc::{RpcLimits, RpcRefusal},
+    rpc_observation::{RpcFailureKind, RpcFailurePlace, observe_environment, observe_lent},
+    rpc_secret::Buffer,
+};
 use http_body_util::{BodyExt as _, Full, Limited};
 use hyper::{
     Request, Response, Version,
@@ -13,8 +17,10 @@ use hyper::{
     header,
 };
 use hyper_util::rt::TokioIo;
+use pn_environment_context::EnvironmentSelection;
 use std::{
     cell::Cell,
+    fmt,
     future::{Future, poll_fn},
     io,
     pin::{Pin, pin},
@@ -23,6 +29,53 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
+
+/// Owns the credential-bearing request until the scoped exchange has joined.
+pub(crate) struct CredentialRequest {
+    request: Request<Full<Bytes>>,
+    #[cfg(test)]
+    guard: Option<TestLoanGuard>,
+}
+
+#[cfg(test)]
+struct TestLoanGuard(std::sync::Arc<std::sync::Mutex<Vec<&'static str>>>);
+
+#[cfg(test)]
+impl Drop for TestLoanGuard {
+    fn drop(&mut self) {
+        self.0.lock().unwrap().push("loan-drop");
+    }
+}
+
+impl CredentialRequest {
+    pub(crate) fn new(credential: &Buffer, body: Vec<u8>) -> Result<Self, RpcRefusal> {
+        let length = body.len().to_string();
+        let request = Request::builder()
+            .method(hyper::Method::POST)
+            .uri("/")
+            .header(header::HOST, "localhost")
+            .header(header::CONNECTION, "close")
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::AUTHORIZATION, credential.header()?)
+            .header(header::CONTENT_LENGTH, length)
+            .body(Full::new(Bytes::from(body)))
+            .map_err(|_| {
+                observe_lent(RpcFailureKind::HttpBuilder, RpcFailurePlace::RequestConstruction);
+                RpcRefusal::Http
+            })?;
+        Ok(Self {
+            request,
+            #[cfg(test)]
+            guard: None,
+        })
+    }
+}
+
+impl fmt::Debug for CredentialRequest {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("CredentialRequest")
+    }
+}
 
 /// The reader's clock. Only the monotonic variant is present outside crate tests.
 #[derive(Clone)]
@@ -418,6 +471,7 @@ enum Phase {
 /// ordinary bytes within the head bound.
 pub(crate) struct Watch {
     limits: RpcLimits,
+    selection: EnvironmentSelection,
     head: Vec<u8>,
     line: usize,
     fields: usize,
@@ -448,9 +502,10 @@ impl SharedWatch {
 }
 
 impl Watch {
-    pub(crate) fn new(limits: RpcLimits) -> Self {
+    pub(crate) fn new(limits: RpcLimits, selection: EnvironmentSelection) -> Self {
         Self {
             limits,
+            selection,
             head: Vec::with_capacity(limits.header_bytes),
             line: 0,
             fields: 0,
@@ -502,7 +557,10 @@ impl Watch {
         }
         let end = self.head.len();
         let line = &self.head[self.line..end - 2];
-        std::str::from_utf8(line).map_err(|_| RpcRefusal::Http)?;
+        std::str::from_utf8(line).map_err(|error| {
+            observe_environment(RpcFailurePlace::HttpExchange, self.selection, &error);
+            RpcRefusal::Http
+        })?;
         if self.line == 0 {
             self.status = status(line)?;
         } else if overflowing_length(line) {
@@ -660,11 +718,17 @@ impl tower::Service<Request<Full<Bytes>>> for Exchange {
 }
 
 /// A refusal recorded at the wire wins; otherwise hyper's error maps to a typed cause.
-fn cause(watch: &SharedWatch, deadline: &Deadline, error: &(dyn std::error::Error + 'static)) -> RpcRefusal {
+fn cause(
+    watch: &SharedWatch,
+    deadline: &Deadline,
+    error: &(dyn std::error::Error + 'static),
+    kind: RpcFailureKind,
+) -> RpcRefusal {
     let _ = deadline;
     if let Some(refusal) = watch.refusal.take() {
         return refusal;
     }
+    observe_lent(kind, RpcFailurePlace::HttpExchange);
     if error.is::<tower::timeout::error::Elapsed>() {
         #[cfg(test)]
         if matches!(deadline.source, Source::Controlled(_)) {
@@ -752,11 +816,19 @@ async fn run(
     request: Request<Full<Bytes>>,
     limits: RpcLimits,
     deadline: &Deadline,
+    selection: EnvironmentSelection,
     observed_status: &mut Option<u16>,
+    #[cfg(test)] _guard: Option<TestLoanGuard>,
 ) -> Result<(u16, Vec<u8>), RpcRefusal> {
-    stream.set_nonblocking(true).map_err(|_| RpcRefusal::Transport)?;
-    let stream = tokio::net::TcpStream::from_std(stream).map_err(|_| RpcRefusal::Transport)?;
-    let watch = Watch::new(limits);
+    stream.set_nonblocking(true).map_err(|error| {
+        observe_environment(RpcFailurePlace::HttpExchange, selection, &error);
+        RpcRefusal::Transport
+    })?;
+    let stream = tokio::net::TcpStream::from_std(stream).map_err(|error| {
+        observe_environment(RpcFailurePlace::HttpExchange, selection, &error);
+        RpcRefusal::Transport
+    })?;
+    let watch = Watch::new(limits, selection);
     let shared = Rc::clone(&watch.shared);
     let wire = Wire {
         stream,
@@ -772,7 +844,7 @@ async fn run(
         .max_buf_size(8192)
         .handshake(TokioIo::new(wire))
         .await
-        .map_err(|error| cause(&shared, deadline, &error))?;
+        .map_err(|error| cause(&shared, deadline, &error, RpcFailureKind::Hyper))?;
     let mut done = false;
     let mut service = tower::limit::ConcurrencyLimit::new(tower::timeout::Timeout::new(Exchange(sender), deadline.nested()?), 1);
     drive(
@@ -781,13 +853,13 @@ async fn run(
         poll_fn(|cx| tower::Service::poll_ready(&mut service, cx)),
     )
     .await
-    .map_err(|error| cause(&shared, deadline, &error))?
-    .map_err(|error| cause(&shared, deadline, &*error))?;
+    .map_err(|error| cause(&shared, deadline, &error, RpcFailureKind::Hyper))?
+    .map_err(|error| cause(&shared, deadline, &*error, RpcFailureKind::Service))?;
     let reply = tower::Service::call(&mut service, request);
     let response = drive(&mut connection, &mut done, reply)
         .await
-        .map_err(|error| cause(&shared, deadline, &error))?
-        .map_err(|error| cause(&shared, deadline, &*error))?;
+        .map_err(|error| cause(&shared, deadline, &error, RpcFailureKind::Hyper))?
+        .map_err(|error| cause(&shared, deadline, &*error, RpcFailureKind::Service))?;
     let (status, length) = admit_head(&response, limits).inspect_err(|error| match error {
         RpcRefusal::Authentication => *observed_status = Some(401),
         RpcRefusal::Status(code) => *observed_status = Some(*code),
@@ -803,9 +875,9 @@ async fn run(
     let mut buffer = Vec::with_capacity(length);
     while let Some(frame) = drive(&mut connection, &mut done, body.frame())
         .await
-        .map_err(|error| cause(&shared, deadline, &error))?
+        .map_err(|error| cause(&shared, deadline, &error, RpcFailureKind::Hyper))?
     {
-        let frame = frame.map_err(|error| cause(&shared, deadline, &*error))?;
+        let frame = frame.map_err(|error| cause(&shared, deadline, &*error, RpcFailureKind::Service))?;
         if let Ok(data) = frame.into_data() {
             #[cfg(test)]
             deadline.source.reach(clock::Stage::BodyFrame);
@@ -832,7 +904,10 @@ async fn run(
         Poll::Ready(Ok::<_, io::Error>(read.filled().len()))
     })
     .await
-    .map_err(|_| RpcRefusal::Transport)?;
+    .map_err(|error| {
+        observe_environment(RpcFailurePlace::HttpExchange, selection, &error);
+        RpcRefusal::Transport
+    })?;
     if extra != 0 {
         return Err(RpcRefusal::Http);
     }
@@ -845,44 +920,71 @@ async fn run(
 /// check, and the scoped thread joins after the runtime drops, so neither outlives the call.
 pub(crate) fn exchange(
     stream: std::net::TcpStream,
-    request: Request<Full<Bytes>>,
+    request: CredentialRequest,
     limits: RpcLimits,
     deadline: Deadline,
+    selection: EnvironmentSelection,
     observed_status: &mut Option<u16>,
 ) -> Result<(u16, Vec<u8>), RpcRefusal> {
     std::thread::scope(|scope| {
         #[cfg(test)]
         let controlled = matches!(deadline.source, Source::Controlled(_));
+        #[cfg(test)]
+        let events = request.guard.as_ref().map(|guard| std::sync::Arc::clone(&guard.0));
+        #[cfg(test)]
+        let worker_events = events.clone();
         let joined = std::thread::Builder::new()
             .name("pn-wallet-rpc".into())
             .spawn_scoped(scope, move || {
+                let CredentialRequest {
+                    request,
+                    #[cfg(test)]
+                    guard,
+                } = request;
                 let runtime = tokio::runtime::Builder::new_current_thread()
                     .enable_io()
                     .enable_time()
                     .build()
-                    .map_err(|_| RpcRefusal::Transport)?;
-                let result = runtime.block_on(async {
-                    deadline
-                        .enclose(run(stream, request, limits, &deadline, observed_status))
-                        .await
-                });
+                    .map_err(|error| {
+                        observe_environment(RpcFailurePlace::RuntimeStart, selection, &error);
+                        RpcRefusal::Transport
+                    })?;
+                #[cfg(test)]
+                let future = run(stream, request, limits, &deadline, selection, observed_status, guard);
+                #[cfg(not(test))]
+                let future = run(stream, request, limits, &deadline, selection, observed_status);
+                let result = runtime.block_on(async { deadline.enclose(future).await });
                 drop(runtime);
+                #[cfg(test)]
+                if let Some(events) = worker_events {
+                    events.lock().unwrap().push("runtime-drop");
+                }
                 result
             })
-            .map_err(|_| RpcRefusal::Transport)?
+            .map_err(|_| {
+                observe_lent(RpcFailureKind::Thread, RpcFailurePlace::WorkerStart);
+                RpcRefusal::Transport
+            })?
             .join();
+        #[cfg(test)]
+        if let Some(events) = events {
+            events.lock().unwrap().push("worker-join");
+        }
         #[cfg(test)]
         if controlled {
             return joined.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
         }
-        joined.unwrap_or(Err(RpcRefusal::Transport))
+        joined.unwrap_or_else(|_| {
+            observe_lent(RpcFailureKind::Panic, RpcFailurePlace::WorkerJoin);
+            Err(RpcRefusal::Transport)
+        })
     })
 }
 
 /// The status of a complete raw head, or the wire refusal it meets first.
 #[cfg(test)]
 pub(crate) fn head(wire: &[u8], limits: RpcLimits) -> Result<u16, RpcRefusal> {
-    let mut watch = Watch::new(limits);
+    let mut watch = Watch::new(limits, EnvironmentSelection::denied());
     for byte in wire {
         if watch.admit(*byte)? {
             return Ok(watch.status);
@@ -894,6 +996,134 @@ pub(crate) fn head(wire: &[u8], limits: RpcLimits) -> Result<u16, RpcRefusal> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The request state drops before runtime teardown and the scoped worker joins on success, malformed head, incomplete body, authentication refusal and deadline.
+    /// ´test:unit:loan-ends-after-worker-join´
+    #[test]
+    fn loan_ends_after_worker_join() {
+        use std::io::{Read as _, Write as _};
+        #[derive(Clone, Copy)]
+        enum Outcome {
+            Success,
+            Malformed,
+            IncompleteBody,
+            Authentication,
+            Deadline,
+        }
+        for (wire, delay, outcome) in [
+            (
+                b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}".as_slice(),
+                Duration::ZERO,
+                Outcome::Success,
+            ),
+            (b"HTTP/1.1 malformed\r\n\r\n".as_slice(), Duration::ZERO, Outcome::Malformed),
+            (
+                b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nx".as_slice(),
+                Duration::ZERO,
+                Outcome::IncompleteBody,
+            ),
+            (
+                b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 10\r\n\r\n".as_slice(),
+                Duration::ZERO,
+                Outcome::Authentication,
+            ),
+            (
+                b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}".as_slice(),
+                Duration::from_millis(200),
+                Outcome::Deadline,
+            ),
+        ] {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let address = listener.local_addr().unwrap();
+            let peer = std::thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                stream.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+                let mut request = [0; 1024];
+                let count = stream.read(&mut request).unwrap();
+                assert!(count > 0);
+                std::thread::sleep(delay);
+                drop(stream.write_all(wire));
+            });
+            let stream = std::net::TcpStream::connect(address).unwrap();
+            let events = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+            let request = Request::builder()
+                .method("POST")
+                .uri("/")
+                .header(header::HOST, "localhost")
+                .header(header::CONNECTION, "close")
+                .body(Full::new(Bytes::from_static(b"{}")))
+                .unwrap();
+            let request = CredentialRequest {
+                request,
+                guard: Some(TestLoanGuard(std::sync::Arc::clone(&events))),
+            };
+            let budget = if delay.is_zero() {
+                Duration::from_secs(2)
+            } else {
+                Duration::from_millis(20)
+            };
+            let deadline = Source::Monotonic.fixed(Instant::now(), budget).unwrap();
+            let result = exchange(
+                stream,
+                request,
+                RpcLimits::default(),
+                deadline,
+                EnvironmentSelection::denied(),
+                &mut None,
+            );
+            peer.join().unwrap();
+            match outcome {
+                Outcome::Success => assert_eq!(result, Ok((200, b"{}".to_vec()))),
+                Outcome::Malformed | Outcome::IncompleteBody => assert_eq!(result, Err(RpcRefusal::Http)),
+                Outcome::Authentication => assert_eq!(result, Err(RpcRefusal::Authentication)),
+                Outcome::Deadline => assert_eq!(result, Err(RpcRefusal::Deadline)),
+            }
+            assert_eq!(*events.lock().unwrap(), ["loan-drop", "runtime-drop", "worker-join"]);
+        }
+    }
+
+    /// Classification inspects a lent error's type and source without invoking a hostile Debug or Display implementation.
+    /// ´test:unit:raw-lent-cause-does-not-format-error´
+    #[test]
+    fn raw_lent_cause_does_not_format_error() {
+        struct Hostile;
+        impl std::fmt::Debug for Hostile {
+            fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                panic!("a lent error was formatted")
+            }
+        }
+        impl std::fmt::Display for Hostile {
+            fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                panic!("a lent error was displayed")
+            }
+        }
+        impl std::error::Error for Hostile {}
+        if std::env::var_os("PN_WALLET_RAW_LENT_CHILD").is_none() {
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "rpc_http::tests::raw_lent_cause_does_not_format_error",
+                    "--nocapture",
+                ])
+                .env("PN_WALLET_RAW_LENT_CHILD", "1")
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+            let records = String::from_utf8(output.stderr).unwrap();
+            assert!(records.contains("\"failure_form\":\"lent\""));
+            assert!(records.contains("\"failure_kind\":\"service\""));
+            assert!(!records.contains("\"error\":"));
+            return;
+        }
+        let guard = cli_common::observation::bootstrap(true, false, tracing::Level::TRACE).unwrap();
+        let watch = Watch::new(RpcLimits::default(), EnvironmentSelection::denied());
+        let deadline = Source::Monotonic.fixed(Instant::now(), Duration::from_secs(1)).unwrap();
+        assert_eq!(
+            cause(&watch.shared, &deadline, &Hostile, RpcFailureKind::Service),
+            RpcRefusal::Http
+        );
+        drop(guard);
+    }
     use std::io::{Read as _, Write as _};
 
     /// Claim: The test-only deadline source supplies 600-second containment to nested bounds while virtual budget remains, refuses them once it expires, preserves inner-ready priority, checks expiry after a pending inner poll, and wakes a registered encloser across threads; its stage callback receives the named event. This unit control claims no transport phase, frame count or real-time envelope.
@@ -989,9 +1219,10 @@ mod tests {
             .unwrap();
         let result = exchange(
             stream,
-            request,
+            CredentialRequest { request, guard: None },
             RpcLimits::default(),
             Source::Monotonic.fixed(Instant::now(), containment).unwrap(),
+            EnvironmentSelection::denied(),
             &mut None,
         );
         let peer = server.join();
@@ -1046,9 +1277,10 @@ mod tests {
                 .unwrap();
             exchange(
                 stream,
-                request,
+                CredentialRequest { request, guard: None },
                 RpcLimits::default(),
                 source.fixed(source.admission().0, budget).unwrap(),
+                EnvironmentSelection::denied(),
                 &mut None,
             )
         });
@@ -1136,7 +1368,7 @@ mod tests {
             ),
             Err(RpcRefusal::HeaderBytes)
         );
-        let mut watch = Watch::new(limits);
+        let mut watch = Watch::new(limits, EnvironmentSelection::denied());
         assert_eq!(watch.want(), 4);
         for byte in b"HTTP/1.1 200 OK\r\n\r" {
             watch.admit(*byte).unwrap();

@@ -1,5 +1,9 @@
-//! Closed, secret-owning reads from the provisioned trusted Elements service.
-use crate::{rpc_cookie, rpc_http, rpc_json, rpc_secret::Buffer};
+//! Closed reads through the node-connection proxy for the provisioned trusted Elements service.
+use crate::{
+    rpc_cookie, rpc_http, rpc_json,
+    rpc_observation::{RpcFailurePlace, observe_environment},
+    rpc_secret::Buffer,
+};
 use pn_environment_context::{EnvironmentSelection, EnvironmentValue};
 use std::{
     collections::VecDeque,
@@ -67,15 +71,15 @@ impl RpcLimits {
     }
 }
 
-/// Public protocol or resource outcome; private transport errors never escape.
+/// Public protocol or resource outcome; the proxy owns the separate raw-error projection.
 /// (´def:wallet:rpc-refusal´)
 #[derive(Clone, Debug, PartialEq)]
 pub enum RpcRefusal {
     /// Invalid declared configuration or limits.
     Configuration,
-    /// Invalid cookie acquisition or representation; no private cause is retained.
+    /// Invalid cookie acquisition or representation; secret-lent error text is not exposed.
     Cookie,
-    /// Private socket operation failed.
+    /// Socket operation failed.
     Transport,
     /// The single exchange deadline expired.
     Deadline,
@@ -445,13 +449,18 @@ impl RpcClient {
             &self.config.root,
             self.config.cookie.borrow_for_use().as_bytes(),
             *self.config.uid.borrow_for_use(),
+            self.config.selection,
         );
         #[cfg(test)]
         self.source.reach(rpc_http::clock::Stage::Cookie);
         deadline.remaining()?;
         let cookie = cookie?;
-        let body = serde_json::to_vec(&serde_json::json!({"jsonrpc":"2.0", "id":id, "method":method, "params":params}))
-            .map_err(|_| RpcRefusal::Json)?;
+        let body = serde_json::to_vec(&serde_json::json!({"jsonrpc":"2.0", "id":id, "method":method, "params":params})).map_err(
+            |error| {
+                observe_environment(RpcFailurePlace::RequestEncoding, self.config.selection, &error);
+                RpcRefusal::Json
+            },
+        )?;
         let mut credential = Buffer::new(self.limits.request_bytes);
         credential.append(b"Basic ")?;
         cookie.encode_basic(&mut credential)?;
@@ -473,34 +482,32 @@ impl RpcClient {
         if size > self.limits.request_bytes {
             return Err(RpcRefusal::RequestBytes);
         }
-        let request = hyper::Request::builder()
-            .method(hyper::Method::POST)
-            .uri("/")
-            .header(hyper::header::HOST, "localhost")
-            .header(hyper::header::CONNECTION, "close")
-            .header(hyper::header::CONTENT_TYPE, "application/json")
-            .header(hyper::header::AUTHORIZATION, credential.header()?)
-            .header(hyper::header::CONTENT_LENGTH, length)
-            .body(http_body_util::Full::new(hyper::body::Bytes::from(body)))
-            .map_err(|_| RpcRefusal::Http)?;
+        let request = rpc_http::CredentialRequest::new(&credential, body)?;
         drop(credential);
-        let endpoint = self
-            .config
-            .endpoint
-            .borrow_for_use()
-            .parse::<IpAddr>()
-            .map_err(|_| RpcRefusal::Configuration)?;
+        let endpoint = self.config.endpoint.borrow_for_use().parse::<IpAddr>().map_err(|error| {
+            observe_environment(RpcFailurePlace::EndpointParse, self.config.selection, &error);
+            RpcRefusal::Configuration
+        })?;
         let stream = TcpStream::connect_timeout(
             &SocketAddr::new(endpoint, *self.config.port.borrow_for_use()),
             deadline.nested()?,
         )
-        .map_err(|error| deadline.connect_error(&error))?;
-        let (code, response) = rpc_http::exchange(stream, request, self.limits, deadline.clone(), status)?;
+        .map_err(|error| {
+            observe_environment(RpcFailurePlace::Connect, self.config.selection, &error);
+            deadline.connect_error(&error)
+        })?;
+        let (code, response) = rpc_http::exchange(stream, request, self.limits, deadline.clone(), self.config.selection, status)?;
         *status = Some(code);
         #[cfg(test)]
         self.source.reach(rpc_http::clock::Stage::Response);
         deadline.remaining()?;
-        let decoded = rpc_json::parse(&response, self.limits.json_depth, self.limits.json_items).and_then(|value| {
+        let decoded = rpc_json::parse_with_environment(
+            &response,
+            self.limits.json_depth,
+            self.limits.json_items,
+            self.config.selection,
+        )
+        .and_then(|value| {
             *result_bytes = value
                 .get("result")
                 .or_else(|| value.get("error"))
@@ -772,6 +779,64 @@ mod tests {
                 .accept()
                 .is_err_and(|error| error.kind() == std::io::ErrorKind::WouldBlock)
         }
+    }
+
+    /// A real connect refusal is logged through the allowed environment projection after a credential request exists, while its caller still sees Transport.
+    /// ´test:unit:connect-error-is-environment´
+    #[test]
+    fn connect_error_is_environment() {
+        if std::env::var_os("PN_WALLET_CONNECT_CHILD").is_none() {
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "rpc::tests::connect_error_is_environment", "--nocapture"])
+                .env("PN_WALLET_CONNECT_CHILD", "1")
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+            let records = String::from_utf8(output.stderr).unwrap();
+            assert!(records.contains("\"failure_form\":\"environment\""));
+            assert!(records.contains("\"failure_place\":\"connect\""));
+            let event = records
+                .lines()
+                .find(|line| line.contains("\"failure_form\":\"environment\""))
+                .unwrap();
+            let event: serde_json::Value = serde_json::from_str(event).unwrap();
+            let error = event["fields"]["error"].to_string();
+            assert!(error.contains("ConnectionRefused"));
+            assert!(!error.contains("[environment withheld]"));
+            return;
+        }
+        let guard = cli_common::observation::bootstrap(true, false, tracing::Level::TRACE).unwrap();
+        let fixture = Fixture::new();
+        let mut reader = fixture.reader();
+        let unused = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = unused.local_addr().unwrap().port();
+        drop(unused);
+        reader.config.port = EnvironmentSelection::allowed_for_test().value(port);
+        reader.config.selection = EnvironmentSelection::allowed_for_test();
+        reader.source = rpc_http::Source::Monotonic;
+        assert_eq!(reader.read(Read::BlockCount).unwrap_err(), RpcRefusal::Transport);
+        drop(guard);
+    }
+
+    /// A joined HTTP response decodes the service's complete code, message and data as a Remote answer.
+    /// ´test:unit:decoded-remote-after-join-is-exchange´
+    #[test]
+    fn decoded_remote_after_join_is_exchange() {
+        let fixture = Fixture::new();
+        let response = answer(
+            1,
+            "\"error\":{\"code\":-8,\"message\":\"ordinary-service-sentinel\",\"data\":{\"detail\":7}}",
+        );
+        let (result, served) = fixture.read(&fixture.reader(), None, &[response], Read::BlockCount);
+        assert_eq!(served, 1);
+        assert_eq!(
+            result.unwrap_err(),
+            RpcRefusal::Remote {
+                code: -8,
+                message: "ordinary-service-sentinel".into(),
+                data: Some(serde_json::json!({"detail": 7})),
+            }
+        );
     }
 
     impl Drop for Fixture {
@@ -1182,6 +1247,7 @@ mod tests {
             &config.root,
             config.cookie.borrow_for_use().as_bytes(),
             *config.uid.borrow_for_use(),
+            config.selection,
         )
         .unwrap();
         assert_eq!(credential.len(), 75);

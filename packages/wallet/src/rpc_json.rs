@@ -86,8 +86,16 @@ impl<'de> Visitor<'de> for Seed<'_> {
     }
 }
 
-pub(crate) fn parse(bytes: &[u8], depth: usize, mut items: usize) -> Result<Value, RpcRefusal> {
-    let text = std::str::from_utf8(bytes).map_err(|_| RpcRefusal::Json)?;
+pub(crate) fn parse_with_environment(
+    bytes: &[u8],
+    depth: usize,
+    mut items: usize,
+    selection: pn_environment_context::EnvironmentSelection,
+) -> Result<Value, RpcRefusal> {
+    let text = std::str::from_utf8(bytes).map_err(|error| {
+        crate::rpc_observation::observe_environment(crate::rpc_observation::RpcFailurePlace::ResponseDecoding, selection, &error);
+        RpcRefusal::Json
+    })?;
     if text.starts_with('\u{feff}') {
         return Err(RpcRefusal::Json);
     }
@@ -97,9 +105,20 @@ pub(crate) fn parse(bytes: &[u8], depth: usize, mut items: usize) -> Result<Valu
         remaining: &mut items,
     }
     .deserialize(&mut decoder)
-    .map_err(|_| RpcRefusal::Json)?;
-    decoder.end().map_err(|_| RpcRefusal::Json)?;
+    .map_err(|error| {
+        crate::rpc_observation::observe_environment(crate::rpc_observation::RpcFailurePlace::ResponseDecoding, selection, &error);
+        RpcRefusal::Json
+    })?;
+    decoder.end().map_err(|error| {
+        crate::rpc_observation::observe_environment(crate::rpc_observation::RpcFailurePlace::ResponseDecoding, selection, &error);
+        RpcRefusal::Json
+    })?;
     Ok(value)
+}
+
+#[cfg(test)]
+pub(crate) fn parse(bytes: &[u8], depth: usize, items: usize) -> Result<Value, RpcRefusal> {
+    parse_with_environment(bytes, depth, items, pn_environment_context::EnvironmentSelection::denied())
 }
 
 pub(crate) fn envelope(value: Value, status: u16, id: u64) -> Result<Value, RpcRefusal> {

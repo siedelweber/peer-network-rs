@@ -1,5 +1,10 @@
 //! Linux descriptor-relative, no-follow acquisition of the daemon cookie.
-use crate::{rpc::RpcRefusal, rpc_secret::Buffer};
+use crate::{
+    rpc::RpcRefusal,
+    rpc_observation::{RpcFailurePlace, observe_environment},
+    rpc_secret::Buffer,
+};
+use pn_environment_context::EnvironmentSelection;
 use std::{
     ffi::OsString,
     fs::{File, Metadata, OpenOptions},
@@ -19,16 +24,22 @@ const DIRECTORY: i32 = 0x1_0000;
 const NONBLOCK: i32 = 0x800;
 const COOKIE_BYTES: usize = 76;
 
-pub(crate) fn open(path: &Path, directory: bool) -> Result<File, RpcRefusal> {
+pub(crate) fn open(path: &Path, directory: bool, selection: EnvironmentSelection) -> Result<File, RpcRefusal> {
     OpenOptions::new()
         .read(true)
         .custom_flags(NOFOLLOW | NONBLOCK | if directory { DIRECTORY } else { 0 })
         .open(path)
-        .map_err(|_| RpcRefusal::Cookie)
+        .map_err(|error| {
+            observe_environment(RpcFailurePlace::CookieOpen, selection, &error);
+            RpcRefusal::Cookie
+        })
 }
 
-fn metadata(file: &File) -> Result<Metadata, RpcRefusal> {
-    file.metadata().map_err(|_| RpcRefusal::Cookie)
+fn metadata(file: &File, selection: EnvironmentSelection) -> Result<Metadata, RpcRefusal> {
+    file.metadata().map_err(|error| {
+        observe_environment(RpcFailurePlace::CookieMetadata, selection, &error);
+        RpcRefusal::Cookie
+    })
 }
 
 fn directory(meta: &Metadata, uid: u32, immediate: bool) -> Result<(), RpcRefusal> {
@@ -82,19 +93,28 @@ pub(crate) fn grammar(bytes: &[u8]) -> Result<&[u8], RpcRefusal> {
     Ok(bytes)
 }
 
-pub(crate) fn acquire(root: &File, path: &[u8], uid: u32) -> Result<Buffer, RpcRefusal> {
+pub(crate) fn acquire(root: &File, path: &[u8], uid: u32, selection: EnvironmentSelection) -> Result<Buffer, RpcRefusal> {
     if !cfg!(target_os = "linux")
         || path.len() > 4096
         || path.starts_with(b"/")
-        || std::fs::metadata("/proc/self").map_err(|_| RpcRefusal::Cookie)?.uid() != uid
+        || std::fs::metadata("/proc/self")
+            .map_err(|error| {
+                observe_environment(RpcFailurePlace::CookieMetadata, selection, &error);
+                RpcRefusal::Cookie
+            })?
+            .uid()
+            != uid
     {
         return Err(RpcRefusal::Cookie);
     }
     // The kernel-owned procfs descriptor directory supplies descriptor-relative
     // access without an unsafe syscall wrapper. Only its fd link is followed;
     // each deployment component is opened with O_NOFOLLOW while its parent lives.
-    directory(&metadata(root)?, uid, true)?;
-    let mut parent = root.try_clone().map_err(|_| RpcRefusal::Cookie)?;
+    directory(&metadata(root, selection)?, uid, true)?;
+    let mut parent = root.try_clone().map_err(|error| {
+        observe_environment(RpcFailurePlace::CookieRootClone, selection, &error);
+        RpcRefusal::Cookie
+    })?;
     let mut ancestors = Vec::new();
     let mut components = path.split(|byte| *byte == b'/').peekable();
     let mut leaf = None;
@@ -106,23 +126,23 @@ pub(crate) fn acquire(root: &File, path: &[u8], uid: u32) -> Result<Buffer, RpcR
         if ancestors.len() >= 64 {
             return Err(RpcRefusal::Cookie);
         }
-        directory(&metadata(&parent)?, uid, last)?;
+        directory(&metadata(&parent, selection)?, uid, last)?;
         let prefix = format!("/proc/self/fd/{}/", parent.as_raw_fd());
         let mut name_bytes = prefix.into_bytes();
         name_bytes.extend_from_slice(component);
         let name = PathBuf::from(OsString::from_vec(name_bytes));
-        let file = open(&name, !last)?;
+        let file = open(&name, !last, selection)?;
         if last {
             leaf = Some((file, name));
         } else {
-            let before = metadata(&parent)?;
+            let before = metadata(&parent, selection)?;
             ancestors.push((parent, before, name));
             parent = file;
         }
     }
     let (mut file, name) = leaf.ok_or(RpcRefusal::Cookie)?;
-    let before = metadata(&file)?;
-    let parent_before = metadata(&parent)?;
+    let before = metadata(&file, selection)?;
+    let parent_before = metadata(&parent, selection)?;
     regular(&before, uid)?;
     let mut content = Buffer::new(COOKIE_BYTES);
     content.read_cookie(&mut file)?;
@@ -132,22 +152,22 @@ pub(crate) fn acquire(root: &File, path: &[u8], uid: u32) -> Result<Buffer, RpcR
             change();
         }
     });
-    let after = metadata(&file)?;
+    let after = metadata(&file, selection)?;
     regular(&after, uid)?;
-    let current = open(&name, false)?;
-    if !same(&before, &after) || !same(&after, &metadata(&current)?) || content.len() as u64 != after.len() {
+    let current = open(&name, false, selection)?;
+    if !same(&before, &after) || !same(&after, &metadata(&current, selection)?) || content.len() as u64 != after.len() {
         return Err(RpcRefusal::Cookie);
     }
-    if !same(&parent_before, &metadata(&parent)?) {
+    if !same(&parent_before, &metadata(&parent, selection)?) {
         return Err(RpcRefusal::Cookie);
     }
     for (index, (directory, before, name)) in ancestors.iter().enumerate() {
-        if !same(before, &metadata(directory)?) {
+        if !same(before, &metadata(directory, selection)?) {
             return Err(RpcRefusal::Cookie);
         }
-        let current = open(name, true)?;
+        let current = open(name, true, selection)?;
         let next = ancestors.get(index + 1).map_or(&parent, |entry| &entry.0);
-        if !same(&metadata(&current)?, &metadata(next)?) {
+        if !same(&metadata(&current, selection)?, &metadata(next, selection)?) {
             return Err(RpcRefusal::Cookie);
         }
     }
@@ -188,7 +208,12 @@ mod tests {
             file.write_all(bytes).unwrap();
         }
         fn read(&self) -> Result<Buffer, RpcRefusal> {
-            acquire(&File::open(&self.0).unwrap(), b"cookie", self.uid())
+            acquire(
+                &File::open(&self.0).unwrap(),
+                b"cookie",
+                self.uid(),
+                EnvironmentSelection::denied(),
+            )
         }
         fn uid(&self) -> u32 {
             std::fs::metadata(&self.0).unwrap().uid()
@@ -252,7 +277,12 @@ mod tests {
             Err(RpcRefusal::Cookie)
         );
         assert!(matches!(
-            acquire(&File::open(&root.0).unwrap(), b"cookie", root.uid() + 1),
+            acquire(
+                &File::open(&root.0).unwrap(),
+                b"cookie",
+                root.uid() + 1,
+                EnvironmentSelection::denied()
+            ),
             Err(RpcRefusal::Cookie)
         ));
         for mode in [0o750, 0o770, 0o1700] {
@@ -293,19 +323,22 @@ mod tests {
         std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700)).unwrap();
         std::fs::rename(&file, directory.join("cookie")).unwrap();
         let handle = File::open(&root.0).unwrap();
-        assert!(acquire(&handle, b"nested/cookie", root.uid()).is_ok());
+        assert!(acquire(&handle, b"nested/cookie", root.uid(), EnvironmentSelection::denied()).is_ok());
         std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o770)).unwrap();
         assert!(matches!(
-            acquire(&handle, b"nested/cookie", root.uid()),
+            acquire(&handle, b"nested/cookie", root.uid(), EnvironmentSelection::denied()),
             Err(RpcRefusal::Cookie)
         ));
         symlink("nested", root.0.join("alias")).unwrap();
         assert!(matches!(
-            acquire(&handle, b"alias/cookie", root.uid()),
+            acquire(&handle, b"alias/cookie", root.uid(), EnvironmentSelection::denied()),
             Err(RpcRefusal::Cookie)
         ));
         for path in [b"../cookie".as_slice(), b"/cookie", b"nested//cookie", b"./cookie"] {
-            assert!(matches!(acquire(&handle, path, root.uid()), Err(RpcRefusal::Cookie)));
+            assert!(matches!(
+                acquire(&handle, path, root.uid(), EnvironmentSelection::denied()),
+                Err(RpcRefusal::Cookie)
+            ));
         }
     }
 }

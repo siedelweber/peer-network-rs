@@ -6,6 +6,7 @@ mod rpc;
 mod rpc_cookie;
 mod rpc_http;
 mod rpc_json;
+mod rpc_observation;
 mod rpc_provisioning;
 mod rpc_secret;
 mod settlement;

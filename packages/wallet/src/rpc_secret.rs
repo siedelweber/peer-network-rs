@@ -2,7 +2,10 @@
 //!
 //! Every exit from the carrier is a consumer-specific method with its own labelled exception;
 //! no method lends the protected bytes to an arbitrary caller.
-use crate::rpc::RpcRefusal;
+use crate::{
+    rpc::RpcRefusal,
+    rpc_observation::{RpcFailureKind, RpcFailurePlace, observe_lent},
+};
 use secrecy::{ExposeSecret, ExposeSecretMut, SecretBox};
 use std::{fmt, fs::File, io::Read as _};
 
@@ -23,7 +26,7 @@ impl Buffer {
     pub(crate) fn len(&self) -> usize {
         self.length
     }
-    // Caveat: Basic prefix and credential encoding bytes are copied into protected storage through its mutable slice; slice copying cannot accept the container.
+    // Caveat: Basic prefix and credential encoding bytes are copied into protected storage through its mutable slice for this copy; slice copying cannot accept the container.
     // (´[ROOT-cav:observe:secret-wallet-rpc-secret-append-1]´)
     // Justified: Basic prefix and credential encoding bytes are copied into protected storage through its mutable slice; slice copying cannot accept the container.
     #[allow(clippy::disallowed_methods)]
@@ -37,7 +40,7 @@ impl Buffer {
         self.length = end;
         Ok(())
     }
-    // Caveat: The opened cookie file reads directly into the protected storage through its mutable slice until the capacity or end of file; the file API cannot accept the container.
+    // Caveat: The opened cookie file reads into the protected mutable slice until this read returns or the fixed capacity ends acquisition; File::read cannot accept the carrier, and a raw read failure is reduced to kind and place before Cookie is returned.
     // (´[ROOT-cav:observe:secret-wallet-rpc-secret-read-cookie-1]´)
     // Justified: The opened cookie file reads directly into the protected storage through its mutable slice; the file API cannot accept the container.
     #[allow(clippy::disallowed_methods)]
@@ -48,7 +51,10 @@ impl Buffer {
                     &mut self.bytes.expose_secret_mut(/* (´[ROOT-cav:observe:secret-wallet-rpc-secret-read-cookie-1]´) */)
                         [self.length..],
                 )
-                .map_err(|_| RpcRefusal::Cookie)?;
+                .map_err(|error| {
+                    observe_lent(RpcFailureKind::Io(error.kind()), RpcFailurePlace::CookieRead);
+                    RpcRefusal::Cookie
+                })?;
             if count == 0 {
                 break;
             }
@@ -56,7 +62,7 @@ impl Buffer {
         }
         Ok(())
     }
-    // Caveat: Cookie bytes are borrowed by the cookie grammar check, which returns only whether they conform; the byte-level grammar requires a slice.
+    // Caveat: Cookie bytes are borrowed only for the synchronous cookie grammar check, which returns conformity or the fixed Cookie refusal; the byte-level grammar requires a slice and retains no borrowed input.
     // (´[ROOT-cav:observe:secret-wallet-rpc-secret-grammar-1]´)
     // Justified: Cookie bytes are borrowed by the cookie grammar check, which returns only whether they conform; the byte-level grammar requires a slice.
     #[allow(clippy::disallowed_methods)]
@@ -66,7 +72,7 @@ impl Buffer {
         )
         .map(drop)
     }
-    // Caveat: Conforming cookie bytes are borrowed by the Basic encoder, which writes its output only into the target carrier; the encoder requires a slice.
+    // Caveat: Conforming cookie bytes are borrowed only by the synchronous Basic encoder, whose output is appended into the target credential carrier; the encoder requires a slice and no ordinary encoded credential is retained outside that carrier.
     // (´[ROOT-cav:observe:secret-wallet-rpc-secret-basic-1]´)
     // Justified: Conforming cookie bytes are borrowed by the Basic encoder, which writes its output only into the target carrier; the encoder requires a slice.
     #[allow(clippy::disallowed_methods)]
@@ -76,7 +82,7 @@ impl Buffer {
         )?;
         crate::rpc::basic(cookie, target)
     }
-    // Caveat: Basic authorization bytes leave the carrier as a sensitive header value and, from it, hyper's write buffer, both held only for one exchange on the host-secured connection and dropped with its request and connection when the exchange completes, under the Basic authorization caveat; hyper's header and connection APIs cannot accept the carrier, and neither copy is zeroized.
+    // Caveat: Basic authorization bytes leave the carrier as a sensitive HeaderValue owned by the credential request and then by Hyper's write buffer for this HTTP exchange; request, service, connection and runtime are dropped and the scoped worker is joined before the loan ends, while Hyper cannot accept the carrier and neither dependency copy is zeroized.
     // (´[ROOT-cav:observe:secret-wallet-rpc-secret-header-1]´)
     // Justified: Basic authorization bytes leave the carrier only as a sensitive header value whose request and connection are dropped at exchange completion under (´[ROOT-cav:devnet:basic-header-exposure]´); hyper's header and connection APIs cannot accept the carrier.
     #[allow(clippy::disallowed_methods)]
@@ -84,7 +90,10 @@ impl Buffer {
         let mut value = hyper::header::HeaderValue::from_bytes(
             &self.bytes.expose_secret(/* (´[ROOT-cav:observe:secret-wallet-rpc-secret-header-1]´) */)[..self.length],
         )
-        .map_err(|_| RpcRefusal::Cookie)?;
+        .map_err(|_| {
+            observe_lent(RpcFailureKind::Header, RpcFailurePlace::HeaderConstruction);
+            RpcRefusal::Cookie
+        })?;
         value.set_sensitive(true);
         Ok(value)
     }

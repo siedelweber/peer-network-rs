@@ -4136,25 +4136,21 @@
         "successful public objects and public diagnostics remain fully recorded"
       ],
       "claims": [
-        "WALLET::claim:wallet:generic-rpc-socket-retains-private-reachability",
-        "WALLET::claim:wallet:rpc-authentication-failures-are-secret-safe",
-        "WALLET::claim:wallet:rpc-http-acquisition-is-bounded",
-        "WALLET::claim:wallet:rpc-observation-retains-public-results-only",
-        "WALLET::claim:wallet:rpc-provisioning-rejects-mismatches",
         "WALLET::claim:wallet:rpc-secret-carriers-do-not-format-inputs",
+        "WALLET::claim:wallet:rpc-http-acquisition-is-bounded",
         "WALLET::claim:wallet:rpc-wire-fixtures-keep-strict-framing"
       ],
-      "closing_condition": "Supply scoped test-site claims and joined results for every case, with omissions and incomplete real-service evidence refused; reviewed case census: compile-time credential-carrier checks with reviewed data flow; cookie bytes, Basic encoding and authorization-header sentinels; credential Debug, Display, source chains, panics and all observation streams; private credential acquisition and parser failures retain no credential bytes under the trusted-service boundary; wrong credentials, unreachable peer, disconnect and timeout errors; unmodified generic client demonstrates real credential retention or leakage; successful public objects and public diagnostics remain fully recorded.",
+      "closing_condition": "The current scoped cases remain supported by the entry's library and wire targets; expanded support requires the real-service cases and the corrected process-wide panic hook in their own evidence.",
       "closing_step": "Bite 2 wallet integration, before enabling the adapter",
       "evidence_paragraph": "WALLET::amend:wallet:genesis-rpc",
-      "hold": "",
-      "missing": "Outside scope: signed fixtures are now measured separately; recognition, settlement and spending remain held.",
+      "hold": "ROOT::open:design:devnet-evidence",
+      "missing": "The real-service cases (wrong credentials, unreachable peer, disconnect and timeout, provisioning mismatch, public-result observation and generic-client retention) are in packages/wallet/tests/rpc.rs, which the entry omits; panic records await the process-wide hook's correction.",
       "name": "ROOT::verif:devnet:wallet-secrets",
       "owner": "Bite 2 wallet implementer with independent integration review",
       "path": "adr/019-development-network.md",
-      "premises": "The case census joins strict parser units, actual descriptor fixtures, real daemon genesis and restart operations, closed-interface compile failures and retained observations. Elements responses are trusted under the host-secured service contract; no signed-chain verdict is inferred.",
+      "premises": "The entry runs strict parser and framing units and closed carrier formatting in the library and wire targets; it does not join the full seven-case census.",
       "realizers": [],
-      "status": "scoped-supported",
+      "status": "held",
       "witnessed_labels": []
     },
     {
