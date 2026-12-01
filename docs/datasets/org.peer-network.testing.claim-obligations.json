@@ -4140,11 +4140,11 @@
         "WALLET::claim:wallet:rpc-http-acquisition-is-bounded",
         "WALLET::claim:wallet:rpc-wire-fixtures-keep-strict-framing"
       ],
-      "closing_condition": "The current scoped cases remain supported by the entry's library and wire targets; expanded support requires the real-service cases and the corrected process-wide panic hook in their own evidence.",
+      "closing_condition": "The current scoped cases remain supported by the entry's library and wire targets; expanded support requires the real-service cases in their own evidence.",
       "closing_step": "Bite 2 wallet integration, before enabling the adapter",
       "evidence_paragraph": "WALLET::amend:wallet:genesis-rpc",
       "hold": "ROOT::open:design:devnet-evidence",
-      "missing": "The real-service cases (wrong credentials, unreachable peer, disconnect and timeout, provisioning mismatch, public-result observation and generic-client retention) are in packages/wallet/tests/rpc.rs, which the entry omits; panic records await the process-wide hook's correction.",
+      "missing": "The real-service cases (wrong credentials, unreachable peer, disconnect and timeout, provisioning mismatch, public-result observation and generic-client retention) are in packages/wallet/tests/rpc.rs, which the entry omits.",
       "name": "ROOT::verif:devnet:wallet-secrets",
       "owner": "Bite 2 wallet implementer with independent integration review",
       "path": "adr/019-development-network.md",
