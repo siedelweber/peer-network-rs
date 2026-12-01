@@ -882,6 +882,17 @@ mod tests {
     /// ´test:unit:membership-inability-skips´
     #[test]
     fn membership_inability_skips() {
+        if std::env::var_os("PN_DOCUMENT_MEMBERSHIP_CHILD").is_none() {
+            // A scoped subscriber can race another test's first registration of this callsite.
+            let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
+                .args(["--exact", "evidence::tests::membership_inability_skips", "--nocapture"])
+                .env("PN_DOCUMENT_MEMBERSHIP_CHILD", "1")
+                .output()
+                .expect("isolated observer child");
+            assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+            assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+            return;
+        }
         let evidence = EvidenceSpec {
             schema: || Ok(schema()),
             limits: limits(),
