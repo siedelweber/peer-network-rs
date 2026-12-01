@@ -2028,7 +2028,7 @@
       "label": "def:graph:derived-raw-edges",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Derive current raw Self readings from accepted standing without appending records."
+      "statement": "Derive current raw Self readings from computed standing over the accepted act sequence and supplied epoch inputs without appending records."
     },
     {
       "chapter": "04 Graph",
@@ -7693,7 +7693,7 @@
       "label": "cond:epoch:safety-derivability",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Derive the next wall from the completed certificate and published constants, then publish its price image."
+      "statement": "Compute the outgoing wall from the in-force wall, completed width and accepted rung under the public controller formula and constants; its numeraire image is the outgoing charged threshold, compared with the successor’s supplied in-force schedule at the history seam."
     },
     {
       "chapter": "6 Epoch",
@@ -19104,7 +19104,7 @@
       "label": "def:network:history-closure",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "On a declared run, history is inapplicable unless the run is nonempty and every static result is valid; otherwise it compares semantic seam equality and Step, then the empty origin in complete mode only, reporting disconnected, notrooted or consistent in that order without repeating static evaluation. An unanchored verdict leaves its first state unaccounted; do not select the run."
+      "statement": "On a declared run, history is inapplicable unless the run is nonempty and every static result is valid; otherwise it compares semantic seam equality and Step, then the empty origin in complete mode only, reporting disconnected, notrooted or consistent in that order without repeating static evaluation. An unanchored verdict leaves its first state unaccounted; do not select the run. Resolve each completed ordinal from its own static set and governing rules before considering a predecessor; no separate counter field is prescribed, and run position supplies none. Joining-vertex equality includes required ordinal coordinates; succession proves no external-history exhaustiveness."
     },
     {
       "chapter": "03 Network",
@@ -19115,7 +19115,7 @@
       "label": "def:network:static-closure",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Check one epoch from exactly its required static commitment operands and fixed public rules, without fetching earlier history; an established valid result defines a semantic arc, while the judgment may be unestablished. Read entering accepted-identity resolution for selected-triple freshness; document co-carriage and external assertions create no additional closure conditions."
+      "statement": "Check one epoch from exactly its required static commitment operands and fixed public rules, without fetching earlier history; an established valid result defines a semantic arc, while the judgment may be unestablished. Read entering accepted-identity resolution for selected-triple freshness; document co-carriage and external assertions create no additional closure conditions. Required ordinal determination is semantic."
     },
     {
       "chapter": "03 Network",
@@ -19126,7 +19126,7 @@
       "label": "def:network:static-commitment-set",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "The set consists exactly of the operands needed by public static validation and calculation, including complete acts, approvals and signature-to-key verification lookup. External authority declarations, rules versions, warrantors and proof objects are operands of neither closure; co-carried conduct data add no read-site."
+      "statement": "The set consists exactly of the operands needed by public static validation and calculation, including complete acts, approvals and signature-to-key verification lookup. External authority declarations, authority-rules versions, warrantors and proof objects are operands of neither closure; co-carried conduct data add no read-site."
     },
     {
       "chapter": "03 Network",
@@ -19280,7 +19280,7 @@
       "label": "def:graph:branch-challenge",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Pending cancellations match by Bid and applicable author; attachments are keyed by Accept and cancellation identities. Writing epochs are run-derived evidence, not prior static operands. Each cancellation is statically checked against its entering accepted-identity resolution; history compares the adjacent resolution seam."
+      "statement": "Pending cancellations match by Bid and applicable author; attachments are keyed by Accept and cancellation identities. Challenge writing-epoch stamps are replay-derived evidence, not required stored numbers or prior static operands; this does not remove independent epoch-ordinal resolution. Each cancellation is statically checked against its entering accepted-identity resolution; history compares the adjacent resolution seam."
     },
     {
       "chapter": "04 Graph",
@@ -19511,7 +19511,18 @@
       "label": "def:graph:act-nonce-binding",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Optional auxiliary-byte commitment at the numeric act nonce preserves identity uniqueness; its separate opening establishes only that additional binding and does not replace a required public operand."
+      "statement": "An optional commitment’s value, under the realization’s numeric interpretation, supplies the act nonce and obeys numeric identity and uniqueness. Its separately checked opening establishes the selected-byte binding, not a substitute public operand."
+    },
+    {
+      "chapter": "04 Graph",
+      "citable": true,
+      "crate": "pn-act-profile",
+      "environment": "condition",
+      "kind": "policy",
+      "label": "cond:graph:act-nonce-binding-nondependence",
+      "label_source": "explicit",
+      "material_class": "courtesy",
+      "statement": "An adopted optional act-nonce binding selects auxiliary bytes without computational dependence on the resulting act identifier, including dependence through signatures. Failure defeats that additional binding claim only; no static or history rejection, required opening service or replay operand follows. An opening establishes the byte commitment, not the construction’s direction of dependence."
     },
     {
       "chapter": "04 Graph",
@@ -19522,7 +19533,7 @@
       "label": "def:graph:non-author-act-statement",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Another party’s signed statement about an act is a separate non-act object, distinct from act approval; an optional nonce binding does not make it an act projection."
+      "statement": "Another party’s signed statement about an act is a separate non-act object, distinct from approval. A separate author commitment binds only its selected auxiliary bytes, not necessarily that object’s whole encoding; neither assurance supplies a missing act projection."
     },
     {
       "chapter": "Appendix I — Deployment",
