@@ -32,7 +32,7 @@
 
 **Convention (Protocol payload envelope)** · `conv:lineage:payload` Every protocol OP_RETURN value is a CBOR document with version and namespace of at most 80 bytes, with several such outputs permitted but no operation requiring more than one in a transaction. Successor key and marker outputs have no unit condition, and the marker-value candidate prefix and halt are (`rule:oracle:marker-validity`) and (`rule:lineage:halt`).
 
-**Convention (Asset boundary)** · `conv:lineage:asset` The oracle realization selects the destroyed asset, which is the first network's test coin, without adding that asset selection as a closure input.
+**Convention (Asset boundary)** · `conv:lineage:asset` The oracle realization takes the destroyed asset from the run’s declared oracle selection; the closure receives no asset selection.
 
 **Convention (Interpretation boundary)** · `conv:lineage:interpretation` The contract's fixed predicates decide the three chain families; generic interchange acceptance neither grants their effects nor supplies the model. Different contracts judge a sequence independently under (`rule:lineage:incomplete`). Evaluation and evidence sufficiency remain with (`open:lineage:realization`).
 
@@ -40,7 +40,7 @@
 
 **Argument (Window and deposit)** · `arg:lineage:window-deposit` A counted intersection closes one fixed window, so continuing to act needs no token move merely because another epoch begins; a deposit on the handle supports several burns and burns at joins without a per-burn payout rule. One lineage gives the chain reading of burns and key declarations one marker output to start from; the independent host-acceptance and dependency analysis remains held under (`open:lineage:selection`).
 
-**Convention (Faucet and asset)** · `conv:lineage:faucet` The faucet remains a means for users to obtain test coin, not part of the definition of a burn. Admission of the successor burn rule removes its predecessor's stock bound, pre-opening interval and demand for operator evidence: recognition from the lineage needs none of them. The selected asset remains an oracle matter and is the first network's test coin under (`conv:lineage:asset`); present admissions are unchanged until their replacing cuts.
+**Convention (Faucet and asset)** · `conv:lineage:faucet` The faucet remains a means for users to obtain test coin, not part of the definition of a burn. Admission of the successor burn rule removes its predecessor's stock bound, pre-opening interval and demand for operator evidence: recognition from the lineage needs none of them. The run declares its burn asset, fee assets and issuance arrangements in the oracle domain; faucet distribution selects none of them implicitly. Present admissions are unchanged until their replacing cuts.
 
 **Remark (Recognition boundary)** · `rem:lineage:recognition` Token recognition is the issuance and source-isolation predicate of (`rule:oracle:token-recognition`); its output visibility and intersections have their separate owners. An epoch's acts change no contract projection. The reading compares supplied coordinates at a vector position under (`inv:oracle:frame`) and (`inv:oracle:naming`).
 
