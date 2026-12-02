@@ -396,6 +396,26 @@ pub(super) fn finite_array_walk<'a, E>(
     let [choice] = group.choices.as_slice() else {
         return FiniteArrayWalk::Unsupported;
     };
+    if let [entry] = choice.entries.as_slice()
+        && entry.occur.is_some()
+        && let GroupEntryKind::Member { key: None, value } = &entry.kind
+    {
+        // The owned array walk consumes a repeated entry greedily and never
+        // retries it against a later entry. The borrowed mode admits this
+        // exact one-entry case through the same decision.
+        let (minimum, maximum) = bounds(entry);
+        let cap = usize::try_from(maximum).unwrap_or(usize::MAX).min(length);
+        for index in 0..cap {
+            if let Err(error) = visit(index, value) {
+                return FiniteArrayWalk::Failed(error);
+            }
+        }
+        return if u64::try_from(length).is_ok_and(|count| count >= minimum && count <= maximum) {
+            FiniteArrayWalk::Holds
+        } else {
+            FiniteArrayWalk::Count
+        };
+    }
     if !choice.entries.iter().all(|entry| finite_array_entry(entry).is_some()) {
         return FiniteArrayWalk::Unsupported;
     }

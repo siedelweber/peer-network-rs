@@ -202,7 +202,9 @@ fn check_group(
                     offset: entry.span.start,
                 });
             }
-        } else if entry.occur.is_some() {
+        } else if entry.occur.is_some() && choice.entries.len() != 1 {
+            // The borrowed mode admits the one-entry repeated array, whose
+            // greedy walk is shared with the owned mode below.
             return Err(DefinitionFailure::Unsupported {
                 offset: entry.span.start,
             });
@@ -828,13 +830,49 @@ mod tests {
         assert!(run(&shared_prepared, shared_array, 4096).is_err());
     }
 
+    /// ´test:unit:repeated-array-membership-agrees´
+    #[test]
+    fn repeated_array_membership_agrees() {
+        let body = [
+            (b"\xa3\x00\x6bcom.example\x01\x83\x01\x00\x00\x02\x80".as_slice(), true),
+            (b"\xa3\x00\x6bcom.example\x01\x83\x01\x00\x00\x02\x81\x01".as_slice(), true),
+            (
+                b"\xa3\x00\x6bcom.example\x01\x83\x01\x00\x00\x02\x83\x01\x02\x03".as_slice(),
+                true,
+            ),
+            (
+                b"\xa3\x00\x6bcom.example\x01\x83\x01\x00\x00\x02\x83\x01\xf4\x03".as_slice(),
+                false,
+            ),
+        ];
+        let theory = prepared_theory("e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => [* uint]}").expect("repeated theory");
+        let prepared = prepare_borrowed(&theory).expect("repeated shape is supported");
+        for (bytes, expected) in body {
+            let owned = Value::from_canonical_bytes(bytes).expect("canonical fixture");
+            assert_eq!(judge_map(&owned, &theory).holds(), expected);
+            assert_eq!(run(&prepared, bytes, 4096).is_ok(), expected);
+        }
+        let bounded = prepared_theory("e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => [1*2 uint]}").expect("bounded theory");
+        let prepared_bounded = prepare_borrowed(&bounded).expect("bounded occurrence");
+        let three = body[2].0;
+        let owned = Value::from_canonical_bytes(three).expect("canonical fixture");
+        assert_eq!(
+            judge_map(&owned, &bounded).holds(),
+            run(&prepared_bounded, three, 4096).is_ok()
+        );
+        assert!(!judge_map(&owned, &bounded).holds());
+        assert!(matches!(
+            run(&prepared, body[2].0, 0),
+            Err(ShapeFailure::Resource(_) | ShapeFailure::Work)
+        ));
+    }
+
     /// ´test:unit:unsupported-definition-refuses´
     #[test]
     fn unsupported_definition_refuses() {
         for source in [
             "e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => any}",
             "e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => tstr .regexp \"x\"}",
-            "e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => [* uint]}",
         ] {
             let theory = prepared_theory(source).expect("generic theory permits the construct");
             assert!(
