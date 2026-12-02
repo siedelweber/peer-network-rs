@@ -7,6 +7,11 @@ members = "Asset identifier and 32-byte blinder, namespace and version"
 references = "Hash names the Actor; oracle opens supplied names against the model and checks uniqueness within the epoch catalogue and acts; receipt establishes no association"
 
 [[rows]]
+document = "Key — public external support, outside the set"
+members = "X-only base public key and 32-byte public blinder, namespace and version"
+references = "Ordinary hash names the whole document; external association derives and compares the witnessed signing key; no static member"
+
+[[rows]]
 document = "Act — common"
 members = "Author name, sequence, type, typed part, parents, content, dependencies"
 references = "Seven 32-byte members; no retirement or host member"
