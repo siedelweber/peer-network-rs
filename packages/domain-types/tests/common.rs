@@ -3,6 +3,13 @@ use pn_document::{__private::pn_cbor_serde::Limits as CodecLimits, FieldError, I
 use pn_domain_types::ActDocV1;
 use pn_domain_types::{ActDoc, ActName, WitnessOpenError, WitnessedActDoc};
 use pn_envelope::DeclaredReadError;
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use tracing::field::{Field, Visit};
+use tracing::span::{Attributes, Id, Record};
+use tracing::subscriber::Interest;
+use tracing::{Event, Level, Metadata, Subscriber};
 
 fn limits() -> InstanceLimits {
     InstanceLimits::new(
@@ -176,6 +183,116 @@ fn witness_open() {
     let witness_a = witness(&rows[2]);
     assert_eq!(witness_a.open(&act_a).unwrap().act().name(), act_a.name());
     assert!(matches!(witness_a.open(&act_b), Err(WitnessOpenError::WitnessActName)));
+}
+
+type CapturedEvent = (String, Level, BTreeMap<String, String>);
+
+#[derive(Clone)]
+struct RefusalCapture {
+    level: Level,
+    next: Arc<AtomicU64>,
+    events: Arc<Mutex<Vec<CapturedEvent>>>,
+}
+
+struct RefusalFields(BTreeMap<String, String>);
+
+impl Visit for RefusalFields {
+    fn record_str(&mut self, field: &Field, value: &str) {
+        self.0.insert(field.name().to_owned(), value.to_owned());
+    }
+
+    fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
+        self.record_str(field, format!("{value:?}").trim_matches('"'));
+    }
+}
+
+impl Subscriber for RefusalCapture {
+    fn enabled(&self, metadata: &Metadata<'_>) -> bool {
+        *metadata.level() <= self.level
+    }
+
+    fn register_callsite(&self, metadata: &'static Metadata<'static>) -> Interest {
+        if self.enabled(metadata) {
+            Interest::always()
+        } else {
+            Interest::never()
+        }
+    }
+
+    fn new_span(&self, _: &Attributes<'_>) -> Id {
+        Id::from_u64(self.next.fetch_add(1, Ordering::Relaxed) + 1)
+    }
+
+    fn record(&self, _: &Id, _: &Record<'_>) {}
+    fn record_follows_from(&self, _: &Id, _: &Id) {}
+    fn enter(&self, _: &Id) {}
+    fn exit(&self, _: &Id) {}
+
+    fn event(&self, event: &Event<'_>) {
+        let mut fields = RefusalFields(BTreeMap::new());
+        event.record(&mut fields);
+        self.events.lock().expect("refusal capture lock").push((
+            event.metadata().name().to_owned(),
+            *event.metadata().level(),
+            fields.0,
+        ));
+    }
+}
+
+/// A contract refusal is a complete, default-visible event; success emits none.
+/// ´test:integration:witness-refusal-outcome´
+#[test]
+fn witness_refusal_outcome() {
+    let Some(level) = std::env::var_os("PN_DOMAIN_REFUSAL_CHILD") else {
+        for level in ["default", "trace"] {
+            let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
+                .args(["--exact", "witness_refusal_outcome", "--nocapture"])
+                .env("PN_DOMAIN_REFUSAL_CHILD", level)
+                .output()
+                .expect("isolated observer child");
+            assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        }
+        return;
+    };
+    let level = if level.to_str() == Some("trace") {
+        Level::TRACE
+    } else {
+        Level::INFO
+    };
+    let capture = RefusalCapture {
+        level,
+        next: Arc::new(AtomicU64::new(0)),
+        events: Arc::new(Mutex::new(Vec::new())),
+    };
+    let observed = capture.events.clone();
+    tracing::subscriber::with_default(capture, || {
+        let values = fixture();
+        let rows = values["cases"].as_array().expect("fixture cases");
+        let act_a = act(&rows[0]);
+        let act_b = act(&rows[1]);
+        let witness_a = witness(&rows[2]);
+        witness_a.open(&act_a).expect("matching association");
+        assert!(matches!(witness_a.open(&act_b), Err(WitnessOpenError::WitnessActName)));
+    });
+    let events = observed.lock().expect("refusal events");
+    let refusals: Vec<_> = events
+        .iter()
+        .filter(|(name, _, _)| name == "inv:identity:document-reference")
+        .collect();
+    assert_eq!(refusals.len(), 1, "one refused open, no event for success");
+    let (_, emitted_level, fields) = refusals[0];
+    assert_eq!(*emitted_level, Level::INFO);
+    for (name, value) in [
+        ("execution_owner", "DOMAIN"),
+        ("claim_owner", "PEERNETWORK"),
+        ("claim_label", "inv:identity:document-reference"),
+        ("source_item", "WitnessedActDoc::open"),
+        ("operation", "open"),
+        ("event_kind", "completion"),
+        ("outcome", "refusal"),
+    ] {
+        assert_eq!(fields.get(name).map(String::as_str), Some(value), "field {name}");
+    }
 }
 
 /// The retained name equals a direct backend result over the served bytes.

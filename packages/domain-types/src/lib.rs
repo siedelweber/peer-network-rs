@@ -14,6 +14,7 @@
 #[doc(hidden)]
 pub mod __schema;
 mod act;
+mod observe;
 mod witness;
 
 pub use act::{ActDoc, ActDocV1, ActName, ActNamespace, ActRole};

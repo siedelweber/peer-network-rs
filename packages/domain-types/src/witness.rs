@@ -150,7 +150,7 @@ impl WitnessedActDoc {
     )]
     pub fn open<'a, 'act>(&'a self, act: &'act ActDoc) -> Result<WitnessedAct<'a, 'act>, WitnessOpenError> {
         if self.act() != *act.name() {
-            tracing::event!(tracing::Level::TRACE, outcome = "refusal");
+            crate::observe::association_refusal("WitnessedActDoc::open");
             return Err(WitnessOpenError::WitnessActName);
         }
         Ok(WitnessedAct { doc: self, act })
