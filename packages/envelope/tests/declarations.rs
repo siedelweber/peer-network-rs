@@ -2,7 +2,7 @@
 
 #[cfg(debug_assertions)]
 use pn_cddl_serde::{Schema, SchemaLimits, parse_schema};
-use pn_document::{InstanceLimits, ResourceFailure};
+use pn_document::{FieldValue, InstanceLimits, PredicateFailure, PredicateWork, ResourceFailure};
 use pn_envelope::{CaseSpec, Namespace, NamespaceLiteral, Operation, Version, envelope};
 #[cfg(debug_assertions)]
 use pn_envelope::{Coordinate, NamespaceLabel, Registry, Theory};
@@ -150,6 +150,204 @@ const WORDS_SCHEMAS: &[pn_envelope::CaseEvidence<ExampleCase>] = &[pn_envelope::
 struct WordsDoc {
     #[field(body = 0, reference)]
     child: [u8; 32],
+}
+
+struct RowsNamespace;
+impl Namespace for RowsNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.rows");
+}
+#[cfg(debug_assertions)]
+fn rows_schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+    static CELL: OnceLock<Schema> = OnceLock::new();
+    let _ = CELL.get_or_init(|| {
+        let limits = SchemaLimits { source_bytes: 4096, output_bytes: 4096, allocation_bytes: 4 * 1024 * 1024, work: 4096, depth: 16 };
+        parse_schema(
+            "; @pn-envelope 1\n; @pn-namespace \"com.example.rows\"\n; @pn-version 0 0 0\n; @pn-instance-rule rule:identity:common-document-reading\nroot = {0 => \"com.example.rows\", 1 => [0, 0, uint], 2 => [* [first, second]]}\nfirst = bstr .size 32\nsecond = bstr .size 32\n",
+            limits,
+        )
+        .expect("rows schema parses")
+        .into_builder(limits).expect("rows schema builder")
+        .finish().expect("rows schema resolves")
+    });
+    CELL.get().ok_or(pn_document::__private::SchemaEvidenceError::Provider)
+}
+#[cfg(debug_assertions)]
+fn rows_assignment() -> Result<&'static Registry, pn_envelope::AssignmentEvidenceError> {
+    static CELL: OnceLock<Registry> = OnceLock::new();
+    let _ = CELL.get_or_init(|| {
+        let mut registry = Registry::new();
+        let label = NamespaceLabel::parse("com.example.rows").expect("rows label");
+        let theory = Theory::parse("root = {0 => \"com.example.rows\", 1 => [0, 0, uint], 2 => [* [first, second]]}\nfirst = bstr .size 32\nsecond = bstr .size 32").expect("rows theory");
+        registry.acquire(Coordinate::new(label, 0, 0), theory).expect("rows assignment");
+        registry
+    });
+    CELL.get().ok_or(pn_envelope::AssignmentEvidenceError::Unavailable)
+}
+#[cfg(debug_assertions)]
+const ROWS_SCHEMAS: &[pn_envelope::CaseEvidence<ExampleCase>] = &[pn_envelope::CaseEvidence {
+    case: ExampleCase::Base,
+    schema: rows_schema,
+}];
+
+fn distinct_first(values: &[FieldValue<'_>], work: &mut PredicateWork) -> Result<bool, PredicateFailure> {
+    work.charge(1)?;
+    let [FieldValue::Rows(rows)] = values else {
+        // (´[PEERNETWORK-inv:xchg:declaration-correspondence]´) The checked descriptor supplies one row operand.
+        debug_assert!(false, "inv:xchg:declaration-correspondence: rows operand");
+        unreachable!("the generated row descriptor supplies only its checked sole operand");
+    };
+    rows.unique_first_references(work)
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "inv:xchg:declaration-correspondence: rows operand")]
+/// ´test:integration:rows-predicate-operand-assertion´
+fn rows_predicate_operand_assertion() {
+    let mut work = PredicateWork::with_scratch(16, 8, 16);
+    let _ = distinct_first(&[FieldValue::Boolean(false)], &mut work);
+}
+
+#[envelope(owner = "ENVELOPE", namespace = RowsNamespace, major = 0, cases = CASES, schemas = ROWS_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = rows_assignment, evidence = EVIDENCE)]
+#[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = distinct_first)]
+struct RowsDoc {
+    #[field(body, rows(arrays, cells(reference, reference)))]
+    pairs: Vec<([u8; 32], [u8; 32])>,
+}
+
+#[test]
+/// ´test:integration:rows-direct-body´
+fn rows_direct_body() {
+    for (pairs, expected_len) in [
+        (vec![], 26),
+        (vec![([1; 32], [2; 32])], 95),
+        (vec![([2; 32], [1; 32]), ([1; 32], [2; 32])], 164),
+    ] {
+        let doc = RowsDoc::try_new(ExampleCase::Base, pairs.clone(), limits()).expect("typed rows");
+        let bytes = doc.bytes();
+        assert_eq!(bytes.as_ref().len(), expected_len);
+        let read = RowsDoc::read(bytes.as_ref(), limits()).expect("borrowed rows");
+        assert_eq!(read.pairs(), &pairs);
+        assert_eq!(read.bytes().as_ref(), bytes.as_ref());
+    }
+}
+
+fn rows_prefix() -> Vec<u8> {
+    let doc = RowsDoc::try_new(ExampleCase::Base, vec![], limits()).expect("empty rows");
+    let mut prefix = doc.bytes().as_ref().to_vec();
+    assert_eq!(prefix.pop(), Some(0x80));
+    prefix
+}
+
+fn reference_cell(word: u8) -> Vec<u8> {
+    let mut cell = vec![0x58, 0x20];
+    cell.extend_from_slice(&[word; 32]);
+    cell
+}
+
+fn pair_row(first: u8, second: u8) -> Vec<u8> {
+    let mut row = vec![0x82];
+    row.extend(reference_cell(first));
+    row.extend(reference_cell(second));
+    row
+}
+
+fn with_rows_body(body: &[u8]) -> Vec<u8> {
+    let mut bytes = rows_prefix();
+    bytes.extend_from_slice(body);
+    bytes
+}
+
+#[test]
+/// ´test:integration:rows-shape-before-predicate-and-patch´
+fn rows_shape_before_predicate_and_patch() {
+    use pn_document::{FieldError, ShapeKind};
+    let mut wrong_row = vec![0x81, 0xf4];
+    let mut wrong_count = vec![0x81, 0x81];
+    wrong_count.extend(reference_cell(1));
+    let mut wrong_type = vec![0x81, 0x82, 0xf4];
+    wrong_type.extend(reference_cell(2));
+    let mut wrong_width = vec![0x81, 0x82, 0x58, 0x1f];
+    wrong_width.extend_from_slice(&[1; 31]);
+    wrong_width.extend(reference_cell(2));
+    for (body, row, cell, kind) in [
+        (&mut wrong_row, 0, None, ShapeKind::Type),
+        (&mut wrong_count, 0, None, ShapeKind::Count),
+        (&mut wrong_type, 0, Some(0), ShapeKind::Type),
+        (&mut wrong_width, 0, Some(0), ShapeKind::ByteWidth),
+    ] {
+        let bytes = with_rows_body(body);
+        let Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause))) = RowsDoc::read(&bytes, limits()) else {
+            panic!("expected row shape refusal");
+        };
+        assert_eq!((cause.row, cause.cell, cause.kind), (row, cell, kind));
+    }
+    let mut late = vec![0x83];
+    late.extend(pair_row(1, 2));
+    late.extend(pair_row(1, 3));
+    late.push(0xf4);
+    let mut bytes = with_rows_body(&late);
+    let patch = rows_prefix().len() - 2;
+    bytes[patch] = 1;
+    let mut short_storage = limits();
+    short_storage.typed_bytes = 0;
+    let Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause))) = RowsDoc::read(&bytes, short_storage) else {
+        panic!("late malformed row should precede patch and storage");
+    };
+    assert_eq!((cause.row, cause.kind), (2, ShapeKind::Type));
+    let mut duplicate = vec![0x82];
+    duplicate.extend(pair_row(1, 2));
+    duplicate.extend(pair_row(1, 3));
+    let bytes = with_rows_body(&duplicate);
+    assert!(matches!(
+        RowsDoc::read(&bytes, limits()),
+        Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rule(_)))
+    ));
+}
+
+#[test]
+/// ´test:integration:rows-budget-boundaries´
+fn rows_budget_boundaries() {
+    let pair = vec![([1; 32], [2; 32])];
+    let doc = RowsDoc::try_new(ExampleCase::Base, pair.clone(), limits()).expect("one row");
+    let bytes = doc.bytes();
+    let mut short = limits();
+    short.validation_work = 0;
+    assert!(matches!(
+        RowsDoc::read(bytes.as_ref(), short),
+        Err(pn_envelope::DeclaredReadError::Resource(ResourceFailure::Limit))
+    ));
+    let mut short = limits();
+    short.scratch_bytes = 0;
+    assert!(matches!(
+        RowsDoc::try_new(ExampleCase::Base, pair.clone(), short),
+        Err(pn_envelope::DeclaredConstructError::Fields(
+            pn_document::FieldError::Predicate {
+                cause: PredicateFailure::Resource(ResourceFailure::Limit),
+                ..
+            }
+        ))
+    ));
+    let mut short = limits();
+    short.typed_bytes = 0;
+    assert!(matches!(
+        RowsDoc::read(bytes.as_ref(), short),
+        Err(pn_envelope::DeclaredReadError::Resource(ResourceFailure::Limit))
+    ));
+    let mut short = limits();
+    short.output_bytes = bytes.as_ref().len() - 1;
+    assert!(matches!(
+        RowsDoc::try_new(ExampleCase::Base, pair.clone(), short),
+        Err(pn_envelope::DeclaredConstructError::Resource(ResourceFailure::Limit))
+    ));
+    let mut spare = Vec::with_capacity(16);
+    spare.extend(pair);
+    let mut short = limits();
+    short.typed_bytes = 512;
+    assert!(matches!(
+        RowsDoc::try_new(ExampleCase::Base, spare, short),
+        Err(pn_envelope::DeclaredConstructError::Resource(ResourceFailure::Limit))
+    ));
 }
 
 fn limits() -> InstanceLimits {

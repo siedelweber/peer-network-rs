@@ -1,6 +1,8 @@
 //! Finite field descriptions and checked work for declared documents.
 
 use crate::ResourceFailure;
+use crate::internal::budget::AllocationLedger;
+use crate::rows::Rows;
 use std::fmt;
 
 /// A fixed schema provider could not supply its checked value.
@@ -77,6 +79,26 @@ pub enum FieldPlace {
     Key(u64),
     /// Contiguous position in a declared envelope body array.
     Body(usize),
+    /// The entire value at the envelope's body key.
+    WholeBody,
+}
+
+/// A checked row collection kind admitted by a declaration.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RowCollection {
+    /// A definite array of rows.
+    Arrays,
+}
+
+/// One finite row descriptor emitted by a declaration.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RowSpec {
+    /// The wire collection kind.
+    pub collection: RowCollection,
+    /// Cell kinds in each row's declared order.
+    pub cells: &'static [FieldKind],
 }
 
 /// The finite scalar vocabulary of one-case declarations.
@@ -93,6 +115,8 @@ pub enum FieldKind {
     Text { max_bytes: usize },
     /// A known 32-byte reference word.
     Reference,
+    /// A finite row collection.
+    Rows(&'static RowSpec),
 }
 
 /// One required declared field.
@@ -130,6 +154,8 @@ pub enum FieldValue<'a> {
     Text(&'a str),
     /// Known reference word.
     Reference(&'a [u8; 32]),
+    /// Validated rows borrowed for a predicate.
+    Rows(Rows<'a>),
 }
 
 /// A checked body predicate over named validated fields.
@@ -159,6 +185,8 @@ pub enum PredicateFailure {
     Work,
     /// Nesting allowance exhausted or overflowed.
     Depth,
+    /// Scratch arithmetic, bound or reservation refused.
+    Resource(ResourceFailure),
 }
 
 /// Work and scratch admission shared by every predicate of one operation.
@@ -168,18 +196,75 @@ pub struct PredicateWork {
     limit: usize,
     depth: usize,
     depth_limit: usize,
+    scratch_limit: usize,
+    scratch_requested: usize,
+    ledger: AllocationLedger,
 }
 
 impl PredicateWork {
     /// Start one operation's bounded predicate work.
     #[must_use]
     pub const fn new(limit: usize, depth_limit: usize) -> Self {
+        Self::with_scratch(limit, depth_limit, 0)
+    }
+
+    /// Start one operation with an explicit cumulative scratch allowance.
+    #[must_use]
+    pub const fn with_scratch(limit: usize, depth_limit: usize, scratch_bytes: usize) -> Self {
         Self {
             work: 0,
             limit,
             depth: 0,
             depth_limit,
+            scratch_limit: scratch_bytes,
+            scratch_requested: 0,
+            ledger: AllocationLedger::new(usize::MAX),
         }
+    }
+
+    /// Check the live candidate's required item depth before walking it.
+    ///
+    /// # Errors
+    /// Returns `Limit` when the required depth exceeds the supplied bound.
+    #[doc(hidden)]
+    pub fn admit_item_depth(&self, required: usize) -> Result<(), ResourceFailure> {
+        if required > self.depth_limit {
+            Err(ResourceFailure::Limit)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Share the already charged operation's reservation account with publication.
+    #[doc(hidden)]
+    pub fn ledger(&mut self) -> &mut AllocationLedger {
+        &mut self.ledger
+    }
+
+    /// Admit a later writer-frame request to the same scratch allowance.
+    ///
+    /// # Errors
+    /// Returns Representation on overflow or Limit when scratch is exhausted.
+    #[doc(hidden)]
+    pub fn admit_scratch_bytes(&mut self, bytes: usize) -> Result<(), ResourceFailure> {
+        let next = self
+            .scratch_requested
+            .checked_add(bytes)
+            .ok_or(ResourceFailure::Representation)?;
+        if next > self.scratch_limit {
+            return Err(ResourceFailure::Limit);
+        }
+        self.scratch_requested = next;
+        Ok(())
+    }
+
+    pub(crate) fn reserve_scratch<T>(&mut self, target: &mut Vec<T>, count: usize) -> Result<(), ResourceFailure> {
+        let bytes = count
+            .checked_mul(std::mem::size_of::<T>())
+            .ok_or(ResourceFailure::Representation)?;
+        self.admit_scratch_bytes(bytes)?;
+        self.ledger.reserve(target, count)?;
+        Ok(())
     }
 
     /// Debit deterministic inspection work.
@@ -254,6 +339,31 @@ pub struct ShapeCause {
     pub kind: ShapeKind,
 }
 
+/// A refused row cell or row shape at its received position.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RowCause {
+    /// Declaration-order field index.
+    pub field: usize,
+    /// Row index in authored order.
+    pub row: usize,
+    /// Cell index, when the refusal is within a row.
+    pub cell: Option<usize>,
+    /// Received head offset, absent for a typed candidate.
+    pub offset: Option<usize>,
+    /// The refused shape.
+    pub kind: ShapeKind,
+}
+
+/// A row shape or the work needed to establish it refused.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RowCheckError {
+    /// A row or cell did not match its descriptor.
+    Fields(FieldError),
+    /// Validation could not finish within admitted resources.
+    Resource(ResourceFailure),
+}
+
 /// A labelled predicate's refusal location.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RuleCause {
@@ -269,6 +379,8 @@ pub struct RuleCause {
 pub enum FieldError {
     /// A field's shape or bound refused.
     Shape(ShapeCause),
+    /// A row or its cell disagreed with the declared shape.
+    Rows(RowCause),
     /// A predicate returned false.
     Rule(RuleCause),
     /// A predicate could not finish within its allowance.

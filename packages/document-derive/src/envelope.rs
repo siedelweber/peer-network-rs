@@ -1,6 +1,6 @@
 //! One fixed stamped envelope over a declared structural body.
 
-use crate::document::{Member, parse_member};
+use crate::document::{Kind, Member, parse_member, parse_rule};
 use proc_macro2::{Span, TokenStream};
 use syn::ext::IdentExt;
 use syn::punctuated::Punctuated;
@@ -132,7 +132,20 @@ pub(super) fn expand(args: TokenStream, item: TokenStream) -> TokenStream {
 
 fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStream> {
     let settings = settings(args)?;
-    let input: ItemStruct = syn::parse2(item)?;
+    let mut input: ItemStruct = syn::parse2(item)?;
+    let mut rule_attrs = Vec::new();
+    input.attrs.retain(|attr| {
+        if attr.path().is_ident("body_rule") {
+            rule_attrs.push(attr.clone());
+            false
+        } else {
+            true
+        }
+    });
+    if rule_attrs.len() > 1 {
+        return Err(syn::Error::new_spanned(&input, "envelope repeats body_rule"));
+    }
+    let rule = rule_attrs.first().map(parse_rule).transpose()?;
     if !input.generics.params.is_empty() || input.generics.where_clause.is_some() {
         return Err(syn::Error::new_spanned(
             &input.generics,
@@ -165,6 +178,29 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
     if members.is_empty() {
         return Err(syn::Error::new_spanned(&input, "envelope body requires at least one field"));
     }
+    let has_rows = members.iter().any(|member| matches!(member.kind, Kind::Rows));
+    if has_rows {
+        if members.len() != 1 || !matches!(members[0].kind, Kind::Rows) {
+            return Err(syn::Error::new_spanned(
+                &input,
+                "document whole body rows cannot coexist with positional fields",
+            ));
+        }
+        let Some(rule_ref) = &rule else {
+            return Err(syn::Error::new_spanned(&input, "document rows require body_rule"));
+        };
+        if rule_ref.fields.len() != 1 || rule_ref.fields[0] != members[0].ident {
+            return Err(syn::Error::new_spanned(
+                &input,
+                "document rows body_rule must name the sole rows field",
+            ));
+        }
+    } else if rule.is_some() {
+        return Err(syn::Error::new_spanned(
+            &input,
+            "envelope body_rule requires complete body rows",
+        ));
+    }
     for (index, member) in members.iter().enumerate() {
         if settings.name_role.is_some() && matches!(member.ident.unraw().to_string().as_str(), "name" | "__pn_name") {
             return Err(syn::Error::new_spanned(
@@ -172,8 +208,9 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
                 format!("envelope field name {} is reserved", member.ident),
             ));
         }
-        if member.place
-            != u64::try_from(index).map_err(|_| syn::Error::new_spanned(&member.field, "body position exceeds u64"))?
+        if !has_rows
+            && member.place
+                != u64::try_from(index).map_err(|_| syn::Error::new_spanned(&member.field, "body position exceeds u64"))?
         {
             return Err(syn::Error::new_spanned(
                 &member.field,
@@ -181,13 +218,65 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
             ));
         }
     }
-    Ok(crate::document::expand_envelope_checked(settings, input, members))
+    Ok(crate::document::expand_envelope_checked(settings, input, members, rule))
 }
 
 #[cfg(test)]
 mod tests {
     use super::expand_checked;
     use quote::{format_ident, quote};
+
+    #[test]
+    /// ´test:unit:rows-declaration-errors´
+    fn rows_declaration_errors() {
+        let args = quote!(
+            owner = "ENVELOPE",
+            namespace = ExampleNamespace,
+            major = 0,
+            cases = CASES,
+            schemas = SCHEMAS,
+            case_type = ExampleCase,
+            operation = ExampleOperation,
+            assignment = assignment,
+            evidence = EVIDENCE
+        );
+        let invalid = [
+            quote!(
+                #[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = distinct_first)]
+                struct Bad {
+                    #[field(body, body = 0, rows(arrays, cells(reference, reference)))]
+                    pairs: Vec<([u8; 32], [u8; 32])>,
+                }
+            ),
+            quote!(
+                #[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = distinct_first)]
+                struct Bad {
+                    #[field(body, rows(arrays, cells(reference, reference)))]
+                    pairs: Vec<([u8; 32], [u8; 32])>,
+                    #[field(body, rows(arrays, cells(reference, reference)))]
+                    more: Vec<([u8; 32], [u8; 32])>,
+                }
+            ),
+            quote!(
+                #[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = distinct_first)]
+                struct Bad {
+                    #[field(body, rows(arrays, cells(reference, reference)))]
+                    pairs: Vec<([u8; 31], [u8; 32])>,
+                }
+            ),
+            quote!(
+                #[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = distinct_first)]
+                struct Bad {
+                    #[field(body, rows(map, cells(reference, reference)))]
+                    pairs: Vec<([u8; 32], [u8; 32])>,
+                }
+            ),
+        ];
+        for item in invalid {
+            let error = expand_checked(args.clone(), item).expect_err("unsupported row declaration");
+            assert!(error.to_string().contains("document"), "{error}");
+        }
+    }
 
     #[test]
     /// ´test:unit:envelope-seal-calls-follow-admission´

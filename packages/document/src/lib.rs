@@ -17,12 +17,13 @@ mod evidence;
 pub mod internal;
 mod name;
 mod publication;
+mod rows;
 #[cfg(feature = "derive")]
 mod wire;
 
 pub use binding::{
-    BodyRule, ConstructError, FieldError, FieldValue, InstanceLimits, PredicateFailure, PredicateWork, RuleCause, ShapeCause,
-    ShapeKind, StructuralReadError,
+    BodyRule, ConstructError, FieldError, FieldValue, InstanceLimits, PredicateFailure, PredicateWork, RowCause, RowCollection,
+    RowSpec, RuleCause, ShapeCause, ShapeKind, StructuralReadError,
 };
 pub use evaluation::{MismatchKind, PrepareError, PreparedTheory, RegexpError};
 pub use internal::budget::ResourceFailure;
@@ -165,11 +166,14 @@ pub use name::{Name, NameRole};
 /// ```
 pub use pn_document_derive::document;
 pub use publication::ByteLease;
+pub use rows::Rows;
 
 /// Expansion support shared by the declared document attribute.
 #[doc(hidden)]
 pub mod __private {
-    pub use crate::binding::{BindingSpec, FieldKind, FieldPlace, FieldSpec, SchemaEvidenceError};
+    pub use crate::binding::{
+        BindingSpec, BodyRule, FieldKind, FieldPlace, FieldSpec, RowCheckError, RowCollection, RowSpec, SchemaEvidenceError,
+    };
     pub use crate::declaration::{borrow_boolean, borrow_bytes, borrow_reference, borrow_text, borrow_unsigned, validate_field};
     #[cfg(debug_assertions)]
     pub use crate::evidence::{
@@ -180,6 +184,7 @@ pub mod __private {
         MapContribution, Publication, PublicationPlan, PublicationWriteError, ScalarContribution, complete_extent,
         reservation_present, shared_owner_size, writer_succeeded,
     };
+    pub use crate::rows::{borrowed_reference_pairs, checked_reference_pairs, materialize_reference_pairs};
     #[cfg(feature = "derive")]
     pub use crate::wire::BytesWire;
     pub use pn_cbor_serde;

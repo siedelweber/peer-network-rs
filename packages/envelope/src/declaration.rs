@@ -123,6 +123,35 @@ pub fn declared_header<'a>(
     major: u64,
     minor: u64,
 ) -> Result<DeclaredHeader<'a>, DeclaredReadError> {
+    declared_header_inner(root, namespace, major, minor, None)
+}
+
+/// Select a header with traversal charged to the current validation operation.
+///
+/// # Errors
+/// Returns the first resource, header or pair refusal.
+#[doc(hidden)]
+pub fn declared_header_with_work<'a>(
+    root: ItemCursor<'a>,
+    namespace: &str,
+    major: u64,
+    minor: u64,
+    work: &mut pn_document::PredicateWork,
+) -> Result<DeclaredHeader<'a>, DeclaredReadError> {
+    declared_header_inner(root, namespace, major, minor, Some(work))
+}
+
+fn declared_header_inner<'a>(
+    root: ItemCursor<'a>,
+    namespace: &str,
+    major: u64,
+    minor: u64,
+    mut work: Option<&mut pn_document::PredicateWork>,
+) -> Result<DeclaredHeader<'a>, DeclaredReadError> {
+    if let Some(meter) = work.as_deref_mut() {
+        let (start, end) = root.range();
+        meter.charge_field(end - start)?;
+    }
     let head = root
         .head()
         .unwrap_or_else(|_| unreachable!("complete canonical validation gave the root a readable head"));
@@ -181,6 +210,10 @@ pub fn declared_header<'a>(
         .unwrap_or_else(|_| unreachable!("validated version item has a readable head"));
     if version_head.major != 4 || version_head.argument != 3 {
         return Err(DeclaredReadError::Header(HeaderFault::Version));
+    }
+    if let Some(meter) = work {
+        let (start, end) = version_value.range();
+        meter.charge_field(end - start)?;
     }
     let mut parts = version_value
         .children()

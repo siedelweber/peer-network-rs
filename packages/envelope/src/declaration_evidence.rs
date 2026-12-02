@@ -83,11 +83,12 @@ fn parse_stamp(arguments: &[String]) -> Option<Version> {
     Some(Version::new(decimal(major)?, decimal(minor)?, decimal(patch)?))
 }
 
-fn header(schema: &pn_cddl_serde::Schema) -> Result<(String, Version), EnvelopeEvidenceFailure> {
+fn header(schema: &pn_cddl_serde::Schema, rules: &[pn_document::BodyRule]) -> Result<(String, Version), EnvelopeEvidenceFailure> {
     let mut marker = false;
     let mut namespace = None;
     let mut stamp = None;
     let mut last_rule = None;
+    let mut rule_index = 0;
     let mut next_directive = 0;
     for comment in schema.comments() {
         let CommentValue::Directive { name, arguments } = &comment.value else {
@@ -120,7 +121,11 @@ fn header(schema: &pn_cddl_serde::Schema) -> Result<(String, Version), EnvelopeE
                     && arguments.len() == 1
                     && last_rule.as_ref().is_none_or(|last: &String| last < &arguments[0]) =>
             {
+                if rules.get(rule_index).is_none_or(|rule| rule.label != arguments[0]) {
+                    return Err(EnvelopeEvidenceFailure::RuleAssociation);
+                }
                 last_rule = Some(arguments[0].clone());
+                rule_index += 1;
             }
             "@pn-instance-rule" => return Err(EnvelopeEvidenceFailure::RuleAssociation),
             "@pn-envelope" | "@pn-namespace" | "@pn-version" => return Err(EnvelopeEvidenceFailure::BadDirective),
@@ -130,7 +135,7 @@ fn header(schema: &pn_cddl_serde::Schema) -> Result<(String, Version), EnvelopeE
     if !marker {
         return Err(EnvelopeEvidenceFailure::MissingHeader);
     }
-    if last_rule.is_some() {
+    if rule_index != rules.len() {
         return Err(EnvelopeEvidenceFailure::RuleAssociation);
     }
     Ok((
@@ -160,7 +165,7 @@ fn collect<C: Copy + Eq, O: Operation<C>>(
         return Err(EnvelopeEvidenceFailure::Operation);
     }
     let schema = (schemas[0].schema)().map_err(|_| EnvelopeEvidenceFailure::SchemaProvider)?;
-    let (found_namespace, found_stamp) = header(schema)?;
+    let (found_namespace, found_stamp) = header(schema, spec.rules)?;
     if found_namespace != namespace.as_str() {
         return Err(EnvelopeEvidenceFailure::Namespace);
     }

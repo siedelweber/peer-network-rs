@@ -1,14 +1,14 @@
 //! Debug-only evidence for a fixed one-case declaration.
 
 use crate::binding::SchemaEvidenceError;
-use crate::binding::{BindingSpec, FieldKind, FieldPlace, InstanceLimits};
+use crate::binding::{BindingSpec, FieldKind, FieldPlace, InstanceLimits, RowCollection};
 use crate::evaluation::borrowed::{EvalWorkspace, ShapeFailure, prepare_borrowed, satisfies_view, size_bounds, unsigned_literal};
 use crate::evaluation::{PreparedTheory, prepare_syntax};
 use crate::internal::budget::AllocationLedger;
 use crate::internal::limits::{EvalLimits, EvalUsage, ReadLimits};
 use pn_cbor_serde::decode::{CanonicalUsage, view::validate_view};
 use pn_cbor_serde::{Profile, Repr};
-use pn_cddl_serde::ast::{self, GroupEntryKind, Operator, RuleBody, Type2Kind};
+use pn_cddl_serde::ast::{self, GroupEntryKind, OccurKind, Operator, RuleBody, Type2Kind};
 use pn_cddl_serde::{CommentValue, RuleTable, Schema, parse, resolve};
 #[cfg(test)]
 use std::fmt;
@@ -153,6 +153,7 @@ fn field_corresponds(value: &ast::Type, kind: FieldKind) -> Option<bool> {
             let (low, high) = size_bounds(&operation.operand)?;
             Some(low == 0 && high == max_bytes as u64)
         }
+        FieldKind::Rows(_) => None,
     }
 }
 
@@ -178,14 +179,62 @@ fn field_corresponds_resolved(value: &ast::Type, kind: FieldKind, rules: &RuleTa
     field_corresponds_resolved(next, kind, rules, depth - 1)
 }
 
+fn row_body_corresponds(
+    row_spec: &crate::binding::RowSpec,
+    array: &ast::GroupChoice,
+    schema: &Schema,
+    depth: usize,
+) -> Result<bool, EvidenceFailure> {
+    if row_spec.collection != RowCollection::Arrays || row_spec.cells != [FieldKind::Reference, FieldKind::Reference] {
+        return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+    }
+    let [entry] = array.entries.as_slice() else { return Ok(false) };
+    let Some(occur) = &entry.occur else { return Ok(false) };
+    if !matches!(occur.kind, OccurKind::Bounded { min: None, max: None }) {
+        return Ok(false);
+    }
+    let GroupEntryKind::Member { value, .. } = &entry.kind else {
+        return Ok(false);
+    };
+    let [value] = value.choices.as_slice() else { return Ok(false) };
+    let Type2Kind::Array(pair) = &value.target.kind else {
+        return Ok(false);
+    };
+    let [pair] = pair.choices.as_slice() else { return Ok(false) };
+    let [first, second] = pair.entries.as_slice() else {
+        return Ok(false);
+    };
+    for cell in [first, second] {
+        if cell.occur.is_some() {
+            return Ok(false);
+        }
+        let GroupEntryKind::Member { value, .. } = &cell.kind else {
+            return Ok(false);
+        };
+        if field_corresponds_resolved(value, FieldKind::Reference, schema.shape().rules(), depth) != Some(true) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 fn envelope_body_corresponds(spec: &BindingSpec, schema: &Schema, limit: usize) -> Result<bool, EvidenceFailure> {
     if spec.repr != Repr::Array || spec.fields.is_empty() {
         return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
     }
     let mut work = 0;
+    let rows = matches!(
+        spec.fields,
+        [crate::binding::FieldSpec {
+            place: FieldPlace::WholeBody,
+            kind: FieldKind::Rows(_)
+        }]
+    );
     for (index, field) in spec.fields.iter().enumerate() {
         charge(&mut work, limit)?;
-        if field.place != FieldPlace::Body(index) || matches!(field.kind, FieldKind::Unsigned { min, max } if min > max) {
+        if (!rows && field.place != FieldPlace::Body(index))
+            || matches!(field.kind, FieldKind::Unsigned { min, max } if min > max)
+        {
             return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
         }
     }
@@ -225,6 +274,12 @@ fn envelope_body_corresponds(spec: &BindingSpec, schema: &Schema, limit: usize) 
     let [array] = array.choices.as_slice() else {
         return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
     };
+    if rows {
+        let FieldKind::Rows(row_spec) = spec.fields[0].kind else {
+            return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+        };
+        return row_body_corresponds(row_spec, array, schema, limit.saturating_sub(work));
+    }
     if array.entries.len() != spec.fields.len() {
         return Ok(false);
     }
@@ -588,7 +643,107 @@ pub fn assert_fixed_membership(bytes: &[u8], limits: &InstanceLimits, cell: &Evi
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::binding::{FieldKind, FieldPlace, FieldSpec};
+    use crate::binding::{FieldKind, FieldPlace, FieldSpec, RowCollection, RowSpec};
+
+    /// ´test:unit:rows-correspondence´
+    #[test]
+    fn rows_correspondence() {
+        static CELLS: [FieldKind; 2] = [FieldKind::Reference, FieldKind::Reference];
+        static ROW: RowSpec = RowSpec {
+            collection: RowCollection::Arrays,
+            cells: &CELLS,
+        };
+        static MOVED_FIELDS: [FieldSpec; 1] = [FieldSpec {
+            place: FieldPlace::Body(0),
+            kind: FieldKind::Rows(&ROW),
+        }];
+        static FIELDS: [FieldSpec; 1] = [FieldSpec {
+            place: FieldPlace::WholeBody,
+            kind: FieldKind::Rows(&ROW),
+        }];
+        static RULES: [crate::binding::BodyRule; 1] = [crate::binding::BodyRule {
+            label: "rule:identity:common-document-reading",
+            fields: &[0],
+        }];
+        let spec = BindingSpec {
+            fields: &FIELDS,
+            rules: &RULES,
+            repr: Repr::Array,
+        };
+        let limits = SchemaLimits {
+            source_bytes: 4096,
+            output_bytes: 4096,
+            allocation_bytes: 4 * 1024 * 1024,
+            work: 4096,
+            depth: 16,
+        };
+        let parse = |text| {
+            parse_schema(text, limits)
+                .expect("row schema syntax")
+                .into_builder(limits)
+                .expect("row schema builder")
+                .finish()
+                .expect("row schema resolves")
+        };
+        let source = "; @pn-envelope 1\n; @pn-namespace \"com.example\"\n; @pn-version 0 0 0\n; @pn-instance-rule rule:identity:common-document-reading\nroot = {0 => \"com.example\", 1 => [0, 0, uint], 2 => [* [first, second]]}\nfirst = bstr .size 32\nsecond = bstr .size 32\n";
+        let schema = parse(source);
+        assert!(envelope_body_corresponds(&spec, &schema, 4096).expect("finite rows"));
+        let bad_arity = parse(&source.replace("[* [first, second]]", "[* [first]]"));
+        assert!(!envelope_body_corresponds(&spec, &bad_arity, 4096).expect("finite mismatch"));
+        let moved = BindingSpec {
+            fields: &MOVED_FIELDS,
+            rules: &RULES,
+            repr: Repr::Array,
+        };
+        assert!(envelope_body_corresponds(&moved, &schema, 4096).is_err());
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "inv:xchg:declaration-correspondence: fixed evidence incomplete: Mismatch")]
+    /// ´test:unit:rows-correspondence-assertion-mutant´
+    fn rows_correspondence_assertion_mutant() {
+        static CELLS: [FieldKind; 2] = [FieldKind::Reference, FieldKind::Reference];
+        static ROW: RowSpec = RowSpec {
+            collection: RowCollection::Arrays,
+            cells: &CELLS,
+        };
+        static FIELDS: [FieldSpec; 1] = [FieldSpec {
+            place: FieldPlace::WholeBody,
+            kind: FieldKind::Rows(&ROW),
+        }];
+        let schema_limits = SchemaLimits {
+            source_bytes: 4096,
+            output_bytes: 4096,
+            allocation_bytes: 4 * 1024 * 1024,
+            work: 4096,
+            depth: 16,
+        };
+        let schema = parse_schema(
+            "; @pn-envelope 1\n; @pn-namespace \"com.example\"\n; @pn-version 0 0 0\nroot = {0 => \"com.example\", 1 => [0, 0, uint], 2 => [* [first]]}\nfirst = bstr .size 32\n",
+            schema_limits,
+        )
+        .expect("mutant syntax")
+        .into_builder(schema_limits)
+        .expect("mutant builder")
+        .finish()
+        .expect("mutant resolves");
+        let spec = BindingSpec {
+            fields: &FIELDS,
+            rules: &[],
+            repr: Repr::Array,
+        };
+        let result = inspect_envelope_binding(
+            &spec,
+            &Profile::new(Mode::Canonical, Repr::Array, NonePolicy::Explicit),
+            &schema,
+            &limits(),
+            "com.example",
+            0,
+            0,
+        );
+        assert_fixed_evidence(&result);
+    }
     use crate::internal::limits::{EvalLimits, SchemaLimits as EvidenceSchemaLimits};
     use pn_cbor_serde::{Mode, NonePolicy};
     use pn_cddl_serde::{SchemaLimits, parse_schema};

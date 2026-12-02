@@ -53,7 +53,9 @@ pub use version::{Coordinate, Version};
 /// Expansion support for the declaration in a family crate.
 #[doc(hidden)]
 pub mod __private {
-    pub use crate::declaration::{DeclaredHeader, advance_declared, declared_header, declared_pair_accepts, exact_stamp};
+    pub use crate::declaration::{
+        DeclaredHeader, advance_declared, declared_header, declared_header_with_work, declared_pair_accepts, exact_stamp,
+    };
     #[cfg(debug_assertions)]
     pub use crate::declaration::{assert_declared_pair, assert_exact_stamp};
     #[cfg(debug_assertions)]
@@ -67,15 +69,17 @@ pub mod __private {
     #[cfg(feature = "derive")]
     pub use pn_document::__private::serde;
     pub use pn_document::__private::{
-        BindingSpec, FieldKind, FieldPlace, FieldSpec, Publication, PublicationPlan, PublicationWriteError, ScalarContribution,
-        borrow_boolean, borrow_bytes, borrow_reference, borrow_text, borrow_unsigned, complete_extent, reservation_present,
+        BindingSpec, BodyRule, FieldKind, FieldPlace, FieldSpec, Publication, PublicationPlan, PublicationWriteError,
+        RowCheckError, ScalarContribution, borrow_boolean, borrow_bytes, borrow_reference, borrow_text, borrow_unsigned,
+        borrowed_reference_pairs, checked_reference_pairs, complete_extent, materialize_reference_pairs, reservation_present,
         shared_owner_size, validate_field, writer_succeeded,
     };
     #[cfg(feature = "naming")]
     pub use pn_document::NameCell;
     pub use pn_document::internal::limits::ReadLimits;
     pub use pn_document::{
-        ByteLease, FieldError, FieldValue, InstanceLimits, PredicateWork, ResourceFailure, ShapeCause, ShapeKind,
+        ByteLease, FieldError, FieldValue, InstanceLimits, PredicateFailure, PredicateWork, ResourceFailure, RuleCause,
+        ShapeCause, ShapeKind,
     };
     pub use tracing;
 }

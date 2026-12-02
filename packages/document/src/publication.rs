@@ -261,6 +261,57 @@ impl PublicationPlan {
         })
     }
 
+    /// Derive the complete three-key envelope whose body is an array of reference pairs.
+    ///
+    /// # Errors
+    /// Returns a representation or class-limit refusal before any reservation.
+    #[doc(hidden)]
+    pub fn derive_envelope_rows(
+        namespace_bytes: usize,
+        stamp: [u64; 3],
+        rows: usize,
+        typed: usize,
+        limits: &InstanceLimits,
+    ) -> Result<Self, ResourceFailure> {
+        let row_count = u64::try_from(rows).map_err(|_| ResourceFailure::Representation)?;
+        let row_bytes = rows.checked_mul(69).ok_or(ResourceFailure::Representation)?;
+        let mut output = checked_add(head_width(3), 3)?;
+        output = checked_add(output, value_width(ScalarContribution::Text(namespace_bytes))?)?;
+        output = checked_add(output, head_width(3))?;
+        for component in stamp {
+            output = checked_add(output, head_width(component))?;
+        }
+        output = checked_add(output, head_width(row_count))?;
+        output = checked_add(output, row_bytes)?;
+        let items = checked_add(10, rows.checked_mul(3).ok_or(ResourceFailure::Representation)?)?;
+        let frames = 3;
+        let depth = if rows == 0 { 3 } else { 4 };
+        let work = checked_add(output, items)?;
+        let typed_with_owner = checked_add(typed, SHARED_OWNER_SIZE)?;
+        if output > limits.output_bytes
+            || output > limits.codec.bytes
+            || items > limits.codec.items
+            || frames > limits.codec.scratch
+            || depth > limits.codec.depth
+            || depth > limits.depth
+            || work > limits.codec.work
+            || std::mem::size_of::<Frame>()
+                .checked_mul(frames)
+                .ok_or(ResourceFailure::Representation)?
+                > limits.scratch_bytes
+            || typed_with_owner > limits.typed_bytes
+        {
+            return Err(ResourceFailure::Limit);
+        }
+        Ok(Self {
+            output,
+            items,
+            frames,
+            work,
+            depth,
+        })
+    }
+
     const fn codec_limits(self) -> pn_cbor_serde::Limits {
         pn_cbor_serde::Limits {
             bytes: self.output,
@@ -275,6 +326,17 @@ impl PublicationPlan {
     #[must_use]
     pub const fn output(self) -> usize {
         self.output
+    }
+
+    /// Writer-frame bytes requested by this plan.
+    ///
+    /// # Errors
+    /// Returns Representation if the count cannot fit the target address space.
+    #[doc(hidden)]
+    pub fn frame_bytes(self) -> Result<usize, ResourceFailure> {
+        self.frames
+            .checked_mul(std::mem::size_of::<Frame>())
+            .ok_or(ResourceFailure::Representation)
     }
 }
 
@@ -354,13 +416,22 @@ impl Publication {
     )]
     pub fn reserve(plan: PublicationPlan) -> Result<Self, ResourceFailure> {
         let mut ledger = AllocationLedger::new(usize::MAX);
+        Self::reserve_in(plan, &mut ledger)
+    }
+
+    /// Reserve through the current validation operation's cumulative account.
+    ///
+    /// # Errors
+    /// Returns an allocation refusal when the admitted storage cannot be reserved.
+    #[doc(hidden)]
+    pub fn reserve_in(plan: PublicationPlan, ledger: &mut AllocationLedger) -> Result<Self, ResourceFailure> {
         let mut bytes = Vec::new();
-        admitted_reservation(ledger.reserve(&mut bytes, plan.output))?;
+        ledger.reserve(&mut bytes, plan.output)?;
         bytes.resize(plan.output, 0);
         let mut frames = Vec::new();
-        admitted_reservation(ledger.reserve(&mut frames, plan.frames))?;
+        ledger.reserve(&mut frames, plan.frames)?;
         frames.resize(plan.frames, Frame::empty());
-        admitted_reservation(ledger.admit_shared(SHARED_OWNER_SIZE))?;
+        ledger.admit_shared(SHARED_OWNER_SIZE)?;
         Ok(Self {
             plan,
             result: OnceLock::new(),
@@ -383,6 +454,22 @@ impl Publication {
         limits: &InstanceLimits,
         materialize: impl FnOnce(&mut AllocationLedger) -> Result<T, E>,
     ) -> Result<(Self, T), E> {
+        let mut ledger = AllocationLedger::new(usize::MAX);
+        Self::retained_with_in(bytes, typed, limits, &mut ledger, materialize)
+    }
+
+    /// Retain accepted input through the current validation operation's account.
+    ///
+    /// # Errors
+    /// Returns a typed-storage, output or allocation refusal before publication.
+    #[doc(hidden)]
+    pub fn retained_with_in<T, E: From<ResourceFailure>>(
+        bytes: &[u8],
+        typed: usize,
+        limits: &InstanceLimits,
+        ledger: &mut AllocationLedger,
+        materialize: impl FnOnce(&mut AllocationLedger) -> Result<T, E>,
+    ) -> Result<(Self, T), E> {
         if bytes.len() > limits.output_bytes {
             return Err(ResourceFailure::Limit.into());
         }
@@ -390,12 +477,11 @@ impl Publication {
         if typed_with_owner > limits.typed_bytes {
             return Err(ResourceFailure::Limit.into());
         }
-        let mut ledger = AllocationLedger::new(usize::MAX);
         admitted_reservation(ledger.admit_shared(SHARED_OWNER_SIZE))?;
         let mut retained = Vec::new();
         admitted_reservation(ledger.reserve(&mut retained, bytes.len()))?;
         retained.extend_from_slice(bytes);
-        let fields = materialize(&mut ledger)?;
+        let fields = materialize(ledger)?;
         let lease = ByteLease(Arc::new(retained));
         Ok((
             Self {
@@ -496,6 +582,40 @@ impl Publication {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ´test:unit:rows-writer-plan´
+    #[test]
+    fn rows_writer_plan() {
+        let limits = InstanceLimits::new(
+            20_000,
+            20_000,
+            20_000,
+            20_000,
+            20_000,
+            1_000_000,
+            16,
+            pn_cbor_serde::Limits {
+                bytes: 20_000,
+                items: 1_000,
+                depth: 16,
+                scratch: 16,
+                work: 30_000,
+            },
+        );
+        for (rows, bytes) in [(0, 43), (1, 112), (23, 1_630), (24, 1_700), (255, 17_639), (256, 17_709)] {
+            let plan = PublicationPlan::derive_envelope_rows(32, [0, 0, 0], rows, 0, &limits).expect("row plan");
+            assert_eq!(plan.output(), bytes, "rows={rows}");
+            assert_eq!(plan.items, 10 + 3 * rows);
+            assert_eq!(plan.frames, 3);
+            assert_eq!(plan.depth, if rows == 0 { 3 } else { 4 });
+            let mut short = limits;
+            short.codec.items = plan.items - 1;
+            assert!(matches!(
+                PublicationPlan::derive_envelope_rows(32, [0, 0, 0], rows, 0, &short),
+                Err(ResourceFailure::Limit)
+            ));
+        }
+    }
 
     fn plan() -> PublicationPlan {
         PublicationPlan::derive(
