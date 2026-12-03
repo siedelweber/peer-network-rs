@@ -816,6 +816,7 @@ fn byte_map_aliased_body_correspondence() {
             .output()
             .expect("isolated aliased map child");
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
         return;
     }
     let entries = byte_map_entries(2);
@@ -967,6 +968,7 @@ fn byte_map_heads_and_holds() {
             .output()
             .expect("isolated map Holds child");
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
         return;
     }
     for (count, size) in [
@@ -1422,6 +1424,7 @@ fn byte_map_evaluator_boundary() {
             .output()
             .expect("isolated evaluator child");
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
         return;
     }
     let doc = ByteMapDoc::try_new(ExampleCase::Base, byte_map_entries(1024), byte_map_limits()).expect("large map");
@@ -1819,6 +1822,7 @@ fn membership_usage_holds() {
             .output()
             .expect("isolated membership child");
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
         return;
     }
     let captured = MembershipCapture(Arc::new(Mutex::new(Vec::new())));
