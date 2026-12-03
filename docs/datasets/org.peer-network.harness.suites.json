@@ -79,7 +79,7 @@
       "name": "api"
     },
     {
-      "contract": "settled burns, grants, quotas and recovery; fixed marker policy, recognized lineage and accepted-set bounds, single-count destruction snapshots and dimensioned cost evidence",
+      "contract": "earlier local development-chain design: settled burns, grants, quotas and recovery; fixed marker policy, recognized lineage and accepted-set bounds, single-count destruction snapshots and dimensioned cost evidence",
       "first_bite": 2,
       "implementations": "mock and Elements plus PostgreSQL",
       "name": "devnet"

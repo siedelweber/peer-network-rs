@@ -190,11 +190,11 @@
     },
     {
       "category": "hold",
-      "evidence": "after finite descriptor witnesses: durable spent-output admission and all-writer crash/cancel matrix around signing/broadcast, no duplicate confirmation, complete descriptor discovery and uncertain quota retention",
+      "evidence": "after finite descriptor witnesses: durable spent-output admission and all-writer crash/cancel matrix around signing/broadcast, no duplicate confirmation, complete descriptor discovery and, in the earlier local development-chain design, uncertain quota retention",
       "hold": "open:design:harness-evidence",
       "name": "8-h",
       "owner": "lane/design",
-      "scope": "wallet recovery and grants"
+      "scope": "wallet recovery; grants only in the earlier local development-chain design"
     },
     {
       "category": "hold",

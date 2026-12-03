@@ -77,7 +77,7 @@ contract = "native CBOR, exact bytes, limits and outcomes"
 name = "devnet"
 first_bite = 2
 implementations = "mock and Elements plus PostgreSQL"
-contract = "settled burns, grants, quotas and recovery; fixed marker policy, recognized lineage and accepted-set bounds, single-count destruction snapshots and dimensioned cost evidence"
+contract = "earlier local development-chain design: settled burns, grants, quotas and recovery; fixed marker policy, recognized lineage and accepted-set bounds, single-count destruction snapshots and dimensioned cost evidence"
 
 [[rows]]
 name = "client"

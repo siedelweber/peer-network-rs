@@ -1148,7 +1148,7 @@
     },
     {
       "cases": [],
-      "contract": "settled burns, grants, quotas and recovery",
+      "contract": "earlier local development-chain design: settled burns, grants, quotas and recovery",
       "implementation": "",
       "kind": "suite",
       "name": "planned-devnet",

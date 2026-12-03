@@ -5,4 +5,4 @@ tier = "service"
 implementation = ""
 cases = []
 reason = "contract not implemented; first contributing domain bite 2"
-contract = "settled burns, grants, quotas and recovery"
+contract = "earlier local development-chain design: settled burns, grants, quotas and recovery"

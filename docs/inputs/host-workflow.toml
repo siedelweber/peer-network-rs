@@ -187,8 +187,8 @@ hold = "open:devnet:spending-rpc-identity"
 name = "8-h"
 category = "hold"
 owner = "lane/design"
-scope = "wallet recovery and grants"
-evidence = "after finite descriptor witnesses: durable spent-output admission and all-writer crash/cancel matrix around signing/broadcast, no duplicate confirmation, complete descriptor discovery and uncertain quota retention"
+scope = "wallet recovery; grants only in the earlier local development-chain design"
+evidence = "after finite descriptor witnesses: durable spent-output admission and all-writer crash/cancel matrix around signing/broadcast, no duplicate confirmation, complete descriptor discovery and, in the earlier local development-chain design, uncertain quota retention"
 hold = "open:design:harness-evidence"
 
 [[rows]]
