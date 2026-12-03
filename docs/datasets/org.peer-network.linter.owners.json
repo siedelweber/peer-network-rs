@@ -420,6 +420,18 @@
         {
           "owner": "ACTAUTH",
           "target": "DOCMODEL"
+        },
+        {
+          "owner": "ACTAUTH",
+          "target": "HASH"
+        },
+        {
+          "owner": "HOST",
+          "target": "DOMAIN"
+        },
+        {
+          "owner": "HOST",
+          "target": "DOCMODEL"
         }
       ],
       "name": "declaration",

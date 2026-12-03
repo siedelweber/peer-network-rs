@@ -17,7 +17,7 @@ fn take() -> Vec<Stage> {
 pub(crate) fn context_unavailable() -> bool {
     CONTEXT_UNAVAILABLE.with(std::cell::Cell::get)
 }
-fn set_context_unavailable(value: bool) {
+pub(crate) fn set_context_unavailable(value: bool) {
     CONTEXT_UNAVAILABLE.with(|cell| cell.set(value));
 }
 fn hex(text: &str) -> Vec<u8> {

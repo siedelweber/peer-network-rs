@@ -21,6 +21,8 @@ metrics.workspace = true
 pn-records = { path = "../records" }
 pn-act-profile = { path = "../act-profile" }
 pn-act-authentication = { path = "../act-authentication" }
+pn-domain-types.workspace = true
+pn-document.workspace = true
 pn-interchange = { path = "../interchange" }
 pn-epoch = { path = "../epoch" }
 secrecy.workspace = true

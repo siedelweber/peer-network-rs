@@ -53,6 +53,28 @@
     {
       "allocator": "repository maintainers for the centralized test deployment",
       "category": "allocation",
+      "major": 0,
+      "minor": 0,
+      "name": "key-document",
+      "namespace": "org.peer-network.test.key",
+      "owner": "domain-types",
+      "status": "pure KeyDoc assignment, publication and supplied-opening comparison implemented; application publication and authority remain held",
+      "theory": "key"
+    },
+    {
+      "assurance": "semantic computational equality of the complete public KeyDoc; binds base and blinder; no possession, secrecy or authority claim",
+      "category": "identity",
+      "consumers": "pn-host supplied-opening advertised-name comparison and prepared singleton",
+      "name": "key-document-name",
+      "owner": "pn-domain-types",
+      "producer": "complete canonical KeyDoc bytes at selected 0.0.0",
+      "recipe": "pn-domain-types/key-document/v1",
+      "role": "KeyRole",
+      "status": "pure producer and comparison implemented; foreign declaration and authority integration held"
+    },
+    {
+      "allocator": "repository maintainers for the centralized test deployment",
+      "category": "allocation",
       "major": 1,
       "minor": 0,
       "name": "act-witness",

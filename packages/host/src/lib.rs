@@ -21,6 +21,8 @@ mod config;
 #[cfg(test)]
 mod credential_fixture;
 mod database_observation;
+/// Pure preparation of a supplied key-document opening for a witnessed act.
+pub mod key_authority;
 pub mod publication;
 mod scram;
 mod secret;

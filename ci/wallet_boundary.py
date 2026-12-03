@@ -217,15 +217,21 @@ def check_features(root=Path('.')):
 def check_fixture_inclusion(path, source, root):
     """Reject a path module that would compile the fixture producer into another target."""
     from source_sites import module_targets
-    example = (root/'packages/act-authentication/examples/common_approval_fixtures.rs').resolve()
+    examples = {
+        (root/'packages/act-authentication/examples/common_approval_fixtures.rs').resolve(),
+        (root/'packages/act-authentication/examples/key_tweak_fixtures.rs').resolve(),
+    }
     for target in module_targets(path, source, explicit_only=True):
-        if target == example:
+        if target in examples:
             raise ValueError('authentication fixture included by another target: '+str(path))
 
 
 def check(root=Path('.')):
     data = metadata(root)
-    example = (root/'packages/act-authentication/examples/common_approval_fixtures.rs').resolve()
+    examples = {
+        (root/'packages/act-authentication/examples/common_approval_fixtures.rs').resolve(),
+        (root/'packages/act-authentication/examples/key_tweak_fixtures.rs').resolve(),
+    }
     for package in data['packages']:
         directory = Path(package['manifest_path']).parent
         try:
@@ -235,7 +241,7 @@ def check(root=Path('.')):
         if not relative.parts or relative.parts[0] != 'packages':
             continue
         for target in package['targets']:
-            if Path(target['src_path']).resolve() == example and not (package['name'] == 'pn-act-authentication' and 'example' in target['kind']):
+            if Path(target['src_path']).resolve() in examples and not (package['name'] == 'pn-act-authentication' and 'example' in target['kind']):
                 raise ValueError('authentication fixture is another package or target')
         names = spellings(data, package['name'], CODEC_PACKAGES)
         for path in directory.rglob('*.rs'):
@@ -249,7 +255,8 @@ def check(root=Path('.')):
             name = path.relative_to(root.resolve()).as_posix()
             if re.search(r'\binclude\s*!', source):
                 raise ValueError('codec confinement requires reviewed include expansion: '+name)
-            if name != 'packages/act-authentication/examples/common_approval_fixtures.rs':
+            if name not in {'packages/act-authentication/examples/common_approval_fixtures.rs',
+                            'packages/act-authentication/examples/key_tweak_fixtures.rs'}:
                 check_fixture_inclusion(path, original, root)
             if name == 'packages/act-authentication/src/verification/backend.rs':
                 from authentication_crypto import check_sources
@@ -258,6 +265,10 @@ def check(root=Path('.')):
             if name == 'packages/act-authentication/examples/common_approval_fixtures.rs':
                 from authentication_crypto import check_example
                 check_example(original)
+                continue
+            if name == 'packages/act-authentication/examples/key_tweak_fixtures.rs':
+                from authentication_crypto import check_tweak_example
+                check_tweak_example(original)
                 continue
             if name == ADAPTER:
                 if re.search(r'\bpub(?:\s*\([^)]*\))?\s+(?:use|extern\s+crate)\b', source):

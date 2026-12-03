@@ -4,6 +4,7 @@
 //! (´def:authentication:public-evidence´)
 
 pub mod common;
+pub mod key_document;
 pub mod v2;
 pub mod v3;
 pub mod verification;

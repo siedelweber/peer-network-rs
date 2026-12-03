@@ -1,7 +1,7 @@
 //! Fixed-message public verification, pending independent integration review.
 //! (´def:authentication:verification-admission´)
 
-mod backend;
+pub(crate) mod backend;
 
 /// A parsed x-only point; there is no constructor from an unchecked carrier.
 /// (´def:authentication:verification-admission´)

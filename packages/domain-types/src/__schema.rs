@@ -197,6 +197,9 @@ fn witness_result() -> Result<Schema, SchemaBuildError> {
         &["act-hash", "verification-key", "signature-first", "signature-second"],
     )
 }
+fn key_result() -> Result<Schema, SchemaBuildError> {
+    build("org.peer-network.test.key", "key-document", &["base-key", "blinder"])
+}
 
 /// Borrow the first family's checked act schema, after its fixed construction.
 ///
@@ -222,6 +225,17 @@ pub fn witness_schema() -> Result<&'static Schema, pn_document::__private::Schem
     })
 }
 
+/// Borrow the first family's checked key schema, after its fixed construction.
+/// # Errors
+/// Returns `Provider` when the fixed schema cannot be built.
+pub fn key_schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+    static CELL: OnceLock<Result<Schema, SchemaBuildError>> = OnceLock::new();
+    CELL.get_or_init(key_result).as_ref().map_err(|error| {
+        tracing::debug!(error = %error, "fixed key schema refused");
+        pn_document::__private::SchemaEvidenceError::Provider
+    })
+}
+
 fn schema_text(schema: &Schema) -> Result<String, AssignmentEvidenceError> {
     let mut text = String::new();
     write_schema(schema, &mut text, LIMITS).map_err(|_| AssignmentEvidenceError::Unavailable)?;
@@ -235,6 +249,7 @@ pub(crate) fn held_assignment() -> Result<&'static Registry, AssignmentEvidenceE
         for (namespace, schema) in [
             ("org.peer-network.test.act", act_schema()),
             ("org.peer-network.test.act.witness", witness_schema()),
+            ("org.peer-network.test.key", key_schema()),
         ] {
             let schema = schema.map_err(|_| AssignmentEvidenceError::Unavailable)?;
             let source = schema_text(schema)?;

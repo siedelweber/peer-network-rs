@@ -1,0 +1,13 @@
+name = "PEERNETWORK::verif:identity:key-document-controls"
+witnessed_labels = []
+path = "adr/006-identity-adjudication.md"
+status = "held"
+claims = ["DOMAIN::claim:domain:key-document-bytes","DOMAIN::claim:domain:key-document-reading","DOMAIN::claim:domain:key-document-schema","ACTAUTH::claim:authentication:key-document-derivation","ACTAUTH::claim:authentication:key-document-boundaries","ACTAUTH::claim:authentication:witness-key-binding","ACTAUTH::claim:authentication:key-document-signature","HOST::claim:host:key-authority-preparation","HOST::claim:host:key-authority-limits"]
+realizers = []
+evidence_paragraph = "ACTAUTH::rec:authentication:key-tweak-public-evidence"
+premises = "Independent literal D/N/H/t/q provenance and four parity cases; pinned public native operations; ordinary-name golden evidence and independent curve/signature equation checks; public preparation compares advertised names and exact witness keys. Security assumptions are recorded premises, not finite-test conclusions."
+hold = "PEERNETWORK::open:identity:key-document-tweak-admission"
+owner = "Identity, cryptographic integration and composition owners with independent review"
+missing = "Production secret loan, native cleanup and nonce/custody integration; coordinated authentication edition and foreign declaration producer/decoder; complete oracle preparation and application authority enablement."
+closing_condition = "Supply the named public controls and independent source/artifact reading, then the separately held secret and coordinated authority admissions; preserve each claim's scope and sole assertion site."
+closing_step = "Public key-document cut P supplies finite public evidence only; signing loan S and coordinated foreign integration remain held"

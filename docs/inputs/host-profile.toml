@@ -46,6 +46,28 @@ status = "designed unnamed schema envelope under schema:identity:common-name-rep
 owner = "lane/design"
 
 [[rows]]
+name = "key-document"
+category = "allocation"
+namespace = "org.peer-network.test.key"
+major = 0
+minor = 0
+allocator = "repository maintainers for the centralized test deployment"
+theory = "key"
+status = "pure KeyDoc assignment, publication and supplied-opening comparison implemented; application publication and authority remain held"
+owner = "domain-types"
+
+[[rows]]
+name = "key-document-name"
+category = "identity"
+recipe = "pn-domain-types/key-document/v1"
+role = "KeyRole"
+owner = "pn-domain-types"
+producer = "complete canonical KeyDoc bytes at selected 0.0.0"
+consumers = "pn-host supplied-opening advertised-name comparison and prepared singleton"
+status = "pure producer and comparison implemented; foreign declaration and authority integration held"
+assurance = "semantic computational equality of the complete public KeyDoc; binds base and blinder; no possession, secrecy or authority claim"
+
+[[rows]]
 name = "act-witness"
 category = "allocation"
 namespace = "org.peer-network.test.act.witness"

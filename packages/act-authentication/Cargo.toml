@@ -14,6 +14,7 @@ pn-interchange = { path = "../interchange" }
 pn-records = { path = "../records" }
 pn-act-profile = { path = "../act-profile" }
 pn-domain-types.workspace = true
+pn-hash = { path = "../hash", features = ["blake3"] }
 sha2.workspace = true
 tracing.workspace = true
 thiserror.workspace = true
@@ -25,6 +26,10 @@ pn-document.workspace = true
 [[example]]
 name = "common_approval_fixtures"
 path = "examples/common_approval_fixtures.rs"
+
+[[example]]
+name = "key_tweak_fixtures"
+path = "examples/key_tweak_fixtures.rs"
 
 [lints]
 workspace = true

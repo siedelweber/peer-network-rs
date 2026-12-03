@@ -154,11 +154,77 @@ def check_common_approvals(root=Path('.')):
     return admitted
 
 
+def check_key_tweaks(root=Path('.')):
+    """Check fixed independent tweak operands and public equations, without a second BLAKE3."""
+    artifact = json.loads((root/'packages/act-authentication/tests/key-tweak-vectors.json').read_text())
+    names = [
+        '0041edcc2eac46016dacb19aa3c204cfb24d1a8aace6d49fd0cf0319531664f4',
+        '5ec712d52d961055b18ee875307aaa58e354b3ecbd4c58535b907cdef603f20f',
+        '419d4b4bf97d68c0cd1255d21c190a38cca7478c254cc004bffefd8ffc023f59',
+        '5fbc06deb9c5d5436a73e145be3cf0384adbac6e06e104c5eba3231e456b248b',
+    ]
+    tweaks = [
+        'cff29bcee58f11585e99c407d865a6ddf18d96b4267119ef9fc34d4c496ffb73',
+        'bf00a0cf152485acaaabee8252347ee76aeb158fb889d86f8b96ae6d1cbb147c',
+        '9f439dddb4822b412205c055aaade9b11b9d36a8114c8a21a3e3940ff5f958b7',
+        '22716fa8b0df6389968cae8236aec9090d0461616653a116819882c67ea45ffd',
+    ]
+    keys = [
+        'bc8da0198ba22317e5ab779d27d501f4819a071bd6f233134a23973a5161925b',
+        '7cf965c89e8d5b6b72c854f82f970fc096abdcba5218bfc4cf61b932592cfed3',
+        'ee9e85b1499238fd86d92a277d246be558932377e60d246de3d3d7847ceebb08',
+        '0b6f4048f7c924eeceee2c03833643fbd7dfef785c3e0998e0b506b67fd44ea1',
+    ]
+    scalars = [3, 3, 6, 6]
+    blinders = [0, 1, 0, 5]
+    expected_parities = [('even', 'odd'), ('even', 'even'), ('odd', 'even'), ('odd', 'odd')]
+    if set(artifact) != {'recipe', 'cases'} or artifact['recipe'] != 'pn-domain-types/key-document/v1':
+        raise ValueError('key tweak artifact shape differs')
+    if len(artifact['cases']) != 4:
+        raise ValueError('key tweak case count differs')
+    common = json.loads((root/'packages/domain-types/tests/common-documents.json').read_text())
+    message = next(row['name'] for row in common['cases'] if row['label'] == 'act-a')
+    prefix = bytes.fromhex('a3007819') + b'org.peer-network.test.key' + bytes.fromhex('018300000002825820')
+    for index, row in enumerate(artifact['cases']):
+        if set(row) != {'case', 'scalar', 'blinder', 'base', 'base_parity', 'output_parity',
+                        'document', 'name', 'tweak', 'key', 'message', 'auxiliary', 'signature'}:
+            raise ValueError('key tweak case fields differ')
+        if row['case'] != 'ABCD'[index] or row['scalar'] != scalars[index].to_bytes(32, 'big').hex():
+            raise ValueError('key tweak scalar differs')
+        if row['blinder'] != blinders[index].to_bytes(32, 'big').hex():
+            raise ValueError('key tweak blinder differs')
+        base_point = multiply(scalars[index], GENERATOR)
+        base = base_point[0].to_bytes(32, 'big')
+        expected_d = prefix + base + b'\x58\x20' + bytes.fromhex(row['blinder'])
+        if len(expected_d) != 104 or row['document'] != expected_d.hex() or row['base'] != base.hex():
+            raise ValueError('key tweak document differs')
+        if row['name'] != names[index] or row['tweak'] != tweaks[index]:
+            raise ValueError('key tweak independent hash values differ')
+        tweak = int(row['tweak'], 16)
+        if tweak >= ORDER:
+            raise ValueError('key tweak out of range')
+        point = add(lift(base), multiply(tweak, GENERATOR))
+        if point is None or row['key'] != keys[index] or row['key'] != point[0].to_bytes(32, 'big').hex():
+            raise ValueError('key tweak point differs')
+        parities = ('even' if base_point[1] % 2 == 0 else 'odd', 'even' if point[1] % 2 == 0 else 'odd')
+        if parities != expected_parities[index] or parities != (row['base_parity'], row['output_parity']):
+            raise ValueError('key tweak parity differs')
+        if row['message'] != message or row['auxiliary'] != '00'*32:
+            raise ValueError('key tweak signature operands differ')
+        if not verify(bytes.fromhex(row['key']), bytes.fromhex(row['signature']), bytes.fromhex(message)):
+            raise ValueError('key tweak signature equation differs')
+        if verify(base, bytes.fromhex(row['signature']), bytes.fromhex(message)):
+            raise ValueError('key tweak signature accepted under base')
+    return 4
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--common-approvals']:
         values = check_common_approvals()
         print(f'COMMON-APPROVAL-EQUATIONS cases=2 cross_roles=2 hex_values={len(values)}')
+    elif sys.argv[1:] == ['--key-tweaks']:
+        print(f'KEY-TWEAK-EQUATIONS cases={check_key_tweaks()} mode=public')
     elif not sys.argv[1:]:
         print(json.dumps(check(), sort_keys=True))
     else:
-        raise SystemExit('usage: authentication_bip340.py [--common-approvals]')
+        raise SystemExit('usage: authentication_bip340.py [--common-approvals|--key-tweaks]')

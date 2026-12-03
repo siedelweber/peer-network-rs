@@ -14,10 +14,13 @@
 #[doc(hidden)]
 pub mod __schema;
 mod act;
+mod key;
 mod observe;
 mod witness;
 
 pub use act::{ActDoc, ActDocV1, ActName, ActNamespace, ActRole};
+pub use key::{Key, KeyDoc, KeyDocV1, KeyDocumentName, KeyNamespace, KeyRole};
+pub use pn_envelope::DeclaredReadError;
 pub use witness::{
     WitnessNamespace, WitnessOpenError, WitnessRole, WitnessedAct, WitnessedActDoc, WitnessedActDocV1, WitnessedActName,
 };

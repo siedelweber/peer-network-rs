@@ -166,9 +166,31 @@ guard_members() {
     printf 'MEMBERS-DECLARED count=%s vendor=regexml\n' "${#first_party[@]}"
 }
 check_approval_fixtures() {
+    local test_name
     cargo run --offline --locked --profile gate -p pn-act-authentication --example common_approval_fixtures -- --check || return $?
     python3 -B ci/authentication_bip340.py --common-approvals || return $?
-    PYTHONPATH=ci python3 -B -c "from pathlib import Path; import wallet_boundary; wallet_boundary.check(Path('.'))"
+    cargo run --offline --locked --profile gate -p pn-act-authentication --example key_tweak_fixtures -- --check || return $?
+    python3 -B ci/authentication_bip340.py --key-tweaks || return $?
+    PYTHONPATH=ci python3 -B -c "from pathlib import Path; import authentication_crypto, wallet_boundary; wallet_boundary.check(Path('.')); authentication_crypto.check_tweak_controls(Path('.'))" || return $?
+    run_exact_test() {
+        local expected=$1 output
+        shift
+        output=$("$@" 2>&1) || { printf '%s\n' "$output"; return 1; }
+        if ! grep -Fq "test $expected ... ok" <<< "$output" || ! grep -Fq 'test result: ok. 1 passed; 0 failed;' <<< "$output"; then
+            printf '%s\n' "$output"
+            printf 'EXACT-TEST refusal=%s\n' "$expected" >&2
+            return 1
+        fi
+        grep -F "test $expected ... ok" <<< "$output"
+        grep -F 'test result: ok. 1 passed; 0 failed;' <<< "$output"
+    }
+    for test_name in independent_derivation witness_binding derived_signature; do
+        run_exact_test "$test_name" cargo test --offline --locked --release -p pn-act-authentication --test key_document -- "$test_name" --exact || return $?
+    done
+    run_exact_test key_document::tests::scalar_and_point_edges cargo test --offline --locked --profile gate -p pn-act-authentication --lib -- key_document::tests::scalar_and_point_edges --exact || return $?
+    for test_name in key_authority::tests::preparation key_authority::tests::preparation_limits; do
+        run_exact_test "$test_name" cargo test --offline --locked --profile gate -p pn-host --lib -- "$test_name" --exact || return $?
+    done
 }
 check_domain_publications() {
     cargo run --offline --locked --profile gate -p pn-domain-types --example common_schema -- --check || return $?

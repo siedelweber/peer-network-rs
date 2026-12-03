@@ -1,0 +1,16 @@
+; @pn-envelope 1
+; @pn-namespace "org.peer-network.test.key"
+; @pn-version 0 0 0
+key-document = {
+  0 => "org.peer-network.test.key",
+  1 => [0, 0, uint],
+  2 => [base-key, blinder]
+}
+
+base-key = word
+
+blinder = word
+
+patch = 0..18446744073709551615
+
+word = bstr .size 32
