@@ -157,7 +157,7 @@ fn field_choice_corresponds(only: &ast::Type1, kind: FieldKind) -> Option<bool> 
             let (low, high) = size_bounds(&operation.operand)?;
             Some(low == 0 && high == max_bytes as u64)
         }
-        FieldKind::Rows(_) => None,
+        FieldKind::Rows(_) | FieldKind::Sequence(_) => None,
     }
 }
 
@@ -243,6 +243,35 @@ fn row_body_corresponds(
     Ok(true)
 }
 
+fn sequence_body_corresponds(
+    sequence: &crate::binding::SequenceSpec,
+    array: &ast::GroupChoice,
+    schema: &Schema,
+    depth: usize,
+) -> Result<bool, EvidenceFailure> {
+    if !sequence.ascending
+        || !sequence.distinct
+        || sequence.cell != sequence.wire_cell
+        || !matches!(sequence.cell, FieldKind::Bytes { .. } | FieldKind::Reference)
+    {
+        return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+    }
+    let [entry] = array.entries.as_slice() else { return Ok(false) };
+    let Some(occur) = &entry.occur else { return Ok(false) };
+    let occurrence = if sequence.nonempty {
+        matches!(occur.kind, OccurKind::OneOrMore)
+    } else {
+        matches!(occur.kind, OccurKind::Bounded { min: None, max: None })
+    };
+    if !occurrence {
+        return Ok(false);
+    }
+    let GroupEntryKind::Member { key: None, value } = &entry.kind else {
+        return Ok(false);
+    };
+    Ok(field_corresponds_resolved(value, sequence.cell, schema.shape().rules(), depth) == Some(true))
+}
+
 fn map_body_group<'a>(body: &'a ast::Type, rules: &'a RuleTable, depth: usize) -> Option<&'a ast::Group> {
     if depth == 0 {
         return None;
@@ -312,7 +341,7 @@ fn envelope_body_corresponds(spec: &BindingSpec, schema: &Schema, limit: usize) 
         spec.fields,
         [crate::binding::FieldSpec {
             place: FieldPlace::WholeBody,
-            kind: FieldKind::Rows(_)
+            kind: FieldKind::Rows(_) | FieldKind::Sequence(_)
         }]
     );
     for (index, field) in spec.fields.iter().enumerate() {
@@ -350,13 +379,11 @@ fn envelope_body_corresponds(spec: &BindingSpec, schema: &Schema, limit: usize) 
     let GroupEntryKind::Member { value: body, .. } = &map.entries[2].kind else {
         return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
     };
-    if rows {
-        let FieldKind::Rows(row_spec) = spec.fields[0].kind else {
-            return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
-        };
-        if row_spec.collection == RowCollection::Maps {
-            return map_body_corresponds(row_spec, body, schema, limit.saturating_sub(work));
-        }
+    if rows
+        && let FieldKind::Rows(row_spec) = spec.fields[0].kind
+        && row_spec.collection == RowCollection::Maps
+    {
+        return map_body_corresponds(row_spec, body, schema, limit.saturating_sub(work));
     }
     let [body] = body.choices.as_slice() else {
         return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
@@ -368,6 +395,9 @@ fn envelope_body_corresponds(spec: &BindingSpec, schema: &Schema, limit: usize) 
         return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
     };
     if rows {
+        if let FieldKind::Sequence(sequence) = spec.fields[0].kind {
+            return sequence_body_corresponds(sequence, array, schema, limit.saturating_sub(work));
+        }
         let FieldKind::Rows(row_spec) = spec.fields[0].kind else {
             return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
         };
@@ -598,6 +628,26 @@ pub fn inspect_envelope_binding(
 ) -> Result<BindingEvidence, EvidenceFailure> {
     if spec.repr != profile.repr() {
         return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+    }
+    if let [
+        crate::binding::FieldSpec {
+            place: FieldPlace::WholeBody,
+            kind: FieldKind::Sequence(sequence),
+        },
+    ] = spec.fields
+    {
+        let pn_cbor_serde::Layout::Sequence(child) = profile.layout() else {
+            return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+        };
+        if !matches!(child().layout(), pn_cbor_serde::Layout::Scalar)
+            || sequence.cell != sequence.wire_cell
+            || !sequence.ascending
+            || !sequence.distinct
+            || !matches!(sequence.cell, FieldKind::Bytes { .. } | FieldKind::Reference)
+            || !matches!(spec.rules, [rule] if rule.label == sequence.rule && rule.fields == [0])
+        {
+            return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+        }
     }
     if let [
         crate::binding::FieldSpec {

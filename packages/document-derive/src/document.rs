@@ -118,6 +118,12 @@ pub(super) enum Kind {
     Reference,
     Rows,
     Maps(usize, usize),
+    Sequence {
+        width: usize,
+        reference: bool,
+        nonempty: bool,
+        rule: syn::LitStr,
+    },
 }
 
 pub(super) struct Member {
@@ -246,6 +252,173 @@ fn map_field_widths(ty: &Type) -> Result<(usize, usize), &'static str> {
     Ok((width(key)?, width(value)?))
 }
 
+fn sequence_field_width(ty: &Type) -> Result<usize, &'static str> {
+    let container = "document sequence requires Vec<[u8; N]>";
+    let Type::Path(path) = ty else { return Err(container) };
+    let segments: Vec<_> = path.path.segments.iter().collect();
+    let [vec] = segments.as_slice() else { return Err(container) };
+    if vec.ident != "Vec" {
+        return Err(container);
+    }
+    let syn::PathArguments::AngleBracketed(arguments) = &vec.arguments else {
+        return Err(container);
+    };
+    let arguments: Vec<_> = arguments.args.iter().collect();
+    let [syn::GenericArgument::Type(Type::Array(array))] = arguments.as_slice() else {
+        return Err(container);
+    };
+    let Type::Path(element) = array.elem.as_ref() else {
+        return Err("document sequence requires u8 array elements");
+    };
+    if !element.path.is_ident("u8") {
+        return Err("document sequence requires u8 array elements");
+    }
+    let Expr::Lit(ExprLit {
+        lit: Lit::Int(width), ..
+    }) = &array.len
+    else {
+        return Err("document sequence array width requires an unsuffixed integer literal");
+    };
+    if !width.suffix().is_empty() {
+        return Err("document sequence array width requires an unsuffixed integer literal");
+    }
+    width
+        .base10_parse()
+        .map_err(|_| "document sequence array width exceeds the macro host")
+}
+
+// Justified: each declared sequence setting has an exact refusal at this single parser owner.
+#[allow(clippy::too_many_lines)]
+fn sequence_kind(list: &syn::MetaList) -> syn::Result<Kind> {
+    let entries = list.parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated)?;
+    let (mut cell, mut order, mut distinct, mut nonempty, mut rule) = (None, None, None, None, None);
+    for entry in entries {
+        match entry {
+            Meta::NameValue(pair) if pair.path.is_ident("cell") => {
+                if cell.is_some() {
+                    return Err(syn::Error::new_spanned(pair, "document sequence repeats cell"));
+                }
+                cell = Some(match &pair.value {
+                    Expr::Path(path) if path.path.is_ident("reference") => (32, true),
+                    Expr::Call(bytes_call) if matches!(bytes_call.func.as_ref(), Expr::Path(path) if path.path.is_ident("bytes")) =>
+                    {
+                        let arguments: Vec<_> = bytes_call.args.iter().collect();
+                        let [setting] = arguments.as_slice() else {
+                            let message = if arguments.is_empty() {
+                                "document sequence bytes cell requires width"
+                            } else {
+                                "document sequence bytes cell requires exactly one width"
+                            };
+                            return Err(syn::Error::new_spanned(bytes_call, message));
+                        };
+                        let Expr::Assign(setting) = setting else {
+                            return Err(syn::Error::new_spanned(
+                                setting,
+                                "document sequence bytes cell requires width",
+                            ));
+                        };
+                        if !matches!(setting.left.as_ref(), Expr::Path(path) if path.path.is_ident("width")) {
+                            return Err(syn::Error::new_spanned(
+                                setting,
+                                "document sequence bytes cell requires width",
+                            ));
+                        }
+                        let Expr::Lit(ExprLit {
+                            lit: Lit::Int(width), ..
+                        }) = setting.right.as_ref()
+                        else {
+                            return Err(syn::Error::new_spanned(
+                                setting,
+                                "document sequence width must be an unsuffixed integer literal",
+                            ));
+                        };
+                        if !width.suffix().is_empty() {
+                            return Err(syn::Error::new_spanned(width, "document sequence width must be unsuffixed"));
+                        }
+                        (
+                            width
+                                .base10_parse()
+                                .map_err(|_| syn::Error::new_spanned(width, "document sequence width exceeds the macro host"))?,
+                            false,
+                        )
+                    }
+                    _ => {
+                        return Err(syn::Error::new_spanned(
+                            pair,
+                            "document sequence cell must be bytes(width = N) or reference",
+                        ));
+                    }
+                });
+            }
+            Meta::NameValue(pair) if pair.path.is_ident("order") => {
+                if order.is_some() {
+                    return Err(syn::Error::new_spanned(pair, "document sequence repeats order"));
+                }
+                let Expr::Path(path) = &pair.value else {
+                    return Err(syn::Error::new_spanned(
+                        pair,
+                        "document sequence order must be ascending_bytes",
+                    ));
+                };
+                if !path.path.is_ident("ascending_bytes") {
+                    return Err(syn::Error::new_spanned(
+                        pair,
+                        "document sequence supports only ascending_bytes order",
+                    ));
+                }
+                order = Some(());
+            }
+            Meta::NameValue(pair) if pair.path.is_ident("distinct") || pair.path.is_ident("nonempty") => {
+                let Expr::Lit(ExprLit {
+                    lit: Lit::Bool(value), ..
+                }) = &pair.value
+                else {
+                    return Err(syn::Error::new_spanned(
+                        pair,
+                        "document sequence distinct and nonempty require boolean literals",
+                    ));
+                };
+                let slot = if pair.path.is_ident("distinct") {
+                    &mut distinct
+                } else {
+                    &mut nonempty
+                };
+                if slot.replace(value.value).is_some() {
+                    return Err(syn::Error::new_spanned(
+                        pair,
+                        "document sequence repeats distinct or nonempty",
+                    ));
+                }
+            }
+            Meta::NameValue(pair) if pair.path.is_ident("rule") => {
+                let Expr::Lit(ExprLit {
+                    lit: Lit::Str(value), ..
+                }) = &pair.value
+                else {
+                    return Err(syn::Error::new_spanned(pair, "document sequence rule must be a label string"));
+                };
+                if rule.replace(value.clone()).is_some() {
+                    return Err(syn::Error::new_spanned(pair, "document sequence repeats rule"));
+                }
+            }
+            other => return Err(syn::Error::new_spanned(other, "document sequence has an unsupported setting")),
+        }
+    }
+    let (width, reference) = cell.ok_or_else(|| syn::Error::new_spanned(list, "document sequence requires cell"))?;
+    order.ok_or_else(|| syn::Error::new_spanned(list, "document sequence requires order"))?;
+    if !distinct.ok_or_else(|| syn::Error::new_spanned(list, "document sequence requires distinct"))? {
+        return Err(syn::Error::new_spanned(list, "document sequence requires distinct = true"));
+    }
+    let nonempty = nonempty.ok_or_else(|| syn::Error::new_spanned(list, "document sequence requires nonempty"))?;
+    let rule = rule.ok_or_else(|| syn::Error::new_spanned(list, "document sequence requires rule"))?;
+    Ok(Kind::Sequence {
+        width,
+        reference,
+        nonempty,
+        rule,
+    })
+}
+
 fn emit_getters(members: &[Member], stamped: bool) -> Vec<TokenStream> {
     members
         .iter()
@@ -256,7 +429,7 @@ fn emit_getters(members: &[Member], stamped: bool) -> Vec<TokenStream> {
                 Kind::Unsigned(_, _) => (quote!(u64), quote!(self.#ident)),
                 Kind::Boolean => (quote!(bool), quote!(self.#ident)),
                 Kind::Text(_) => (quote!(&str), quote!(&self.#ident)),
-                Kind::Bytes(_) | Kind::Reference | Kind::Rows | Kind::Maps(_, _) => {
+                Kind::Bytes(_) | Kind::Reference | Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. } => {
                     let ty = &member.field.ty;
                     (quote!(&#ty), quote!(&self.#ident))
                 }
@@ -407,6 +580,7 @@ pub(super) fn parse_member(mut field: Field, body_mode: bool) -> syn::Result<Mem
     let mut reference = false;
     let mut whole_body = false;
     let mut rows = None;
+    let mut sequence = None;
     for entry in entries {
         match entry {
             Meta::Path(path) if path.is_ident("reference") => {
@@ -426,6 +600,12 @@ pub(super) fn parse_member(mut field: Field, body_mode: bool) -> syn::Result<Mem
                     return Err(syn::Error::new_spanned(list, "document field repeats rows"));
                 }
                 rows = Some(rows_kind(&list)?);
+            }
+            Meta::List(list) if list.path.is_ident("sequence") => {
+                if sequence.is_some() {
+                    return Err(syn::Error::new_spanned(list, "document field repeats sequence"));
+                }
+                sequence = Some(sequence_kind(&list)?);
             }
             Meta::NameValue(pair) => {
                 let slot = if pair.path.is_ident("key") {
@@ -456,6 +636,24 @@ pub(super) fn parse_member(mut field: Field, body_mode: bool) -> syn::Result<Mem
             "document Maps require envelope complete-body placement",
         ));
     }
+    if sequence.is_some() && (!body_mode || !whole_body) {
+        return Err(syn::Error::new_spanned(
+            &field,
+            "document sequence requires envelope complete-body placement",
+        ));
+    }
+    if sequence.is_some() && rows.is_some() {
+        return Err(syn::Error::new_spanned(
+            &field,
+            "document field cannot combine rows and sequence",
+        ));
+    }
+    if sequence.is_some() && (reference || min.is_some() || max.is_some() || width.is_some() || max_bytes.is_some()) {
+        return Err(syn::Error::new_spanned(
+            &field,
+            "document sequence cannot combine scalar field settings",
+        ));
+    }
     let place = if body_mode {
         if key.is_some() {
             return Err(syn::Error::new_spanned(&field, "envelope body field cannot have a map key"));
@@ -480,7 +678,28 @@ pub(super) fn parse_member(mut field: Field, body_mode: bool) -> syn::Result<Mem
         }
         key.ok_or_else(|| syn::Error::new_spanned(&field, "document map field requires key"))?
     };
-    let kind = if let Some(declared) = rows.as_ref()
+    let kind = if let Some(declared) = sequence.as_ref()
+        && whole_body
+        && body_mode
+        && rows.is_none()
+        && !reference
+        && min.is_none()
+        && max.is_none()
+        && width.is_none()
+        && max_bytes.is_none()
+    {
+        let Kind::Sequence { width, .. } = declared else {
+            unreachable!("parsed sequence kind")
+        };
+        let actual = sequence_field_width(&field.ty).map_err(|reason| syn::Error::new_spanned(&field, reason))?;
+        if actual != *width {
+            return Err(syn::Error::new_spanned(
+                &field,
+                "document sequence field width disagrees with declared cell",
+            ));
+        }
+        declared.clone()
+    } else if let Some(declared) = rows.as_ref()
         && whole_body
         && body_mode
         && !reference
@@ -504,7 +723,7 @@ pub(super) fn parse_member(mut field: Field, body_mode: bool) -> syn::Result<Mem
         }
         declared
     } else {
-        if rows.is_some() || whole_body {
+        if rows.is_some() || sequence.is_some() || whole_body {
             return Err(syn::Error::new_spanned(
                 &field,
                 "document complete body requires supported rows",
@@ -568,7 +787,7 @@ pub(super) fn parse_rule(attr: &Attribute) -> syn::Result<Rule> {
     })
 }
 
-pub(super) fn kind_tokens(kind: &Kind) -> TokenStream {
+pub(super) fn kind_tokens(kind: &Kind, wire: Option<TokenStream>) -> TokenStream {
     match kind {
         Kind::Unsigned(min, max) => quote!(::pn_document::__private::FieldKind::Unsigned { min: #min, max: #max }),
         Kind::Boolean => quote!(::pn_document::__private::FieldKind::Boolean),
@@ -593,6 +812,24 @@ pub(super) fn kind_tokens(kind: &Kind) -> TokenStream {
                 ],
             }
         )),
+        Kind::Sequence {
+            width,
+            reference,
+            nonempty,
+            rule,
+        } => {
+            let wire = wire.expect("envelope sequence has a wire module");
+            let cell = if *reference {
+                quote!(::pn_document::__private::FieldKind::Reference)
+            } else {
+                quote!(::pn_document::__private::FieldKind::Bytes { width: #width })
+            };
+            quote!(::pn_document::__private::FieldKind::Sequence(
+                &::pn_document::__private::SequenceSpec {
+                    cell: #cell, wire_cell: #wire, ascending: true, distinct: true, nonempty: #nonempty, rule: #rule,
+                }
+            ))
+        }
     }
 }
 
@@ -603,7 +840,9 @@ pub(super) fn value_tokens(kind: &Kind, source: &TokenStream) -> TokenStream {
         Kind::Bytes(_) => quote!(::pn_document::FieldValue::Bytes(&#source)),
         Kind::Text(_) => quote!(::pn_document::FieldValue::Text(&#source)),
         Kind::Reference => quote!(::pn_document::FieldValue::Reference(&#source)),
-        Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
+        Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. } => {
+            quote!(::core::compile_error!("rows require the envelope route"))
+        }
     }
 }
 
@@ -614,7 +853,9 @@ pub(super) fn contribution_tokens(kind: &Kind, source: &TokenStream) -> TokenStr
         Kind::Bytes(width) => quote!(::pn_document::__private::ScalarContribution::Bytes(#width)),
         Kind::Text(_) => quote!(::pn_document::__private::ScalarContribution::Text(#source.len())),
         Kind::Reference => quote!(::pn_document::__private::ScalarContribution::Reference),
-        Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
+        Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. } => {
+            quote!(::core::compile_error!("rows require the envelope route"))
+        }
     }
 }
 
@@ -733,7 +974,10 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
         .collect::<Vec<_>>();
     let field_types = members.iter().map(|member| &member.field.ty).collect::<Vec<_>>();
     let places = members.iter().map(|member| member.place).collect::<Vec<_>>();
-    let kind_tokens = members.iter().map(|member| kind_tokens(&member.kind)).collect::<Vec<_>>();
+    let kind_tokens = members
+        .iter()
+        .map(|member| kind_tokens(&member.kind, None))
+        .collect::<Vec<_>>();
     let place_tokens = places
         .iter()
         .map(|place| quote!(::pn_document::__private::FieldPlace::Key(#place)))
@@ -825,7 +1069,7 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
         Kind::Text(_) => quote!(<String as ::pn_document::__private::pn_cbor_serde::CodecProfile>::PROFILE),
         Kind::Bytes(_) => quote!(<::pn_document::__private::BytesWire<&'static [u8]> as ::pn_document::__private::pn_cbor_serde::CodecProfile>::PROFILE),
         Kind::Reference => quote!(<::pn_document::__private::pn_cbor_serde::Ref<[u8; 32]> as ::pn_document::__private::pn_cbor_serde::CodecProfile>::PROFILE),
-        Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
+        Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. } => quote!(::core::compile_error!("rows require the envelope route")),
     }).collect::<Vec<_>>();
     let wire_types = members
         .iter()
@@ -835,7 +1079,9 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
             Kind::Text(_) => quote!(&'a str),
             Kind::Bytes(_) => quote!(::pn_document::__private::BytesWire<&'a [u8]>),
             Kind::Reference => quote!(::pn_document::__private::pn_cbor_serde::Ref<[u8; 32]>),
-            Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
+            Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. } => {
+                quote!(::core::compile_error!("rows require the envelope route"))
+            }
         })
         .collect::<Vec<_>>();
     let wire_values = members
@@ -847,7 +1093,9 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
                 Kind::Text(_) => quote!(self.#ident.as_str()),
                 Kind::Bytes(_) => quote!(::pn_document::__private::BytesWire(self.#ident.as_slice())),
                 Kind::Reference => quote!(::pn_document::__private::pn_cbor_serde::Ref::from_word(self.#ident)),
-                Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
+                Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. } => {
+                    quote!(::core::compile_error!("rows require the envelope route"))
+                }
             }
         })
         .collect::<Vec<_>>();
@@ -1351,7 +1599,7 @@ fn read_tokens(members: &[Member]) -> (TokenStream, TokenStream) {
                 Kind::Bytes(width) => quote!(::pn_document::__private::borrow_bytes::<#width>(#slot, #index)?),
                 Kind::Text(max_bytes) => quote!(::pn_document::__private::borrow_text(#slot, #index, #max_bytes)?),
                 Kind::Reference => quote!(::pn_document::__private::borrow_reference(#slot, #index)?),
-                Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
+                Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. } => quote!(::core::compile_error!("rows require the envelope route")),
             };
             let value = match member.kind {
                 Kind::Unsigned(_, _) => quote!(::pn_document::FieldValue::Unsigned(#borrowed)),
@@ -1359,7 +1607,7 @@ fn read_tokens(members: &[Member]) -> (TokenStream, TokenStream) {
                 Kind::Bytes(_) => quote!(::pn_document::FieldValue::Bytes(#borrowed)),
                 Kind::Text(_) => quote!(::pn_document::FieldValue::Text(#borrowed)),
                 Kind::Reference => quote!(::pn_document::FieldValue::Reference(#borrowed)),
-                Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
+                Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. } => quote!(::core::compile_error!("rows require the envelope route")),
             };
             quote! {
                 let #slot = #slot.ok_or(::pn_document::FieldError::Shape(::pn_document::ShapeCause {
@@ -1394,7 +1642,7 @@ fn read_tokens(members: &[Member]) -> (TokenStream, TokenStream) {
                 },
                 Kind::Bytes(_) | Kind::Reference => quote!(*#borrowed),
                 Kind::Unsigned(_, _) | Kind::Boolean => quote!(#borrowed),
-                Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
+                Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. } => quote!(::core::compile_error!("rows require the envelope route")),
             }
         })
         .collect::<Vec<_>>();
@@ -1497,8 +1745,8 @@ fn envelope_child(kind: &Kind) -> TokenStream {
         Kind::Unsigned(_, _) => quote!(<u64 as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE),
         Kind::Boolean => quote!(<bool as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE),
         Kind::Text(_) => quote!(<str as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE),
-        Kind::Bytes(_) => quote!(<::pn_envelope::__private::BytesWire<&'static [u8]> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE),
-        Kind::Reference => quote!(<::pn_envelope::__private::pn_cbor_serde::Ref<[u8; 32]> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE),
+        Kind::Bytes(_) | Kind::Sequence { reference: false, .. } => quote!(<::pn_envelope::__private::BytesWire<&'static [u8]> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE),
+        Kind::Reference | Kind::Sequence { reference: true, .. } => quote!(<::pn_envelope::__private::pn_cbor_serde::Ref<[u8; 32]> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE),
         Kind::Rows => quote!(<Row<'static> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE),
         Kind::Maps(_, _) => quote!(map_profile()),
     }
@@ -1513,6 +1761,7 @@ fn envelope_wire_type(kind: &Kind) -> TokenStream {
         Kind::Reference => quote!(::pn_envelope::__private::pn_cbor_serde::Ref<[u8; 32]>),
         Kind::Rows => quote!(&'a [([u8; 32], [u8; 32])]),
         Kind::Maps(key, value) => quote!(&'a [([u8; #key], [u8; #value])]),
+        Kind::Sequence { width, .. } => quote!(&'a [[u8; #width]]),
     }
 }
 
@@ -1522,7 +1771,7 @@ fn envelope_wire_value(kind: &Kind, ident: &Ident) -> TokenStream {
         Kind::Text(_) => quote!(self.#ident.as_str()),
         Kind::Bytes(_) => quote!(::pn_envelope::__private::BytesWire(self.#ident.as_slice())),
         Kind::Reference => quote!(::pn_envelope::__private::pn_cbor_serde::Ref::from_word(self.#ident)),
-        Kind::Rows | Kind::Maps(_, _) => quote!(self.#ident.as_slice()),
+        Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. } => quote!(self.#ident.as_slice()),
     }
 }
 
@@ -1580,12 +1829,13 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
     let field_kinds = context
         .members
         .iter()
-        .map(|member| kind_tokens(&member.kind))
+        .map(|member| kind_tokens(&member.kind, Some(quote!(WIRE_CELL))))
         .collect::<Vec<_>>();
     let rows = matches!(context.members[0].kind, Kind::Rows);
     let maps = matches!(context.members[0].kind, Kind::Maps(_, _));
-    let body_layout = if rows {
-        quote!(::pn_envelope::__private::pn_cbor_serde::Layout::Sequence(row_profile))
+    let sequences = matches!(context.members[0].kind, Kind::Sequence { .. });
+    let body_layout = if rows || sequences {
+        quote!(::pn_envelope::__private::pn_cbor_serde::Layout::Sequence(child_0))
     } else if maps {
         quote!(::pn_envelope::__private::pn_cbor_serde::Layout::Map {
             key: key_profile,
@@ -1596,7 +1846,7 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
             #(::pn_envelope::__private::pn_cbor_serde::Member::new(::core::stringify!(#fields), ::pn_envelope::__private::pn_cbor_serde::Key::Unsigned(#body_keys), #child_names)),*
         ]))
     };
-    let binding_fields = if rows || maps {
+    let binding_fields = if rows || maps || sequences {
         quote!(&[::pn_envelope::__private::FieldSpec {
             place: ::pn_envelope::__private::FieldPlace::WholeBody,
             kind: #(#field_kinds)*,
@@ -1604,14 +1854,40 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
     } else {
         quote!(&[#(::pn_envelope::__private::FieldSpec { place: ::pn_envelope::__private::FieldPlace::Body(#body_positions), kind: #field_kinds }),*])
     };
-    let binding_rules = if let Some(rule) = context.rule.as_ref() {
+    let binding_rules = if let Kind::Sequence { rule, .. } = &context.members[0].kind {
+        quote!(&[::pn_envelope::__private::BodyRule { label: #rule, fields: &[0] }])
+    } else if let Some(rule) = context.rule.as_ref() {
         let label = &rule.label;
         quote!(&[::pn_envelope::__private::BodyRule { label: #label, fields: &[0] }])
     } else {
         quote!(&[])
     };
     let binding_repr = quote!(::pn_envelope::__private::pn_cbor_serde::Repr::Array);
-    let body_definition = if let Kind::Maps(key, value) = &context.members[0].kind {
+    let body_definition = if let Kind::Sequence { width, reference, .. } = &context.members[0].kind {
+        let (word, wire_kind) = if *reference {
+            let adapter = quote!(::pn_envelope::__private::pn_cbor_serde::Ref);
+            (quote!(#adapter::from_word(*word)), quote!(#adapter::<[u8; 32]>::IS_REFERENCE))
+        } else {
+            let adapter = quote!(::pn_envelope::__private::BytesWire);
+            (quote!(#adapter(&word[..])), quote!(#adapter::<&[u8]>::IS_REFERENCE))
+        };
+        quote! {
+            pub(super) const WIRE_CELL: ::pn_envelope::__private::FieldKind = if #wire_kind {
+                ::pn_envelope::__private::FieldKind::Reference
+            } else {
+                ::pn_envelope::__private::FieldKind::Bytes { width: #width }
+            };
+            pub(super) struct Body<'a> { pub(super) words: &'a [[u8; #width]] }
+            impl ::pn_envelope::__private::serde::Serialize for Body<'_> {
+                fn serialize<S: ::pn_envelope::__private::serde::Serializer>(&self, serializer: S) -> ::core::result::Result<S::Ok, S::Error> {
+                    use ::pn_envelope::__private::serde::ser::SerializeSeq;
+                    let mut sequence = serializer.serialize_seq(::core::option::Option::Some(self.words.len()))?;
+                    for word in self.words { sequence.serialize_element(&#word)?; }
+                    sequence.end()
+                }
+            }
+        }
+    } else if let Kind::Maps(key, value) = &context.members[0].kind {
         quote! {
             fn map_profile() -> ::pn_envelope::__private::pn_cbor_serde::Profile {
                 <Body<'static> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE
@@ -1820,6 +2096,9 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
 // Justified: construction emits one ordered admission path before the document escapes.
 #[allow(clippy::too_many_lines)]
 fn emit_envelope_constructor(context: &EnvelopeContext) -> TokenStream {
+    if matches!(context.members[0].kind, Kind::Sequence { .. }) {
+        return emit_sequence_constructor(context);
+    }
     if matches!(context.members[0].kind, Kind::Maps(_, _)) {
         return emit_map_constructor(context);
     }
@@ -1862,7 +2141,7 @@ fn emit_envelope_constructor(context: &EnvelopeContext) -> TokenStream {
     let field_kinds = context
         .members
         .iter()
-        .map(|member| kind_tokens(&member.kind))
+        .map(|member| kind_tokens(&member.kind, Some(quote!(#wire::WIRE_CELL))))
         .collect::<Vec<_>>();
     let field_indices = (0..context.members.len()).collect::<Vec<_>>();
     let contributions = context
@@ -1935,6 +2214,86 @@ fn emit_envelope_constructor(context: &EnvelopeContext) -> TokenStream {
             /// Return its sole declared case.
             pub fn case(&self) -> #case_type { self.__case }
             #(#getters)*
+        }
+    }
+}
+
+fn emit_sequence_constructor(context: &EnvelopeContext) -> TokenStream {
+    let name = &context.input.ident;
+    let field = &context.members[0].ident;
+    let ty = &context.members[0].field.ty;
+    let Kind::Sequence { width, nonempty, .. } = &context.members[0].kind else {
+        unreachable!("sequence emitter kind")
+    };
+    let case_type = &context.settings.case_type;
+    let owner = &context.settings.owner;
+    let namespace_binding = &context.namespace_binding;
+    let case_binding = &context.case_binding;
+    let evidence_spec_binding = &context.evidence_spec_binding;
+    let wire = &context.wire;
+    let accounting = &context.accounting;
+    let major = context.settings.major;
+    let name_cell = context
+        .settings
+        .name_role
+        .as_ref()
+        .map(|_| quote!(__pn_name: ::pn_envelope::__private::NameCell::new(),));
+    let case = generated_local("__case");
+    let words = generated_local("__words");
+    let limits = generated_local("__limits");
+    let stamp = generated_local("__stamp");
+    let work = generated_local("__work");
+    let error = generated_local("__error");
+    let storage = generated_local("__storage");
+    let typed = generated_local("__typed");
+    let plan = generated_local("__plan");
+    let publication = generated_local("__publication");
+    quote! {
+        impl #name {
+            /// Validate a requested case and flat sequence, then reserve its publication.
+            ///
+            /// # Errors
+            /// Returns the first case, sequence constraint or resource refusal.
+            #[::pn_envelope::__private::tracing::instrument(name = "rule:observe:spans", fields(execution_owner = #owner, claim_owner = "PEERNETWORK", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::try_new")), ret)]
+            pub fn try_new(case: #case_type, words: #ty, limits: ::pn_envelope::__private::InstanceLimits)
+                -> ::core::result::Result<Self, ::pn_envelope::DeclaredConstructError> {
+                let #case = case;
+                let #words = words;
+                let #limits = limits;
+                #[cfg(all(debug_assertions, not(doc)))]
+                ::pn_envelope::__private::assert_envelope_evidence(&#wire::EVIDENCE_CELL, &#evidence_spec_binding);
+                if #case != #case_binding.case {
+                    return Err(::pn_envelope::DeclaredConstructError::Case(::pn_envelope::PairFault::UnofferedCase));
+                }
+                let #stamp = #case_binding.stamp;
+                let mut #work = ::pn_envelope::__private::PredicateWork::with_scratch(#limits.validation_work, #limits.depth, #limits.scratch_bytes);
+                ::pn_envelope::__private::checked_sequence::<#width>(&#words, #nonempty, 0, &mut #work)
+                    .map_err(|#error| match #error {
+                        ::pn_envelope::__private::RowCheckError::Fields(cause) => ::pn_envelope::DeclaredConstructError::Fields(cause),
+                        ::pn_envelope::__private::RowCheckError::Resource(cause) => ::pn_envelope::DeclaredConstructError::Resource(cause),
+                    })?;
+                let #storage = #words.capacity().checked_mul(::core::mem::size_of::<[u8; #width]>())
+                    .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+                let #typed = ::core::mem::size_of::<#accounting>().checked_add(#storage)
+                    .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+                let #plan = ::pn_envelope::__private::PublicationPlan::derive_envelope_sequence::<#width>(
+                    #namespace_binding.as_str().len(), [#stamp.major(), #stamp.minor(), #stamp.patch()], #words.len(), #typed, &#limits,
+                )?;
+                #work.admit_scratch_bytes(#plan.frame_bytes()?)?;
+                let #publication = ::pn_envelope::__private::Publication::reserve_in(#plan, #work.ledger())?;
+                #[cfg(all(debug_assertions, not(doc)))]
+                ::pn_envelope::__private::assert_declared_pair(#major, #stamp);
+                Ok(Self { #field: #words, __case: #case, __version: #stamp, __publication: #publication,
+                    #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: #limits })
+            }
+            /// Return the checked namespace.
+            pub const fn namespace(&self) -> ::pn_envelope::NamespaceLiteral { #namespace_binding }
+            /// Return the complete version.
+            pub fn version(&self) -> ::pn_envelope::Version { self.__version }
+            /// Return the sole case.
+            pub fn case(&self) -> #case_type { self.__case }
+            /// Return the immutable authored words.
+            pub fn #field(&self) -> &#ty { &self.#field }
         }
     }
 }
@@ -2145,6 +2504,9 @@ fn emit_envelope_publication(context: &EnvelopeContext) -> TokenStream {
     } else if matches!(context.members[0].kind, Kind::Rows) {
         let field = &context.members[0].ident;
         quote!(#wire::Body { pairs: &self.#field })
+    } else if matches!(context.members[0].kind, Kind::Sequence { .. }) {
+        let field = &context.members[0].ident;
+        quote!(#wire::Body { words: &self.#field })
     } else {
         quote!(#wire::Body { #(#fields: #wire_values,)* })
     };
@@ -2202,6 +2564,9 @@ fn emit_envelope_publication(context: &EnvelopeContext) -> TokenStream {
 // Justified: reading emits the complete ordered stages over one validated borrowed root.
 #[allow(clippy::too_many_lines)]
 fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
+    if matches!(context.members[0].kind, Kind::Sequence { .. }) {
+        return emit_sequence_reading(context);
+    }
     if matches!(context.members[0].kind, Kind::Maps(_, _)) {
         return emit_map_reading(context);
     }
@@ -2257,7 +2622,9 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
             Kind::Bytes(width) => quote!(::pn_envelope::__private::borrow_bytes::<#width>(#item, #index)?),
             Kind::Text(max_bytes) => quote!(::pn_envelope::__private::borrow_text(#item, #index, #max_bytes)?),
             Kind::Reference => quote!(::pn_envelope::__private::borrow_reference(#item, #index)?),
-            Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows use the complete body route")),
+            Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. } => {
+                quote!(::core::compile_error!("rows use the complete body route"))
+            }
         })
         .collect::<Vec<_>>();
     let text_lengths = context.members.iter().zip(&borrowed)
@@ -2278,7 +2645,7 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
             }},
             Kind::Bytes(_) | Kind::Reference => quote!(*#borrowed),
             Kind::Unsigned(_,_) | Kind::Boolean => quote!(#borrowed),
-            Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows use the complete body route")),
+            Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. } => quote!(::core::compile_error!("rows use the complete body route")),
         }
     }).collect::<Vec<_>>();
     quote! {
@@ -2356,6 +2723,124 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
                     #(#fields: #arguments,)* __case: #case_binding.case, __version: #header.stamp,
                     __publication: #publication, #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: limits,
                 })
+            }
+        }
+    }
+}
+
+// Justified: the generated reader keeps the ordered stage and resource ledger in one hygienic expansion.
+#[allow(clippy::too_many_lines)]
+fn emit_sequence_reading(context: &EnvelopeContext) -> TokenStream {
+    let name = &context.input.ident;
+    let field = &context.members[0].ident;
+    let Kind::Sequence { width, nonempty, .. } = &context.members[0].kind else {
+        unreachable!("sequence reader kind")
+    };
+    let owner = &context.settings.owner;
+    let wire = &context.wire;
+    let accounting = &context.accounting;
+    let major = context.settings.major;
+    let namespace_binding = &context.namespace_binding;
+    let case_binding = &context.case_binding;
+    let evidence_spec_binding = &context.evidence_spec_binding;
+    let name_cell = context
+        .settings
+        .name_role
+        .as_ref()
+        .map(|_| quote!(__pn_name: ::pn_envelope::__private::NameCell::new(),));
+    let bytes = generated_local("__bytes");
+    let limits = generated_local("__limits");
+    let stage = generated_local("__stage");
+    let usage = generated_local("__usage");
+    let view = generated_local("__view");
+    let work = generated_local("__work");
+    let root = generated_local("__root");
+    let header = generated_local("__header");
+    let candidate = generated_local("__candidate");
+    let error = generated_local("__error");
+    let count = generated_local("__count");
+    let body_extent = generated_local("__body_extent");
+    let copies = generated_local("__copies");
+    let materialization = generated_local("__materialization");
+    let typed = generated_local("__typed");
+    let base_typed = generated_local("__base_typed");
+    let requested = generated_local("__requested");
+    let publication = generated_local("__publication");
+    let words = generated_local("__words");
+    let ledger = generated_local("__ledger");
+    quote! {
+        impl #name {
+            /// Read a complete canonical envelope with a direct fixed-width sequence body.
+            ///
+            /// # Errors
+            /// Returns the first canonical, header, sequence, patch or resource refusal.
+            #[::pn_envelope::__private::tracing::instrument(name = "rule:observe:spans", fields(execution_owner = #owner, claim_owner = "PEERNETWORK", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::read")), ret)]
+            pub fn read(bytes: &[u8], limits: ::pn_envelope::__private::InstanceLimits)
+                -> ::core::result::Result<Self, ::pn_envelope::DeclaredReadError> {
+                let #bytes = bytes;
+                let #limits = limits;
+                #[cfg(all(debug_assertions, not(doc)))]
+                ::pn_envelope::__private::assert_envelope_evidence(&#wire::EVIDENCE_CELL, &#evidence_spec_binding);
+                let mut #stage = ::pn_envelope::__private::Stage::Prerequisites;
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Input);
+                if #bytes.len() > #limits.input_bytes {
+                    return Err(::pn_envelope::DeclaredReadError::Resource(::pn_envelope::__private::ResourceFailure::Limit));
+                }
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Canonical);
+                let mut #usage = ::pn_envelope::__private::pn_cbor_serde::decode::CanonicalUsage::default();
+                let #view = ::pn_envelope::__private::pn_cbor_serde::decode::view::validate_view(#bytes, #limits.canonical_allocation_bytes, &mut #usage)
+                    .map_err(::pn_envelope::DeclaredReadError::Canonical)?;
+                let mut #work = ::pn_envelope::__private::PredicateWork::with_scratch(#limits.validation_work, #limits.depth, #limits.scratch_bytes);
+                #work.charge_field(#bytes.len())?;
+                let #root = #view.root().unwrap_or_else(|_| unreachable!("validated root"));
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Header);
+                let #header = ::pn_envelope::__private::declared_header_with_work(#root, #namespace_binding.as_str(), #major,
+                    #case_binding.stamp.minor(), &mut #work)?;
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Minor);
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Shape);
+                let #candidate = ::pn_envelope::__private::borrowed_sequence::<#width>(#header.body, #nonempty, 0, &mut #work)
+                    .map_err(|#error| match #error {
+                        ::pn_envelope::__private::RowCheckError::Fields(cause) => ::pn_envelope::DeclaredReadError::Fields(cause),
+                        ::pn_envelope::__private::RowCheckError::Resource(cause) => ::pn_envelope::DeclaredReadError::Resource(cause),
+                    })?;
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Instance);
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Patch);
+                if !::pn_envelope::__private::exact_stamp(#header.stamp, #case_binding.stamp) {
+                    return Err(::pn_envelope::DeclaredReadError::Patch(#header.stamp));
+                }
+                #[cfg(all(debug_assertions, not(doc)))]
+                ::pn_envelope::__private::assert_envelope_membership(#bytes, &#limits, &#wire::EVIDENCE_CELL);
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Materialize);
+                let #count = #candidate.len();
+                let #body_extent = #header.body.range().1 - #header.body.range().0;
+                let #copies = #count.checked_mul(#width).ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+                let #materialization = #body_extent.checked_add(#count).and_then(|amount| amount.checked_add(#copies))
+                    .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+                #work.charge_field(#materialization)?;
+                let #typed = ::core::mem::size_of::<#accounting>();
+                let #base_typed = #typed.checked_add(::pn_envelope::__private::shared_owner_size())
+                    .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+                let #requested = #count.checked_mul(::core::mem::size_of::<[u8; #width]>())
+                    .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+                if #base_typed.checked_add(#requested).ok_or(::pn_envelope::__private::ResourceFailure::Representation)? > #limits.typed_bytes
+                    || #bytes.len() > #limits.output_bytes {
+                    return Err(::pn_envelope::DeclaredReadError::Resource(::pn_envelope::__private::ResourceFailure::Limit));
+                }
+                let (#publication, #words) = ::pn_envelope::__private::Publication::retained_with_in(
+                    #bytes, #typed, &#limits, #work.ledger(),
+                    |#ledger| -> ::core::result::Result<_, ::pn_envelope::DeclaredReadError> {
+                        ::pn_envelope::__private::materialize_sequence::<#width>(#candidate, #ledger, #base_typed, #limits.typed_bytes)
+                            .map_err(::pn_envelope::DeclaredReadError::Resource)
+                    },
+                )?;
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Sealed);
+                #[cfg(all(debug_assertions, not(doc)))] {
+                    ::pn_envelope::__private::assert_declared_pair(#major, #header.stamp);
+                    ::pn_envelope::__private::assert_exact_stamp(#header.stamp, #case_binding.stamp);
+                }
+                let _ = #stage;
+                Ok(Self { #field: #words, __case: #case_binding.case, __version: #header.stamp, __publication: #publication,
+                    #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: #limits })
             }
         }
     }
@@ -2626,8 +3111,9 @@ fn emit_rows_reading(context: &EnvelopeContext) -> TokenStream {
 
 #[cfg(test)]
 mod tests {
-    use super::expand_checked;
+    use super::{expand_checked, parse_member, sequence_kind};
     use quote::quote;
+    use syn::parse::Parser;
 
     fn args() -> proc_macro2::TokenStream {
         quote!(
@@ -2642,6 +3128,344 @@ mod tests {
 
     fn refusal(item: proc_macro2::TokenStream) -> String {
         expand_checked(args(), item).expect_err("declaration refused").to_string()
+    }
+
+    fn sequence_refusal(source: proc_macro2::TokenStream) -> String {
+        let syn::Meta::List(list) = syn::parse2(source).expect("sequence syntax") else {
+            panic!("sequence list")
+        };
+        match sequence_kind(&list) {
+            Ok(_) => panic!("sequence setting accepted"),
+            Err(error) => error.to_string(),
+        }
+    }
+
+    fn sequence_field_refusal(source: proc_macro2::TokenStream) -> String {
+        let field = syn::Field::parse_named.parse2(source).expect("field syntax");
+        match parse_member(field, true) {
+            Ok(_) => panic!("sequence field accepted"),
+            Err(error) => error.to_string(),
+        }
+    }
+
+    /// ´test:unit:flat-sequence-declaration-diagnostics´
+    #[test]
+    fn flat_sequence_declaration_diagnostics() {
+        for (source, message) in [
+            (
+                quote!(sequence(
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence requires cell",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence requires order",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    order = ascending_bytes,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence requires distinct",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    order = ascending_bytes,
+                    distinct = false,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence requires distinct = true",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    order = ascending_bytes,
+                    distinct = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence requires nonempty",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = false
+                )),
+                "document sequence requires rule",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    order = descending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence supports only ascending_bytes order",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    order = "ascending_bytes",
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence order must be ascending_bytes",
+            ),
+        ] {
+            assert_eq!(sequence_refusal(source), message);
+        }
+    }
+
+    /// ´test:unit:flat-sequence-cell-diagnostics´
+    #[test]
+    fn flat_sequence_cell_diagnostics() {
+        for (source, message) in [
+            (
+                quote!(sequence(
+                    cell = integer,
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence cell must be bytes(width = N) or reference",
+            ),
+            (
+                quote!(sequence(
+                    cell = bytes(),
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence bytes cell requires width",
+            ),
+            (
+                quote!(sequence(
+                    cell = bytes(width = 1, width = 2),
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence bytes cell requires exactly one width",
+            ),
+            (
+                quote!(sequence(
+                    cell = bytes(size = 32),
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence bytes cell requires width",
+            ),
+            (
+                quote!(sequence(
+                    cell = bytes(width = "32"),
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence width must be an unsuffixed integer literal",
+            ),
+            (
+                quote!(sequence(
+                    cell = bytes(width = 32u32),
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence width must be unsuffixed",
+            ),
+            (
+                quote!(sequence(
+                    cell = bytes(width = 18446744073709551616),
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence width exceeds the macro host",
+            ),
+        ] {
+            assert_eq!(sequence_refusal(source), message);
+        }
+    }
+
+    /// ´test:unit:flat-sequence-repeated-setting-diagnostics´
+    #[test]
+    fn flat_sequence_repeated_setting_diagnostics() {
+        for (source, message) in [
+            (
+                quote!(sequence(
+                    cell = reference,
+                    cell = reference,
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence repeats cell",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    order = ascending_bytes,
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence repeats order",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    order = ascending_bytes,
+                    distinct = true,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence repeats distinct or nonempty",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    nonempty = false,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence repeats distinct or nonempty",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    order = ascending_bytes,
+                    distinct = "true",
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence distinct and nonempty require boolean literals",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences",
+                    rule = "rule:xchg:document-sequences"
+                )),
+                "document sequence repeats rule",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = 1
+                )),
+                "document sequence rule must be a label string",
+            ),
+            (
+                quote!(sequence(
+                    cell = reference,
+                    order = ascending_bytes,
+                    distinct = true,
+                    nonempty = true,
+                    rule = "rule:xchg:document-sequences",
+                    extra = true
+                )),
+                "document sequence has an unsupported setting",
+            ),
+        ] {
+            assert_eq!(sequence_refusal(source), message);
+        }
+    }
+
+    /// ´test:unit:flat-sequence-field-diagnostics´
+    #[test]
+    fn flat_sequence_field_diagnostics() {
+        assert_eq!(
+            refusal(quote!(
+                struct Doc {
+                    #[field(key = 1, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))]
+                    words: Vec<[u8; 32]>,
+                }
+            )),
+            "document sequence requires envelope complete-body placement",
+        );
+        for (field, message) in [
+            (
+                quote!(#[field(body = 0, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))] words: Vec<[u8; 32]>),
+                "document sequence requires envelope complete-body placement",
+            ),
+            (
+                quote!(#[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))] words: Vec<[u8; 31]>),
+                "document sequence field width disagrees with declared cell",
+            ),
+            (
+                quote!(#[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))] words: Vec<u8>),
+                "document sequence requires Vec<[u8; N]>",
+            ),
+            (
+                quote!(#[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))] words: Vec<[u16; 32]>),
+                "document sequence requires u8 array elements",
+            ),
+            (
+                quote!(#[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))] words: Vec<[&u8; 32]>),
+                "document sequence requires u8 array elements",
+            ),
+            (
+                quote!(#[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))] words: Vec<[u8; WIDTH]>),
+                "document sequence array width requires an unsuffixed integer literal",
+            ),
+            (
+                quote!(#[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))] words: Vec<[u8; 18446744073709551616]>),
+                "document sequence array width exceeds the macro host",
+            ),
+            (
+                quote!(#[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))] words: Vec<[u8; 32usize]>),
+                "document sequence array width requires an unsuffixed integer literal",
+            ),
+            (
+                quote!(#[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"), rows(arrays, cells(reference, reference)))] words: Vec<[u8; 32]>),
+                "document field cannot combine rows and sequence",
+            ),
+            (
+                quote!(#[field(body, reference, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))] words: Vec<[u8; 32]>),
+                "document sequence cannot combine scalar field settings",
+            ),
+            (
+                quote!(#[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"), sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))] words: Vec<[u8; 32]>),
+                "document field repeats sequence",
+            ),
+        ] {
+            assert_eq!(sequence_field_refusal(field), message);
+        }
     }
 
     /// ´test:unit:structural-document-refuses-byte-maps´

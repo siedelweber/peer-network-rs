@@ -130,6 +130,8 @@ pub(super) fn expand(args: TokenStream, item: TokenStream) -> TokenStream {
     }
 }
 
+// Justified: one expansion checks the whole-body declaration and its envelope settings together.
+#[allow(clippy::too_many_lines)]
 fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStream> {
     let settings = settings(args)?;
     let mut input: ItemStruct = syn::parse2(item)?;
@@ -180,17 +182,24 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
     }
     let has_rows = members
         .iter()
-        .any(|member| matches!(member.kind, Kind::Rows | Kind::Maps(_, _)));
+        .any(|member| matches!(member.kind, Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. }));
     if has_rows {
-        if members.len() != 1 || !matches!(members[0].kind, Kind::Rows | Kind::Maps(_, _)) {
-            return Err(syn::Error::new_spanned(
-                &input,
-                "document whole body rows cannot coexist with positional fields",
-            ));
+        if members.len() != 1 || !matches!(members[0].kind, Kind::Rows | Kind::Maps(_, _) | Kind::Sequence { .. }) {
+            let message = if members.iter().any(|member| matches!(member.kind, Kind::Sequence { .. })) {
+                "document sequence cannot coexist with positional fields"
+            } else {
+                "document whole body rows cannot coexist with positional fields"
+            };
+            return Err(syn::Error::new_spanned(&input, message));
         }
-        if matches!(members[0].kind, Kind::Maps(_, _)) {
+        if matches!(members[0].kind, Kind::Maps(_, _) | Kind::Sequence { .. }) {
             if rule.is_some() {
-                return Err(syn::Error::new_spanned(&input, "document Maps cannot have body_rule"));
+                let message = if matches!(members[0].kind, Kind::Maps(_, _)) {
+                    "document Maps cannot have body_rule"
+                } else {
+                    "document sequence cannot have body_rule"
+                };
+                return Err(syn::Error::new_spanned(&input, message));
             }
         } else {
             let Some(rule_ref) = &rule else {
@@ -298,6 +307,42 @@ mod tests {
             assignment = assignment,
             evidence = EVIDENCE
         )
+    }
+
+    /// ´test:unit:flat-sequence-envelope-diagnostics´
+    #[test]
+    fn flat_sequence_envelope_diagnostics() {
+        let cases = [
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))]
+                        words: Vec<[u8; 32]>,
+                        #[field(body = 1)]
+                        extra: bool,
+                    }
+                ),
+                "document sequence cannot coexist with positional fields",
+            ),
+            (
+                quote!(
+                    #[body_rule(label = "rule:xchg:document-sequences", fields(words), check = check)]
+                    struct Bad {
+                        #[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))]
+                        words: Vec<[u8; 32]>,
+                    }
+                ),
+                "document sequence cannot have body_rule",
+            ),
+        ];
+        for (item, expected) in cases {
+            assert_eq!(
+                expand_checked(envelope_args(), item)
+                    .expect_err("sequence declaration refused")
+                    .to_string(),
+                expected
+            );
+        }
     }
 
     #[test]

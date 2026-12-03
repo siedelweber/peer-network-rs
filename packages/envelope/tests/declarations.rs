@@ -64,6 +64,57 @@ impl Subscriber for MembershipCapture {
     }
 }
 
+#[cfg(debug_assertions)]
+struct SequenceSpanCapture(Arc<Mutex<Vec<Vec<String>>>>);
+
+#[cfg(debug_assertions)]
+impl Subscriber for SequenceSpanCapture {
+    fn enabled(&self, metadata: &Metadata<'_>) -> bool {
+        *metadata.level() <= tracing::Level::DEBUG
+    }
+    fn register_callsite(&self, _: &'static Metadata<'static>) -> Interest {
+        Interest::always()
+    }
+    fn new_span(&self, attributes: &Attributes<'_>) -> Id {
+        let names: Vec<_> = attributes
+            .metadata()
+            .fields()
+            .iter()
+            .map(|field| field.name().to_owned())
+            .collect();
+        if names.iter().any(|name| name == "words" || name == "bytes") {
+            self.0.lock().expect("sequence span capture").push(names);
+        }
+        Id::from_u64(1)
+    }
+    fn record(&self, _: &Id, _: &Record<'_>) {}
+    fn record_follows_from(&self, _: &Id, _: &Id) {}
+    fn enter(&self, _: &Id) {}
+    fn exit(&self, _: &Id) {}
+    fn event(&self, _: &Event<'_>) {}
+}
+
+#[cfg(debug_assertions)]
+fn assert_sequence_span_parameter_names() {
+    let spans = Arc::new(Mutex::new(Vec::new()));
+    tracing::subscriber::with_default(SequenceSpanCapture(spans.clone()), || {
+        let doc = PlainSequenceDoc::try_new(ExampleCase::Base, sequence_words(2), byte_map_limits()).expect("span constructor");
+        PlainSequenceDoc::read(doc.bytes().as_ref(), byte_map_limits()).expect("span reader");
+    });
+    let spans = spans.lock().expect("sequence span names");
+    assert!(spans.iter().any(|names| {
+        ["case", "words", "limits"]
+            .iter()
+            .all(|name| names.contains(&(*name).to_owned()))
+    }));
+    assert!(
+        spans
+            .iter()
+            .any(|names| ["bytes", "limits"].iter().all(|name| names.contains(&(*name).to_owned())))
+    );
+    assert!(spans.iter().all(|names| !names.iter().any(|name| name.starts_with("__"))));
+}
+
 struct ExampleNamespace;
 impl Namespace for ExampleNamespace {
     const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example");
@@ -578,6 +629,435 @@ const BYTE_MAP_SCHEMAS: &[pn_envelope::CaseEvidence<ExampleCase>] = &[pn_envelop
 struct ByteMapDoc {
     #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
     entries: Vec<([u8; 32], [u8; 32])>,
+}
+
+struct SequenceNamespace;
+impl Namespace for SequenceNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.sequence");
+}
+struct ReferenceSequenceNamespace;
+impl Namespace for ReferenceSequenceNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> =
+        NamespaceLiteral::checked("com.example.reference-sequence");
+}
+
+#[cfg(debug_assertions)]
+const PLAIN_SEQUENCE_THEORY: &str =
+    "root = {0 => \"com.example.sequence\", 1 => [0, 0, uint], 2 => [+ word]}\nword = bstr .size 32\n";
+#[cfg(debug_assertions)]
+const REFERENCE_SEQUENCE_THEORY: &str =
+    "root = {0 => \"com.example.reference-sequence\", 1 => [0, 0, uint], 2 => [* word]}\nword = bstr .size 32\n";
+
+#[cfg(debug_assertions)]
+fn sequence_schema(source: &str) -> Schema {
+    let limits = SchemaLimits {
+        source_bytes: 4096,
+        output_bytes: 4096,
+        allocation_bytes: 4 * 1024 * 1024,
+        work: 4096,
+        depth: 16,
+    };
+    parse_schema(source, limits)
+        .expect("sequence schema parses")
+        .into_builder(limits)
+        .expect("sequence schema builder")
+        .finish()
+        .expect("sequence schema resolves")
+}
+#[cfg(debug_assertions)]
+fn plain_sequence_schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+    static CELL: OnceLock<Schema> = OnceLock::new();
+    let _ = CELL.get_or_init(|| sequence_schema(
+        "; @pn-envelope 1\n; @pn-namespace \"com.example.sequence\"\n; @pn-version 0 0 0\n; @pn-instance-rule rule:xchg:document-sequences\nroot = {0 => \"com.example.sequence\", 1 => [0, 0, uint], 2 => [+ word]}\nword = bstr .size 32\n"
+    ));
+    CELL.get().ok_or(pn_document::__private::SchemaEvidenceError::Provider)
+}
+#[cfg(debug_assertions)]
+fn reference_sequence_schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+    static CELL: OnceLock<Schema> = OnceLock::new();
+    let _ = CELL.get_or_init(|| sequence_schema(
+        "; @pn-envelope 1\n; @pn-namespace \"com.example.reference-sequence\"\n; @pn-version 0 0 0\n; @pn-instance-rule rule:xchg:document-sequences\nroot = {0 => \"com.example.reference-sequence\", 1 => [0, 0, uint], 2 => [* word]}\nword = bstr .size 32\n"
+    ));
+    CELL.get().ok_or(pn_document::__private::SchemaEvidenceError::Provider)
+}
+#[cfg(debug_assertions)]
+fn sequence_assignment(source: &str, namespace: &str) -> Registry {
+    let mut registry = Registry::new();
+    registry
+        .acquire(
+            Coordinate::new(NamespaceLabel::parse(namespace).expect("sequence label"), 0, 0),
+            Theory::parse(source).expect("sequence theory"),
+        )
+        .expect("sequence assignment");
+    registry
+}
+#[cfg(debug_assertions)]
+fn plain_sequence_assignment() -> Result<&'static Registry, pn_envelope::AssignmentEvidenceError> {
+    static CELL: OnceLock<Registry> = OnceLock::new();
+    let _ = CELL.get_or_init(|| sequence_assignment(PLAIN_SEQUENCE_THEORY, "com.example.sequence"));
+    CELL.get().ok_or(pn_envelope::AssignmentEvidenceError::Unavailable)
+}
+#[cfg(debug_assertions)]
+fn reference_sequence_assignment() -> Result<&'static Registry, pn_envelope::AssignmentEvidenceError> {
+    static CELL: OnceLock<Registry> = OnceLock::new();
+    let _ = CELL.get_or_init(|| sequence_assignment(REFERENCE_SEQUENCE_THEORY, "com.example.reference-sequence"));
+    CELL.get().ok_or(pn_envelope::AssignmentEvidenceError::Unavailable)
+}
+#[cfg(debug_assertions)]
+const PLAIN_SEQUENCE_SCHEMAS: &[pn_envelope::CaseEvidence<ExampleCase>] = &[pn_envelope::CaseEvidence {
+    case: ExampleCase::Base,
+    schema: plain_sequence_schema,
+}];
+#[cfg(debug_assertions)]
+const REFERENCE_SEQUENCE_SCHEMAS: &[pn_envelope::CaseEvidence<ExampleCase>] = &[pn_envelope::CaseEvidence {
+    case: ExampleCase::Base,
+    schema: reference_sequence_schema,
+}];
+
+#[envelope(owner = "ENVELOPE", namespace = SequenceNamespace, major = 0, cases = CASES, schemas = PLAIN_SEQUENCE_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = plain_sequence_assignment, evidence = EVIDENCE)]
+struct PlainSequenceDoc {
+    #[field(body, sequence(cell = bytes(width = 32), order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))]
+    words: Vec<[u8; 32]>,
+}
+#[envelope(owner = "ENVELOPE", namespace = ReferenceSequenceNamespace, major = 0, cases = CASES, schemas = REFERENCE_SEQUENCE_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = reference_sequence_assignment, evidence = EVIDENCE)]
+struct ReferenceSequenceDoc {
+    #[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = false, rule = "rule:xchg:document-sequences"))]
+    words: Vec<[u8; 32]>,
+}
+
+fn sequence_words(count: usize) -> Vec<[u8; 32]> {
+    (0..count)
+        .map(|index| {
+            let mut word = [0; 32];
+            word[28..].copy_from_slice(&u32::try_from(index).expect("fixture index").to_be_bytes());
+            word
+        })
+        .collect()
+}
+
+fn sequence_wire(namespace: &str, words: &[[u8; 32]]) -> Vec<u8> {
+    let mut bytes = vec![0xa3, 0x00];
+    if namespace.len() < 24 {
+        bytes.push(0x60 + u8::try_from(namespace.len()).expect("short namespace"));
+    } else {
+        bytes.extend_from_slice(&[0x78, u8::try_from(namespace.len()).expect("one-byte namespace")]);
+    }
+    bytes.extend_from_slice(namespace.as_bytes());
+    bytes.extend_from_slice(&[0x01, 0x83, 0x00, 0x00, 0x00, 0x02]);
+    match words.len() {
+        count @ 0..=23 => bytes.push(0x80 + u8::try_from(count).expect("short count")),
+        count @ 24..=255 => bytes.extend_from_slice(&[0x98, u8::try_from(count).expect("one-byte count")]),
+        count => {
+            bytes.push(0x99);
+            bytes.extend_from_slice(&u16::try_from(count).expect("two-byte count").to_be_bytes());
+        }
+    }
+    for word in words {
+        bytes.extend_from_slice(&[0x58, 0x20]);
+        bytes.extend_from_slice(word);
+    }
+    bytes
+}
+
+/// ´test:integration:flat-sequence-resident-vectors´
+#[test]
+fn flat_sequence_resident_vectors() {
+    std::hint::black_box(ExampleOperation);
+    for (count, length) in [(1, 64), (23, 812), (24, 847), (255, 8701), (256, 8736), (1024, 34848)] {
+        let words = sequence_words(count);
+        let doc = PlainSequenceDoc::try_new(ExampleCase::Base, words.clone(), byte_map_limits()).expect("plain sequence");
+        let expected = sequence_wire("com.example.sequence", &words);
+        assert_eq!(expected.len(), length);
+        assert_eq!(doc.bytes().as_ref(), expected);
+        let read = PlainSequenceDoc::read(&expected, byte_map_limits()).expect("read plain sequence");
+        assert_eq!(read.words(), &words);
+        assert_eq!(read.bytes().as_ref(), expected);
+    }
+    let empty = ReferenceSequenceDoc::try_new(ExampleCase::Base, vec![], byte_map_limits()).expect("empty reference sequence");
+    let expected = sequence_wire("com.example.reference-sequence", &[]);
+    assert_eq!(empty.bytes().as_ref(), expected);
+    assert_eq!(
+        ReferenceSequenceDoc::read(&expected, byte_map_limits())
+            .expect("read empty references")
+            .words(),
+        &[] as &[[u8; 32]]
+    );
+    let words = sequence_words(2);
+    let references =
+        ReferenceSequenceDoc::try_new(ExampleCase::Base, words.clone(), byte_map_limits()).expect("reference sequence");
+    let expected = sequence_wire("com.example.reference-sequence", &words);
+    assert_eq!(references.bytes().as_ref(), expected);
+    assert_eq!(
+        ReferenceSequenceDoc::read(&expected, byte_map_limits())
+            .expect("read references")
+            .words(),
+        &words
+    );
+}
+
+/// ´test:integration:flat-sequence-order-refusals´
+#[test]
+fn flat_sequence_order_refusals() {
+    use pn_document::{FieldError, ShapeKind};
+    assert!(
+        matches!(PlainSequenceDoc::try_new(ExampleCase::Base, vec![], byte_map_limits()),
+        Err(pn_envelope::DeclaredConstructError::Fields(FieldError::Rows(cause))) if cause.kind == ShapeKind::Empty)
+    );
+    for words in [vec![[1; 32], [1; 32]], vec![[2; 32], [1; 32]]] {
+        assert!(
+            matches!(PlainSequenceDoc::try_new(ExampleCase::Base, words.clone(), byte_map_limits()),
+            Err(pn_envelope::DeclaredConstructError::Fields(FieldError::Rows(cause)))
+                if (cause.row, cause.cell, cause.kind) == (1, Some(0), ShapeKind::Order))
+        );
+        let bytes = sequence_wire("com.example.sequence", &words);
+        assert!(matches!(PlainSequenceDoc::read(&bytes, byte_map_limits()),
+            Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
+                if (cause.row, cause.cell, cause.kind) == (1, Some(0), ShapeKind::Order)));
+    }
+    let empty = sequence_wire("com.example.sequence", &[]);
+    assert!(matches!(PlainSequenceDoc::read(&empty, byte_map_limits()),
+        Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause))) if cause.kind == ShapeKind::Empty));
+}
+
+/// ´test:integration:flat-sequence-canonical-shape-and-patch´
+#[test]
+fn flat_sequence_canonical_shape_and_patch() {
+    use pn_document::{FieldError, ShapeKind};
+    let words = sequence_words(1);
+    let valid = sequence_wire("com.example.sequence", &words);
+    let head = valid.len() - 35;
+    let mut type_fault = valid.clone();
+    type_fault[head + 1] = 0x78;
+    assert!(matches!(PlainSequenceDoc::read(&type_fault, byte_map_limits()),
+        Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
+            if (cause.row, cause.cell, cause.kind) == (0, Some(0), ShapeKind::Type)));
+    let mut width_fault = valid.clone();
+    width_fault[head + 2] = 31;
+    width_fault.pop();
+    assert!(matches!(PlainSequenceDoc::read(&width_fault, byte_map_limits()),
+        Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
+            if (cause.row, cause.cell, cause.kind) == (0, Some(0), ShapeKind::ByteWidth)));
+    let mut patch_and_width = width_fault.clone();
+    patch_and_width[head - 2] = 1;
+    assert!(matches!(PlainSequenceDoc::read(&patch_and_width, byte_map_limits()),
+        Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause))) if cause.kind == ShapeKind::ByteWidth));
+    let mut overlong = valid.clone();
+    overlong.splice(head..=head, [0x98, 1]);
+    assert!(matches!(
+        PlainSequenceDoc::read(&overlong, byte_map_limits()),
+        Err(pn_envelope::DeclaredReadError::Canonical(_))
+    ));
+    let mut trailing = valid.clone();
+    trailing.push(0);
+    assert!(matches!(
+        PlainSequenceDoc::read(&trailing, byte_map_limits()),
+        Err(pn_envelope::DeclaredReadError::Canonical(_))
+    ));
+}
+
+/// ´test:integration:flat-sequence-resident-budgets´
+#[test]
+fn flat_sequence_resident_budgets() {
+    let words = sequence_words(1);
+    let mut at = byte_map_limits();
+    at.validation_work = 1;
+    assert!(PlainSequenceDoc::try_new(ExampleCase::Base, words.clone(), at).is_ok());
+    at.validation_work = 0;
+    assert!(matches!(
+        PlainSequenceDoc::try_new(ExampleCase::Base, words.clone(), at),
+        Err(pn_envelope::DeclaredConstructError::Resource(ResourceFailure::Limit))
+    ));
+    let bytes = sequence_wire("com.example.sequence", &words);
+    let mut at = byte_map_limits();
+    at.validation_work = 236;
+    assert!(PlainSequenceDoc::read(&bytes, at).is_ok());
+    at.validation_work = 235;
+    assert!(matches!(
+        PlainSequenceDoc::read(&bytes, at),
+        Err(pn_envelope::DeclaredReadError::Resource(ResourceFailure::Limit))
+    ));
+    let make_spare = || {
+        let mut spare = Vec::with_capacity(8);
+        spare.extend_from_slice(&words);
+        spare
+    };
+    let retained = make_spare().capacity() * 32;
+    let mut at = byte_map_limits();
+    at.typed_bytes =
+        std::mem::size_of::<__plain_sequence_doc_accounting_layout>() + pn_document::__private::shared_owner_size() + retained;
+    assert!(PlainSequenceDoc::try_new(ExampleCase::Base, make_spare(), at).is_ok());
+    at.typed_bytes -= 1;
+    assert!(matches!(
+        PlainSequenceDoc::try_new(ExampleCase::Base, make_spare(), at),
+        Err(pn_envelope::DeclaredConstructError::Resource(ResourceFailure::Limit))
+    ));
+}
+
+/// ´test:integration:flat-sequence-fixed-evidence´
+#[cfg(debug_assertions)]
+#[test]
+fn flat_sequence_fixed_evidence() {
+    use pn_document::__private::{BindingSpec, FieldKind, FieldPlace, FieldSpec, SequenceSpec};
+    static MISMATCHED_KIND: SequenceSpec = SequenceSpec {
+        cell: FieldKind::Reference,
+        wire_cell: __plain_sequence_doc_wire::WIRE_CELL,
+        ascending: true,
+        distinct: true,
+        nonempty: true,
+        rule: "rule:xchg:document-sequences",
+    };
+    static KIND_FIELDS: [FieldSpec; 1] = [FieldSpec {
+        place: FieldPlace::WholeBody,
+        kind: FieldKind::Sequence(&MISMATCHED_KIND),
+    }];
+    static BAD_PLACE: SequenceSpec = SequenceSpec {
+        cell: FieldKind::Bytes { width: 32 },
+        wire_cell: FieldKind::Bytes { width: 32 },
+        ascending: true,
+        distinct: true,
+        nonempty: true,
+        rule: "rule:xchg:document-sequences",
+    };
+    static PLACE_FIELDS: [FieldSpec; 1] = [FieldSpec {
+        place: FieldPlace::Body(0),
+        kind: FieldKind::Sequence(&BAD_PLACE),
+    }];
+    static BAD_RULE: SequenceSpec = SequenceSpec {
+        cell: FieldKind::Bytes { width: 32 },
+        wire_cell: FieldKind::Bytes { width: 32 },
+        ascending: true,
+        distinct: true,
+        nonempty: true,
+        rule: "rule:xchg:wrong-sequence-rule",
+    };
+    static RULE_FIELDS: [FieldSpec; 1] = [FieldSpec {
+        place: FieldPlace::WholeBody,
+        kind: FieldKind::Sequence(&BAD_RULE),
+    }];
+    if std::env::var_os("PN_SEQUENCE_EVIDENCE_CHILD").is_none() {
+        let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
+            .args(["--exact", "flat_sequence_fixed_evidence", "--nocapture"])
+            .env("PN_SEQUENCE_EVIDENCE_CHILD", "1")
+            .output()
+            .expect("isolated sequence evidence child");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+        return;
+    }
+    let binding = &__plain_sequence_doc_wire::BINDING;
+    let profile = <__plain_sequence_doc_wire::Body<'static> as pn_cbor_serde::CodecProfile>::PROFILE;
+    let schema = plain_sequence_schema().expect("plain schema");
+    let inspect = |spec: &BindingSpec, provider: &Schema| {
+        pn_document::__private::inspect_envelope_binding(spec, &profile, provider, &EVIDENCE, "com.example.sequence", 0, 0)
+    };
+    assert!(inspect(binding, schema).is_ok());
+    for fields in [&KIND_FIELDS[..], &PLACE_FIELDS[..], &RULE_FIELDS[..]] {
+        let changed = BindingSpec {
+            fields,
+            rules: binding.rules,
+            repr: binding.repr,
+        };
+        assert!(inspect(&changed, schema).is_err());
+    }
+    let source = "; @pn-envelope 1\n; @pn-namespace \"com.example.sequence\"\n; @pn-version 0 0 0\n; @pn-instance-rule rule:xchg:document-sequences\nroot = {0 => \"com.example.sequence\", 1 => [0, 0, uint], 2 => [+ word]}\nword = bstr .size 32\n";
+    let occurrence = sequence_schema(&source.replace("[+ word]", "[* word]"));
+    assert!(inspect(binding, &occurrence).is_err());
+    let width = sequence_schema(&source.replace(".size 32", ".size 31"));
+    assert!(inspect(binding, &width).is_err());
+    let captured = MembershipCapture(Arc::new(Mutex::new(Vec::new())));
+    let observed = captured.0.clone();
+    tracing::subscriber::with_default(captured, || {
+        let words = sequence_words(2);
+        let doc = PlainSequenceDoc::try_new(ExampleCase::Base, words, byte_map_limits()).expect("construct with evidence");
+        PlainSequenceDoc::read(doc.bytes().as_ref(), byte_map_limits()).expect("read with evidence");
+    });
+    let events = observed.lock().expect("sequence membership capture");
+    assert_eq!(events.len(), 2);
+    assert!(
+        events
+            .iter()
+            .all(|fields| fields.get("outcome").is_some_and(|outcome| outcome == "accepted"))
+    );
+    assert_sequence_span_parameter_names();
+}
+
+/// ´test:integration:flat-sequence-descriptor-kind-assertion-mutant´
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "inv:xchg:schema-description")]
+fn flat_sequence_descriptor_kind_assertion_mutant() {
+    use pn_document::__private::{BindingSpec, FieldKind, FieldPlace, FieldSpec, SequenceSpec};
+    static MISMATCHED: SequenceSpec = SequenceSpec {
+        cell: FieldKind::Reference,
+        wire_cell: __plain_sequence_doc_wire::WIRE_CELL,
+        ascending: true,
+        distinct: true,
+        nonempty: true,
+        rule: "rule:xchg:document-sequences",
+    };
+    static FIELDS: [FieldSpec; 1] = [FieldSpec {
+        place: FieldPlace::WholeBody,
+        kind: FieldKind::Sequence(&MISMATCHED),
+    }];
+    let original = &__plain_sequence_doc_wire::BINDING;
+    let binding = BindingSpec {
+        fields: &FIELDS,
+        rules: original.rules,
+        repr: original.repr,
+    };
+    let operation = ExampleOperation;
+    let spec = pn_envelope::__private::EnvelopeEvidenceSpec {
+        binding: &binding,
+        profile: <__plain_sequence_doc_wire::Body<'static> as pn_cbor_serde::CodecProfile>::PROFILE,
+        namespace: SequenceNamespace::LABEL.expect("namespace"),
+        major: 0,
+        case: &CASES[0],
+        operation: &operation,
+        schemas: PLAIN_SEQUENCE_SCHEMAS,
+        assignment: plain_sequence_assignment,
+        limits: &EVIDENCE,
+    };
+    let cell = pn_envelope::__private::EnvelopeEvidenceCell::new();
+    pn_envelope::__private::assert_envelope_evidence(&cell, &spec);
+}
+
+#[cfg(feature = "naming")]
+struct NativeReferenceRole;
+#[cfg(feature = "naming")]
+impl pn_document::NameRole for NativeReferenceRole {}
+
+/// ´test:integration:flat-sequence-native-name-reference-word´
+#[cfg(feature = "naming")]
+#[test]
+fn flat_sequence_native_name_reference_word() {
+    // The native cross-check computes this word from its retained preimage.
+    let decode = |hex: &str| {
+        assert_eq!(hex.len() % 2, 0);
+        hex.as_bytes()
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).expect("hex pair"), 16).expect("hex byte"))
+            .collect::<Vec<_>>()
+    };
+    let mut fields = include_str!("../../document/tests/native-reference-word.hex")
+        .lines()
+        .filter(|line| !line.starts_with('#'));
+    let preimage = decode(fields.next().expect("preimage hex"));
+    let word: [u8; 32] = decode(fields.next().expect("name hex")).try_into().expect("32-byte word");
+    assert!(fields.next().is_none());
+    assert_eq!(preimage, [0x43]);
+    let subject_name = pn_document::Name::<NativeReferenceRole>::from_bytes(word);
+    assert_eq!(subject_name.as_bytes(), &word);
+    let doc = ReferenceSequenceDoc::try_new(ExampleCase::Base, vec![word], byte_map_limits()).expect("name reference");
+    let expected = sequence_wire("com.example.reference-sequence", &[word]);
+    assert_eq!(doc.bytes().as_ref(), expected);
+    assert_eq!(
+        ReferenceSequenceDoc::read(&expected, byte_map_limits())
+            .expect("read name reference")
+            .words(),
+        &vec![word]
+    );
 }
 
 struct AliasedByteMapNamespace;

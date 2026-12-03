@@ -279,6 +279,209 @@ fn first_cell_from(cell: ItemCursor<'_>) -> &[u8; 32] {
         .unwrap_or_else(|_| unreachable!("the complete row shape check established 32 bytes"))
 }
 
+/// A checked flat sequence borrowed from typed storage or canonical bytes.
+#[derive(Clone, Copy, Debug)]
+pub struct Sequence<'a, const N: usize> {
+    typed: Option<&'a [[u8; N]]>,
+    body: Option<ItemCursor<'a>>,
+    count: usize,
+}
+
+/// Sequential words of one checked flat sequence.
+#[derive(Debug)]
+pub struct SequenceWords<'a, const N: usize> {
+    source: SequenceWordSource<'a, N>,
+}
+
+#[derive(Debug)]
+enum SequenceWordSource<'a, const N: usize> {
+    Typed(std::slice::Iter<'a, [u8; N]>),
+    Encoded(pn_cbor_serde::decode::view::ChildCursors<'a>),
+}
+
+impl<'a, const N: usize> Iterator for SequenceWords<'a, N> {
+    type Item = &'a [u8; N];
+
+    fn next(&mut self) -> Option<Self::Item> {
+        match &mut self.source {
+            SequenceWordSource::Typed(words) => words.next(),
+            SequenceWordSource::Encoded(words) => words.next().map(|item| {
+                let item = item.unwrap_or_else(|_| unreachable!("checked sequence child"));
+                item.payload()
+                    .unwrap_or_else(|_| unreachable!("checked sequence payload"))
+                    .try_into()
+                    .unwrap_or_else(|_| unreachable!("checked sequence word width"))
+            }),
+        }
+    }
+}
+
+impl<const N: usize> Sequence<'_, N> {
+    /// Number of checked words.
+    #[must_use]
+    pub const fn len(&self) -> usize {
+        self.count
+    }
+
+    /// Whether the checked sequence is empty.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.count == 0
+    }
+}
+
+impl<'a, const N: usize> Sequence<'a, N> {
+    /// Iterate over the already checked words in encoded order.
+    #[must_use]
+    pub fn words(self) -> SequenceWords<'a, N> {
+        if let Some(words) = self.typed {
+            SequenceWords {
+                source: SequenceWordSource::Typed(words.iter()),
+            }
+        } else {
+            SequenceWords {
+                source: SequenceWordSource::Encoded(children(
+                    self.body.unwrap_or_else(|| unreachable!("checked sequence source")),
+                )),
+            }
+        }
+    }
+}
+
+fn sequence_work<const N: usize>(count: usize) -> Result<usize, ResourceFailure> {
+    let order = count
+        .saturating_sub(1)
+        .checked_mul(N.checked_add(1).ok_or(ResourceFailure::Representation)?)
+        .ok_or(ResourceFailure::Representation)?;
+    count.checked_add(order).ok_or(ResourceFailure::Representation)
+}
+
+/// Check a typed flat sequence without changing its order or capacity.
+///
+/// # Errors
+/// Returns an indexed constraint or resource refusal.
+#[doc(hidden)]
+pub fn checked_sequence<'a, const N: usize>(
+    words: &'a [[u8; N]],
+    nonempty: bool,
+    field: usize,
+    work: &mut PredicateWork,
+) -> Result<Sequence<'a, N>, RowCheckError> {
+    work.admit_item_depth(3).map_err(RowCheckError::Resource)?;
+    work.charge_field(sequence_work::<N>(words.len()).map_err(RowCheckError::Resource)?)
+        .map_err(RowCheckError::Resource)?;
+    if nonempty && words.is_empty() {
+        return Err(row_error(field, 0, None, 0, ShapeKind::Empty));
+    }
+    for (index, pair) in words.windows(2).enumerate() {
+        if pair[0] >= pair[1] {
+            return Err(RowCheckError::Fields(FieldError::Rows(RowCause {
+                field,
+                row: index + 1,
+                cell: Some(0),
+                offset: None,
+                kind: ShapeKind::Order,
+            })));
+        }
+    }
+    Ok(Sequence {
+        typed: Some(words),
+        body: None,
+        count: words.len(),
+    })
+}
+
+/// Check a canonical flat array's width and adjacent payload order.
+///
+/// # Errors
+/// Returns the first indexed shape, constraint or resource refusal.
+#[doc(hidden)]
+pub fn borrowed_sequence<'a, const N: usize>(
+    body: ItemCursor<'a>,
+    nonempty: bool,
+    field: usize,
+    work: &mut PredicateWork,
+) -> Result<Sequence<'a, N>, RowCheckError> {
+    let body_head = head(body);
+    if body_head.major != 4 {
+        return Err(RowCheckError::Fields(FieldError::Shape(ShapeCause {
+            field: Some(field),
+            offset: Some(body.range().0),
+            kind: ShapeKind::Type,
+        })));
+    }
+    let count = usize::try_from(body_head.argument).map_err(|_| RowCheckError::Resource(ResourceFailure::Representation))?;
+    let charge = extent(body)
+        .checked_add(sequence_work::<N>(count).map_err(RowCheckError::Resource)?)
+        .ok_or(RowCheckError::Resource(ResourceFailure::Representation))?;
+    work.admit_item_depth(3).map_err(RowCheckError::Resource)?;
+    work.charge_field(charge).map_err(RowCheckError::Resource)?;
+    if nonempty && count == 0 {
+        return Err(row_error(field, 0, None, body.range().0, ShapeKind::Empty));
+    }
+    let mut previous: Option<&[u8]> = None;
+    for (index, item) in children(body).enumerate() {
+        let item = item.unwrap_or_else(|_| unreachable!("validated sequence child"));
+        if head(item).major != 2 {
+            return Err(row_error(field, index, Some(0), item.range().0, ShapeKind::Type));
+        }
+        let payload = item
+            .payload()
+            .unwrap_or_else(|_| unreachable!("validated sequence byte payload"));
+        if payload.len() != N {
+            return Err(row_error(field, index, Some(0), item.range().0, ShapeKind::ByteWidth));
+        }
+        if previous.is_some_and(|prior| prior >= payload) {
+            return Err(row_error(field, index, Some(0), item.range().0, ShapeKind::Order));
+        }
+        previous = Some(payload);
+    }
+    Ok(Sequence {
+        typed: None,
+        body: Some(body),
+        count,
+    })
+}
+
+/// Reserve once and copy the checked flat words after patch selection.
+///
+/// # Errors
+/// Returns an allocation or actual-capacity refusal.
+#[doc(hidden)]
+pub fn materialize_sequence<const N: usize>(
+    candidate: Sequence<'_, N>,
+    ledger: &mut AllocationLedger,
+    base_typed: usize,
+    typed_limit: usize,
+) -> Result<Vec<[u8; N]>, ResourceFailure> {
+    let requested = candidate
+        .count
+        .checked_mul(std::mem::size_of::<[u8; N]>())
+        .ok_or(ResourceFailure::Representation)?;
+    if base_typed.checked_add(requested).ok_or(ResourceFailure::Representation)? > typed_limit {
+        return Err(ResourceFailure::Limit);
+    }
+    let mut output = Vec::new();
+    ledger.reserve(&mut output, candidate.count)?;
+    let retained = output
+        .capacity()
+        .checked_mul(std::mem::size_of::<[u8; N]>())
+        .ok_or(ResourceFailure::Representation)?;
+    if base_typed.checked_add(retained).ok_or(ResourceFailure::Representation)? > typed_limit {
+        return Err(ResourceFailure::Limit);
+    }
+    if let Some(words) = candidate.typed {
+        output.extend_from_slice(words);
+    } else if let Some(body) = candidate.body {
+        for item in children(body) {
+            let item = item.unwrap_or_else(|_| unreachable!("checked sequence child"));
+            let payload = item.payload().unwrap_or_else(|_| unreachable!("checked sequence payload"));
+            output.push(payload.try_into().unwrap_or_else(|_| unreachable!("checked sequence width")));
+        }
+    }
+    Ok(output)
+}
+
 /// A complete borrowed canonical byte map whose cell widths were checked.
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug)]
@@ -419,6 +622,106 @@ pub fn materialize_byte_map<const K: usize, const V: usize>(
         return Err(ResourceFailure::Limit);
     }
     Ok(output)
+}
+
+#[cfg(test)]
+mod sequence_tests {
+    use super::*;
+    use pn_cbor_serde::decode::{CanonicalUsage, view::validate_view};
+    use pn_cbor_serde::test_support;
+
+    /// ´test:unit:sequence-allocation-refusal´
+    #[test]
+    fn sequence_allocation_refusal() {
+        let bytes = [0x81, 0x41, 1];
+        let mut usage = CanonicalUsage::default();
+        let view = validate_view(&bytes, 4096, &mut usage).expect("canonical one-word sequence");
+        let mut work = PredicateWork::new(16, 3);
+        let candidate = borrowed_sequence::<1>(view.root().expect("root"), false, 0, &mut work).expect("checked sequence");
+        let mut ledger = AllocationLedger::new(4096);
+        test_support::clear();
+        test_support::fail_next();
+        let result = materialize_sequence(candidate, &mut ledger, 0, 4096);
+        assert!(matches!(result, Err(ResourceFailure::Allocation)), "no sequence escapes");
+        assert_eq!(
+            test_support::calls().len(),
+            1,
+            "the sequence reservation reached the fault seam"
+        );
+    }
+
+    /// ´test:unit:borrowed-words-and-order´
+    #[test]
+    fn borrowed_words_and_order() {
+        let bytes = [0x82, 0x41, 1, 0x41, 2];
+        let mut usage = CanonicalUsage::default();
+        let view = validate_view(&bytes, 4096, &mut usage).expect("canonical array");
+        let root = view.root().expect("root");
+        let mut work = PredicateWork::new(100, 3);
+        let sequence = borrowed_sequence::<1>(root, true, 0, &mut work).expect("checked sequence");
+        assert_eq!(sequence.len(), 2);
+        assert_eq!(sequence.words().copied().collect::<Vec<_>>(), vec![[1], [2]]);
+        let mut work = PredicateWork::new(8, 3);
+        assert!(
+            borrowed_sequence::<1>(root, true, 0, &mut work).is_err(),
+            "extent plus visits and adjacent work is precharged"
+        );
+        let mut work = PredicateWork::new(9, 3);
+        assert!(borrowed_sequence::<1>(root, true, 0, &mut work).is_ok());
+    }
+
+    /// ´test:unit:zero-width-and-empty´
+    #[test]
+    fn zero_width_and_empty() {
+        let mut work = PredicateWork::new(10, 3);
+        assert!(checked_sequence::<0>(&[[]], true, 0, &mut work).is_ok());
+        let mut work = PredicateWork::new(10, 3);
+        assert!(matches!(
+            checked_sequence::<0>(&[[], []], true, 0, &mut work),
+            Err(RowCheckError::Fields(FieldError::Rows(RowCause {
+                kind: ShapeKind::Order,
+                ..
+            })))
+        ));
+        let mut work = PredicateWork::new(0, 3);
+        assert!(checked_sequence::<0>(&[], false, 0, &mut work).is_ok());
+    }
+
+    /// ´test:unit:linear-work-and-reservation´
+    #[test]
+    fn linear_work_and_reservation() {
+        for count in [1_usize, 24, 256, 1024] {
+            let words = (0..count)
+                .map(|index| u16::try_from(index).expect("index").to_be_bytes())
+                .collect::<Vec<_>>();
+            let work_needed = count + count.saturating_sub(1) * 3;
+            let mut at = PredicateWork::new(work_needed, 3);
+            assert!(checked_sequence::<2>(&words, false, 0, &mut at).is_ok());
+            let mut below = PredicateWork::new(work_needed - 1, 3);
+            assert!(matches!(
+                checked_sequence::<2>(&words, false, 0, &mut below),
+                Err(RowCheckError::Resource(ResourceFailure::Limit))
+            ));
+        }
+        let bytes = [0x82, 0x41, 1, 0x41, 2];
+        let mut usage = CanonicalUsage::default();
+        let view = validate_view(&bytes, 4096, &mut usage).expect("canonical array");
+        let mut work = PredicateWork::new(9, 3);
+        let candidate = borrowed_sequence::<1>(view.root().expect("root"), false, 0, &mut work).expect("checked sequence");
+        let mut insufficient = AllocationLedger::new(1);
+        assert!(matches!(
+            materialize_sequence(candidate, &mut insufficient, 0, 2),
+            Err(ResourceFailure::Limit)
+        ));
+        let mut enough = AllocationLedger::new(2);
+        assert!(matches!(
+            materialize_sequence(candidate, &mut enough, 0, 1),
+            Err(ResourceFailure::Limit)
+        ));
+        let output = materialize_sequence(candidate, &mut enough, 0, 2).expect("exact reservation");
+        assert_eq!(output, vec![[1], [2]]);
+        assert!(output.capacity() <= 2);
+    }
 }
 
 #[cfg(test)]

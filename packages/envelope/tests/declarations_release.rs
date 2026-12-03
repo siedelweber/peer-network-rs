@@ -192,6 +192,202 @@ fn byte_map_release_needs_no_evidence() {
     ));
 }
 
+struct ReleaseSequenceNamespace;
+impl Namespace for ReleaseSequenceNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> =
+        NamespaceLiteral::checked("com.example.release.sequence");
+}
+
+struct ReleaseReferenceSequenceNamespace;
+impl Namespace for ReleaseReferenceSequenceNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> =
+        NamespaceLiteral::checked("com.example.release.references");
+}
+
+#[envelope(owner = "ENVELOPE", namespace = ReleaseSequenceNamespace, major = 0, cases = CASES, schemas = ABSENT_IN_RELEASE, case_type = ReleaseCase, operation = ReleaseOperation, assignment = ABSENT_IN_RELEASE, evidence = ABSENT_IN_RELEASE)]
+struct ReleaseSequencePlain {
+    #[field(body, sequence(cell = bytes(width = 32), order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))]
+    words: Vec<[u8; 32]>,
+}
+
+#[envelope(owner = "ENVELOPE", namespace = ReleaseReferenceSequenceNamespace, major = 0, cases = CASES, schemas = ABSENT_IN_RELEASE, case_type = ReleaseCase, operation = ReleaseOperation, assignment = ABSENT_IN_RELEASE, evidence = ABSENT_IN_RELEASE)]
+struct ReleaseSequenceReferences {
+    #[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = false, rule = "rule:xchg:document-sequences"))]
+    words: Vec<[u8; 32]>,
+}
+
+fn sequence_release_limits() -> InstanceLimits {
+    InstanceLimits::new(
+        1_048_576,
+        8_388_608,
+        8_388_608,
+        1_048_576,
+        8_388_608,
+        2_000_000,
+        32,
+        pn_cbor_serde::Limits {
+            bytes: 1_048_576,
+            items: 16_384,
+            depth: 32,
+            scratch: 128,
+            work: 2_000_000,
+        },
+    )
+}
+
+fn release_sequence_words(count: usize) -> Vec<[u8; 32]> {
+    (0..count)
+        .map(|index| {
+            let mut word = [0; 32];
+            word[28..].copy_from_slice(&u32::try_from(index).expect("fixture index").to_be_bytes());
+            word
+        })
+        .collect()
+}
+
+fn release_sequence_wire(namespace: &str, words: &[[u8; 32]]) -> Vec<u8> {
+    let mut bytes = vec![0xa3, 0x00, 0x78, u8::try_from(namespace.len()).expect("namespace width")];
+    bytes.extend_from_slice(namespace.as_bytes());
+    bytes.extend_from_slice(&[0x01, 0x83, 0x00, 0x00, 0x00, 0x02]);
+    if words.len() < 24 {
+        bytes.push(0x80 + u8::try_from(words.len()).expect("short count"));
+    } else {
+        bytes.extend_from_slice(&[0x98, u8::try_from(words.len()).expect("one-byte count")]);
+    }
+    for word in words {
+        bytes.extend_from_slice(&[0x58, 0x20]);
+        bytes.extend_from_slice(word);
+    }
+    bytes
+}
+
+fn sequence_release_refusals(limits: InstanceLimits) {
+    use pn_document::{FieldError, ShapeKind};
+    for words in [vec![[1; 32], [1; 32]], vec![[2; 32], [1; 32]]] {
+        assert!(
+            matches!(ReleaseSequencePlain::try_new(ReleaseCase::Base, words.clone(), limits),
+            Err(pn_envelope::DeclaredConstructError::Fields(FieldError::Rows(cause)))
+                if (cause.row, cause.cell, cause.kind) == (1, Some(0), ShapeKind::Order))
+        );
+        assert!(
+            matches!(ReleaseSequencePlain::read(&release_sequence_wire("com.example.release.sequence", &words), limits),
+            Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
+                if (cause.row, cause.cell, cause.kind) == (1, Some(0), ShapeKind::Order))
+        );
+        assert!(
+            matches!(ReleaseSequenceReferences::try_new(ReleaseCase::Base, words.clone(), limits),
+            Err(pn_envelope::DeclaredConstructError::Fields(FieldError::Rows(cause)))
+                if (cause.row, cause.cell, cause.kind) == (1, Some(0), ShapeKind::Order))
+        );
+        assert!(
+            matches!(ReleaseSequenceReferences::read(&release_sequence_wire("com.example.release.references", &words), limits),
+            Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
+                if (cause.row, cause.cell, cause.kind) == (1, Some(0), ShapeKind::Order))
+        );
+    }
+    assert!(matches!(ReleaseSequencePlain::try_new(ReleaseCase::Base, vec![], limits),
+        Err(pn_envelope::DeclaredConstructError::Fields(FieldError::Rows(cause))) if cause.kind == ShapeKind::Empty));
+    assert!(
+        matches!(ReleaseSequencePlain::read(&release_sequence_wire("com.example.release.sequence", &[]), limits),
+        Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause))) if cause.kind == ShapeKind::Empty)
+    );
+}
+
+fn sequence_release_read_faults(limits: InstanceLimits) {
+    use pn_document::{FieldError, ShapeKind};
+    let words = release_sequence_words(1);
+    let valid = release_sequence_wire("com.example.release.sequence", &words);
+    let mut width = valid.clone();
+    let cell = width.len() - 34;
+    width[cell + 1] = 31;
+    width.remove(cell + 33);
+    assert!(matches!(ReleaseSequencePlain::read(&width, limits),
+        Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
+            if (cause.row, cause.cell, cause.kind) == (0, Some(0), ShapeKind::ByteWidth)));
+    let mut patch = valid;
+    let stamp = patch.iter().position(|byte| *byte == 0x83).expect("stamp head");
+    patch[stamp + 3] = 1;
+    assert!(matches!(
+        ReleaseSequencePlain::read(&patch, limits),
+        Err(pn_envelope::DeclaredReadError::Patch(_))
+    ));
+}
+
+fn sequence_release_typed_limits(limits: InstanceLimits, words: &[[u8; 32]], bytes: &[u8]) {
+    use pn_document::ResourceFailure;
+    let base = std::mem::size_of::<__release_sequence_plain_accounting_layout>() + pn_envelope::__private::shared_owner_size();
+    let mut exact = limits;
+    exact.typed_bytes = base + words.len() * 32;
+    assert!(
+        ReleaseSequencePlain::read(bytes, exact).is_ok(),
+        "release read exact typed threshold"
+    );
+    exact.typed_bytes -= 1;
+    assert!(matches!(
+        ReleaseSequencePlain::read(bytes, exact),
+        Err(pn_envelope::DeclaredReadError::Resource(ResourceFailure::Limit))
+    ));
+    let make_spare = || {
+        let mut spare = Vec::with_capacity(32);
+        spare.extend_from_slice(words);
+        spare
+    };
+    let retained = make_spare().capacity() * 32;
+    exact.typed_bytes = base + retained;
+    assert!(ReleaseSequencePlain::try_new(ReleaseCase::Base, make_spare(), exact).is_ok());
+    exact.typed_bytes -= 1;
+    assert!(matches!(
+        ReleaseSequencePlain::try_new(ReleaseCase::Base, make_spare(), exact),
+        Err(pn_envelope::DeclaredConstructError::Resource(ResourceFailure::Limit))
+    ));
+}
+
+/// ´test:integration:sequence-release-needs-no-evidence´
+#[test]
+fn sequence_release_needs_no_evidence() {
+    assert_eq!(
+        std::mem::size_of::<ReleaseSequencePlain>(),
+        std::mem::size_of::<__release_sequence_plain_accounting_layout>()
+    );
+    let limits = sequence_release_limits();
+    for count in [23, 24] {
+        let words = release_sequence_words(count);
+        let expected = release_sequence_wire("com.example.release.sequence", &words);
+        let doc = ReleaseSequencePlain::try_new(ReleaseCase::Base, words.clone(), limits).expect("release sequence");
+        assert_eq!(doc.bytes().as_ref(), expected);
+        assert_eq!(
+            ReleaseSequencePlain::read(&expected, limits)
+                .expect("release sequence read")
+                .words(),
+            &words
+        );
+        if count == 24 {
+            sequence_release_typed_limits(limits, &words, &expected);
+        }
+    }
+    let empty = ReleaseSequenceReferences::try_new(ReleaseCase::Base, vec![], limits).expect("empty references");
+    let expected = release_sequence_wire("com.example.release.references", &[]);
+    assert_eq!(empty.bytes().as_ref(), expected);
+    assert_eq!(
+        ReleaseSequenceReferences::read(&expected, limits)
+            .expect("read empty references")
+            .words(),
+        &[] as &[[u8; 32]]
+    );
+    let words = release_sequence_words(24);
+    let expected = release_sequence_wire("com.example.release.references", &words);
+    let doc = ReleaseSequenceReferences::try_new(ReleaseCase::Base, words.clone(), limits).expect("references");
+    assert_eq!(doc.bytes().as_ref(), expected);
+    assert_eq!(
+        ReleaseSequenceReferences::read(&expected, limits)
+            .expect("read references")
+            .words(),
+        &words
+    );
+    sequence_release_refusals(limits);
+    sequence_release_read_faults(limits);
+}
+
 #[cfg(feature = "naming")]
 struct ReleaseByteMapNameRole;
 #[cfg(feature = "naming")]

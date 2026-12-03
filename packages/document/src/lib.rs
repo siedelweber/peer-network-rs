@@ -23,7 +23,7 @@ mod wire;
 
 pub use binding::{
     BodyRule, ConstructError, FieldError, FieldValue, InstanceLimits, PredicateFailure, PredicateWork, RowCause, RowCollection,
-    RowSpec, RuleCause, ShapeCause, ShapeKind, StructuralReadError,
+    RowSpec, RuleCause, SequenceSpec, ShapeCause, ShapeKind, StructuralReadError,
 };
 pub use evaluation::{MismatchKind, PrepareError, PreparedTheory, RegexpError};
 pub use internal::budget::ResourceFailure;
@@ -171,12 +171,14 @@ pub use publication::ByteLease;
 #[cfg(feature = "hash-protocol")]
 pub use publication::NativeBytes;
 pub use rows::Rows;
+pub use rows::{Sequence, SequenceWords};
 
 /// Expansion support shared by the declared document attribute.
 #[doc(hidden)]
 pub mod __private {
     pub use crate::binding::{
         BindingSpec, BodyRule, FieldKind, FieldPlace, FieldSpec, RowCheckError, RowCollection, RowSpec, SchemaEvidenceError,
+        SequenceSpec,
     };
     pub use crate::declaration::{borrow_boolean, borrow_bytes, borrow_reference, borrow_text, borrow_unsigned, validate_field};
     #[cfg(debug_assertions)]
@@ -189,8 +191,8 @@ pub mod __private {
         reservation_present, shared_owner_size, writer_succeeded,
     };
     pub use crate::rows::{
-        CheckedByteMap, ROW_TRAVERSAL_WORK, borrowed_byte_map, borrowed_reference_pairs, checked_byte_map,
-        checked_reference_pairs, materialize_byte_map, materialize_reference_pairs,
+        CheckedByteMap, ROW_TRAVERSAL_WORK, borrowed_byte_map, borrowed_reference_pairs, borrowed_sequence, checked_byte_map,
+        checked_reference_pairs, checked_sequence, materialize_byte_map, materialize_reference_pairs, materialize_sequence,
     };
     #[cfg(feature = "derive")]
     pub use crate::wire::BytesWire;

@@ -102,6 +102,24 @@ pub struct RowSpec {
     pub cells: &'static [FieldKind],
 }
 
+/// A finite flat sequence descriptor emitted by a declaration.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SequenceSpec {
+    /// The fixed-width byte or reference word kind.
+    pub cell: FieldKind,
+    /// Word kind read from the generated typed wire adapter's kind constant.
+    pub wire_cell: FieldKind,
+    /// Whether strict ascending payload order is required.
+    pub ascending: bool,
+    /// Whether duplicate payloads are refused.
+    pub distinct: bool,
+    /// Whether an empty array is refused.
+    pub nonempty: bool,
+    /// Label of the authored instance rule.
+    pub rule: &'static str,
+}
+
 /// The finite scalar vocabulary of one-case declarations.
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -118,6 +136,8 @@ pub enum FieldKind {
     Reference,
     /// A finite row collection.
     Rows(&'static RowSpec),
+    /// A flat sequence of fixed-width words.
+    Sequence(&'static SequenceSpec),
 }
 
 /// One required declared field.
@@ -323,8 +343,10 @@ pub enum ShapeKind {
     Range,
     /// Byte string has the wrong width.
     ByteWidth,
-    /// Map keys are equal or descend in canonical order.
+    /// Map keys or sequence words are equal or descend in canonical order.
     Order,
+    /// A declaration requires at least one sequence word.
+    Empty,
     /// UTF-8 text exceeds its bound.
     TextLength,
 }

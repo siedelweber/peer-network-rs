@@ -10,6 +10,12 @@ static BYTES_LAYOUT: Layout = Layout::Scalar;
 #[derive(Debug)]
 pub struct BytesWire<T: AsRef<[u8]>>(pub T);
 
+impl<T: AsRef<[u8]>> BytesWire<T> {
+    /// Marks this serializer as a plain byte-string adapter for generated bindings.
+    #[doc(hidden)]
+    pub const IS_REFERENCE: bool = false;
+}
+
 impl<T: AsRef<[u8]>> Serialize for BytesWire<T> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_bytes(self.0.as_ref())

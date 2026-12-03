@@ -457,6 +457,58 @@ impl PublicationPlan {
         })
     }
 
+    /// Derive the complete envelope with a direct fixed-width byte sequence body.
+    ///
+    /// # Errors
+    /// Returns a representation or class-limit refusal before reservation.
+    #[doc(hidden)]
+    pub fn derive_envelope_sequence<const N: usize>(
+        namespace_bytes: usize,
+        stamp: [u64; 3],
+        count: usize,
+        typed: usize,
+        limits: &InstanceLimits,
+    ) -> Result<Self, ResourceFailure> {
+        let count_word = u64::try_from(count).map_err(|_| ResourceFailure::Representation)?;
+        let cell = value_width(ScalarContribution::Bytes(N))?;
+        let body = count.checked_mul(cell).ok_or(ResourceFailure::Representation)?;
+        let mut output = checked_add(head_width(3), 3)?;
+        output = checked_add(output, value_width(ScalarContribution::Text(namespace_bytes))?)?;
+        output = checked_add(output, head_width(3))?;
+        for component in stamp {
+            output = checked_add(output, head_width(component))?;
+        }
+        output = checked_add(output, head_width(count_word))?;
+        output = checked_add(output, body)?;
+        let items = checked_add(10, count)?;
+        let frames = 2;
+        let depth = 3;
+        let work = checked_add(output, items)?;
+        let frame_bytes = std::mem::size_of::<Frame>()
+            .checked_mul(frames)
+            .ok_or(ResourceFailure::Representation)?;
+        let typed_with_owner = checked_add(typed, SHARED_OWNER_SIZE)?;
+        if output > limits.output_bytes
+            || output > limits.codec.bytes
+            || items > limits.codec.items
+            || frames > limits.codec.scratch
+            || depth > limits.codec.depth
+            || depth > limits.depth
+            || work > limits.codec.work
+            || frame_bytes > limits.scratch_bytes
+            || typed_with_owner > limits.typed_bytes
+        {
+            return Err(ResourceFailure::Limit);
+        }
+        Ok(Self {
+            output,
+            items,
+            frames,
+            work,
+            depth,
+        })
+    }
+
     const fn codec_limits(self) -> pn_cbor_serde::Limits {
         pn_cbor_serde::Limits {
             bytes: self.output,
@@ -937,6 +989,58 @@ mod tests {
             PublicationPlan::derive_envelope_byte_map::<{ usize::MAX }, 32>(20, [0, 0, 0], 1, 0, &limits),
             PublicationPlan::derive_envelope_byte_map::<32, 32>(20, [0, 0, 0], usize::MAX, 0, &limits),
             PublicationPlan::derive_envelope_byte_map::<32, 32>(20, [0, 0, 0], 1, usize::MAX, &limits),
+        ] {
+            assert!(matches!(result, Err(ResourceFailure::Representation)));
+        }
+    }
+
+    /// ´test:unit:flat-sequence-writer-plan´
+    #[test]
+    fn flat_sequence_writer_plan() {
+        let limits = InstanceLimits::new(
+            1_048_576,
+            8_388_608,
+            8_388_608,
+            1_048_576,
+            8_388_608,
+            2_000_000,
+            32,
+            pn_cbor_serde::Limits {
+                bytes: 1_048_576,
+                items: 16_384,
+                depth: 32,
+                scratch: 128,
+                work: 2_000_000,
+            },
+        );
+        for (count, output) in [
+            (0, 30),
+            (1, 64),
+            (23, 812),
+            (24, 847),
+            (255, 8701),
+            (256, 8736),
+            (1024, 34848),
+        ] {
+            let plan =
+                PublicationPlan::derive_envelope_sequence::<32>(20, [0, 0, 0], count, 0, &limits).expect("finite sequence plan");
+            assert_eq!(plan.output(), output);
+            assert_eq!(
+                (plan.items, plan.frames, plan.depth, plan.work),
+                (10 + count, 2, 3, output + 10 + count)
+            );
+            let mut short = limits;
+            short.output_bytes = output - 1;
+            assert!(matches!(
+                PublicationPlan::derive_envelope_sequence::<32>(20, [0, 0, 0], count, 0, &short),
+                Err(ResourceFailure::Limit)
+            ));
+        }
+        for result in [
+            PublicationPlan::derive_envelope_sequence::<32>(usize::MAX, [0, 0, 0], 1, 0, &limits),
+            PublicationPlan::derive_envelope_sequence::<{ usize::MAX }>(20, [0, 0, 0], 1, 0, &limits),
+            PublicationPlan::derive_envelope_sequence::<32>(20, [0, 0, 0], usize::MAX, 0, &limits),
+            PublicationPlan::derive_envelope_sequence::<32>(20, [0, 0, 0], 1, usize::MAX, &limits),
         ] {
             assert!(matches!(result, Err(ResourceFailure::Representation)));
         }
