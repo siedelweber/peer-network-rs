@@ -8,19 +8,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-const SCHEMA_PREFIX: &str = "schema=org.peer-network.test.api-control-schema@";
-const REGISTER_PREFIX: &str = ";register=org.peer-network.test.api-control-register@";
-const MAX_EDITION_BYTES: usize = SCHEMA_PREFIX.len() + REGISTER_PREFIX.len() + 6 * 20 + 4;
 const START_QUERY: &str = "mutation { start { ready edition failure } }";
-
-/// The two public edition-delivery forms. (´[PEERNETWORK-amend:api:health-lifecycle]´)
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EditionSource {
-    /// The public environment value was supplied.
-    Environment,
-    /// A designated regular public file was supplied.
-    File,
-}
 
 /// Supplied public and protected-capability validity facts; the process adapter owns their acquisition.
 /// (´[PEERNETWORK-amend:api:health-lifecycle]´)
@@ -29,12 +17,6 @@ pub enum EditionSource {
 pub struct PreparationFacts<'a> {
     /// Command arguments, including the program name.
     pub arguments: &'a [&'a str],
-    /// Presence and public value of `PN_EDITION`.
-    pub edition: Option<&'a str>,
-    /// Presence and public value of `PN_EDITION_FILE`.
-    pub edition_file: Option<&'a str>,
-    /// The designated file's bounded bytes, if read successfully as a regular file.
-    pub file_bytes: Option<&'a [u8]>,
     /// `LISTEN_PID` metadata.
     pub listen_pid: Option<&'a str>,
     /// `LISTEN_FDS` metadata.
@@ -62,8 +44,6 @@ impl std::fmt::Debug for PreparationFacts<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("PreparationFacts")
             .field("argument_count", &self.arguments.len())
-            .field("edition_present", &self.edition.is_some())
-            .field("edition_file_present", &self.edition_file.is_some())
             .field(
                 "descriptor_metadata_present",
                 &(self.listen_pid.is_some() || self.listen_fds.is_some() || self.listen_fdnames.is_some()),
@@ -80,23 +60,18 @@ impl std::fmt::Debug for PreparationFacts<'_> {
 pub enum PreparationRefusal {
     /// The argument grammar was not admitted.
     Arguments,
-    /// Both edition sources or neither were supplied.
-    EditionSources,
-    /// The selected edition source was malformed or unreadable.
-    EditionForm,
     /// Reserved supervisor input was advertised.
     ReservedInput,
     /// The start notification endpoint was absent or invalid.
     Notification,
 }
 
-/// A checked public selection with the empty credential barrier established.
+/// A checked bootstrap with the empty credential barrier established.
 /// It conveys no resolver, limits, artifact, or completion authority.
 /// (´[PEERNETWORK-amend:api:node-package]´)
 #[derive(Debug)]
 pub struct CheckedBootstrap {
     edition: String,
-    source: EditionSource,
 }
 
 impl CheckedBootstrap {
@@ -104,7 +79,7 @@ impl CheckedBootstrap {
     /// (´[PEERNETWORK-amend:api:health-lifecycle]´)
     ///
     /// # Errors
-    /// Returns a public usage reason for an invalid command, selection, reserved input, or endpoint.
+    /// Returns a public usage reason for an invalid command, reserved input, or endpoint.
     #[tracing::instrument(
         name = "rule:observe:spans",
         ret,
@@ -117,16 +92,14 @@ impl CheckedBootstrap {
     )]
     pub fn new(facts: &PreparationFacts<'_>) -> Result<Self, PreparationRefusal> {
         command(facts.arguments, "start")?;
-        let (edition, source) = select_edition(facts)?;
         reserved_input(facts)?;
         notification(facts)?;
         Ok(Self {
-            edition: edition.to_owned(),
-            source,
+            edition: crate::admission::embedded_edition().clone(),
         })
     }
 
-    /// The checked public coordinate text.
+    /// The embedded control coordinate text.
     #[must_use]
     #[tracing::instrument(
         name = "rule:observe:spans",
@@ -141,107 +114,6 @@ impl CheckedBootstrap {
     pub fn edition(&self) -> &str {
         &self.edition
     }
-
-    /// The public source of the selection.
-    #[must_use]
-    #[tracing::instrument(
-        name = "rule:observe:spans",
-        ret,
-        fields(
-            execution_owner = "NODE",
-            claim_owner = "PEERNETWORK",
-            claim_label = "rule:observe:spans",
-            source_item = "lifecycle::CheckedBootstrap::source"
-        )
-    )]
-    pub fn source(&self) -> EditionSource {
-        self.source
-    }
-}
-
-/// The public inspection result; support is false until both assigned artifacts exist.
-/// (´[PEERNETWORK-amend:api:health-lifecycle]´)
-#[derive(Debug)]
-pub struct EditionInspection {
-    edition: String,
-    source: EditionSource,
-    supported: bool,
-}
-
-impl EditionInspection {
-    /// Check edition-command facts without acquiring a notification endpoint.
-    ///
-    /// # Errors
-    /// Returns a public usage reason for invalid arguments, selection or reserved input.
-    #[tracing::instrument(
-        name = "rule:observe:spans",
-        ret,
-        fields(
-            execution_owner = "NODE",
-            claim_owner = "PEERNETWORK",
-            claim_label = "rule:observe:spans",
-            source_item = "lifecycle::EditionInspection::new"
-        )
-    )]
-    pub fn new(facts: &PreparationFacts<'_>) -> Result<Self, PreparationRefusal> {
-        command(facts.arguments, "edition")?;
-        let (edition, source) = select_edition(facts)?;
-        reserved_input(facts)?;
-        let supported = edition == crate::admission::embedded_edition();
-        Ok(Self {
-            edition: edition.to_owned(),
-            source,
-            supported,
-        })
-    }
-
-    /// The exact checked public coordinate text.
-    #[must_use]
-    #[tracing::instrument(
-        name = "rule:observe:spans",
-        ret,
-        fields(
-            execution_owner = "NODE",
-            claim_owner = "PEERNETWORK",
-            claim_label = "rule:observe:spans",
-            source_item = "lifecycle::EditionInspection::edition"
-        )
-    )]
-    pub fn edition(&self) -> &str {
-        &self.edition
-    }
-
-    /// The public source of this inspection.
-    #[must_use]
-    #[tracing::instrument(
-        name = "rule:observe:spans",
-        ret,
-        fields(
-            execution_owner = "NODE",
-            claim_owner = "PEERNETWORK",
-            claim_label = "rule:observe:spans",
-            source_item = "lifecycle::EditionInspection::source"
-        )
-    )]
-    pub fn source(&self) -> EditionSource {
-        self.source
-    }
-
-    /// Whether both generated artifacts are in the embedded roster.
-    #[must_use]
-    #[tracing::instrument(
-        name = "rule:observe:spans",
-        ret,
-        fields(
-            execution_owner = "NODE",
-            claim_owner = "PEERNETWORK",
-            claim_label = "rule:observe:spans",
-            source_item = "lifecycle::EditionInspection::supported"
-        )
-    )]
-    pub fn supported(&self) -> bool {
-        self.supported
-    }
 }
 
 fn command(arguments: &[&str], wanted: &str) -> Result<(), PreparationRefusal> {
@@ -249,55 +121,6 @@ fn command(arguments: &[&str], wanted: &str) -> Result<(), PreparationRefusal> {
         Ok(())
     } else {
         Err(PreparationRefusal::Arguments)
-    }
-}
-
-fn version(source: &str) -> bool {
-    let mut parts = source.split('.');
-    for _ in 0..3 {
-        let Some(part) = parts.next() else { return false };
-        if part.is_empty() || (part.len() > 1 && part.starts_with('0')) || !part.bytes().all(|b| b.is_ascii_digit()) {
-            return false;
-        }
-        if part.parse::<u64>().is_err() {
-            return false;
-        }
-    }
-    parts.next().is_none()
-}
-
-fn edition_form(source: &str) -> bool {
-    if source.len() > MAX_EDITION_BYTES {
-        return false;
-    }
-    let Some(rest) = source.strip_prefix(SCHEMA_PREFIX) else {
-        return false;
-    };
-    let Some((schema, register)) = rest.split_once(REGISTER_PREFIX) else {
-        return false;
-    };
-    version(schema) && version(register)
-}
-
-fn select_edition<'a>(facts: &'a PreparationFacts<'_>) -> Result<(&'a str, EditionSource), PreparationRefusal> {
-    match (facts.edition, facts.edition_file) {
-        (Some(_), Some(_)) | (None, None) => Err(PreparationRefusal::EditionSources),
-        (Some(value), None) => edition_form(value)
-            .then_some((value, EditionSource::Environment))
-            .ok_or(PreparationRefusal::EditionForm),
-        (None, Some(path)) => {
-            if !path.starts_with('/') || path.as_bytes().contains(&0) {
-                return Err(PreparationRefusal::EditionForm);
-            }
-            let bytes = facts.file_bytes.ok_or(PreparationRefusal::EditionForm)?;
-            if bytes.len() < 2 || bytes.len() > MAX_EDITION_BYTES + 1 || bytes.last() != Some(&b'\n') {
-                return Err(PreparationRefusal::EditionForm);
-            }
-            let value = std::str::from_utf8(&bytes[..bytes.len() - 1]).map_err(|_| PreparationRefusal::EditionForm)?;
-            edition_form(value)
-                .then_some((value, EditionSource::File))
-                .ok_or(PreparationRefusal::EditionForm)
-        }
     }
 }
 
@@ -333,8 +156,6 @@ pub enum State {
     Preparing,
     /// A terminal decision awaits installation.
     PreparedTerminal,
-    /// Inspection awaits installation.
-    PreparedInspection,
     /// A checked start awaits installation.
     PreparedStart,
     /// The shared runner attempted installation.
@@ -401,8 +222,6 @@ pub enum Event {
     Prepare { at: u64 },
     /// Preparation chose a public terminal with the given exit class.
     PreparedTerminal { exit: u8 },
-    /// Preparation chose a checked inspection.
-    PreparedInspection(EditionInspection),
     /// Preparation established the empty barrier for start.
     PreparedStart(CheckedBootstrap),
     /// The runner found a result continuation with terminal stdout.
@@ -503,12 +322,6 @@ pub enum Action {
 /// (´[PEERNETWORK-amend:api:health-lifecycle]´)
 #[derive(Debug)]
 pub enum PublicOutput {
-    /// The edition inspection object's exact member order is edition, source, supported.
-    Inspection {
-        edition: String,
-        source: EditionSource,
-        supported: bool,
-    },
     /// The only successful stop object has edition then outcome=stopped.
     Stopped { edition: String },
 }
@@ -536,7 +349,6 @@ pub(crate) struct Caps {
 pub struct Controller {
     state: State,
     bootstrap: Option<CheckedBootstrap>,
-    inspection: Option<EditionInspection>,
     terminal_exit: Option<u8>,
     caps: Option<Caps>,
     preparation_at: Option<u64>,
@@ -579,7 +391,6 @@ impl Controller {
         Self {
             state: State::Captured,
             bootstrap: None,
-            inspection: None,
             terminal_exit: None,
             caps: None,
             preparation_at: None,
@@ -730,28 +541,22 @@ impl Controller {
                 self.state = State::PreparedTerminal;
                 Ok(vec![Action::Install])
             }
-            (State::Preparing, Event::PreparedInspection(inspection)) => {
-                self.inspection = Some(inspection);
-                self.state = State::PreparedInspection;
-                Ok(vec![Action::Install])
-            }
             (State::Preparing, Event::PreparedStart(bootstrap)) => {
                 self.bootstrap = Some(bootstrap);
                 self.state = State::PreparedStart;
                 Ok(vec![Action::Install])
             }
-            (State::PreparedTerminal | State::PreparedInspection | State::PreparedStart, Event::TerminalOutputRefused) => {
-                self.inspection = None;
+            (State::PreparedTerminal | State::PreparedStart, Event::TerminalOutputRefused) => {
                 self.bootstrap = None;
                 self.terminal_exit = Some(2);
                 self.state = State::PreparedTerminal;
                 Ok(vec![Action::Install])
             }
-            (State::PreparedTerminal | State::PreparedInspection | State::PreparedStart, Event::Installed) => {
+            (State::PreparedTerminal | State::PreparedStart, Event::Installed) => {
                 self.state = State::Installed;
                 Ok(Vec::new())
             }
-            (State::PreparedTerminal | State::PreparedInspection | State::PreparedStart, Event::InstallationFailed) => {
+            (State::PreparedTerminal | State::PreparedStart, Event::InstallationFailed) => {
                 self.state = State::Finalizing;
                 Ok(vec![Action::Complete {
                     exit: 2,
@@ -941,8 +746,7 @@ impl Controller {
                 self.pending_failure.get_or_insert((at, Cause::EntryFailure("Configuration")));
                 Ok(Vec::new())
             }
-            (State::PreparedTerminal | State::PreparedInspection | State::PreparedStart, Event::DriverFault { .. }) => {
-                self.inspection = None;
+            (State::PreparedTerminal | State::PreparedStart, Event::DriverFault { .. }) => {
                 self.bootstrap = None;
                 self.terminal_exit = Some(1);
                 self.cause = Some(Cause::TransitionRefused);
@@ -973,19 +777,6 @@ impl Controller {
                 exit,
                 stdout: None,
                 cause: self.cause,
-                retirement_diagnostics: [None, None],
-            }]);
-        }
-        if let Some(inspection) = self.inspection.as_ref() {
-            self.state = State::Finalizing;
-            return Ok(vec![Action::Complete {
-                exit: 0,
-                stdout: Some(PublicOutput::Inspection {
-                    edition: inspection.edition.clone(),
-                    source: inspection.source,
-                    supported: inspection.supported,
-                }),
-                cause: None,
                 retirement_diagnostics: [None, None],
             }]);
         }
@@ -1042,9 +833,9 @@ impl Controller {
     fn classify_entry(&self, result: Result<TransportMessage, EntryError>) -> Result<(), Cause> {
         let message = result.map_err(|_| Cause::PresentationUnknown)?;
         let caps = self.caps.ok_or(Cause::PresentationUnknown)?;
-        let selected = self.bootstrap.as_ref().ok_or(Cause::PresentationUnknown)?;
+        let _bootstrap = self.bootstrap.as_ref().ok_or(Cause::PresentationUnknown)?;
         let served = self.served_edition.as_deref().ok_or(Cause::PresentationUnknown)?;
-        classify_message(message.as_bytes(), caps, served, &selected.edition)
+        classify_message(message.as_bytes(), caps, served)
     }
 }
 
@@ -1091,7 +882,7 @@ fn object<'a>(map: &'a Map, key: &str) -> Option<&'a Map> {
     }
 }
 
-fn classify_message(bytes: &[u8], caps: Caps, served: &str, selected: &str) -> Result<(), Cause> {
+fn classify_message(bytes: &[u8], caps: Caps, served: &str) -> Result<(), Cause> {
     let mut usage = TransportUsage::default();
     let limits = TransportLimits {
         input_bytes: caps.response,
@@ -1124,10 +915,9 @@ fn classify_message(bytes: &[u8], caps: Caps, served: &str, selected: &str) -> R
             }
             let failure = item(start, "failure").ok_or(Cause::PresentationUnknown)?;
             return match failure {
-                Value::Null if ready && selected == served => Ok(()),
+                Value::Null if ready => Ok(()),
                 Value::Text(name) if !ready => {
                     let name = match name.as_str() {
-                        "EditionUnsupported" => "EditionUnsupported",
                         "BootstrapInvalid" => "BootstrapInvalid",
                         "ResourceLimit" => "ResourceLimit",
                         "Cancelled" => "Cancelled",
@@ -1227,9 +1017,6 @@ pub(crate) mod tests {
     fn facts<'a>(arguments: &'a [&'a str]) -> PreparationFacts<'a> {
         PreparationFacts {
             arguments,
-            edition: Some(EDITION),
-            edition_file: None,
-            file_bytes: None,
             listen_pid: None,
             listen_fds: None,
             listen_fdnames: None,
@@ -1547,184 +1334,7 @@ pub(crate) mod tests {
         assert_eq!((controller.stop_deadline, controller.drain_deadline), (stop, drain));
     }
 
-    /// Claim: Both public edition sources refuse by presence before either value or file bytes can select an edition.
-    /// ´claim:lifecycle:edition-both-sources-refuse´
-    /// ´test:unit:edition-both-sources-refuse´
-    #[test]
-    fn edition_both_sources_refuse() {
-        let args = ["pn", "edition"];
-        let mut supplied = facts(&args);
-        supplied.edition_file = Some("/run/pn/edition");
-        supplied.file_bytes = Some(b"invalid");
-        assert!(matches!(
-            EditionInspection::new(&supplied),
-            Err(PreparationRefusal::EditionSources)
-        ));
-        supplied.edition = Some("");
-        assert!(matches!(
-            EditionInspection::new(&supplied),
-            Err(PreparationRefusal::EditionSources)
-        ));
-        supplied.edition = Some(EDITION);
-        let equal_file = format!("{EDITION}\n");
-        supplied.file_bytes = Some(equal_file.as_bytes());
-        assert!(matches!(
-            EditionInspection::new(&supplied),
-            Err(PreparationRefusal::EditionSources)
-        ));
-    }
-
-    /// Claim: Absent public edition sources refuse without manufacturing a default selection.
-    /// ´claim:lifecycle:edition-neither-source-refuses´
-    /// ´test:unit:edition-neither-source-refuses´
-    #[test]
-    fn edition_neither_source_refuses() {
-        let args = ["pn", "edition"];
-        let mut supplied = facts(&args);
-        supplied.edition = None;
-        assert!(matches!(
-            EditionInspection::new(&supplied),
-            Err(PreparationRefusal::EditionSources)
-        ));
-    }
-
-    /// Claim: Bare and extra argument forms cannot select an edition or admit an operation outside the closed command grammar.
-    /// ´claim:lifecycle:edition-arguments-refuse´
-    /// ´test:unit:edition-arguments-refuse´
-    #[test]
-    fn edition_arguments_refuse() {
-        for args in [
-            &["pn"][..],
-            &["pn", "edition", "1.0.0"],
-            &["pn", "edition", "--edition=x"],
-            &["pn", "start", "x"],
-        ] {
-            let supplied = facts(args);
-            assert!(matches!(
-                EditionInspection::new(&supplied),
-                Err(PreparationRefusal::Arguments)
-            ));
-            assert!(matches!(CheckedBootstrap::new(&supplied), Err(PreparationRefusal::Arguments)));
-        }
-    }
-
-    /// Claim: Inspection reports the selected public edition, source and embedded-roster membership without dispatch or notification, and terminal stdout refuses.
-    /// ´claim:lifecycle:edition-reports-selection´
-    /// ´test:unit:edition-reports-selection´
-    #[test]
-    fn edition_reports_selection() {
-        let args = ["pn", "edition"];
-        let supplied = facts(&args);
-        let inspection = EditionInspection::new(&supplied).expect("public selection");
-        let schema = pn_interchange::Document::from_canonical_bytes(include_bytes!("../../interchange/schema/control.cbor"))
-            .expect("embedded schema envelope");
-        let register =
-            pn_interchange::Document::from_canonical_bytes(include_bytes!("../../interchange/schema/control-register.cbor"))
-                .expect("embedded register envelope");
-        let coordinate = |document: &pn_interchange::Document| {
-            let envelope = document.envelope();
-            let version = envelope.version();
-            format!(
-                "{}@{}.{}.{}",
-                envelope.label().as_str(),
-                version.major(),
-                version.minor(),
-                version.patch()
-            )
-        };
-        let embedded = format!("schema={};register={}", coordinate(&schema), coordinate(&register));
-        assert_eq!(inspection.edition(), embedded);
-        assert_eq!(crate::admission::embedded_edition(), embedded);
-        assert_eq!(
-            (inspection.edition(), inspection.source()),
-            (EDITION, EditionSource::Environment)
-        );
-        assert!(inspection.supported());
-        let mut controller = Controller::new();
-        controller.advance(Event::Prepare { at: 0 }).expect("preparation");
-        assert!(matches!(
-            controller
-                .advance(Event::PreparedInspection(inspection))
-                .expect("prepared")
-                .as_slice(),
-            [Action::Install]
-        ));
-        let actions = controller.advance(Event::TerminalOutputRefused).expect("terminal refusal");
-        assert!(matches!(actions.as_slice(), [Action::Install]));
-        controller.advance(Event::Installed).expect("installed");
-        let actions = controller.advance(Event::Continue).expect("inspection terminal");
-        assert!(matches!(
-            actions.as_slice(),
-            [Action::Complete {
-                exit: 2,
-                stdout: None,
-                ..
-            }]
-        ));
-        let mut file = facts(&args);
-        file.edition = None;
-        file.edition_file = Some("/run/pn/edition");
-        let bytes = format!("{EDITION}\n");
-        file.file_bytes = Some(bytes.as_bytes());
-        let inspection = EditionInspection::new(&file).expect("file selection");
-        assert_eq!((inspection.edition(), inspection.source()), (EDITION, EditionSource::File));
-        assert!(inspection.supported());
-        let mut controller = Controller::new();
-        controller.advance(Event::Prepare { at: 0 }).expect("prepare");
-        controller.advance(Event::PreparedInspection(inspection)).expect("inspection");
-        controller.advance(Event::Installed).expect("installed");
-        let actions = controller.advance(Event::Continue).expect("report");
-        assert!(
-            matches!(actions.as_slice(), [Action::Complete { exit: 0, stdout: Some(PublicOutput::Inspection { edition, source: EditionSource::File, supported: true }), .. }] if edition == EDITION)
-        );
-    }
-
-    /// Claim: The public environment and bounded file forms enforce exact coordinate syntax while a valid unknown pair remains unsupported rather than malformed.
-    /// ´claim:lifecycle:edition-input-forms´
-    /// ´test:unit:edition-input-forms´
-    #[test]
-    fn edition_input_forms() {
-        let args = ["pn", "edition"];
-        let mut supplied = facts(&args);
-        for value in [
-            "",
-            " schema=x",
-            "schema=x@01.0.0;register=y@1.0.0",
-            "schema=x@18446744073709551616.0.0;register=y@1.0.0",
-        ] {
-            supplied.edition = Some(value);
-            assert!(matches!(
-                EditionInspection::new(&supplied),
-                Err(PreparationRefusal::EditionForm)
-            ));
-        }
-        supplied.edition = None;
-        supplied.edition_file = Some("relative");
-        assert!(matches!(
-            EditionInspection::new(&supplied),
-            Err(PreparationRefusal::EditionForm)
-        ));
-        supplied.edition_file = Some("/run/pn/edition");
-        for bytes in [
-            &b""[..],
-            &b"invalid\n"[..],
-            &[239, 187, 191, b'g', b'a', b'r', b'b', b'a', b'g', b'e', b'\n'][..],
-            &b"no-final-lf"[..],
-        ] {
-            supplied.file_bytes = Some(bytes);
-            assert!(matches!(
-                EditionInspection::new(&supplied),
-                Err(PreparationRefusal::EditionForm)
-            ));
-        }
-        let unknown =
-            "schema=org.peer-network.test.api-control-schema@2.0.0;register=org.peer-network.test.api-control-register@2.0.0\n";
-        supplied.file_bytes = Some(unknown.as_bytes());
-        let inspection = EditionInspection::new(&supplied).expect("valid unsupported selection");
-        assert!(!inspection.supported());
-    }
-
-    /// Claim: Only admitted protected notification validity facts permit a checked start, whose eventual ready action uses the exact payload; inspection needs no endpoint.
+    /// Claim: Only admitted protected notification validity facts permit a checked start, whose eventual ready action uses the exact payload.
     /// ´claim:lifecycle:notification-contract´
     /// ´test:unit:notification-contract´
     #[test]
@@ -1774,10 +1384,6 @@ pub(crate) mod tests {
             })
             .expect("notification action");
         assert!(matches!(actions.as_slice(), [Action::Notify(bytes)] if *bytes == b"READY=1"));
-        let edition_args = ["pn", "edition"];
-        let mut inspection = facts(&edition_args);
-        inspection.notification_present = false;
-        assert!(EditionInspection::new(&inspection).is_ok());
     }
 
     /// Claim: Only SIGTERM classifies as graceful, and only an orderly stop after notification emits the minimal successful completion.
@@ -1919,55 +1525,24 @@ pub(crate) mod tests {
         );
     }
 
-    /// Claim: Public edition sources and arguments cannot select the isolated conformance witness, while supported and unembedded coordinates retain their distinct checked served outcomes.
+    /// Claim: The closed bootstrap inputs cannot select the isolated conformance witness; the embedded scaffold refuses introspection without entering dependency validation.
     /// ´claim:lifecycle:witness-configuration-refuses´
     /// ´test:unit:witness-configuration-refuses´
     #[test]
     fn witness_configuration_refuses() {
         let args = ["pn", "start"];
-        let edition_file = format!("{EDITION}\n");
-        for from_file in [false, true] {
-            let mut selected = facts(&args);
-            if from_file {
-                selected.edition = None;
-                selected.edition_file = Some("/edition.conf");
-                selected.file_bytes = Some(edition_file.as_bytes());
-            }
-            let (_controller, context, _) = served_start_with(&selected);
-            crate::executor::tests::assert_served_unsupported(&context, "query { __type(name:\"ControlQuery\"){name} }");
-            assert!(!context.lifecycle_dependency_validation_entered());
-            let (_neighbour_controller, neighbour, bytes) = served_start_with(&selected);
-            crate::executor::tests::assert_served_start(&neighbour, &bytes, None);
-
-            let mut invalid = facts(&args);
-            if from_file {
-                invalid.edition = None;
-                invalid.edition_file = Some("/edition.conf");
-                invalid.file_bytes = Some(b"witness\n");
-            } else {
-                invalid.edition = Some("witness");
-            }
-            assert!(matches!(
-                CheckedBootstrap::new(&invalid),
-                Err(PreparationRefusal::EditionForm)
-            ));
-        }
+        let selected = facts(&args);
+        let (_controller, context, _) = served_start_with(&selected);
+        crate::executor::tests::assert_served_unsupported(&context, "query { __type(name:\"ControlQuery\"){name} }");
+        assert!(!context.lifecycle_dependency_validation_entered());
+        let (_neighbour_controller, neighbour, bytes) = served_start_with(&selected);
+        crate::executor::tests::assert_served_start(&neighbour, &bytes, None);
 
         let witness_args = ["pn", "start", "--witness"];
         assert!(matches!(
             CheckedBootstrap::new(&facts(&witness_args)),
             Err(PreparationRefusal::Arguments)
         ));
-
-        let unembedded = EDITION.replace("register@1.0.0", "register@1.0.1");
-        assert_ne!(unembedded, EDITION);
-        let mut unsupported = facts(&args);
-        unsupported.edition = Some(&unembedded);
-        let (_controller, context, _) = served_start_with(&unsupported);
-        crate::executor::tests::assert_served_unsupported(&context, "query { __type(name:\"ControlQuery\"){name} }");
-        assert!(!context.lifecycle_dependency_validation_entered());
-        let (_neighbour_controller, neighbour, bytes) = served_start_with(&unsupported);
-        crate::executor::tests::assert_served_start(&neighbour, &bytes, Some("EditionUnsupported"));
     }
 
     /// Claim: Construction, complete start and pre-dispatch entry failures retain class and ceiling over coincident stop or elapsed startup bounds, retiring without retry or successful output.
@@ -1975,13 +1550,7 @@ pub(crate) mod tests {
     /// ´test:unit:entry-failures-retire´
     #[test]
     fn entry_failures_retire() {
-        let failures = [
-            "EditionUnsupported",
-            "BootstrapInvalid",
-            "ResourceLimit",
-            "Cancelled",
-            "StartFailed",
-        ];
+        let failures = ["BootstrapInvalid", "ResourceLimit", "Cancelled", "StartFailed"];
         for name in failures {
             let (mut controller, _, _) = starting();
             controller

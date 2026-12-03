@@ -13,7 +13,7 @@ const BUILD_STATEMENT: cli_common::BuildStatement = cli_common::BuildStatement::
 
 mod process_adapter;
 
-/// The initial command grammar has no edition operand or override.
+/// The initial command grammar admits start and the common help and version forms.
 /// (´[PEERNETWORK-amend:api:health-lifecycle]´)
 #[derive(Parser)]
 #[command(
@@ -37,10 +37,8 @@ impl cli_common::EnvironmentOption for Arguments {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Start the selected control edition under its supervisor.
+    /// Start the built-in control scaffold under its supervisor.
     Start,
-    /// Report the selected public edition as JSON; pipe or redirect stdout.
-    Edition,
 }
 
 /// A deferred fixture choice; shared grammar terminals are decided first.
@@ -56,6 +54,7 @@ enum FixtureRequest {
 }
 
 enum FixtureAdmission {
+    #[cfg(not(feature = "fixture"))]
     Unselected,
     #[cfg(feature = "fixture")]
     Selected(String),
@@ -68,7 +67,6 @@ impl FixtureRequest {
         #[cfg(feature = "fixture")]
         {
             match (command, self) {
-                (Command::Edition, Self::Missing) => FixtureAdmission::Unselected,
                 (Command::Start, Self::Candidate(name)) if pn_fixtures::recognizes_name(name) => {
                     FixtureAdmission::Selected(name.clone())
                 }
@@ -246,9 +244,6 @@ mod tests {
     use super::{Command, FixtureAdmission, FixtureRequest};
     use super::{parse_and_prepare, process_adapter};
 
-    const EDITION: &str =
-        "schema=org.peer-network.test.api-control-schema@1.0.0;register=org.peer-network.test.api-control-register@1.0.0";
-
     /// An observer already active during preparation sees the same bound values as later records.
     /// ´claim:node:environment-capture´
     /// ´test:unit:environment-node-capture´
@@ -286,16 +281,10 @@ mod tests {
             drop(guard);
             return;
         }
-        let root = std::env::temp_dir().join(format!("pn-environment-capture-{}", std::process::id()));
-        std::fs::create_dir(&root).unwrap();
-        let path = root.join("planted-environment-edition");
-        std::fs::write(&path, format!("{EDITION}\n")).unwrap();
         for mode in ["denied", "selected"] {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "tests::environment_node_capture", "--nocapture"])
                 .env("PN_NODE_ENV_CAPTURE_CHILD", mode)
-                .env("PN_EDITION_FILE", &path)
-                .env_remove("PN_EDITION")
                 .env("LISTEN_PID", "73184291")
                 .env("PN_OBSERVE_LEVEL", "trace")
                 .output()
@@ -304,31 +293,30 @@ mod tests {
             let records = String::from_utf8_lossy(&output.stderr);
             assert!(records.contains("acquire_actual_public_inputs"), "missing capture: {records}");
             if mode == "denied" {
-                assert!(!records.contains(path.to_str().unwrap()));
-                assert!(!records.contains(&serde_json::to_string(path.as_os_str().as_encoded_bytes()).unwrap()));
                 assert!(!records.contains("73184291"));
                 assert!(records.contains(cli_common::observation::ENVIRONMENT_WITHHELD));
             } else {
-                assert!(records.contains(path.to_str().unwrap()));
                 assert!(records.contains("73184291"));
             }
         }
-        std::fs::remove_file(&path).unwrap();
-        std::fs::remove_dir(root).unwrap();
     }
 
-    /// Disabling observation leaves edition output and status unchanged even when environment logging is requested.
+    /// Disabling observation leaves start's notification refusal unchanged even when environment logging is requested.
     /// ´test:unit:environment-off-with-option´
     #[cfg(not(feature = "debug-observation"))]
     #[test]
     fn environment_off_with_option() {
         if let Ok(mode) = std::env::var("PN_NODE_OFF_CHILD") {
             let origin = cli_common::observation::EntryOrigin::capture();
-            let arguments = if mode == "selected" {
-                vec!["pn", "--log-environment-context", "edition"]
-            } else {
-                vec!["pn", "edition"]
-            };
+            cli_common::observation::select_process_policy().expect("valid child observation policy");
+            let mut arguments = vec!["pn"];
+            if mode == "selected" {
+                arguments.push("--log-environment-context");
+            }
+            arguments.push("start");
+            if cfg!(feature = "fixture") {
+                arguments.push("--fixture=root");
+            }
             let arguments = cli_common::observation::EnvironmentSelection::denied()
                 .value(arguments.into_iter().map(OsString::from).collect::<Vec<_>>());
             let exit = cli_common::run_stdout_json_command_from_origin_with_load(
@@ -347,37 +335,31 @@ mod tests {
                 || {},
                 process_adapter::run,
             );
-            assert_eq!(exit, std::process::ExitCode::SUCCESS);
+            assert_eq!(exit, std::process::ExitCode::from(2));
             return;
         }
-        let mut outputs = Vec::new();
         for mode in ["plain", "selected"] {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "tests::environment_off_with_option", "--nocapture"])
                 .env("PN_NODE_OFF_CHILD", mode)
                 .env("PN_OBSERVE_DISABLE", "1")
                 .env_remove("PN_OBSERVE_LEVEL")
-                .env("PN_EDITION", EDITION)
-                .env_remove("PN_EDITION_FILE")
+                .env_remove("NOTIFY_SOCKET")
+                .env_remove("PN_CONNECTION_INPUT")
                 .output()
                 .unwrap();
             assert!(output.status.success(), "off child: {output:?}");
-            assert!(output.stderr.is_empty(), "off child wrote stderr: {output:?}");
+            assert!(output.stderr.is_empty(), "disabled observation wrote stderr: {output:?}");
             let stdout = String::from_utf8(output.stdout).unwrap();
-            let result = stdout
-                .lines()
-                .find(|line| line.starts_with('{'))
-                .expect("edition result line");
-            outputs.push(result.to_owned());
+            let harness_lines = stdout.lines().filter(|line| !line.is_empty()).collect::<Vec<_>>();
+            assert_eq!(harness_lines.len(), 3, "product wrote stdout: {stdout}");
+            assert_eq!(harness_lines[0], "running 1 test");
+            assert_eq!(harness_lines[1], "test tests::environment_off_with_option ... ok");
+            assert!(harness_lines[2].starts_with("test result: ok. 1 passed;"));
         }
-        assert_eq!(outputs[0], outputs[1]);
     }
 
-    fn entry(
-        arguments: &[&str],
-        edition: Option<&str>,
-        calls: &RefCell<Vec<&'static str>>,
-    ) -> OriginPreparation<process_adapter::Prepared> {
+    fn entry(arguments: &[&str], calls: &RefCell<Vec<&'static str>>) -> OriginPreparation<process_adapter::Prepared> {
         let arguments = arguments.iter().map(OsString::from).collect::<Vec<_>>();
         parse_and_prepare(
             cli_common::observation::EnvironmentSelection::denied().value(arguments),
@@ -399,7 +381,7 @@ mod tests {
                     .map_err(Box::new)
             },
             |command, arguments, shared, clock, fixture, selection| {
-                process_adapter::tested_prepare(command, (arguments, shared, selection), clock, fixture, edition, true, calls)
+                process_adapter::tested_prepare(command, (arguments, shared, selection), clock, fixture, true, calls)
             },
         )
     }
@@ -430,7 +412,7 @@ mod tests {
                 FixtureRequest::Candidate("root".to_owned()).accepted(&Command::Start),
                 FixtureAdmission::Selected(name) if name == "root"
             ));
-            let accepted = terminal(entry(&["pn", "start", "--fixture=root"], Some(EDITION), &calls));
+            let accepted = terminal(entry(&["pn", "start", "--fixture=root"], &calls));
             assert_eq!(accepted.exit, CommandExit::Failure);
             assert_eq!(accepted.record.message, "Configuration");
             for arguments in [
@@ -439,17 +421,16 @@ mod tests {
                 vec!["pn", "start", "--fixture="],
                 vec!["pn", "start", "--fixture=other"],
                 vec!["pn", "start", "--fixture=root", "--fixture=root"],
-                vec!["pn", "edition", "--fixture=root"],
             ] {
                 calls.borrow_mut().clear();
-                let refused = terminal(entry(&arguments, Some(EDITION), &calls));
+                let refused = terminal(entry(&arguments, &calls));
                 assert_eq!(refused.exit, CommandExit::Usage);
                 assert_eq!(usage_kind(&refused), Some("fixture_selection"));
             }
         }
         #[cfg(not(feature = "fixture"))]
         {
-            let refused = terminal(entry(&["pn", "start", "--fixture=root"], Some(EDITION), &calls));
+            let refused = terminal(entry(&["pn", "start", "--fixture=root"], &calls));
             assert_eq!(refused.exit, CommandExit::Usage);
             assert_eq!(usage_kind(&refused), Some("unknown_argument"));
             assert!(calls.borrow().is_empty());
@@ -464,46 +445,42 @@ mod tests {
         let calls = RefCell::new(Vec::new());
         #[cfg(feature = "fixture")]
         {
-            let helped = terminal(entry(&["pn", "start", "--fixture=other", "--help"], None, &calls));
+            let helped = terminal(entry(&["pn", "start", "--fixture=other", "--help"], &calls));
             assert_eq!(helped.exit, CommandExit::Success);
-            let versioned = terminal(entry(&["pn", "--version", "start", "--fixture=other"], None, &calls));
+            let versioned = terminal(entry(&["pn", "--version", "start", "--fixture=other"], &calls));
             assert_eq!(versioned.exit, CommandExit::Success);
             assert!(calls.borrow().is_empty());
-            let shared = terminal(entry(&["pn", "start", "--fixture=other", "--unknown"], None, &calls));
+            let shared = terminal(entry(&["pn", "start", "--fixture=other", "--unknown"], &calls));
             assert_eq!(shared.exit, CommandExit::Usage);
             assert_ne!(usage_kind(&shared), Some("fixture_selection"));
-            let deferred = terminal(entry(&["pn", "start", "--fixture=other"], None, &calls));
+            let deferred = terminal(entry(&["pn", "start", "--fixture=other"], &calls));
             assert_eq!(deferred.exit, CommandExit::Usage);
             assert_eq!(usage_kind(&deferred), Some("fixture_selection"));
             assert!(calls.borrow().is_empty());
         }
         #[cfg(not(feature = "fixture"))]
         {
-            let refused = terminal(entry(&["pn", "start", "--fixture=other"], None, &calls));
+            let refused = terminal(entry(&["pn", "start", "--fixture=other"], &calls));
             assert_eq!(refused.exit, CommandExit::Usage);
             assert_eq!(usage_kind(&refused), Some("unknown_argument"));
             assert!(calls.borrow().is_empty());
-            let earlier_unknown = terminal(entry(&["pn", "start", "--fixture=other", "--help"], None, &calls));
+            let earlier_unknown = terminal(entry(&["pn", "start", "--fixture=other", "--help"], &calls));
             assert_eq!(earlier_unknown.record.kind, ControlPlaneRecordKind::UsageError);
-            let helped = terminal(entry(&["pn", "start", "--help", "--fixture=other"], None, &calls));
+            let helped = terminal(entry(&["pn", "start", "--help", "--fixture=other"], &calls));
             assert_eq!(helped.record.kind, ControlPlaneRecordKind::Help);
         }
     }
 
-    /// Claim: An accepted fixture name ends synchronous preparation as Configuration failure without continuing into command work, while a missing edition still wins.
+    /// Claim: An accepted fixture name ends synchronous preparation as Configuration failure without continuing into command work.
     /// ´claim:lifecycle:fixture-unbound-start-never-runs´
     /// ´test:unit:fixture-unbound-start-never-runs´
     #[cfg(feature = "fixture")]
     #[test]
     fn fixture_unbound_start_never_runs() {
         let calls = RefCell::new(Vec::new());
-        let accepted = terminal(entry(&["pn", "start", "--fixture=root"], Some(EDITION), &calls));
+        let accepted = terminal(entry(&["pn", "start", "--fixture=root"], &calls));
         assert_eq!(accepted.exit, CommandExit::Failure);
         assert_eq!(accepted.record.message, "Configuration");
         assert_eq!(*calls.borrow(), vec!["signal_registration", "public_inputs", "notification"]);
-        calls.borrow_mut().clear();
-        let earlier = terminal(entry(&["pn", "start", "--fixture=root"], None, &calls));
-        assert_eq!(earlier.exit, CommandExit::Usage);
-        assert_eq!(*calls.borrow(), vec!["signal_registration", "public_inputs"]);
     }
 }

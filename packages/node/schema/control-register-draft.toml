@@ -16,7 +16,7 @@ result = "ControlStartResult!"
 fields = ["ready:Boolean!", "edition:String!", "failure:String"]
 success = "ready=true; failure=null"
 refusal = "ready=false; failure=one-closed-name"
-failures = ["BootstrapInvalid", "EditionUnsupported", "ResourceLimit", "Cancelled", "StartFailed"]
+failures = ["BootstrapInvalid", "ResourceLimit", "Cancelled", "StartFailed"]
 authorization = "in-process-entry; no-channel; no-control-credential"
 bootstrap = "embedding-public-context; no-message-arguments"
 pagination = "not-applicable:no-list-result"
@@ -26,7 +26,6 @@ work_weights = { status = "not-yet-admitted", unit = "work-per-start" }
 
 [failure_conditions]
 BootstrapInvalid = "public-bootstrap-validation"
-EditionUnsupported = "unsupported-lifecycle-edition"
 ResourceLimit = "resource-or-execution-deadline-exhausted"
 Cancelled = "cancellation-before-readiness"
 StartFailed = "remaining-checked-shell-startup-failure"

@@ -205,7 +205,6 @@ fn operation_metadata(operation: &toml::Table) -> Result<(), Refusal> {
 fn failure_metadata(operation: &toml::Table, conditions: &toml::Table) -> Result<(), Refusal> {
     let failures = [
         ("BootstrapInvalid", "public-bootstrap-validation"),
-        ("EditionUnsupported", "unsupported-lifecycle-edition"),
         ("ResourceLimit", "resource-or-execution-deadline-exhausted"),
         ("Cancelled", "cancellation-before-readiness"),
         ("StartFailed", "remaining-checked-shell-startup-failure"),
@@ -696,8 +695,8 @@ fn register_metadata() {
         DRAFT.replace("decode-work", "work"),
         DRAFT.replace("role = \"control\"", "role = true"),
         DRAFT.replace(
-            "\"BootstrapInvalid\", \"EditionUnsupported\"",
-            "\"EditionUnsupported\", \"BootstrapInvalid\"",
+            "\"BootstrapInvalid\", \"ResourceLimit\"",
+            "\"ResourceLimit\", \"BootstrapInvalid\"",
         ),
         DRAFT.replace("not-yet-admitted", "unbounded"),
         DRAFT.replace("work-per-start", "seconds"),
@@ -823,7 +822,7 @@ fn embedded_child() {
 fn register_source_least_bound() {
     fn serialize(candidate: usize) -> String {
         REGISTER_SOURCE.replace(
-            "register_source = { status = \"admitted\", value = 3107, unit = \"utf8-bytes\" }",
+            "register_source = { status = \"admitted\", value = 3032, unit = \"utf8-bytes\" }",
             &format!("register_source = {{ status = \"admitted\", value = {candidate}, unit = \"utf8-bytes\" }}"),
         )
     }
@@ -837,9 +836,9 @@ fn register_source_least_bound() {
         }
         candidate = next;
     }
-    assert_eq!(sequence, [1, 3104, 3107, 3107]);
-    assert_eq!(REGISTER_SOURCE.len(), 3107);
-    for smaller in [1, 9, 10, 99, 100, 999, 1000, 3106] {
+    assert_eq!(sequence, [1, 3029, 3032, 3032]);
+    assert_eq!(REGISTER_SOURCE.len(), 3032);
+    for smaller in [1, 9, 10, 99, 100, 999, 1000, 3031] {
         assert!(serialize(smaller).len() > smaller, "{smaller} cannot fit its own source");
     }
 }

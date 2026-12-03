@@ -16,7 +16,7 @@ result = "ControlStartResult!"
 fields = ["ready:Boolean!", "edition:String!", "failure:String"]
 success = "ready=true; failure=null"
 refusal = "ready=false; failure=one-closed-name"
-failures = ["BootstrapInvalid", "EditionUnsupported", "ResourceLimit", "Cancelled", "StartFailed"]
+failures = ["BootstrapInvalid", "ResourceLimit", "Cancelled", "StartFailed"]
 authorization = "in-process-entry; no-channel; no-control-credential"
 bootstrap = "embedding-public-context; no-message-arguments"
 pagination = "not-applicable:no-list-result"
@@ -26,14 +26,13 @@ work_weights = { status = "admitted", value = 1, unit = "work-per-start" }
 
 [failure_conditions]
 BootstrapInvalid = "public-bootstrap-validation"
-EditionUnsupported = "unsupported-lifecycle-edition"
 ResourceLimit = "resource-or-execution-deadline-exhausted"
 Cancelled = "cancellation-before-readiness"
 StartFailed = "remaining-checked-shell-startup-failure"
 
 [ceilings]
 schema_source = { status = "admitted", value = 246, unit = "utf8-bytes" }
-register_source = { status = "admitted", value = 3107, unit = "utf8-bytes" }
+register_source = { status = "admitted", value = 3032, unit = "utf8-bytes" }
 graphql_source = { status = "admitted", value = 512, unit = "utf8-bytes" }
 transport = { status = "admitted", value = 4096, unit = "bytes" }
 decoded_bytes = { status = "admitted", value = 65536, unit = "bytes" }

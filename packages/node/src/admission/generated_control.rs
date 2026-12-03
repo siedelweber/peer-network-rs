@@ -30,7 +30,7 @@ pub(crate) struct Admitted {
 
 pub(super) const ADMITTED: Admitted = Admitted {
     schema_source: 246,
-    register_source: 3_107,
+    register_source: 3_032,
     graphql_source: 512,
     transport: 4_096,
     decoded_bytes: 65_536,

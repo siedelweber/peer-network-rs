@@ -96,18 +96,12 @@ impl Limits {
     }
 }
 
+#[cfg(test)]
 #[derive(Clone, Debug)]
 struct StartInputs {
-    selected_edition: String,
-    #[cfg(test)]
-    edition_supported: bool,
-    #[cfg(test)]
     bootstrap_valid: bool,
-    #[cfg(test)]
     cancelled: bool,
-    #[cfg(test)]
     failures: StartFailures,
-    #[cfg(test)]
     count: Arc<AtomicUsize>,
 }
 
@@ -120,6 +114,7 @@ struct StartFailures {
 
 #[derive(Clone)]
 struct StartRun {
+    #[cfg(test)]
     inputs: StartInputs,
     cancelled: Arc<AtomicBool>,
     deadline: Instant,
@@ -131,6 +126,7 @@ struct StartRun {
 #[derive(Debug)]
 pub struct ExecutionContext {
     limits: Limits,
+    #[cfg(test)]
     start: StartInputs,
     cancelled: Arc<AtomicBool>,
     active: AtomicUsize,
@@ -191,29 +187,24 @@ impl ExecutionContext {
     }
 
     pub(crate) fn checked_from_bootstrap(
-        bootstrap: &crate::lifecycle::CheckedBootstrap,
+        _bootstrap: &crate::lifecycle::CheckedBootstrap,
         cancelled: Arc<AtomicBool>,
     ) -> Result<Self, EntryError> {
         let admitted = admitted_source::embedded_limits().map_err(|()| EntryError::Configuration)?;
         let limits = admitted;
+        #[cfg(test)]
         let start = StartInputs {
-            selected_edition: bootstrap.edition().to_owned(),
-            #[cfg(test)]
-            edition_supported: true,
-            #[cfg(test)]
             bootstrap_valid: true,
-            #[cfg(test)]
             cancelled: false,
-            #[cfg(test)]
             failures: StartFailures {
                 resource_exhausted: false,
                 start_failed: false,
             },
-            #[cfg(test)]
             count: Arc::new(AtomicUsize::new(0)),
         };
         Ok(Self {
             limits,
+            #[cfg(test)]
             start,
             cancelled,
             active: AtomicUsize::new(0),
@@ -233,13 +224,11 @@ impl ExecutionContext {
 
     #[cfg(test)]
     pub(crate) fn test_checked_from_bootstrap(
-        bootstrap: &crate::lifecycle::CheckedBootstrap,
+        _bootstrap: &crate::lifecycle::CheckedBootstrap,
         cancelled: Arc<AtomicBool>,
         caps: crate::lifecycle::Caps,
     ) -> Result<Self, EntryError> {
         let start = StartInputs {
-            selected_edition: bootstrap.edition().to_owned(),
-            edition_supported: true,
             bootstrap_valid: true,
             cancelled: false,
             failures: StartFailures {
@@ -898,9 +887,6 @@ impl ControlMutation {
         let run = context.data_unchecked::<StartRun>();
         #[cfg(test)]
         run.inputs.count.fetch_add(1, Ordering::AcqRel);
-        let edition_supported = run.inputs.selected_edition == run.edition;
-        #[cfg(test)]
-        let edition_supported = edition_supported && run.inputs.edition_supported;
         #[cfg(test)]
         let bootstrap_valid = run.inputs.bootstrap_valid;
         #[cfg(not(test))]
@@ -917,9 +903,7 @@ impl ControlMutation {
         let forced_failure = run.inputs.failures.start_failed;
         #[cfg(not(test))]
         let forced_failure = false;
-        let failure = if !edition_supported {
-            Some("EditionUnsupported")
-        } else if !bootstrap_valid {
+        let failure = if !bootstrap_valid {
             Some("BootstrapInvalid")
         } else if forced_cancelled || run.cancelled.load(Ordering::Acquire) {
             Some("Cancelled")
@@ -1119,6 +1103,7 @@ async fn dispatch_graphql(
         .extension(cost_gate)
         .finish();
     let run = StartRun {
+        #[cfg(test)]
         inputs: context.start.clone(),
         cancelled: context.cancelled.clone(),
         deadline,
@@ -1325,8 +1310,6 @@ pub(crate) mod tests {
 
     fn start() -> StartInputs {
         StartInputs {
-            selected_edition: EDITION.to_owned(),
-            edition_supported: true,
             bootstrap_valid: true,
             cancelled: false,
             failures: StartFailures {
@@ -2018,31 +2001,28 @@ pub(crate) mod tests {
         let bytes = request("mutation { start { ready edition failure } }");
         for (kind, expected) in [
             (0, None),
-            (1, Some("EditionUnsupported")),
-            (2, Some("BootstrapInvalid")),
-            (3, Some("Cancelled")),
-            (4, Some("ResourceLimit")),
-            (5, Some("StartFailed")),
+            (1, Some("BootstrapInvalid")),
+            (2, Some("Cancelled")),
+            (3, Some("ResourceLimit")),
+            (4, Some("StartFailed")),
         ] {
             let mut state = start();
-            state.edition_supported = kind != 1;
-            state.bootstrap_valid = kind != 2;
-            state.cancelled = kind == 3;
-            state.failures.resource_exhausted = kind == 4;
-            state.failures.start_failed = kind == 5;
+            state.bootstrap_valid = kind != 1;
+            state.cancelled = kind == 2;
+            state.failures.resource_exhausted = kind == 3;
+            state.failures.start_failed = kind == 4;
             let message = run(&bytes, &context(fixed_limits(), state)).expect("produced result");
             let (ready, failure) = start_result(&message, "start");
             assert_eq!(ready, failure.is_none());
             assert_eq!(failure.as_deref(), expected);
         }
         let mut simultaneous = start();
-        simultaneous.edition_supported = false;
         simultaneous.bootstrap_valid = false;
         simultaneous.cancelled = true;
         simultaneous.failures.resource_exhausted = true;
         simultaneous.failures.start_failed = true;
         let message = run(&bytes, &context(limits(), simultaneous)).expect("first startup check");
-        assert_eq!(start_result(&message, "start").1.as_deref(), Some("EditionUnsupported"));
+        assert_eq!(start_result(&message, "start").1.as_deref(), Some("BootstrapInvalid"));
         let mut simultaneous = start();
         simultaneous.cancelled = true;
         simultaneous.failures.resource_exhausted = true;
@@ -2148,7 +2128,6 @@ pub(crate) mod tests {
         for failure in [
             None,
             Some("BootstrapInvalid"),
-            Some("EditionUnsupported"),
             Some("ResourceLimit"),
             Some("Cancelled"),
             Some("StartFailed"),

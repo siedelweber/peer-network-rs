@@ -3,10 +3,9 @@
 
 use std::{
     ffi::{OsStr, OsString},
-    fmt,
-    fs::{self, File},
+    fmt, fs,
     future::{Future, poll_fn},
-    io::{self, Read},
+    io,
     os::unix::{ffi::OsStrExt, fs::FileTypeExt, net::UnixDatagram},
     path::Path,
     pin::Pin,
@@ -21,19 +20,11 @@ use std::{
 use cli_common::observation::{EnvironmentSelection, EnvironmentValue};
 use cli_common::{CliExit, CommandExit, ControlPlaneRecord, OriginPreparation};
 use pn::lifecycle::{
-    Action, Cause, CheckedBootstrap, Controller, EditionInspection, EditionSource, Event, PreparationFacts, PreparationRefusal,
-    PublicOutput, State,
+    Action, Cause, CheckedBootstrap, Controller, Event, PreparationFacts, PreparationRefusal, PublicOutput, State,
 };
 use serde_json::{Value, json};
 
 use crate::{Command, FixtureRequest};
-
-const MAX_EDITION_BYTES: usize = "schema=org.peer-network.test.api-control-schema@".len()
-    + ";register=org.peer-network.test.api-control-register@".len()
-    + 6 * 20
-    + 4;
-const MAX_EDITION_READ_BYTES: u64 = (MAX_EDITION_BYTES + 2) as u64;
-const _: () = assert!((MAX_EDITION_BYTES as u128) + 2 <= u64::MAX as u128);
 
 type BoundArguments = EnvironmentValue<Vec<OsString>>;
 type BoundObservedArguments = EnvironmentValue<Vec<Vec<u8>>>;
@@ -217,8 +208,6 @@ fn elapsed_ns(clock: Instant) -> u64 {
 fn usage(reason: PreparationRefusal) -> CliExit {
     let kind = match reason {
         PreparationRefusal::Arguments => "arguments",
-        PreparationRefusal::EditionSources => "edition_sources",
-        PreparationRefusal::EditionForm => "edition_form",
         PreparationRefusal::ReservedInput => "reserved_input",
         PreparationRefusal::Notification => "notification",
     };
@@ -245,7 +234,7 @@ fn no_notification() -> NotificationValidity {
     }
 }
 
-/// Acquire only the selected public inputs before handing a checked decision to the runner.
+/// Acquire only the named public inputs before handing a checked decision to the runner.
 /// (´[PEERNETWORK-amend:api:health-lifecycle]´)
 pub(super) fn prepare(
     command: &Command,
@@ -286,13 +275,14 @@ fn prepare_with(
         return terminal(runtime_terminal("Configuration"), initial_arguments);
     }
     let fixture_name: Option<String> = match fixture.accepted(command) {
+        #[cfg(not(feature = "fixture"))]
         super::FixtureAdmission::Unselected => None,
         #[cfg(feature = "fixture")]
         super::FixtureAdmission::Selected(name) => Some(name),
         #[cfg(feature = "fixture")]
         super::FixtureAdmission::Refused(exit) => return terminal(*exit, initial_arguments),
     };
-    let stop = if matches!(command, Command::Start) {
+    let stop = {
         let flag = Arc::new(AtomicBool::new(false));
         if let Err(error) = register_stop(Arc::clone(&flag)) {
             initial_arguments["failure"] = json!({
@@ -303,8 +293,6 @@ fn prepare_with(
             return terminal(runtime_terminal("Configuration"), initial_arguments);
         }
         Some(flag)
-    } else {
-        None
     };
     let public = acquire_public();
     let mut observed = public.observed(arguments, environment);
@@ -312,29 +300,6 @@ fn prepare_with(
         return terminal(usage(PreparationRefusal::Arguments), observed);
     };
     match command {
-        Command::Edition => {
-            let facts = match public.facts(&argument_text, &no_notification()) {
-                Ok(facts) => facts,
-                Err(reason) => return terminal(usage(reason), observed),
-            };
-            let inspection = match EditionInspection::new(&facts) {
-                Ok(inspection) => inspection,
-                Err(reason) => return terminal(usage(reason), observed),
-            };
-            if controller.advance(Event::PreparedInspection(inspection)).is_err() {
-                return terminal(runtime_terminal("Configuration"), observed);
-            }
-            OriginPreparation::Continue {
-                context: Prepared {
-                    controller,
-                    clock,
-                    stop: None,
-                    address: None,
-                    environment,
-                },
-                arguments: observed,
-            }
-        }
         Command::Start => {
             let preliminary = match public.facts(&argument_text, &no_notification()) {
                 Ok(facts) => CheckedBootstrap::new(&facts),
@@ -397,10 +362,6 @@ fn observed_command_arguments(
 
 #[derive(Debug)]
 struct PublicInputs {
-    edition: EnvironmentValue<Option<Vec<u8>>>,
-    edition_file: EnvironmentValue<Option<Vec<u8>>>,
-    file_bytes: Option<Vec<u8>>,
-    file_refused: bool,
     listen_pid: EnvironmentValue<Option<Vec<u8>>>,
     listen_fds: EnvironmentValue<Option<Vec<u8>>>,
     listen_fdnames: EnvironmentValue<Option<Vec<u8>>>,
@@ -412,8 +373,6 @@ impl PublicInputs {
     fn observed(&self, arguments: &BoundObservedArguments, environment: EnvironmentSelection) -> Value {
         json!({
             "arguments": environment.value(arguments.borrow_for_use()),
-            "PN_EDITION": self.edition,
-            "PN_EDITION_FILE": self.edition_file,
             "LISTEN_PID": self.listen_pid,
             "LISTEN_FDS": self.listen_fds,
             "LISTEN_FDNAMES": self.listen_fdnames,
@@ -427,23 +386,6 @@ impl PublicInputs {
         arguments: &'a [&'a str],
         notification: &NotificationValidity,
     ) -> Result<PreparationFacts<'a>, PreparationRefusal> {
-        if self.file_refused {
-            return Err(PreparationRefusal::EditionForm);
-        }
-        let edition = self
-            .edition
-            .borrow_for_use()
-            .as_deref()
-            .map(str::from_utf8)
-            .transpose()
-            .map_err(|_| PreparationRefusal::EditionForm)?;
-        let edition_file = self
-            .edition_file
-            .borrow_for_use()
-            .as_deref()
-            .map(str::from_utf8)
-            .transpose()
-            .map_err(|_| PreparationRefusal::EditionForm)?;
         let listen_pid = self
             .listen_pid
             .borrow_for_use()
@@ -467,9 +409,6 @@ impl PublicInputs {
             .map_err(|_| PreparationRefusal::ReservedInput)?;
         Ok(PreparationFacts {
             arguments,
-            edition,
-            edition_file,
-            file_bytes: self.file_bytes.as_deref(),
             listen_pid,
             listen_fds,
             listen_fdnames,
@@ -484,64 +423,8 @@ impl PublicInputs {
     }
 }
 
-fn read_bounded(
-    source: impl Read,
-    environment: cli_common::observation::EnvironmentSelection,
-) -> Result<Vec<u8>, PreparationRefusal> {
-    let mut bytes = Vec::new();
-    source
-        .take(MAX_EDITION_READ_BYTES)
-        .read_to_end(&mut bytes)
-        .map_err(|error| edition_io_refusal(&error, environment))?;
-    if bytes.len() > MAX_EDITION_BYTES + 1 {
-        return Err(PreparationRefusal::EditionForm);
-    }
-    Ok(bytes)
-}
-
-fn edition_io_refusal(error: &std::io::Error, environment: cli_common::observation::EnvironmentSelection) -> PreparationRefusal {
-    tracing::error!(kind = ?error.kind(), os_code = ?environment.value(error.raw_os_error()), "public edition file I/O refused");
-    PreparationRefusal::EditionForm
-}
-
-#[tracing::instrument(
-    name = "rule:observe:spans",
-    ret,
-    fields(
-        execution_owner = "NODE",
-        claim_owner = "PEERNETWORK",
-        claim_label = "rule:observe:spans",
-        source_item = "process_adapter::read_public_file"
-    )
-)]
-fn read_public_file(
-    path: cli_common::observation::EnvironmentValue<&OsStr>,
-    environment: cli_common::observation::EnvironmentSelection,
-) -> Result<Vec<u8>, PreparationRefusal> {
-    let path = *path.borrow_for_use();
-    let text = path.to_str().ok_or(PreparationRefusal::EditionForm)?;
-    if !text.starts_with('/') || text.as_bytes().contains(&0) {
-        return Err(PreparationRefusal::EditionForm);
-    }
-    let file = File::open(Path::new(path)).map_err(|error| edition_io_refusal(&error, environment))?;
-    let metadata = file.metadata().map_err(|error| edition_io_refusal(&error, environment))?;
-    if !metadata.is_file() {
-        return Err(PreparationRefusal::EditionForm);
-    }
-    read_bounded(file, environment)
-}
-
 fn render_output(output: PublicOutput) -> Value {
     match output {
-        PublicOutput::Inspection {
-            edition,
-            source,
-            supported,
-        } => json!({
-            "edition": edition,
-            "source": match source { EditionSource::Environment => "environment", EditionSource::File => "file" },
-            "supported": supported,
-        }),
         PublicOutput::Stopped { edition } => json!({"edition": edition, "outcome": "stopped"}),
     }
 }
@@ -1019,39 +902,20 @@ fn run_served(mut prepared: Prepared, context: pn::ExecutionContext) -> Result<V
     )
 )]
 fn acquire_actual_public_inputs(environment: cli_common::observation::EnvironmentSelection) -> PublicInputs {
-    acquire_public_inputs(environment, std::env::var_os, |path| {
-        read_public_file(environment.value(path), environment)
-    })
+    acquire_public_inputs(environment, std::env::var_os)
 }
 
 fn acquire_public_inputs(
     environment: EnvironmentSelection,
     mut lookup: impl FnMut(&'static str) -> Option<OsString>,
-    mut read_file: impl FnMut(&OsStr) -> Result<Vec<u8>, PreparationRefusal>,
 ) -> PublicInputs {
-    let edition = lookup("PN_EDITION");
-    let edition_file = lookup("PN_EDITION_FILE");
     let mut inputs = PublicInputs {
-        edition: environment.value(edition.map(OsString::into_encoded_bytes)),
-        edition_file: environment.value(edition_file.map(OsString::into_encoded_bytes)),
-        file_bytes: None,
-        file_refused: false,
         listen_pid: environment.value(None),
         listen_fds: environment.value(None),
         listen_fdnames: environment.value(None),
         listen_pidfdid: environment.value(false),
         connection_input: environment.value(false),
     };
-    if inputs.edition.borrow_for_use().is_some() == inputs.edition_file.borrow_for_use().is_some() {
-        return inputs;
-    }
-    if let Some(path) = inputs.edition_file.borrow_for_use().as_deref() {
-        let Ok(bytes) = read_file(OsStr::from_bytes(path)) else {
-            inputs.file_refused = true;
-            return inputs;
-        };
-        inputs.file_bytes = Some(bytes);
-    }
     inputs.listen_pid = environment.value(lookup("LISTEN_PID").map(OsString::into_encoded_bytes));
     inputs.listen_fds = environment.value(lookup("LISTEN_FDS").map(OsString::into_encoded_bytes));
     inputs.listen_fdnames = environment.value(lookup("LISTEN_FDNAMES").map(OsString::into_encoded_bytes));
@@ -1070,7 +934,6 @@ pub(super) fn tested_prepare(
     ),
     clock: Instant,
     fixture: &FixtureRequest,
-    edition: Option<&str>,
     valid_notification: bool,
     calls: &std::cell::RefCell<Vec<&'static str>>,
 ) -> OriginPreparation<Prepared> {
@@ -1082,10 +945,6 @@ pub(super) fn tested_prepare(
         || {
             calls.borrow_mut().push("public_inputs");
             PublicInputs {
-                edition: argument_views.2.value(edition.map(|value| value.as_bytes().to_vec())),
-                edition_file: argument_views.2.value(None),
-                file_bytes: None,
-                file_refused: false,
                 listen_pid: argument_views.2.value(None),
                 listen_fds: argument_views.2.value(None),
                 listen_fdnames: argument_views.2.value(None),
@@ -1121,35 +980,18 @@ mod tests {
     use std::{
         cell::{Cell, RefCell},
         io,
-        rc::Rc,
     };
 
-    /// Claim: Injected named lookups and one opened-file boundary preserve selector-first acquisition, refuse conflicting selectors without opening, and never inspect a reserved descriptor or credential directory.
+    /// Claim: Named public lookups inspect only descriptor advertisements and connection-input presence, without opening a credential directory.
     /// ´claim:lifecycle:adapter-preparation-order´
     /// ´test:unit:adapter-preparation-order´
     #[test]
     fn adapter_preparation_order() {
-        let calls = Rc::new(RefCell::new(Vec::new()));
-        let looked = Rc::clone(&calls);
-        let opened = Rc::clone(&calls);
-        let read = acquire_public_inputs(
-            EnvironmentSelection::denied(),
-            move |name| {
-                looked.borrow_mut().push(name.to_owned());
-                (name == "PN_EDITION_FILE").then(|| OsString::from("/tmp/public-edition"))
-            },
-            move |path| {
-                opened.borrow_mut().push(format!("open:{}", path.to_string_lossy()));
-                Ok(b"public\n".to_vec())
-            },
-        );
-        assert!(read.edition.borrow_for_use().is_none());
-        assert_eq!(
-            read.edition_file.borrow_for_use().as_deref(),
-            Some(b"/tmp/public-edition".as_slice())
-        );
-        assert_eq!(read.file_bytes.as_deref(), Some(b"public\n".as_slice()));
-        assert!(!read.file_refused);
+        let calls = RefCell::new(Vec::new());
+        let read = acquire_public_inputs(EnvironmentSelection::denied(), |name| {
+            calls.borrow_mut().push(name);
+            None
+        });
         assert!(read.listen_pid.borrow_for_use().is_none());
         assert!(read.listen_fds.borrow_for_use().is_none());
         assert!(read.listen_fdnames.borrow_for_use().is_none());
@@ -1158,94 +1000,13 @@ mod tests {
         assert_eq!(
             calls.borrow().as_slice(),
             [
-                "PN_EDITION",
-                "PN_EDITION_FILE",
-                "open:/tmp/public-edition",
                 "LISTEN_PID",
                 "LISTEN_FDS",
                 "LISTEN_FDNAMES",
                 "LISTEN_PIDFDID",
-                "PN_CONNECTION_INPUT",
+                "PN_CONNECTION_INPUT"
             ]
         );
-        for present in [false, true] {
-            let calls = Rc::new(RefCell::new(Vec::new()));
-            let looked = Rc::clone(&calls);
-            let opened = Rc::clone(&calls);
-            let result = acquire_public_inputs(
-                EnvironmentSelection::denied(),
-                move |name| {
-                    looked.borrow_mut().push(name.to_owned());
-                    present.then(|| OsString::from("selection"))
-                },
-                move |_| {
-                    opened.borrow_mut().push("open".to_owned());
-                    Ok(Vec::new())
-                },
-            );
-            assert!(result.file_bytes.is_none());
-            assert!(!result.file_refused);
-            assert_eq!(calls.borrow().as_slice(), ["PN_EDITION", "PN_EDITION_FILE"]);
-        }
-        let calls = Rc::new(RefCell::new(Vec::new()));
-        let looked = Rc::clone(&calls);
-        let opened = Rc::clone(&calls);
-        let failed = acquire_public_inputs(
-            EnvironmentSelection::denied(),
-            move |name| {
-                looked.borrow_mut().push(name.to_owned());
-                (name == "PN_EDITION_FILE").then(|| OsString::from("/tmp/missing"))
-            },
-            move |_| {
-                opened.borrow_mut().push("open".to_owned());
-                Err(PreparationRefusal::EditionForm)
-            },
-        );
-        assert!(failed.file_refused);
-        assert_eq!(calls.borrow().as_slice(), ["PN_EDITION", "PN_EDITION_FILE", "open"]);
-    }
-
-    /// Claim: A test-written regular edition file is read through its opened descriptor within the grammar ceiling, while excess, nonregular and failed reads refuse without another path.
-    /// ´claim:lifecycle:adapter-edition-file-is-bounded´
-    /// ´test:unit:adapter-edition-file-is-bounded´
-    #[test]
-    fn adapter_edition_file_is_bounded() {
-        struct FailedRead;
-        impl Read for FailedRead {
-            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
-                Err(io::Error::other("test read failure"))
-            }
-        }
-        let directory = std::env::temp_dir().join(format!("pn-adapter-file-{}", std::process::id()));
-        fs::create_dir_all(&directory).expect("test-owned directory");
-        let file = directory.join("selection");
-        let coordinate =
-            b"schema=org.peer-network.test.api-control-schema@1.0.0;register=org.peer-network.test.api-control-register@1.0.0\n";
-        fs::write(&file, coordinate).expect("test-written public file");
-        let environment = cli_common::observation::EnvironmentSelection::denied();
-        assert_eq!(
-            read_public_file(environment.value(file.as_os_str()), environment),
-            Ok(coordinate.to_vec())
-        );
-        fs::write(&file, vec![b'x'; MAX_EDITION_BYTES + 2]).expect("test-written excess");
-        assert_eq!(
-            read_public_file(environment.value(file.as_os_str()), environment),
-            Err(PreparationRefusal::EditionForm)
-        );
-        assert_eq!(
-            read_public_file(environment.value(directory.as_os_str()), environment),
-            Err(PreparationRefusal::EditionForm)
-        );
-        assert_eq!(
-            read_public_file(environment.value(directory.join("missing").as_os_str()), environment),
-            Err(PreparationRefusal::EditionForm)
-        );
-        assert_eq!(
-            read_bounded(FailedRead, cli_common::observation::EnvironmentSelection::denied()),
-            Err(PreparationRefusal::EditionForm)
-        );
-        fs::remove_file(&file).expect("remove test file");
-        fs::remove_dir(&directory).expect("remove test directory");
     }
 
     /// Claim: A stop set on the owned atomic before subscription handoff remains visible through handoff and repeated reads without clearing or counting deliveries.
@@ -1372,25 +1133,11 @@ mod tests {
         fs::remove_dir(&directory).expect("remove test directory");
     }
 
-    /// Claim: Supplied inspection, orderly stop and closed failure completions retain the decided stdout and exit classes without installing a process-global runner.
+    /// Claim: Orderly stop and closed failure completions retain the decided stdout and exit classes without installing a process-global runner.
     /// ´claim:lifecycle:adapter-command-statuses´
     /// ´test:unit:adapter-command-statuses´
     #[test]
     fn adapter_command_statuses() {
-        let inspection = classify_complete(
-            0,
-            Some(PublicOutput::Inspection {
-                edition: "public".to_owned(),
-                source: EditionSource::Environment,
-                supported: false,
-            }),
-            None,
-        )
-        .expect("inspection output");
-        assert_eq!(
-            inspection,
-            json!({"edition":"public","source":"environment","supported":false})
-        );
         let stopped = classify_complete(
             0,
             Some(PublicOutput::Stopped {
@@ -1473,10 +1220,6 @@ mod tests {
         assert_eq!(file_validity.error_kind, None);
         fs::remove_file(&regular_file).expect("remove test-owned regular file");
         let public = PublicInputs {
-            edition: EnvironmentSelection::denied().value(Some(b"public-selection".to_vec())),
-            edition_file: EnvironmentSelection::denied().value(None),
-            file_bytes: None,
-            file_refused: false,
             listen_pid: EnvironmentSelection::denied().value(Some(b"42".to_vec())),
             listen_fds: EnvironmentSelection::denied().value(Some(b"0".to_vec())),
             listen_fdnames: EnvironmentSelection::denied().value(Some(Vec::new())),
@@ -1488,7 +1231,6 @@ mod tests {
             cli_common::observation::EnvironmentSelection::denied(),
         );
         let rendered = observed.to_string();
-        assert_eq!(observed["PN_EDITION"], json!(cli_common::observation::ENVIRONMENT_WITHHELD));
         assert_eq!(observed["LISTEN_PID"], json!(cli_common::observation::ENVIRONMENT_WITHHELD));
         assert!(rendered.contains("PN_CONNECTION_INPUT"));
         assert!(!rendered.contains("planted-notification-sentinel"));

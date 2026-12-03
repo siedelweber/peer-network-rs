@@ -13,11 +13,6 @@ fn node_host_help_full_device() {
     let binary = std::env::var_os("CARGO_BIN_EXE_pn").expect("Cargo supplies the tested binary path");
     let output = Command::new(binary)
         .arg("--help")
-        .env(
-            "PN_EDITION",
-            "schema=org.peer-network.test.api-control-schema@1.0.0;register=org.peer-network.test.api-control-register@1.0.0",
-        )
-        .env_remove("PN_EDITION_FILE")
         .env_remove("PN_OBSERVE_DISABLE")
         .env_remove("PN_OBSERVE_LEVEL")
         .stdout(std::process::Stdio::from(device))
@@ -44,18 +39,21 @@ fn node_host_help_full_device() {
     assert_eq!(roots[0]["detail"]["outcome"], "error");
 }
 
-/// Version, help and usage results retain their public status and output across the compiled observation selections.
+/// Version, help and usage results, including a parsed start, retain their public status and output across the compiled observation selections.
 /// ´test:integration:node-entry-results´
 #[test]
 fn node_entry_results() {
-    const EDITION: &str =
-        "schema=org.peer-network.test.api-control-schema@1.0.0;register=org.peer-network.test.api-control-register@1.0.0";
     let binary = std::env::var_os("CARGO_BIN_EXE_pn").expect("Cargo supplies the tested binary path");
+    let start_args: &[&str] = if cfg!(feature = "fixture") {
+        &["start", "--fixture=root"]
+    } else {
+        &["start"]
+    };
     let cases: [(&[&str], i32, &str); 4] = [
         (&["--version"], 0, "version"),
         (&["--help"], 0, "help"),
-        (&["edition"], 0, "edition"),
         (&["--unknown"], 2, "usage_error"),
+        (start_args, 2, "usage_error"),
     ];
     for (arguments, code, kind) in cases {
         let mut baseline = None;
@@ -63,10 +61,10 @@ fn node_entry_results() {
             let mut command = Command::new(&binary);
             command
                 .args(arguments)
-                .env("PN_EDITION", EDITION)
-                .env_remove("PN_EDITION_FILE")
                 .env_remove("PN_OBSERVE_DISABLE")
-                .env_remove("PN_OBSERVE_LEVEL");
+                .env_remove("PN_OBSERVE_LEVEL")
+                .env_remove("NOTIFY_SOCKET")
+                .env_remove("PN_CONNECTION_INPUT");
             if mode == "disabled" {
                 command.env("PN_OBSERVE_DISABLE", "1");
             } else {
@@ -98,12 +96,7 @@ fn node_entry_results() {
                 assert_eq!(kind, "help", "{arguments:?} {mode} returned no public result");
             } else {
                 let result: serde_json::Value = serde_json::from_slice(&output.stdout).expect("public JSON result");
-                if kind == "edition" {
-                    assert_eq!(result["edition"], EDITION, "{arguments:?} {mode}");
-                    assert_eq!(result["source"], "environment");
-                } else {
-                    assert_eq!(result["kind"], kind, "{arguments:?} {mode}");
-                }
+                assert_eq!(result["kind"], kind, "{arguments:?} {mode}");
                 if kind == "version" {
                     let build_kind = if cfg!(feature = "debug-observation") {
                         "debug"
@@ -127,18 +120,15 @@ fn node_entry_results() {
         }
     }
     if cfg!(feature = "debug-observation") {
-        debug_switch_warning(&binary, EDITION);
+        debug_switch_warning(&binary);
     }
 }
 
-fn debug_switch_warning(binary: &std::ffi::OsStr, edition: &str) {
+fn debug_switch_warning(binary: &std::ffi::OsStr) {
     for (switch, expected) in [(None, "on"), (Some("1"), "switched_off")] {
         for (level, warning) in [("default", true), ("error", false)] {
             let mut command = Command::new(binary);
-            command
-                .args(["--version"])
-                .env("PN_EDITION", edition)
-                .env("PN_OBSERVE_LEVEL", level);
+            command.args(["--version"]).env("PN_OBSERVE_LEVEL", level);
             command.env_remove("PN_OBSERVE_DISABLE");
             if let Some(value) = switch {
                 command.env("PN_DEBUG_VERSION_DISABLE", value);
