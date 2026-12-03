@@ -110,7 +110,7 @@ These rows describe the cited paper's subjects, not extra predicates of this con
 
 **Example (Change keys)** · `ex:lineage:change-keys` A new counted intersection closes a new window; the model retains exactly its declared digests. The independent reading compares recorded act keys with that set.
 
-**Example (Window with no declaration)** · `ex:lineage:window-with-no-declaration` An empty counted window gives an empty digest set; no recorded key passes Authority for that token until another counted window supplies its digest.
+**Example (Window with no declaration)** · `ex:lineage:window-with-no-declaration` An empty counted window gives an empty set; no supplied name passes Authority for that token until another counted window supplies it.
 
 **Example (Declarations after latest counted intersection)** · `ex:lineage:declarations-after-latest-counted-intersection` Declarations after the latest counted endpoint do not change this marker's key model.
 

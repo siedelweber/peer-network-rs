@@ -23,7 +23,7 @@
     },
     {
       "name": "window-with-no-declaration",
-      "text": "An empty counted window gives an empty digest set; no recorded key passes Authority for that token until another counted window supplies its digest.",
+      "text": "An empty counted window gives an empty set; no supplied name passes Authority for that token until another counted window supplies it.",
       "title": "Window with no declaration"
     },
     {
