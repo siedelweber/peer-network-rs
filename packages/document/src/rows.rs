@@ -7,6 +7,13 @@ use pn_cbor_serde::decode::view::ItemCursor;
 
 type Pair = ([u8; 32], [u8; 32]);
 
+/// Canonical array head and two reference contributions in one pair row.
+#[doc(hidden)]
+pub const ROW_WIRE_WIDTH: usize = 1 + 2 * crate::publication::reference_contribution_width();
+/// Row extent plus the two cell visits charged by a borrowed traversal.
+#[doc(hidden)]
+pub const ROW_TRAVERSAL_WORK: usize = ROW_WIRE_WIDTH + 2;
+
 #[derive(Clone, Copy, Debug)]
 enum RowSource<'a> {
     Typed(&'a [Pair]),
@@ -199,7 +206,7 @@ impl Rows<'_> {
             }
             RowSource::Encoded(body) => {
                 let per_row = n
-                    .checked_mul(71)
+                    .checked_mul(ROW_TRAVERSAL_WORK)
                     .ok_or(PredicateFailure::Resource(ResourceFailure::Representation))?;
                 work.charge(
                     extent(body)

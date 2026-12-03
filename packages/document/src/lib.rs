@@ -184,7 +184,7 @@ pub mod __private {
         MapContribution, Publication, PublicationPlan, PublicationWriteError, ScalarContribution, complete_extent,
         reservation_present, shared_owner_size, writer_succeeded,
     };
-    pub use crate::rows::{borrowed_reference_pairs, checked_reference_pairs, materialize_reference_pairs};
+    pub use crate::rows::{ROW_TRAVERSAL_WORK, borrowed_reference_pairs, checked_reference_pairs, materialize_reference_pairs};
     #[cfg(feature = "derive")]
     pub use crate::wire::BytesWire;
     pub use pn_cbor_serde;

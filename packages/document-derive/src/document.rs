@@ -1796,6 +1796,19 @@ fn emit_rows_constructor(context: &EnvelopeContext) -> TokenStream {
         .name_role
         .as_ref()
         .map(|_| quote!(__pn_name: ::pn_envelope::__private::NameCell::new(),));
+    let case = generated_local("__case");
+    let pairs = generated_local("__pairs");
+    let limits = generated_local("__limits");
+    let stamp = generated_local("__stamp");
+    let work = generated_local("__work");
+    let rows = generated_local("__rows");
+    let operands = generated_local("__operands");
+    let accepted = generated_local("__accepted");
+    let contribution_work = generated_local("__contribution_work");
+    let storage = generated_local("__storage");
+    let typed = generated_local("__typed");
+    let plan = generated_local("__plan");
+    let publication = generated_local("__publication");
     quote! {
         impl #name {
             /// Validate a requested case and complete pair body, then reserve and seal it.
@@ -1806,52 +1819,55 @@ fn emit_rows_constructor(context: &EnvelopeContext) -> TokenStream {
             pub fn try_new(case: #case_type, pairs: #ty, limits: ::pn_envelope::__private::InstanceLimits)
                 -> ::core::result::Result<Self, ::pn_envelope::DeclaredConstructError>
             {
+                let #case = case;
+                let #pairs = pairs;
+                let #limits = limits;
                 #[cfg(all(debug_assertions, not(doc)))]
                 ::pn_envelope::__private::assert_envelope_evidence(&#wire::EVIDENCE_CELL, &#evidence_spec_binding);
-                if case != #case_binding.case {
+                if #case != #case_binding.case {
                     return ::core::result::Result::Err(::pn_envelope::DeclaredConstructError::Case(::pn_envelope::PairFault::UnofferedCase));
                 }
-                let stamp = #case_binding.stamp;
-                let mut work = ::pn_envelope::__private::PredicateWork::with_scratch(
-                    limits.validation_work, limits.depth, limits.scratch_bytes,
+                let #stamp = #case_binding.stamp;
+                let mut #work = ::pn_envelope::__private::PredicateWork::with_scratch(
+                    #limits.validation_work, #limits.depth, #limits.scratch_bytes,
                 );
-                let rows = ::pn_envelope::__private::checked_reference_pairs(&pairs, &mut work)?;
-                let operands = [::pn_envelope::__private::FieldValue::Rows(rows)];
-                let accepted = #check(&operands, &mut work).map_err(|cause| {
+                let #rows = ::pn_envelope::__private::checked_reference_pairs(&#pairs, &mut #work)?;
+                let #operands = [::pn_envelope::__private::FieldValue::Rows(#rows)];
+                let #accepted = #check(&#operands, &mut #work).map_err(|cause| {
                     ::pn_envelope::DeclaredConstructError::Fields(::pn_envelope::__private::FieldError::Predicate { rule: 0, cause })
                 })?;
-                if !accepted {
+                if !#accepted {
                     return ::core::result::Result::Err(::pn_envelope::DeclaredConstructError::Fields(
                         ::pn_envelope::__private::FieldError::Rule(::pn_envelope::__private::RuleCause { rule: 0, offset: ::core::option::Option::None })
                     ));
                 }
-                let contribution_work = pairs.len().checked_mul(2)
+                let #contribution_work = #pairs.len().checked_mul(2)
                     .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
-                work.charge_field(contribution_work)?;
-                let storage = pairs.capacity().checked_mul(::core::mem::size_of::<([u8; 32], [u8; 32])>())
+                #work.charge_field(#contribution_work)?;
+                let #storage = #pairs.capacity().checked_mul(::core::mem::size_of::<([u8; 32], [u8; 32])>())
                     .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
-                let typed = ::core::mem::size_of::<#accounting>().checked_add(storage)
+                let #typed = ::core::mem::size_of::<#accounting>().checked_add(#storage)
                     .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
-                let plan = ::pn_envelope::__private::PublicationPlan::derive_envelope_rows(
-                    #namespace_binding.as_str().len(), [stamp.major(), stamp.minor(), stamp.patch()],
-                    pairs.len(), typed, &limits,
+                let #plan = ::pn_envelope::__private::PublicationPlan::derive_envelope_rows(
+                    #namespace_binding.as_str().len(), [#stamp.major(), #stamp.minor(), #stamp.patch()],
+                    #pairs.len(), #typed, &#limits,
                 )?;
-                work.admit_scratch_bytes(plan.frame_bytes()?)?;
-                let publication = ::pn_envelope::__private::Publication::reserve_in(plan, work.ledger())?;
+                #work.admit_scratch_bytes(#plan.frame_bytes()?)?;
+                let #publication = ::pn_envelope::__private::Publication::reserve_in(#plan, #work.ledger())?;
                 #[cfg(all(debug_assertions, not(doc)))]
-                ::pn_envelope::__private::assert_declared_pair(#major, stamp);
+                ::pn_envelope::__private::assert_declared_pair(#major, #stamp);
                 ::core::result::Result::Ok(Self {
-                    #field: pairs, __case: case, __version: stamp, __publication: publication,
-                    #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: limits,
+                    #field: #pairs, __case: #case, __version: #stamp, __publication: #publication,
+                    #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: #limits,
                 })
             }
             /// Return the checked namespace of this declaration.
             pub const fn namespace(&self) -> ::pn_envelope::NamespaceLiteral { #namespace_binding }
             /// Return its complete version.
             pub fn version(&self) -> ::pn_envelope::Version { self.__version }
-            /// Return its sole declared case.
-            pub fn case(&self) -> #case_type { self.__case }
-            /// Return the immutable authored pair rows.
+            /// Return its sole declared #case.
+            pub fn #case(&self) -> #case_type { self.__case }
+            /// Return the immutable authored pair #rows.
             pub fn #field(&self) -> &#ty { &self.#field }
         }
     }
@@ -2096,9 +2112,64 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
     }
 }
 
+fn emit_rows_reading_finish(context: &EnvelopeContext) -> TokenStream {
+    let field = &context.members[0].ident;
+    let wire = &context.wire;
+    let accounting = &context.accounting;
+    let major = context.settings.major;
+    let case_binding = &context.case_binding;
+    let name_cell = context
+        .settings
+        .name_role
+        .as_ref()
+        .map(|_| quote!(__pn_name: ::pn_envelope::__private::NameCell::new(),));
+    let bytes = generated_local("__bytes");
+    let limits = generated_local("__limits");
+    let stage = generated_local("__stage");
+    let work = generated_local("__work");
+    let header = generated_local("__header");
+    let rows = generated_local("__rows");
+    let body_extent = generated_local("__body_extent");
+    let row_count = generated_local("__row_count");
+    let traversal = generated_local("__traversal");
+    let typed = generated_local("__typed");
+    let base_typed = generated_local("__base_typed");
+    let publication = generated_local("__publication");
+    quote! {
+        #[cfg(all(debug_assertions, not(doc)))]
+        ::pn_envelope::__private::assert_envelope_membership(#bytes, &#limits, &#wire::EVIDENCE_CELL);
+        #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Materialize);
+        let #body_extent = #header.body.range().1 - #header.body.range().0;
+        let #row_count = <usize as ::core::convert::TryFrom<u64>>::try_from(#header.body.head().unwrap_or_else(|_| ::core::unreachable!("validated body head")).argument)
+            .map_err(|_| ::pn_envelope::__private::ResourceFailure::Representation)?;
+        let #traversal = #row_count.checked_mul(::pn_envelope::__private::ROW_TRAVERSAL_WORK).and_then(|cells| #body_extent.checked_add(cells))
+            .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+        #work.charge_field(#traversal)?;
+        let #typed = ::core::mem::size_of::<#accounting>();
+        let #base_typed = #typed.checked_add(::pn_envelope::__private::shared_owner_size())
+            .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+        let (#publication, #field) = ::pn_envelope::__private::Publication::retained_with_in(
+            #bytes, #typed, &#limits, #work.ledger(),
+            |ledger| -> ::core::result::Result<_, ::pn_envelope::DeclaredReadError> {
+                ::pn_envelope::__private::materialize_reference_pairs(#rows, ledger, #base_typed, #limits.typed_bytes)
+                    .map_err(::pn_envelope::DeclaredReadError::Resource)
+            },
+        )?;
+        #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Sealed);
+        #[cfg(all(debug_assertions, not(doc)))] {
+            ::pn_envelope::__private::assert_declared_pair(#major, #header.stamp);
+            ::pn_envelope::__private::assert_exact_stamp(#header.stamp, #case_binding.stamp);
+        }
+        let _ = #stage;
+        ::core::result::Result::Ok(Self {
+            #field, __case: #case_binding.case, __version: #header.stamp,
+            __publication: #publication, #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: #limits,
+        })
+    }
+}
+
 fn emit_rows_reading(context: &EnvelopeContext) -> TokenStream {
     let name = &context.input.ident;
-    let field = &context.members[0].ident;
     let rule = context
         .rule
         .as_ref()
@@ -2106,16 +2177,22 @@ fn emit_rows_reading(context: &EnvelopeContext) -> TokenStream {
     let check = &rule.check;
     let owner = &context.settings.owner;
     let wire = &context.wire;
-    let accounting = &context.accounting;
     let major = context.settings.major;
     let namespace_binding = &context.namespace_binding;
     let case_binding = &context.case_binding;
     let evidence_spec_binding = &context.evidence_spec_binding;
-    let name_cell = context
-        .settings
-        .name_role
-        .as_ref()
-        .map(|_| quote!(__pn_name: ::pn_envelope::__private::NameCell::new(),));
+    let bytes = generated_local("__bytes");
+    let limits = generated_local("__limits");
+    let stage = generated_local("__stage");
+    let usage = generated_local("__usage");
+    let view = generated_local("__view");
+    let work = generated_local("__work");
+    let root = generated_local("__root");
+    let header = generated_local("__header");
+    let rows = generated_local("__rows");
+    let operands = generated_local("__operands");
+    let accepted = generated_local("__accepted");
+    let finish = emit_rows_reading_finish(context);
     quote! {
         impl #name {
             /// Read one complete canonical envelope with a direct pair-array body.
@@ -2126,78 +2203,52 @@ fn emit_rows_reading(context: &EnvelopeContext) -> TokenStream {
             pub fn read(bytes: &[u8], limits: ::pn_envelope::__private::InstanceLimits)
                 -> ::core::result::Result<Self, ::pn_envelope::DeclaredReadError>
             {
+                let #bytes = bytes;
+                let #limits = limits;
                 #[cfg(all(debug_assertions, not(doc)))]
                 ::pn_envelope::__private::assert_envelope_evidence(&#wire::EVIDENCE_CELL, &#evidence_spec_binding);
-                let mut stage = ::pn_envelope::__private::Stage::Prerequisites;
-                stage = ::pn_envelope::__private::advance_declared(stage, ::pn_envelope::__private::Stage::Input);
-                if bytes.len() > limits.input_bytes {
+                let mut #stage = ::pn_envelope::__private::Stage::Prerequisites;
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Input);
+                if #bytes.len() > #limits.input_bytes {
                     return ::core::result::Result::Err(::pn_envelope::DeclaredReadError::Resource(::pn_envelope::__private::ResourceFailure::Limit));
                 }
-                stage = ::pn_envelope::__private::advance_declared(stage, ::pn_envelope::__private::Stage::Canonical);
-                let mut usage = ::pn_envelope::__private::pn_cbor_serde::decode::CanonicalUsage::default();
-                let view = ::pn_envelope::__private::pn_cbor_serde::decode::view::validate_view(bytes, limits.canonical_allocation_bytes, &mut usage)
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Canonical);
+                let mut #usage = ::pn_envelope::__private::pn_cbor_serde::decode::CanonicalUsage::default();
+                let #view = ::pn_envelope::__private::pn_cbor_serde::decode::view::validate_view(#bytes, #limits.canonical_allocation_bytes, &mut #usage)
                     .map_err(::pn_envelope::DeclaredReadError::Canonical)?;
-                let mut work = ::pn_envelope::__private::PredicateWork::with_scratch(
-                    limits.validation_work, limits.depth, limits.scratch_bytes,
+                let mut #work = ::pn_envelope::__private::PredicateWork::with_scratch(
+                    #limits.validation_work, #limits.depth, #limits.scratch_bytes,
                 );
-                work.charge_field(bytes.len())?;
-                let root = view.root().unwrap_or_else(|_| ::core::unreachable!("complete canonical validation gives one root"));
-                stage = ::pn_envelope::__private::advance_declared(stage, ::pn_envelope::__private::Stage::Header);
-                let header = ::pn_envelope::__private::declared_header_with_work(
-                    root, #namespace_binding.as_str(), #major, #case_binding.stamp.minor(), &mut work,
+                #work.charge_field(#bytes.len())?;
+                let #root = #view.root().unwrap_or_else(|_| ::core::unreachable!("complete canonical validation gives one root"));
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Header);
+                let #header = ::pn_envelope::__private::declared_header_with_work(
+                    #root, #namespace_binding.as_str(), #major, #case_binding.stamp.minor(), &mut #work,
                 )?;
-                stage = ::pn_envelope::__private::advance_declared(stage, ::pn_envelope::__private::Stage::Minor);
-                stage = ::pn_envelope::__private::advance_declared(stage, ::pn_envelope::__private::Stage::Shape);
-                let rows = ::pn_envelope::__private::borrowed_reference_pairs(header.body, 0, &mut work)
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Minor);
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Shape);
+                let #rows = ::pn_envelope::__private::borrowed_reference_pairs(#header.body, 0, &mut #work)
                     .map_err(|error| match error {
                         ::pn_envelope::__private::RowCheckError::Fields(cause) => ::pn_envelope::DeclaredReadError::Fields(cause),
                         ::pn_envelope::__private::RowCheckError::Resource(cause) => ::pn_envelope::DeclaredReadError::Resource(cause),
                     })?;
-                stage = ::pn_envelope::__private::advance_declared(stage, ::pn_envelope::__private::Stage::Instance);
-                let operands = [::pn_envelope::__private::FieldValue::Rows(rows)];
-                let accepted = #check(&operands, &mut work).map_err(|cause| {
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Instance);
+                let #operands = [::pn_envelope::__private::FieldValue::Rows(#rows)];
+                let #accepted = #check(&#operands, &mut #work).map_err(|cause| {
                     ::pn_envelope::DeclaredReadError::Fields(::pn_envelope::__private::FieldError::Predicate { rule: 0, cause })
                 })?;
-                if !accepted {
+                if !#accepted {
                     return ::core::result::Result::Err(::pn_envelope::DeclaredReadError::Fields(
                         ::pn_envelope::__private::FieldError::Rule(::pn_envelope::__private::RuleCause {
-                            rule: 0, offset: ::core::option::Option::Some(header.body.range().0),
+                            rule: 0, offset: ::core::option::Option::Some(#header.body.range().0),
                         })
                     ));
                 }
-                stage = ::pn_envelope::__private::advance_declared(stage, ::pn_envelope::__private::Stage::Patch);
-                if !::pn_envelope::__private::exact_stamp(header.stamp, #case_binding.stamp) {
-                    return ::core::result::Result::Err(::pn_envelope::DeclaredReadError::Patch(header.stamp));
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Patch);
+                if !::pn_envelope::__private::exact_stamp(#header.stamp, #case_binding.stamp) {
+                    return ::core::result::Result::Err(::pn_envelope::DeclaredReadError::Patch(#header.stamp));
                 }
-                #[cfg(all(debug_assertions, not(doc)))]
-                ::pn_envelope::__private::assert_envelope_membership(bytes, &limits, &#wire::EVIDENCE_CELL);
-                stage = ::pn_envelope::__private::advance_declared(stage, ::pn_envelope::__private::Stage::Materialize);
-                let body_extent = header.body.range().1 - header.body.range().0;
-                let row_count = <usize as ::core::convert::TryFrom<u64>>::try_from(header.body.head().unwrap_or_else(|_| ::core::unreachable!("validated body head")).argument)
-                    .map_err(|_| ::pn_envelope::__private::ResourceFailure::Representation)?;
-                let traversal = row_count.checked_mul(71).and_then(|cells| body_extent.checked_add(cells))
-                    .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
-                work.charge_field(traversal)?;
-                let typed = ::core::mem::size_of::<#accounting>();
-                let base_typed = typed.checked_add(::pn_envelope::__private::shared_owner_size())
-                    .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
-                let (publication, #field) = ::pn_envelope::__private::Publication::retained_with_in(
-                    bytes, typed, &limits, work.ledger(),
-                    |ledger| -> ::core::result::Result<_, ::pn_envelope::DeclaredReadError> {
-                        ::pn_envelope::__private::materialize_reference_pairs(rows, ledger, base_typed, limits.typed_bytes)
-                            .map_err(::pn_envelope::DeclaredReadError::Resource)
-                    },
-                )?;
-                stage = ::pn_envelope::__private::advance_declared(stage, ::pn_envelope::__private::Stage::Sealed);
-                #[cfg(all(debug_assertions, not(doc)))] {
-                    ::pn_envelope::__private::assert_declared_pair(#major, header.stamp);
-                    ::pn_envelope::__private::assert_exact_stamp(header.stamp, #case_binding.stamp);
-                }
-                let _ = stage;
-                ::core::result::Result::Ok(Self {
-                    #field, __case: #case_binding.case, __version: header.stamp,
-                    __publication: publication, #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: limits,
-                })
+                #finish
             }
         }
     }

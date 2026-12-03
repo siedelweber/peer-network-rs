@@ -120,8 +120,13 @@ fn value_width(value: ScalarContribution) -> Result<usize, ResourceFailure> {
                 u64::try_from(length).unwrap_or_else(|_| unreachable!("supported pointer widths fit a CBOR byte length in u64"));
             checked_add(head_width(argument), length)
         }
-        ScalarContribution::Reference => value_width(ScalarContribution::Bytes(32)),
+        ScalarContribution::Reference => Ok(reference_contribution_width()),
     }
+}
+
+pub(crate) const fn reference_contribution_width() -> usize {
+    // The Reference contribution is a 32-byte bstr, whose canonical head is two bytes.
+    2 + 32
 }
 
 const SHARED_OWNER_SIZE: usize = {
@@ -140,16 +145,6 @@ const SHARED_OWNER_SIZE: usize = {
 #[must_use]
 pub const fn shared_owner_size() -> usize {
     SHARED_OWNER_SIZE
-}
-
-fn admitted_reservation(result: Result<(), ResourceFailure>) -> Result<(), ResourceFailure> {
-    match result {
-        Ok(()) => Ok(()),
-        Err(ResourceFailure::Allocation) => Err(ResourceFailure::Allocation),
-        Err(ResourceFailure::Reservation | ResourceFailure::Limit | ResourceFailure::Representation) => {
-            unreachable!("the ledger has no reservation callback, and admitted held requests fit its unbounded account")
-        }
-    }
 }
 
 impl PublicationPlan {
@@ -274,7 +269,9 @@ impl PublicationPlan {
         limits: &InstanceLimits,
     ) -> Result<Self, ResourceFailure> {
         let row_count = u64::try_from(rows).map_err(|_| ResourceFailure::Representation)?;
-        let row_bytes = rows.checked_mul(69).ok_or(ResourceFailure::Representation)?;
+        let row_bytes = rows
+            .checked_mul(crate::rows::ROW_WIRE_WIDTH)
+            .ok_or(ResourceFailure::Representation)?;
         let mut output = checked_add(head_width(3), 3)?;
         output = checked_add(output, value_width(ScalarContribution::Text(namespace_bytes))?)?;
         output = checked_add(output, head_width(3))?;
@@ -477,9 +474,9 @@ impl Publication {
         if typed_with_owner > limits.typed_bytes {
             return Err(ResourceFailure::Limit.into());
         }
-        admitted_reservation(ledger.admit_shared(SHARED_OWNER_SIZE))?;
+        ledger.admit_shared(SHARED_OWNER_SIZE)?;
         let mut retained = Vec::new();
-        admitted_reservation(ledger.reserve(&mut retained, bytes.len()))?;
+        ledger.reserve(&mut retained, bytes.len())?;
         retained.extend_from_slice(bytes);
         let fields = materialize(ledger)?;
         let lease = ByteLease(Arc::new(retained));
@@ -837,6 +834,14 @@ mod tests {
         })
         .expect("owner already charged before a caller's materialization attempt");
         assert!(publication.bytes(|_, _, _| panic!("retained input cannot write")).is_ok());
+    }
+
+    /// ´test:unit:retained-supplied-ledger-refuses´
+    #[test]
+    fn retained_supplied_ledger_refuses() {
+        let mut ledger = AllocationLedger::new(0);
+        let result: Result<_, ResourceFailure> = Publication::retained_with_in(&[0xa0], 0, &limits(), &mut ledger, |_| Ok(()));
+        assert!(matches!(result, Err(ResourceFailure::Limit)));
     }
 }
 

@@ -70,9 +70,9 @@ pub mod __private {
     pub use pn_document::__private::serde;
     pub use pn_document::__private::{
         BindingSpec, BodyRule, FieldKind, FieldPlace, FieldSpec, Publication, PublicationPlan, PublicationWriteError,
-        RowCheckError, ScalarContribution, borrow_boolean, borrow_bytes, borrow_reference, borrow_text, borrow_unsigned,
-        borrowed_reference_pairs, checked_reference_pairs, complete_extent, materialize_reference_pairs, reservation_present,
-        shared_owner_size, validate_field, writer_succeeded,
+        ROW_TRAVERSAL_WORK, RowCheckError, ScalarContribution, borrow_boolean, borrow_bytes, borrow_reference, borrow_text,
+        borrow_unsigned, borrowed_reference_pairs, checked_reference_pairs, complete_extent, materialize_reference_pairs,
+        reservation_present, shared_owner_size, validate_field, writer_succeeded,
     };
     #[cfg(feature = "naming")]
     pub use pn_document::NameCell;

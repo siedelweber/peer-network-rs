@@ -215,6 +215,109 @@ struct RowsDoc {
     pairs: Vec<([u8; 32], [u8; 32])>,
 }
 
+#[cfg(debug_assertions)]
+fn wrong_rule_schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+    static CELL: OnceLock<Schema> = OnceLock::new();
+    let _ = CELL.get_or_init(|| {
+        let limits = SchemaLimits { source_bytes: 4096, output_bytes: 4096, allocation_bytes: 4 * 1024 * 1024, work: 4096, depth: 16 };
+        parse_schema(
+            "; @pn-envelope 1\n; @pn-namespace \"com.example.rows\"\n; @pn-version 0 0 0\n; @pn-instance-rule rule:identity:another-rule\nroot = {0 => \"com.example.rows\", 1 => [0, 0, uint], 2 => [* [first, second]]}\nfirst = bstr .size 32\nsecond = bstr .size 32\n",
+            limits,
+        )
+        .expect("wrong-rule syntax")
+        .into_builder(limits).expect("wrong-rule builder")
+        .finish().expect("wrong-rule resolves")
+    });
+    CELL.get().ok_or(pn_document::__private::SchemaEvidenceError::Provider)
+}
+
+#[cfg(debug_assertions)]
+fn missing_rule_schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+    static CELL: OnceLock<Schema> = OnceLock::new();
+    let _ = CELL.get_or_init(|| {
+        let limits = SchemaLimits { source_bytes: 4096, output_bytes: 4096, allocation_bytes: 4 * 1024 * 1024, work: 4096, depth: 16 };
+        parse_schema(
+            "; @pn-envelope 1\n; @pn-namespace \"com.example.rows\"\n; @pn-version 0 0 0\nroot = {0 => \"com.example.rows\", 1 => [0, 0, uint], 2 => [* [first, second]]}\nfirst = bstr .size 32\nsecond = bstr .size 32\n",
+            limits,
+        )
+        .expect("missing-rule syntax")
+        .into_builder(limits).expect("missing-rule builder")
+        .finish().expect("missing-rule resolves")
+    });
+    CELL.get().ok_or(pn_document::__private::SchemaEvidenceError::Provider)
+}
+
+#[cfg(debug_assertions)]
+const WRONG_RULE_SCHEMAS: &[pn_envelope::CaseEvidence<ExampleCase>] = &[pn_envelope::CaseEvidence {
+    case: ExampleCase::Base,
+    schema: wrong_rule_schema,
+}];
+#[cfg(debug_assertions)]
+const MISSING_RULE_SCHEMAS: &[pn_envelope::CaseEvidence<ExampleCase>] = &[pn_envelope::CaseEvidence {
+    case: ExampleCase::Base,
+    schema: missing_rule_schema,
+}];
+
+struct WrongRuleNamespace;
+impl Namespace for WrongRuleNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.rows");
+}
+struct MissingRuleNamespace;
+impl Namespace for MissingRuleNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.rows");
+}
+
+#[envelope(owner = "ENVELOPE", namespace = WrongRuleNamespace, major = 0, cases = CASES, schemas = WRONG_RULE_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = rows_assignment, evidence = EVIDENCE)]
+#[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = distinct_first)]
+struct WrongRuleRowsDoc {
+    #[field(body, rows(arrays, cells(reference, reference)))]
+    pairs: Vec<([u8; 32], [u8; 32])>,
+}
+
+#[envelope(owner = "ENVELOPE", namespace = MissingRuleNamespace, major = 0, cases = CASES, schemas = MISSING_RULE_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = rows_assignment, evidence = EVIDENCE)]
+#[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = distinct_first)]
+struct MissingRuleRowsDoc {
+    #[field(body, rows(arrays, cells(reference, reference)))]
+    pairs: Vec<([u8; 32], [u8; 32])>,
+}
+
+struct HeaderRowsNamespace;
+impl Namespace for HeaderRowsNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.rows");
+}
+
+#[envelope(owner = "ENVELOPE", namespace = HeaderRowsNamespace, major = 0, cases = CASES, schemas = ROWS_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = rows_assignment, evidence = EVIDENCE)]
+#[body_rule(label = "rule:identity:common-document-reading", fields(header), check = distinct_first)]
+struct HeaderRowsDoc {
+    #[field(body, rows(arrays, cells(reference, reference)))]
+    header: Vec<([u8; 32], [u8; 32])>,
+}
+
+/// ´test:integration:rows-generated-local-hygiene´
+#[test]
+fn rows_generated_local_hygiene() {
+    let rows = vec![([1; 32], [2; 32])];
+    let doc = HeaderRowsDoc::try_new(ExampleCase::Base, rows.clone(), limits()).expect("typed rows");
+    let read = HeaderRowsDoc::read(doc.bytes().as_ref(), limits()).expect("borrowed rows");
+    assert_eq!(read.header(), &rows);
+}
+
+/// ´test:integration:rows-wrong-rule-label-refuses-evidence´
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "envelope binding incomplete")]
+fn rows_wrong_rule_label_refuses_evidence() {
+    drop(WrongRuleRowsDoc::try_new(ExampleCase::Base, vec![], limits()));
+}
+
+/// ´test:integration:rows-missing-rule-refuses-evidence´
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "envelope binding incomplete")]
+fn rows_missing_rule_refuses_evidence() {
+    drop(MissingRuleRowsDoc::try_new(ExampleCase::Base, vec![], limits()));
+}
+
 #[test]
 /// ´test:integration:rows-direct-body´
 fn rows_direct_body() {
@@ -222,6 +325,7 @@ fn rows_direct_body() {
         (vec![], 26),
         (vec![([1; 32], [2; 32])], 95),
         (vec![([2; 32], [1; 32]), ([1; 32], [2; 32])], 164),
+        (vec![([3; 32], [1; 32]), ([1; 32], [2; 32]), ([2; 32], [3; 32])], 233),
     ] {
         let doc = RowsDoc::try_new(ExampleCase::Base, pairs.clone(), limits()).expect("typed rows");
         let bytes = doc.bytes();
@@ -301,6 +405,19 @@ fn rows_shape_before_predicate_and_patch() {
     let bytes = with_rows_body(&duplicate);
     assert!(matches!(
         RowsDoc::read(&bytes, limits()),
+        Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rule(_)))
+    ));
+    let nonadjacent = vec![([1; 32], [2; 32]), ([2; 32], [3; 32]), ([1; 32], [4; 32])];
+    assert!(matches!(
+        RowsDoc::try_new(ExampleCase::Base, nonadjacent.clone(), limits()),
+        Err(pn_envelope::DeclaredConstructError::Fields(FieldError::Rule(_)))
+    ));
+    let mut body = vec![0x83];
+    for (first, second) in [(1, 2), (2, 3), (1, 4)] {
+        body.extend(pair_row(first, second));
+    }
+    assert!(matches!(
+        RowsDoc::read(&with_rows_body(&body), limits()),
         Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rule(_)))
     ));
 }
