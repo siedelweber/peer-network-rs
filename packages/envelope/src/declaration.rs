@@ -103,7 +103,7 @@ impl std::error::Error for DeclaredReadError {}
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug)]
 pub struct DeclaredHeader<'a> {
-    /// The complete validated body array cursor.
+    /// The complete validated body value cursor.
     pub body: ItemCursor<'a>,
     /// The exact received stamp; its patch is checked after the body.
     pub stamp: Version,
@@ -277,6 +277,106 @@ pub fn advance_declared(current: Stage, next: Stage) -> Stage {
 ///     "inv:xchg:declared-envelope-pair: pre-v1 declaration offers 0.0.0",
 /// );
 /// ```
+#[cfg_attr(
+    feature = "derive",
+    doc = r#"
+The sole-row callback receives typed Rows; a slice callback has the wrong type:
+
+```compile_fail,E0308
+use pn_envelope::{envelope, CaseSpec, Namespace, NamespaceLiteral, Operation, Version};
+use pn_document::{FieldValue, PredicateFailure, PredicateWork};
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Case { Base }
+const CASES: &[CaseSpec<Case>] = &[CaseSpec { case: Case::Base, stamp: Version::new(0, 0, 0) }];
+struct Ns;
+impl Namespace for Ns {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.typed-rows");
+}
+struct Op;
+impl Operation<Case> for Op {
+    fn read_cases(&self) -> &[Case] { &[Case::Base] }
+    fn write_cases(&self) -> &[Case] { &[Case::Base] }
+}
+#[cfg(debug_assertions)]
+fn schema() -> Result<&'static pn_cddl_serde::Schema, pn_document::__private::SchemaEvidenceError> {
+    Err(pn_document::__private::SchemaEvidenceError::Provider)
+}
+#[cfg(debug_assertions)]
+fn assignment() -> Result<&'static pn_envelope::Registry, pn_envelope::AssignmentEvidenceError> {
+    Err(pn_envelope::AssignmentEvidenceError::Unavailable)
+}
+#[cfg(debug_assertions)]
+const SCHEMAS: &[pn_envelope::CaseEvidence<Case>] = &[pn_envelope::CaseEvidence { case: Case::Base, schema }];
+#[cfg(debug_assertions)]
+const EVIDENCE: pn_document::internal::limits::ReadLimits = pn_document::internal::limits::ReadLimits {
+    input_bytes: 4096, canonical_allocation_bytes: 4096,
+    evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 4096, work: 4096 },
+    typed_allocation_bytes: 4096, output_bytes: 4096,
+    schema: pn_document::internal::limits::SchemaLimits { source_bytes: 4096, output_bytes: 4096,
+        allocation_bytes: 4096, evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 4096, work: 4096 } },
+};
+fn wrong(values: &[FieldValue<'_>], _: &mut PredicateWork) -> Result<bool, PredicateFailure> { Ok(values.is_empty()) }
+#[envelope(owner = "ENVELOPE", namespace = Ns, major = 0, cases = CASES, schemas = SCHEMAS,
+    case_type = Case, operation = Op, assignment = assignment, evidence = EVIDENCE)]
+#[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = wrong)]
+struct Doc {
+    #[field(body, rows(arrays, cells(reference, reference)))]
+    pairs: Vec<([u8; 32], [u8; 32])>,
+}
+fn main() {}
+```
+"#
+)]
+#[cfg_attr(
+    feature = "derive",
+    doc = r#"
+The same declaration compiles when the callback accepts typed Rows:
+
+```no_run
+use pn_envelope::{envelope, CaseSpec, Namespace, NamespaceLiteral, Operation, Version};
+use pn_document::{PredicateFailure, PredicateWork, Rows};
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Case { Base }
+const CASES: &[CaseSpec<Case>] = &[CaseSpec { case: Case::Base, stamp: Version::new(0, 0, 0) }];
+struct Ns;
+impl Namespace for Ns {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.typed-rows");
+}
+struct Op;
+impl Operation<Case> for Op {
+    fn read_cases(&self) -> &[Case] { &[Case::Base] }
+    fn write_cases(&self) -> &[Case] { &[Case::Base] }
+}
+#[cfg(debug_assertions)]
+fn schema() -> Result<&'static pn_cddl_serde::Schema, pn_document::__private::SchemaEvidenceError> {
+    Err(pn_document::__private::SchemaEvidenceError::Provider)
+}
+#[cfg(debug_assertions)]
+fn assignment() -> Result<&'static pn_envelope::Registry, pn_envelope::AssignmentEvidenceError> {
+    Err(pn_envelope::AssignmentEvidenceError::Unavailable)
+}
+#[cfg(debug_assertions)]
+const SCHEMAS: &[pn_envelope::CaseEvidence<Case>] = &[pn_envelope::CaseEvidence { case: Case::Base, schema }];
+#[cfg(debug_assertions)]
+const EVIDENCE: pn_document::internal::limits::ReadLimits = pn_document::internal::limits::ReadLimits {
+    input_bytes: 4096, canonical_allocation_bytes: 4096,
+    evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 4096, work: 4096 },
+    typed_allocation_bytes: 4096, output_bytes: 4096,
+    schema: pn_document::internal::limits::SchemaLimits { source_bytes: 4096, output_bytes: 4096,
+        allocation_bytes: 4096, evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 4096, work: 4096 } },
+};
+fn right(_: Rows<'_>, _: &mut PredicateWork) -> Result<bool, PredicateFailure> { Ok(true) }
+#[envelope(owner = "ENVELOPE", namespace = Ns, major = 0, cases = CASES, schemas = SCHEMAS,
+    case_type = Case, operation = Op, assignment = assignment, evidence = EVIDENCE)]
+#[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = right)]
+struct Doc {
+    #[field(body, rows(arrays, cells(reference, reference)))]
+    pairs: Vec<([u8; 32], [u8; 32])>,
+}
+fn main() {}
+```
+"#
+)]
 #[doc(hidden)]
 #[must_use]
 pub const fn declared_pair_accepts(major: u64, stamp: Version) -> bool {

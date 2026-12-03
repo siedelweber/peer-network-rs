@@ -178,22 +178,30 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
     if members.is_empty() {
         return Err(syn::Error::new_spanned(&input, "envelope body requires at least one field"));
     }
-    let has_rows = members.iter().any(|member| matches!(member.kind, Kind::Rows));
+    let has_rows = members
+        .iter()
+        .any(|member| matches!(member.kind, Kind::Rows | Kind::Maps(_, _)));
     if has_rows {
-        if members.len() != 1 || !matches!(members[0].kind, Kind::Rows) {
+        if members.len() != 1 || !matches!(members[0].kind, Kind::Rows | Kind::Maps(_, _)) {
             return Err(syn::Error::new_spanned(
                 &input,
                 "document whole body rows cannot coexist with positional fields",
             ));
         }
-        let Some(rule_ref) = &rule else {
-            return Err(syn::Error::new_spanned(&input, "document rows require body_rule"));
-        };
-        if rule_ref.fields.len() != 1 || rule_ref.fields[0] != members[0].ident {
-            return Err(syn::Error::new_spanned(
-                &input,
-                "document rows body_rule must name the sole rows field",
-            ));
+        if matches!(members[0].kind, Kind::Maps(_, _)) {
+            if rule.is_some() {
+                return Err(syn::Error::new_spanned(&input, "document Maps cannot have body_rule"));
+            }
+        } else {
+            let Some(rule_ref) = &rule else {
+                return Err(syn::Error::new_spanned(&input, "document rows require body_rule"));
+            };
+            if rule_ref.fields.len() != 1 || rule_ref.fields[0] != members[0].ident {
+                return Err(syn::Error::new_spanned(
+                    &input,
+                    "document rows body_rule must name the sole rows field",
+                ));
+            }
         }
     } else if rule.is_some() {
         return Err(syn::Error::new_spanned(
@@ -275,6 +283,276 @@ mod tests {
         for item in invalid {
             let error = expand_checked(args.clone(), item).expect_err("unsupported row declaration");
             assert!(error.to_string().contains("document"), "{error}");
+        }
+    }
+
+    fn envelope_args() -> proc_macro2::TokenStream {
+        quote!(
+            owner = "ENVELOPE",
+            namespace = ExampleNamespace,
+            major = 0,
+            cases = CASES,
+            schemas = SCHEMAS,
+            case_type = ExampleCase,
+            operation = ExampleOperation,
+            assignment = assignment,
+            evidence = EVIDENCE
+        )
+    }
+
+    #[test]
+    /// ´test:unit:byte-map-and-array-exact-declaration-errors´
+    fn byte_map_and_array_exact_declaration_errors() {
+        let args = envelope_args();
+        let cases = [
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+                        pairs: Vec<([u8; 31], [u8; 32])>,
+                    }
+                ),
+                "document rows field widths disagree with declared cells",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(sets, cells(bytes(width = 32), bytes(width = 32))))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document rows collection must be arrays or maps",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document rows require a cells clause",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(
+                            body,
+                            rows(
+                                maps,
+                                cells(bytes(width = 32), bytes(width = 32)),
+                                cells(bytes(width = 32), bytes(width = 32))
+                            )
+                        )]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document rows require exactly one cells clause",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(), bytes(width = 32))))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document Maps cell requires width",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = 32, width = 32), bytes(width = 32))))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document Maps cell requires exactly one width",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = 32usize), bytes(width = 32))))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document Maps width must be unsuffixed",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = WIDTH), bytes(width = 32))))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document Maps width must be an unsuffixed integer literal",
+            ),
+        ];
+        for (item, expected) in cases {
+            let error = expand_checked(args.clone(), item).expect_err("rejected declaration");
+            assert_eq!(error.to_string(), expected);
+        }
+    }
+
+    #[test]
+    /// ´test:unit:byte-map-field-and-placement-errors´
+    fn byte_map_field_and_placement_errors() {
+        let args = envelope_args();
+        let cases = [
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = 16 + 16), bytes(width = 32))))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document Maps width must be an unsuffixed integer literal",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+                        pairs: Vec<([u16; 32], [u8; 32])>,
+                    }
+                ),
+                "document rows require u8 array elements",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+                        pairs: Vec<([u8; WIDTH], [u8; 32])>,
+                    }
+                ),
+                "document rows array widths require unsuffixed integer literals",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+                        pairs: std::vec::Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document rows require Vec<([u8; K], [u8; V])>",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, key = 2, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "envelope body field cannot have a map key",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+                        first: Vec<([u8; 32], [u8; 32])>,
+                        #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+                        second: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document whole body rows cannot coexist with positional fields",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+                        limits: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document field name limits is reserved by the declaration",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(reference, bytes(width = 32))))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document Maps cell must be bytes(width = K)",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32), bytes(width = 32))))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document rows require exactly two cells",
+            ),
+        ];
+        for (item, expected) in cases {
+            let error = expand_checked(args.clone(), item).expect_err("rejected declaration");
+            assert_eq!(error.to_string(), expected);
+        }
+    }
+
+    #[test]
+    /// ´test:unit:byte-map-and-array-callback-errors´
+    fn byte_map_and_array_callback_errors() {
+        let args = envelope_args();
+        let cases = [
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))), body = 0)]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document field cannot combine body and body position",
+            ),
+            (
+                quote!(
+                    #[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = distinct_first)]
+                    struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document Maps cannot have body_rule",
+            ),
+            (
+                quote!(
+                    struct Bad {
+                        #[field(body, rows(arrays, cells(reference, reference)))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document rows require body_rule",
+            ),
+            (
+                quote!(
+                    #[body_rule(label = "rule:identity:common-document-reading", fields(other), check = distinct_first)]
+                    struct Bad {
+                        #[field(body, rows(arrays, cells(reference, reference)))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document rows body_rule must name the sole rows field",
+            ),
+            (
+                quote!(
+                    #[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = distinct_first)]
+                    struct Bad {
+                        #[field(body, rows(arrays, cells(reference, bytes(width = 32))))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document Arrays support only two reference cells",
+            ),
+            (
+                quote!(
+                    #[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = distinct_first)]
+                    struct Bad {
+                        #[field(body, rows(arrays, cells(bytes(width = 32), reference)))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document Arrays support only two reference cells",
+            ),
+        ];
+        for (item, expected) in cases {
+            let error = expand_checked(args.clone(), item).expect_err("rejected declaration");
+            assert_eq!(error.to_string(), expected);
         }
     }
 

@@ -6,7 +6,7 @@ use crate::{
 use pn_cbor_serde::Profile;
 use pn_cddl_serde::{CommentPosition, CommentValue};
 use pn_document::__private::{
-    BindingEvidence, BindingSpec, EvidenceFailure, FixedMembership, assert_fixed_evidence, fixed_membership,
+    BindingEvidence, BindingSpec, EvidenceFailure, FixedMembership, assert_fixed_evidence, fixed_membership_with_usage,
     inspect_envelope_binding,
 };
 use pn_document::InstanceLimits;
@@ -246,12 +246,16 @@ pub fn assert_envelope_membership(bytes: &[u8], limits: &InstanceLimits, cell: &
         debug_assert!(false, "inv:xchg:document-description: envelope evidence missing");
         return;
     };
-    match fixed_membership(bytes, limits, binding) {
+    let (membership, evaluation_usage) = fixed_membership_with_usage(bytes, limits, binding);
+    match membership {
         FixedMembership::Holds => tracing::event!(
             tracing::Level::DEBUG,
             execution_owner = "ENVELOPE",
             source_item = "assert_envelope_membership",
-            outcome = "accepted"
+            outcome = "accepted",
+            evaluation_work = evaluation_usage.work,
+            evaluation_scratch_bytes = evaluation_usage.allocation_bytes,
+            evaluation_allocation_calls = evaluation_usage.allocation_calls
         ),
         FixedMembership::Mismatch => {
             // (´[PEERNETWORK-inv:xchg:document-description]´) A sealed envelope satisfies its held schema.
@@ -261,7 +265,10 @@ pub fn assert_envelope_membership(bytes: &[u8], limits: &InstanceLimits, cell: &
             tracing::Level::DEBUG,
             execution_owner = "ENVELOPE",
             source_item = "assert_envelope_membership",
-            outcome = "skipped"
+            outcome = "skipped",
+            evaluation_work = evaluation_usage.work,
+            evaluation_scratch_bytes = evaluation_usage.allocation_bytes,
+            evaluation_allocation_calls = evaluation_usage.allocation_calls
         ),
     }
 }
@@ -357,6 +364,21 @@ mod tests {
         let _ = CELL.get_or_init(|| schema_with("com.example"));
         CELL.get().ok_or(SchemaEvidenceError::Provider)
     }
+    fn extra_rule_schema() -> Result<&'static Schema, SchemaEvidenceError> {
+        static CELL: OnceLock<Schema> = OnceLock::new();
+        let limits = SchemaLimits {
+            source_bytes: 4096,
+            output_bytes: 4096,
+            allocation_bytes: 4 * 1024 * 1024,
+            work: 4096,
+            depth: 16,
+        };
+        let _ = CELL.get_or_init(|| parse_schema(
+            "; @pn-envelope 1\n; @pn-namespace \"com.example\"\n; @pn-version 0 0 0\n; @pn-instance-rule rule:identity:common-document-reading\nroot = {0 => \"com.example\", 1 => [0, 0, uint], 2 => [bool]}",
+            limits).expect("extra rule syntax").into_builder(limits).expect("extra rule builder")
+            .finish().expect("extra rule schema"));
+        CELL.get().ok_or(SchemaEvidenceError::Provider)
+    }
     fn wrong_body_schema() -> Result<&'static Schema, SchemaEvidenceError> {
         static CELL: OnceLock<Schema> = OnceLock::new();
         let limits = SchemaLimits {
@@ -428,6 +450,13 @@ mod tests {
                 limits: &LIMITS,
             },
         );
+    }
+
+    #[test]
+    #[should_panic(expected = "inv:xchg:declaration-correspondence: envelope binding incomplete")]
+    /// ´test:unit:unexpected-rule-reaches-first-use-assertion´
+    fn unexpected_rule_reaches_first_use_assertion() {
+        check(&EnvelopeEvidenceCell::new(), extra_rule_schema, available);
     }
 
     #[test]

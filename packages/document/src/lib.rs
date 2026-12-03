@@ -178,13 +178,16 @@ pub mod __private {
     #[cfg(debug_assertions)]
     pub use crate::evidence::{
         BindingEvidence, EvidenceCell, EvidenceFailure, EvidenceSpec, FixedMembership, assert_fixed_binding,
-        assert_fixed_evidence, assert_fixed_membership, fixed_membership, inspect_envelope_binding,
+        assert_fixed_evidence, assert_fixed_membership, fixed_membership, fixed_membership_with_usage, inspect_envelope_binding,
     };
     pub use crate::publication::{
         MapContribution, Publication, PublicationPlan, PublicationWriteError, ScalarContribution, complete_extent,
         reservation_present, shared_owner_size, writer_succeeded,
     };
-    pub use crate::rows::{ROW_TRAVERSAL_WORK, borrowed_reference_pairs, checked_reference_pairs, materialize_reference_pairs};
+    pub use crate::rows::{
+        CheckedByteMap, ROW_TRAVERSAL_WORK, borrowed_byte_map, borrowed_reference_pairs, checked_byte_map,
+        checked_reference_pairs, materialize_byte_map, materialize_reference_pairs,
+    };
     #[cfg(feature = "derive")]
     pub use crate::wire::BytesWire;
     pub use pn_cbor_serde;

@@ -2,7 +2,6 @@
 
 use crate::ResourceFailure;
 use crate::internal::budget::AllocationLedger;
-use crate::rows::Rows;
 use std::fmt;
 
 /// A fixed schema provider could not supply its checked value.
@@ -89,6 +88,8 @@ pub enum FieldPlace {
 pub enum RowCollection {
     /// A definite array of rows.
     Arrays,
+    /// A canonical definite map of fixed-width byte-string cells.
+    Maps,
 }
 
 /// One finite row descriptor emitted by a declaration.
@@ -154,8 +155,6 @@ pub enum FieldValue<'a> {
     Text(&'a str),
     /// Known reference word.
     Reference(&'a [u8; 32]),
-    /// Validated rows borrowed for a predicate.
-    Rows(Rows<'a>),
 }
 
 /// A checked body predicate over named validated fields.
@@ -324,6 +323,8 @@ pub enum ShapeKind {
     Range,
     /// Byte string has the wrong width.
     ByteWidth,
+    /// Map keys are equal or descend in canonical order.
+    Order,
     /// UTF-8 text exceeds its bound.
     TextLength,
 }

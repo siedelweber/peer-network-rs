@@ -278,3 +278,174 @@ fn first_cell_from(cell: ItemCursor<'_>) -> &[u8; 32] {
         .try_into()
         .unwrap_or_else(|_| unreachable!("the complete row shape check established 32 bytes"))
 }
+
+/// A complete borrowed canonical byte map whose cell widths were checked.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug)]
+pub struct CheckedByteMap<'a, const K: usize, const V: usize> {
+    body: ItemCursor<'a>,
+    count: usize,
+}
+
+/// Check the supplied typed sequence and its strict encoded key order.
+///
+/// # Errors
+/// Returns a row order or resource refusal before publication.
+#[doc(hidden)]
+pub fn checked_byte_map<const K: usize, const V: usize>(
+    entries: &[([u8; K], [u8; V])],
+    field: usize,
+    work: &mut PredicateWork,
+) -> Result<(), RowCheckError> {
+    work.admit_item_depth(3).map_err(RowCheckError::Resource)?;
+    let cells = entries
+        .len()
+        .checked_mul(2)
+        .ok_or(RowCheckError::Resource(ResourceFailure::Representation))?;
+    let comparisons = entries
+        .len()
+        .saturating_sub(1)
+        .checked_mul(
+            K.checked_add(1)
+                .ok_or(RowCheckError::Resource(ResourceFailure::Representation))?,
+        )
+        .ok_or(RowCheckError::Resource(ResourceFailure::Representation))?;
+    work.charge_field(
+        cells
+            .checked_add(comparisons)
+            .ok_or(RowCheckError::Resource(ResourceFailure::Representation))?,
+    )
+    .map_err(RowCheckError::Resource)?;
+    for (row, adjacent) in entries.windows(2).enumerate() {
+        if adjacent[0].0 >= adjacent[1].0 {
+            return Err(RowCheckError::Fields(FieldError::Rows(RowCause {
+                field,
+                row: row + 1,
+                cell: Some(0),
+                offset: None,
+                kind: ShapeKind::Order,
+            })));
+        }
+    }
+    Ok(())
+}
+
+/// Check the complete map shape in key-before-value order over a validated view.
+///
+/// # Errors
+/// Returns the first cell shape or resource refusal.
+#[doc(hidden)]
+pub fn borrowed_byte_map<'a, const K: usize, const V: usize>(
+    body: ItemCursor<'a>,
+    field: usize,
+    work: &mut PredicateWork,
+) -> Result<CheckedByteMap<'a, K, V>, RowCheckError> {
+    let body_head = head(body);
+    if body_head.major != 5 {
+        return Err(RowCheckError::Fields(FieldError::Shape(ShapeCause {
+            field: Some(field),
+            offset: Some(body.range().0),
+            kind: ShapeKind::Type,
+        })));
+    }
+    let count = usize::try_from(body_head.argument).map_err(|_| RowCheckError::Resource(ResourceFailure::Representation))?;
+    count
+        .checked_mul(2)
+        .ok_or(RowCheckError::Resource(ResourceFailure::Representation))?;
+    work.admit_item_depth(3).map_err(RowCheckError::Resource)?;
+    work.charge_field(extent(body)).map_err(RowCheckError::Resource)?;
+    let mut cells = children(body);
+    for row in 0..count {
+        for (cell, width) in [(0, K), (1, V)] {
+            work.charge_field(1).map_err(RowCheckError::Resource)?;
+            let item = next(&mut cells);
+            let cell_head = head(item);
+            if cell_head.major != 2 {
+                return Err(row_error(field, row, Some(cell), item.range().0, ShapeKind::Type));
+            }
+            let payload = item
+                .payload()
+                .unwrap_or_else(|_| unreachable!("validated byte cell has a payload"));
+            if payload.len() != width {
+                return Err(row_error(field, row, Some(cell), item.range().0, ShapeKind::ByteWidth));
+            }
+        }
+    }
+    Ok(CheckedByteMap { body, count })
+}
+
+/// A retained vector of fixed-width byte key/value pairs.
+#[doc(hidden)]
+pub type ByteMapPairs<const K: usize, const V: usize> = Vec<([u8; K], [u8; V])>;
+
+/// Reserve once and copy the checked map into retained typed storage.
+///
+/// # Errors
+/// Returns an allocation or capacity refusal before a sealed value escapes.
+#[doc(hidden)]
+pub fn materialize_byte_map<const K: usize, const V: usize>(
+    candidate: CheckedByteMap<'_, K, V>,
+    ledger: &mut AllocationLedger,
+    base_typed: usize,
+    typed_limit: usize,
+) -> Result<ByteMapPairs<K, V>, ResourceFailure> {
+    let requested = candidate
+        .count
+        .checked_mul(std::mem::size_of::<([u8; K], [u8; V])>())
+        .ok_or(ResourceFailure::Representation)?;
+    if base_typed.checked_add(requested).ok_or(ResourceFailure::Representation)? > typed_limit {
+        return Err(ResourceFailure::Limit);
+    }
+    let mut output = Vec::new();
+    ledger.reserve(&mut output, candidate.count)?;
+    let mut cells = children(candidate.body);
+    for _ in 0..candidate.count {
+        let key = next(&mut cells)
+            .payload()
+            .unwrap_or_else(|_| unreachable!("checked map key payload"));
+        let value = next(&mut cells)
+            .payload()
+            .unwrap_or_else(|_| unreachable!("checked map value payload"));
+        output.push((
+            key.try_into().unwrap_or_else(|_| unreachable!("checked map key width")),
+            value.try_into().unwrap_or_else(|_| unreachable!("checked map value width")),
+        ));
+    }
+    let retained = output
+        .capacity()
+        .checked_mul(std::mem::size_of::<([u8; K], [u8; V])>())
+        .ok_or(ResourceFailure::Representation)?;
+    if base_typed.checked_add(retained).ok_or(ResourceFailure::Representation)? > typed_limit {
+        return Err(ResourceFailure::Limit);
+    }
+    Ok(output)
+}
+
+#[cfg(test)]
+mod byte_map_tests {
+    use super::*;
+    use pn_cbor_serde::decode::{CanonicalUsage, view::validate_view};
+    use pn_cbor_serde::test_support;
+
+    /// ´test:unit:collection-allocation-refusal´
+    #[test]
+    fn collection_allocation_refusal() {
+        let bytes = [0xa1, 0x41, 0x01, 0x41, 0x02];
+        let mut usage = CanonicalUsage::default();
+        let view = validate_view(&bytes, 4096, &mut usage).expect("canonical one-entry map");
+        let candidate = CheckedByteMap {
+            body: view.root().expect("validated root"),
+            count: 1,
+        };
+        let mut ledger = AllocationLedger::new(4096);
+        test_support::clear();
+        test_support::fail_next();
+        let result = materialize_byte_map::<1, 1>(candidate, &mut ledger, 0, 4096);
+        assert!(matches!(result, Err(ResourceFailure::Allocation)), "no collection escapes");
+        assert_eq!(
+            test_support::calls().len(),
+            1,
+            "the collection reservation reached the fault seam"
+        );
+    }
+}

@@ -119,6 +119,10 @@ fn scalar_name(value: &ast::Type2, wanted: &str) -> bool {
 
 fn field_corresponds(value: &ast::Type, kind: FieldKind) -> Option<bool> {
     let [only] = value.choices.as_slice() else { return None };
+    field_choice_corresponds(only, kind)
+}
+
+fn field_choice_corresponds(only: &ast::Type1, kind: FieldKind) -> Option<bool> {
     match kind {
         FieldKind::Unsigned { min, max } => {
             let operation = only.operation.as_ref()?;
@@ -155,6 +159,27 @@ fn field_corresponds(value: &ast::Type, kind: FieldKind) -> Option<bool> {
         }
         FieldKind::Rows(_) => None,
     }
+}
+
+fn field_choice_corresponds_resolved(only: &ast::Type1, kind: FieldKind, rules: &RuleTable, depth: usize) -> Option<bool> {
+    if depth == 0 {
+        return None;
+    }
+    if let Some(result) = field_choice_corresponds(only, kind) {
+        return Some(result);
+    }
+    if only.operation.is_some() {
+        return None;
+    }
+    let Type2Kind::Typename { name, args: None } = &only.target.kind else {
+        return None;
+    };
+    let rule = rules.get(&name.text)?;
+    if !rule.params().is_empty() {
+        return None;
+    }
+    let RuleBody::Type(next) = rule.body() else { return None };
+    field_corresponds_resolved(next, kind, rules, depth - 1)
 }
 
 fn field_corresponds_resolved(value: &ast::Type, kind: FieldKind, rules: &RuleTable, depth: usize) -> Option<bool> {
@@ -218,6 +243,66 @@ fn row_body_corresponds(
     Ok(true)
 }
 
+fn map_body_group<'a>(body: &'a ast::Type, rules: &'a RuleTable, depth: usize) -> Option<&'a ast::Group> {
+    if depth == 0 {
+        return None;
+    }
+    let [only] = body.choices.as_slice() else { return None };
+    if only.operation.is_some() {
+        return None;
+    }
+    match &only.target.kind {
+        Type2Kind::Map(group) => Some(group),
+        Type2Kind::Typename { name, args: None } => {
+            let rule = rules.get(&name.text)?;
+            if !rule.params().is_empty() {
+                return None;
+            }
+            let RuleBody::Type(next) = rule.body() else { return None };
+            map_body_group(next, rules, depth - 1)
+        }
+        _ => None,
+    }
+}
+
+fn map_body_corresponds(
+    row_spec: &crate::binding::RowSpec,
+    body: &ast::Type,
+    schema: &Schema,
+    depth: usize,
+) -> Result<bool, EvidenceFailure> {
+    let [FieldKind::Bytes { width: key_width }, FieldKind::Bytes { width: value_width }] = row_spec.cells else {
+        return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+    };
+    if row_spec.collection != RowCollection::Maps {
+        return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+    }
+    let rules = schema.shape().rules();
+    let Some(map) = map_body_group(body, rules, depth) else {
+        return Ok(false);
+    };
+    let [choice] = map.choices.as_slice() else { return Ok(false) };
+    let [entry] = choice.entries.as_slice() else {
+        return Ok(false);
+    };
+    if !matches!(
+        entry.occur.as_ref().map(|occur| &occur.kind),
+        Some(OccurKind::Bounded { min: None, max: None })
+    ) {
+        return Ok(false);
+    }
+    let GroupEntryKind::Member { key: Some(key), value } = &entry.kind else {
+        return Ok(false);
+    };
+    let ast::MemberKeyKind::Type { key, cut: false } = &key.kind else {
+        return Ok(false);
+    };
+    Ok(
+        field_choice_corresponds_resolved(key, FieldKind::Bytes { width: *key_width }, rules, depth) == Some(true)
+            && field_corresponds_resolved(value, FieldKind::Bytes { width: *value_width }, rules, depth) == Some(true),
+    )
+}
+
 fn envelope_body_corresponds(spec: &BindingSpec, schema: &Schema, limit: usize) -> Result<bool, EvidenceFailure> {
     if spec.repr != Repr::Array || spec.fields.is_empty() {
         return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
@@ -265,6 +350,14 @@ fn envelope_body_corresponds(spec: &BindingSpec, schema: &Schema, limit: usize) 
     let GroupEntryKind::Member { value: body, .. } = &map.entries[2].kind else {
         return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
     };
+    if rows {
+        let FieldKind::Rows(row_spec) = spec.fields[0].kind else {
+            return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+        };
+        if row_spec.collection == RowCollection::Maps {
+            return map_body_corresponds(row_spec, body, schema, limit.saturating_sub(work));
+        }
+    }
     let [body] = body.choices.as_slice() else {
         return Err(failure(EvidenceStage::Correspondence, EvidenceCause::Unsupported));
     };
@@ -506,6 +599,22 @@ pub fn inspect_envelope_binding(
     if spec.repr != profile.repr() {
         return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
     }
+    if let [
+        crate::binding::FieldSpec {
+            place: FieldPlace::WholeBody,
+            kind: FieldKind::Rows(rows),
+        },
+    ] = spec.fields
+        && rows.collection == RowCollection::Maps
+    {
+        let pn_cbor_serde::Layout::Map { key, value } = profile.layout() else {
+            return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+        };
+        if !matches!(key().layout(), pn_cbor_serde::Layout::Scalar) || !matches!(value().layout(), pn_cbor_serde::Layout::Scalar)
+        {
+            return Err(failure(EvidenceStage::Description, EvidenceCause::Layout));
+        }
+    }
     let source = schema.shape().rules_text();
     if source.len() > limits.schema.source_bytes {
         return Err(failure(EvidenceStage::Description, EvidenceCause::Resource));
@@ -537,19 +646,23 @@ pub enum FixedMembership {
 
 /// Evaluate completed canonical bytes under the existing prepared theory engine.
 #[doc(hidden)]
-fn membership_outcome(bytes: &[u8], limits: &InstanceLimits, binding: &BindingEvidence) -> Result<(), EvidenceCause> {
+fn membership_outcome(
+    bytes: &[u8],
+    limits: &InstanceLimits,
+    binding: &BindingEvidence,
+    evaluation_usage: &mut EvalUsage,
+) -> Result<(), EvidenceCause> {
     let mut usage = CanonicalUsage::default();
     let view = validate_view(bytes, limits.canonical_allocation_bytes, &mut usage);
     view.map_err(|_| EvidenceCause::Resource).and_then(|view| {
         let borrowed = prepare_borrowed(&binding.prepared).map_err(|_| EvidenceCause::Unsupported)?;
         let mut ledger = AllocationLedger::new(limits.canonical_allocation_bytes);
         let mut workspace = EvalWorkspace::reserve(&borrowed, &mut ledger).map_err(|_| EvidenceCause::Resource)?;
-        let mut usage = EvalUsage::default();
         let evaluation = EvalLimits {
             scratch_bytes: limits.canonical_allocation_bytes,
             work: limits.validation_work,
         };
-        satisfies_view(&borrowed, view, &mut workspace, evaluation, &mut usage).map_err(|failure| match failure {
+        satisfies_view(&borrowed, view, &mut workspace, evaluation, evaluation_usage).map_err(|failure| match failure {
             ShapeFailure::Cause(_) => EvidenceCause::Mismatch,
             ShapeFailure::Resource(_) | ShapeFailure::Work | ShapeFailure::Decoder => EvidenceCause::Resource,
         })
@@ -560,11 +673,24 @@ fn membership_outcome(bytes: &[u8], limits: &InstanceLimits, binding: &BindingEv
 #[doc(hidden)]
 #[must_use]
 pub fn fixed_membership(bytes: &[u8], limits: &InstanceLimits, binding: &BindingEvidence) -> FixedMembership {
-    match membership_outcome(bytes, limits, binding) {
+    fixed_membership_with_usage(bytes, limits, binding).0
+}
+
+/// Evaluate fixed membership and expose its admitted evaluator usage to the debug observer.
+#[doc(hidden)]
+#[must_use]
+pub fn fixed_membership_with_usage(
+    bytes: &[u8],
+    limits: &InstanceLimits,
+    binding: &BindingEvidence,
+) -> (FixedMembership, EvalUsage) {
+    let mut usage = EvalUsage::default();
+    let result = match membership_outcome(bytes, limits, binding, &mut usage) {
         Ok(()) => FixedMembership::Holds,
         Err(EvidenceCause::Mismatch) => FixedMembership::Mismatch,
         Err(_) => FixedMembership::Unable,
-    }
+    };
+    (result, usage)
 }
 
 /// Assert a cached fixed declaration before a constructor or reader examines caller input.
@@ -617,12 +743,16 @@ pub fn assert_fixed_membership(bytes: &[u8], limits: &InstanceLimits, cell: &Evi
             return;
         }
     };
-    match membership_outcome(bytes, limits, binding) {
+    let mut evaluation_usage = EvalUsage::default();
+    match membership_outcome(bytes, limits, binding, &mut evaluation_usage) {
         Ok(()) => tracing::event!(
             tracing::Level::DEBUG,
             execution_owner = "DOCMODEL",
             source_item = "assert_fixed_membership",
-            outcome = "accepted"
+            outcome = "accepted",
+            evaluation_work = evaluation_usage.work,
+            evaluation_scratch_bytes = evaluation_usage.allocation_bytes,
+            evaluation_allocation_calls = evaluation_usage.allocation_calls
         ),
         Err(EvidenceCause::Mismatch) => {
             // (´[PEERNETWORK-inv:xchg:document-description]´) A completed document must satisfy its fixed schema.
@@ -634,7 +764,10 @@ pub fn assert_fixed_membership(bytes: &[u8], limits: &InstanceLimits, cell: &Evi
                 execution_owner = "DOCMODEL",
                 source_item = "assert_fixed_membership",
                 outcome = "skipped",
-                ?cause
+                ?cause,
+                evaluation_work = evaluation_usage.work,
+                evaluation_scratch_bytes = evaluation_usage.allocation_bytes,
+                evaluation_allocation_calls = evaluation_usage.allocation_calls
             );
         }
     }
@@ -696,6 +829,155 @@ mod tests {
             repr: Repr::Array,
         };
         assert!(envelope_body_corresponds(&moved, &schema, 4096).is_err());
+    }
+
+    /// ´test:unit:byte-map-correspondence-negatives´
+    #[test]
+    fn byte_map_correspondence_negatives() {
+        static CELLS: [FieldKind; 2] = [FieldKind::Bytes { width: 1 }, FieldKind::Bytes { width: 2 }];
+        static ROW: RowSpec = RowSpec {
+            collection: RowCollection::Maps,
+            cells: &CELLS,
+        };
+        static FIELDS: [FieldSpec; 1] = [FieldSpec {
+            place: FieldPlace::WholeBody,
+            kind: FieldKind::Rows(&ROW),
+        }];
+        let spec = BindingSpec {
+            fields: &FIELDS,
+            rules: &[],
+            repr: Repr::Array,
+        };
+        let limits = SchemaLimits {
+            source_bytes: 4096,
+            output_bytes: 4096,
+            allocation_bytes: 4 * 1024 * 1024,
+            work: 4096,
+            depth: 16,
+        };
+        let parse = |text| {
+            parse_schema(text, limits)
+                .expect("map syntax")
+                .into_builder(limits)
+                .expect("map builder")
+                .finish()
+                .expect("map resolves")
+        };
+        let source = "; @pn-envelope 1\n; @pn-namespace \"com.example\"\n; @pn-version 0 0 0\nroot = {0 => \"com.example\", 1 => [0, 0, uint], 2 => body}\nbody = {* key => val}\nkey = key-bytes\nval = val-bytes\nkey-bytes = bstr .size 1\nval-bytes = bstr .size 2\n";
+        assert!(envelope_body_corresponds(&spec, &parse(source), 4096).expect("aliased map"));
+        let mutants = [
+            source.replace("{* key => val}", "[* key, val]"),
+            source.replace("{* key => val}", "{+ key => val}"),
+            source.replace("bstr .size 1", "bstr .size 2"),
+            source.replace("bstr .size 2", "bstr .size 1"),
+            source.replace("2 => body", "2 => [body]"),
+        ];
+        for mutant in &mutants {
+            assert!(!envelope_body_corresponds(&spec, &parse(mutant), 4096).expect("finite mutant"));
+        }
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "inv:xchg:declaration-correspondence: fixed evidence incomplete: Mismatch")]
+    /// ´test:unit:byte-map-correspondence-assertion-mutant´
+    fn byte_map_correspondence_assertion_mutant() {
+        static CELLS: [FieldKind; 2] = [FieldKind::Bytes { width: 1 }, FieldKind::Bytes { width: 2 }];
+        static ROW: RowSpec = RowSpec {
+            collection: RowCollection::Maps,
+            cells: &CELLS,
+        };
+        static FIELDS: [FieldSpec; 1] = [FieldSpec {
+            place: FieldPlace::WholeBody,
+            kind: FieldKind::Rows(&ROW),
+        }];
+        static SCALAR: pn_cbor_serde::Layout = pn_cbor_serde::Layout::Scalar;
+        static MAP: pn_cbor_serde::Layout = pn_cbor_serde::Layout::Map {
+            key: scalar_profile,
+            value: scalar_profile,
+        };
+        fn scalar_profile() -> Profile {
+            Profile::declared(Mode::Canonical, Repr::Array, NonePolicy::Explicit, &SCALAR).expect("scalar layout")
+        }
+        let spec = BindingSpec {
+            fields: &FIELDS,
+            rules: &[],
+            repr: Repr::Array,
+        };
+        let schema_limits = SchemaLimits {
+            source_bytes: 4096,
+            output_bytes: 4096,
+            allocation_bytes: 4 * 1024 * 1024,
+            work: 4096,
+            depth: 16,
+        };
+        let schema = parse_schema("; @pn-envelope 1\n; @pn-namespace \"com.example\"\n; @pn-version 0 0 0\nroot = {0 => \"com.example\", 1 => [0, 0, uint], 2 => {* key => val}}\nkey = bstr .size 2\nval = bstr .size 1\n",
+            schema_limits).expect("mutant syntax").into_builder(schema_limits).expect("mutant builder")
+            .finish().expect("mutant schema");
+        let profile = Profile::declared(Mode::Canonical, Repr::Array, NonePolicy::Explicit, &MAP).expect("map layout");
+        let result = inspect_envelope_binding(&spec, &profile, &schema, &limits(), "com.example", 0, 0);
+        assert_fixed_evidence(&result);
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    /// ´test:unit:byte-map-first-use-mutant-table´
+    fn byte_map_first_use_mutant_table() {
+        static CELLS: [FieldKind; 2] = [FieldKind::Bytes { width: 1 }, FieldKind::Bytes { width: 2 }];
+        static ROW: RowSpec = RowSpec {
+            collection: RowCollection::Maps,
+            cells: &CELLS,
+        };
+        static FIELDS: [FieldSpec; 1] = [FieldSpec {
+            place: FieldPlace::WholeBody,
+            kind: FieldKind::Rows(&ROW),
+        }];
+        static MOVED: [FieldSpec; 1] = [FieldSpec {
+            place: FieldPlace::Body(0),
+            kind: FieldKind::Rows(&ROW),
+        }];
+        static SCALAR: pn_cbor_serde::Layout = pn_cbor_serde::Layout::Scalar;
+        static MAP: pn_cbor_serde::Layout = pn_cbor_serde::Layout::Map {
+            key: scalar_profile,
+            value: scalar_profile,
+        };
+        fn scalar_profile() -> Profile {
+            Profile::declared(Mode::Canonical, Repr::Array, NonePolicy::Explicit, &SCALAR).expect("scalar layout")
+        }
+        let profile = Profile::declared(Mode::Canonical, Repr::Array, NonePolicy::Explicit, &MAP).expect("map layout");
+        let schema_limits = SchemaLimits {
+            source_bytes: 4096,
+            output_bytes: 4096,
+            allocation_bytes: 4 * 1024 * 1024,
+            work: 4096,
+            depth: 16,
+        };
+        let source = "; @pn-envelope 1\n; @pn-namespace \"com.example\"\n; @pn-version 0 0 0\nroot = {0 => \"com.example\", 1 => [0, 0, uint], 2 => {* key => val}}\nkey = bstr .size 1\nval = bstr .size 2\n";
+        let mutations = [
+            ("collection", source.replace("{* key => val}", "[* key, val]"), &FIELDS[..]),
+            ("occurrence", source.replace("{* key => val}", "{+ key => val}"), &FIELDS[..]),
+            ("width", source.replace("bstr .size 1", "bstr .size 3"), &FIELDS[..]),
+            ("placement", source.to_owned(), &MOVED[..]),
+        ];
+        for (fault, text, fields) in &mutations {
+            let schema = parse_schema(text, schema_limits)
+                .expect("mutant syntax")
+                .into_builder(schema_limits)
+                .expect("mutant builder")
+                .finish()
+                .expect("mutant schema");
+            let spec = BindingSpec {
+                fields,
+                rules: &[],
+                repr: Repr::Array,
+            };
+            let result = inspect_envelope_binding(&spec, &profile, &schema, &limits(), "com.example", 0, 0);
+            assert!(result.is_err(), "{fault}");
+            assert!(
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| assert_fixed_evidence(&result))).is_err(),
+                "{fault} reaches labelled assertion"
+            );
+        }
     }
 
     #[cfg(debug_assertions)]

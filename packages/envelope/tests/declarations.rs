@@ -2,12 +2,67 @@
 
 #[cfg(debug_assertions)]
 use pn_cddl_serde::{Schema, SchemaLimits, parse_schema};
-use pn_document::{FieldValue, InstanceLimits, PredicateFailure, PredicateWork, ResourceFailure};
+use pn_document::{InstanceLimits, PredicateFailure, PredicateWork, ResourceFailure, Rows};
 use pn_envelope::{CaseSpec, Namespace, NamespaceLiteral, Operation, Version, envelope};
 #[cfg(debug_assertions)]
 use pn_envelope::{Coordinate, NamespaceLabel, Registry, Theory};
 #[cfg(debug_assertions)]
 use std::sync::OnceLock;
+#[cfg(debug_assertions)]
+use std::sync::{Arc, Mutex};
+#[cfg(debug_assertions)]
+use tracing::field::{Field, Visit};
+#[cfg(debug_assertions)]
+use tracing::span::{Attributes, Id, Record};
+#[cfg(debug_assertions)]
+use tracing::subscriber::Interest;
+#[cfg(debug_assertions)]
+use tracing::{Event, Metadata, Subscriber};
+
+#[cfg(debug_assertions)]
+#[derive(Clone)]
+struct MembershipCapture(Arc<Mutex<Vec<std::collections::BTreeMap<String, String>>>>);
+
+#[cfg(debug_assertions)]
+struct MembershipFields(std::collections::BTreeMap<String, String>);
+
+#[cfg(debug_assertions)]
+impl Visit for MembershipFields {
+    fn record_str(&mut self, field: &Field, value: &str) {
+        self.0.insert(field.name().to_owned(), value.to_owned());
+    }
+    fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
+        self.record_str(field, format!("{value:?}").trim_matches('"'));
+    }
+}
+
+#[cfg(debug_assertions)]
+impl Subscriber for MembershipCapture {
+    fn enabled(&self, metadata: &Metadata<'_>) -> bool {
+        *metadata.level() <= tracing::Level::DEBUG
+    }
+    fn register_callsite(&self, _: &'static Metadata<'static>) -> Interest {
+        Interest::always()
+    }
+    fn new_span(&self, _: &Attributes<'_>) -> Id {
+        Id::from_u64(1)
+    }
+    fn record(&self, _: &Id, _: &Record<'_>) {}
+    fn record_follows_from(&self, _: &Id, _: &Id) {}
+    fn enter(&self, _: &Id) {}
+    fn exit(&self, _: &Id) {}
+    fn event(&self, event: &Event<'_>) {
+        let mut fields = MembershipFields(std::collections::BTreeMap::new());
+        event.record(&mut fields);
+        if fields
+            .0
+            .get("source_item")
+            .is_some_and(|item| item == "assert_envelope_membership")
+        {
+            self.0.lock().expect("membership capture").push(fields.0);
+        }
+    }
+}
 
 struct ExampleNamespace;
 impl Namespace for ExampleNamespace {
@@ -189,23 +244,9 @@ const ROWS_SCHEMAS: &[pn_envelope::CaseEvidence<ExampleCase>] = &[pn_envelope::C
     schema: rows_schema,
 }];
 
-fn distinct_first(values: &[FieldValue<'_>], work: &mut PredicateWork) -> Result<bool, PredicateFailure> {
+fn distinct_first(rows: Rows<'_>, work: &mut PredicateWork) -> Result<bool, PredicateFailure> {
     work.charge(1)?;
-    let [FieldValue::Rows(rows)] = values else {
-        // (´[PEERNETWORK-inv:xchg:declaration-correspondence]´) The checked descriptor supplies one row operand.
-        debug_assert!(false, "inv:xchg:declaration-correspondence: rows operand");
-        unreachable!("the generated row descriptor supplies only its checked sole operand");
-    };
     rows.unique_first_references(work)
-}
-
-#[cfg(debug_assertions)]
-#[test]
-#[should_panic(expected = "inv:xchg:declaration-correspondence: rows operand")]
-/// ´test:integration:rows-predicate-operand-assertion´
-fn rows_predicate_operand_assertion() {
-    let mut work = PredicateWork::with_scratch(16, 8, 16);
-    let _ = distinct_first(&[FieldValue::Boolean(false)], &mut work);
 }
 
 #[envelope(owner = "ENVELOPE", namespace = RowsNamespace, major = 0, cases = CASES, schemas = ROWS_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = rows_assignment, evidence = EVIDENCE)]
@@ -213,6 +254,1192 @@ fn rows_predicate_operand_assertion() {
 struct RowsDoc {
     #[field(body, rows(arrays, cells(reference, reference)))]
     pairs: Vec<([u8; 32], [u8; 32])>,
+}
+
+struct ByteMapNamespace;
+impl Namespace for ByteMapNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.byte-map");
+}
+const BYTE_MAP_CASES: &[CaseSpec<ExampleCase>] = CASES;
+
+#[cfg(debug_assertions)]
+fn byte_map_schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+    static CELL: OnceLock<Schema> = OnceLock::new();
+    let _ = CELL.get_or_init(build_byte_map_schema);
+    CELL.get().ok_or(pn_document::__private::SchemaEvidenceError::Provider)
+}
+
+#[cfg(debug_assertions)]
+mod byte_map_ast {
+    use pn_cddl_serde::Span;
+    use pn_cddl_serde::syntax::{
+        Assign, Group, GroupChoice, GroupEntry, GroupEntryKind, MemberKey, MemberKeyKind, Name, Occur, OccurKind,
+        Operation as SyntaxOperation, Operator, Rule, RuleBody, Type, Type1, Type2, Type2Kind, Value, ValueKind,
+    };
+    pub(super) const HERE: Span = Span {
+        start: 0,
+        end: 0,
+        line: 1,
+        column: 1,
+    };
+    pub(super) fn name(text: &str) -> Name {
+        Name {
+            text: text.to_owned(),
+            span: HERE,
+        }
+    }
+    pub(super) fn number(text: &str) -> Type2Kind {
+        Type2Kind::Value(Value {
+            kind: ValueKind::Number(pn_cddl_serde::lex::NumberToken {
+                text: text.to_owned(),
+                is_float: false,
+            }),
+            span: HERE,
+        })
+    }
+    pub(super) fn atom(kind: Type2Kind) -> Type1 {
+        Type1 {
+            target: Type2 { kind, span: HERE },
+            operation: None,
+            span: HERE,
+        }
+    }
+    pub(super) fn ty(kind: Type2Kind) -> Type {
+        Type {
+            choices: vec![atom(kind)],
+            span: HERE,
+        }
+    }
+    pub(super) fn typename(text: &str) -> Type {
+        ty(Type2Kind::Typename {
+            name: name(text),
+            args: None,
+        })
+    }
+    pub(super) fn member(key: Option<Type1>, value: Type, repeated: bool) -> GroupEntry {
+        GroupEntry {
+            occur: repeated.then_some(Occur {
+                kind: OccurKind::Bounded { min: None, max: None },
+                span: HERE,
+            }),
+            kind: GroupEntryKind::Member {
+                key: key.map(|key| MemberKey {
+                    kind: MemberKeyKind::Type {
+                        key: Box::new(key),
+                        cut: false,
+                    },
+                    span: HERE,
+                }),
+                value,
+            },
+            span: HERE,
+        }
+    }
+    pub(super) fn group(entries: Vec<GroupEntry>) -> Group {
+        Group {
+            choices: vec![GroupChoice { entries, span: HERE }],
+            span: HERE,
+        }
+    }
+    pub(super) fn rule(text: &str, body: Type) -> Rule {
+        Rule {
+            name: name(text),
+            params: None,
+            assign: Assign::Plain,
+            body: RuleBody::Type(body),
+            span: HERE,
+        }
+    }
+    pub(super) fn key(number_text: &str) -> Type1 {
+        atom(number(number_text))
+    }
+    pub(super) fn byte_rule(width: &str) -> Type {
+        Type {
+            choices: vec![Type1 {
+                target: Type2 {
+                    kind: Type2Kind::Typename {
+                        name: name("bstr"),
+                        args: None,
+                    },
+                    span: HERE,
+                },
+                operation: Some(SyntaxOperation {
+                    operator: Operator::Control(name("size")),
+                    operand: Type2 {
+                        kind: number(width),
+                        span: HERE,
+                    },
+                    span: HERE,
+                }),
+                span: HERE,
+            }],
+            span: HERE,
+        }
+    }
+}
+
+#[cfg(debug_assertions)]
+fn build_byte_map_schema() -> Schema {
+    use byte_map_ast::{HERE, atom, byte_rule, group, key, member, name, number, rule, ty, typename};
+    use pn_cddl_serde::syntax::{Type2Kind, Value, ValueKind};
+    use pn_cddl_serde::{Comment, CommentPosition, CommentValue, SchemaBuilder};
+    {
+        let limits = SchemaLimits {
+            source_bytes: 4096,
+            output_bytes: 4096,
+            allocation_bytes: 4 * 1024 * 1024,
+            work: 4096,
+            depth: 16,
+        };
+        let version = ty(Type2Kind::Array(group(vec![
+            member(None, ty(number("0")), false),
+            member(None, ty(number("0")), false),
+            member(None, typename("uint"), false),
+        ])));
+        let body = ty(Type2Kind::Map(group(vec![member(
+            Some(atom(Type2Kind::Typename {
+                name: name("key-cell"),
+                args: None,
+            })),
+            typename("value-cell"),
+            true,
+        )])));
+        let root = ty(Type2Kind::Map(group(vec![
+            member(
+                Some(key("0")),
+                ty(Type2Kind::Value(Value {
+                    kind: ValueKind::Text("com.example.byte-map".to_owned()),
+                    span: HERE,
+                })),
+                false,
+            ),
+            member(Some(key("1")), version, false),
+            member(Some(key("2")), body, false),
+        ])));
+        let mut builder = SchemaBuilder::new(limits);
+        builder.rule(rule("root", root)).expect("map root rule");
+        builder.rule(rule("key-cell", byte_rule("32"))).expect("map key rule");
+        builder.rule(rule("value-cell", byte_rule("32"))).expect("map value rule");
+        for (directive, arguments) in [
+            ("@pn-envelope", vec!["1".to_owned()]),
+            ("@pn-namespace", vec!["\"com.example.byte-map\"".to_owned()]),
+            ("@pn-version", vec!["0".to_owned(), "0".to_owned(), "0".to_owned()]),
+        ] {
+            builder
+                .comment(Comment {
+                    position: CommentPosition::BeforeRule(0),
+                    value: CommentValue::Directive {
+                        name: directive.to_owned(),
+                        arguments,
+                    },
+                })
+                .expect("map directive");
+        }
+        builder.finish().expect("map schema resolves")
+    }
+}
+
+#[cfg(debug_assertions)]
+fn variant_byte_map_schema(namespace: &str, alias_body: bool, key_width: usize, value_width: usize) -> Schema {
+    use pn_cddl_serde::syntax::{GroupEntryKind, Name, RuleBody, Type2Kind, ValueKind};
+    use pn_cddl_serde::{Comment, CommentPosition, CommentValue, SchemaBuilder};
+    let limits = SchemaLimits {
+        source_bytes: 4096,
+        output_bytes: 4096,
+        allocation_bytes: 4 * 1024 * 1024,
+        work: 4096,
+        depth: 16,
+    };
+    let mut rules = byte_map_schema().expect("base map schema").shape().ast().rules.clone();
+    let original_body = {
+        let RuleBody::Type(root) = &mut rules[0].body else {
+            unreachable!("map root type")
+        };
+        let Type2Kind::Map(root_map) = &mut root.choices[0].target.kind else {
+            unreachable!("map root")
+        };
+        let root_entries = &mut root_map.choices[0].entries;
+        let GroupEntryKind::Member {
+            value: namespace_value, ..
+        } = &mut root_entries[0].kind
+        else {
+            unreachable!("namespace entry")
+        };
+        let Type2Kind::Value(value) = &mut namespace_value.choices[0].target.kind else {
+            unreachable!("namespace literal")
+        };
+        value.kind = ValueKind::Text(namespace.to_owned());
+        if alias_body {
+            let GroupEntryKind::Member { value: body, .. } = &mut root_entries[2].kind else {
+                unreachable!("body entry")
+            };
+            let original = body.clone();
+            body.choices[0].target.kind = Type2Kind::Typename {
+                name: Name {
+                    text: "body-map".to_owned(),
+                    span: body.span,
+                },
+                args: None,
+            };
+            Some(original)
+        } else {
+            None
+        }
+    };
+    for (index, width) in [(1, key_width), (2, value_width)] {
+        let RuleBody::Type(cell) = &mut rules[index].body else {
+            unreachable!("byte cell rule")
+        };
+        let operation = cell.choices[0].operation.as_mut().expect("byte width operation");
+        let Type2Kind::Value(value) = &mut operation.operand.kind else {
+            unreachable!("byte width value")
+        };
+        let ValueKind::Number(number) = &mut value.kind else {
+            unreachable!("byte width number")
+        };
+        number.text = width.to_string();
+    }
+    if let Some(original) = original_body {
+        let mut body_rule = rules[1].clone();
+        "body-map".clone_into(&mut body_rule.name.text);
+        body_rule.body = RuleBody::Type(original);
+        rules.push(body_rule);
+        for (index, alias) in [(1, "key-bytes"), (2, "value-bytes")] {
+            let mut underlying = rules[index].clone();
+            alias.clone_into(&mut underlying.name.text);
+            let RuleBody::Type(cell) = &mut rules[index].body else {
+                unreachable!("cell rule")
+            };
+            cell.choices[0].target.kind = Type2Kind::Typename {
+                name: Name {
+                    text: alias.to_owned(),
+                    span: cell.span,
+                },
+                args: None,
+            };
+            cell.choices[0].operation = None;
+            rules.push(underlying);
+        }
+    }
+    let mut builder = SchemaBuilder::new(limits);
+    for rule in rules {
+        builder.rule(rule).expect("variant map rule");
+    }
+    for (directive, arguments) in [
+        ("@pn-envelope", vec!["1".to_owned()]),
+        ("@pn-namespace", vec![format!("\"{namespace}\"")]),
+        ("@pn-version", vec!["0".to_owned(), "0".to_owned(), "0".to_owned()]),
+    ] {
+        builder
+            .comment(Comment {
+                position: CommentPosition::BeforeRule(0),
+                value: CommentValue::Directive {
+                    name: directive.to_owned(),
+                    arguments,
+                },
+            })
+            .expect("variant map directive");
+    }
+    builder.finish().expect("variant map schema resolves")
+}
+
+#[cfg(debug_assertions)]
+fn byte_map_assignment() -> Result<&'static Registry, pn_envelope::AssignmentEvidenceError> {
+    static CELL: OnceLock<Registry> = OnceLock::new();
+    let _ = CELL.get_or_init(|| {
+        let mut source = String::new();
+        let limits = SchemaLimits {
+            source_bytes: 4096,
+            output_bytes: 4096,
+            allocation_bytes: 4 * 1024 * 1024,
+            work: 4096,
+            depth: 16,
+        };
+        pn_cddl_serde::write_schema(byte_map_schema().expect("map schema"), &mut source, limits).expect("map printed schema");
+        let mut registry = Registry::new();
+        registry
+            .acquire(
+                Coordinate::new(NamespaceLabel::parse("com.example.byte-map").expect("map label"), 0, 0),
+                Theory::parse(&source).expect("map theory"),
+            )
+            .expect("map assignment");
+        registry
+    });
+    CELL.get().ok_or(pn_envelope::AssignmentEvidenceError::Unavailable)
+}
+
+#[cfg(debug_assertions)]
+const BYTE_MAP_SCHEMAS: &[pn_envelope::CaseEvidence<ExampleCase>] = &[pn_envelope::CaseEvidence {
+    case: ExampleCase::Base,
+    schema: byte_map_schema,
+}];
+
+#[envelope(owner = "ENVELOPE", namespace = ByteMapNamespace, major = 0, cases = BYTE_MAP_CASES, schemas = BYTE_MAP_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = byte_map_assignment, evidence = EVIDENCE)]
+struct ByteMapDoc {
+    #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+    entries: Vec<([u8; 32], [u8; 32])>,
+}
+
+struct AliasedByteMapNamespace;
+impl Namespace for AliasedByteMapNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.byte-map.alias");
+}
+#[cfg(feature = "naming")]
+struct NamedByteMapNamespace;
+#[cfg(feature = "naming")]
+impl Namespace for NamedByteMapNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.byte-map.named");
+}
+
+#[cfg(debug_assertions)]
+fn aliased_byte_map_schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+    static CELL: OnceLock<Schema> = OnceLock::new();
+    let _ = CELL.get_or_init(|| variant_byte_map_schema("com.example.byte-map.alias", true, 32, 32));
+    CELL.get().ok_or(pn_document::__private::SchemaEvidenceError::Provider)
+}
+#[cfg(all(debug_assertions, feature = "naming"))]
+fn named_byte_map_schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+    static CELL: OnceLock<Schema> = OnceLock::new();
+    let _ = CELL.get_or_init(|| variant_byte_map_schema("com.example.byte-map.named", false, 32, 32));
+    CELL.get().ok_or(pn_document::__private::SchemaEvidenceError::Provider)
+}
+#[cfg(debug_assertions)]
+fn variant_byte_map_assignment(namespace: &str, schema: &Schema) -> Registry {
+    let limits = SchemaLimits {
+        source_bytes: 4096,
+        output_bytes: 4096,
+        allocation_bytes: 4 * 1024 * 1024,
+        work: 4096,
+        depth: 16,
+    };
+    let mut source = String::new();
+    pn_cddl_serde::write_schema(schema, &mut source, limits).expect("variant printed schema");
+    let mut registry = Registry::new();
+    registry
+        .acquire(
+            Coordinate::new(NamespaceLabel::parse(namespace).expect("variant label"), 0, 0),
+            Theory::parse(&source).expect("variant theory"),
+        )
+        .expect("variant assignment");
+    registry
+}
+#[cfg(debug_assertions)]
+fn aliased_byte_map_assignment() -> Result<&'static Registry, pn_envelope::AssignmentEvidenceError> {
+    static CELL: OnceLock<Registry> = OnceLock::new();
+    let _ = CELL.get_or_init(|| {
+        variant_byte_map_assignment("com.example.byte-map.alias", aliased_byte_map_schema().expect("alias schema"))
+    });
+    CELL.get().ok_or(pn_envelope::AssignmentEvidenceError::Unavailable)
+}
+#[cfg(all(debug_assertions, feature = "naming"))]
+fn named_byte_map_assignment() -> Result<&'static Registry, pn_envelope::AssignmentEvidenceError> {
+    static CELL: OnceLock<Registry> = OnceLock::new();
+    let _ = CELL.get_or_init(|| {
+        variant_byte_map_assignment("com.example.byte-map.named", named_byte_map_schema().expect("named schema"))
+    });
+    CELL.get().ok_or(pn_envelope::AssignmentEvidenceError::Unavailable)
+}
+#[cfg(debug_assertions)]
+const ALIASED_BYTE_MAP_SCHEMAS: &[pn_envelope::CaseEvidence<ExampleCase>] = &[pn_envelope::CaseEvidence {
+    case: ExampleCase::Base,
+    schema: aliased_byte_map_schema,
+}];
+#[cfg(all(debug_assertions, feature = "naming"))]
+const NAMED_BYTE_MAP_SCHEMAS: &[pn_envelope::CaseEvidence<ExampleCase>] = &[pn_envelope::CaseEvidence {
+    case: ExampleCase::Base,
+    schema: named_byte_map_schema,
+}];
+
+#[envelope(owner = "ENVELOPE", namespace = AliasedByteMapNamespace, major = 0, cases = CASES, schemas = ALIASED_BYTE_MAP_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = aliased_byte_map_assignment, evidence = EVIDENCE)]
+struct AliasedByteMapDoc {
+    #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+    entries: Vec<([u8; 32], [u8; 32])>,
+}
+
+#[cfg(feature = "naming")]
+struct ByteMapNameRole;
+#[cfg(feature = "naming")]
+impl pn_envelope::NameRole for ByteMapNameRole {}
+#[cfg(feature = "naming")]
+#[envelope(owner = "ENVELOPE", namespace = NamedByteMapNamespace, major = 0, cases = CASES, schemas = NAMED_BYTE_MAP_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = named_byte_map_assignment, evidence = EVIDENCE, name_role = ByteMapNameRole)]
+struct NamedByteMapDoc {
+    #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+    entries: Vec<([u8; 32], [u8; 32])>,
+}
+
+macro_rules! width_map_fixture {
+    ($module:ident, $namespace:literal, $key:literal, $value:literal) => {
+        mod $module {
+            use super::*;
+            struct Ns;
+            impl Namespace for Ns {
+                const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked($namespace);
+            }
+            #[cfg(debug_assertions)]
+            fn schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+                static CELL: OnceLock<Schema> = OnceLock::new();
+                Ok(CELL.get_or_init(|| variant_byte_map_schema($namespace, false, $key, $value)))
+            }
+            #[cfg(debug_assertions)]
+            fn assignment() -> Result<&'static Registry, pn_envelope::AssignmentEvidenceError> {
+                static CELL: OnceLock<Registry> = OnceLock::new();
+                Ok(CELL.get_or_init(|| variant_byte_map_assignment($namespace, schema().expect("width schema"))))
+            }
+            #[cfg(debug_assertions)]
+            const SCHEMAS: &[pn_envelope::CaseEvidence<ExampleCase>] = &[pn_envelope::CaseEvidence { case: ExampleCase::Base, schema }];
+            #[envelope(owner = "ENVELOPE", namespace = Ns, major = 0, cases = CASES, schemas = SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = assignment, evidence = EVIDENCE)]
+            struct Doc {
+                #[field(body, rows(maps, cells(bytes(width = $key), bytes(width = $value))))]
+                entries: Vec<([u8; $key], [u8; $value])>,
+            }
+            pub(super) fn check(entries: Vec<([u8; $key], [u8; $value])>) {
+                let expected = 8 + if $namespace.len() < 24 { 1 } else { 2 } + $namespace.len()
+                    + if entries.len() < 24 { 1 } else { 2 }
+                    + entries.len() * ((if $key < 24 { 1 } else if $key < 256 { 2 } else { 3 }) + $key
+                        + (if $value < 24 { 1 } else if $value < 256 { 2 } else { 3 }) + $value);
+                let limits = byte_map_limits();
+                let doc = Doc::try_new(ExampleCase::Base, entries.clone(), limits).expect("width map");
+                let bytes = doc.bytes();
+                assert_eq!(bytes.as_ref().len(), expected);
+                let read = Doc::read(bytes.as_ref(), limits).expect("width map read");
+                assert_eq!(read.entries(), &entries);
+            }
+            pub(super) fn reject_duplicates() {
+                let entries = vec![([0; $key], [0; $value]), ([0; $key], [0; $value])];
+                let Err(pn_envelope::DeclaredConstructError::Fields(pn_document::FieldError::Rows(cause))) =
+                    Doc::try_new(ExampleCase::Base, entries, byte_map_limits()) else { panic!("duplicate key") };
+                assert_eq!(cause.kind, pn_document::ShapeKind::Order);
+            }
+            pub(super) fn typed_storage_boundary() {
+                let doc = Doc::try_new(ExampleCase::Base, vec![([0; $key], [0; $value])], byte_map_limits())
+                    .expect("one zero-sized pair");
+                let bytes = doc.bytes();
+                let mut low = 0;
+                let mut high = byte_map_limits().typed_bytes;
+                while low < high {
+                    let middle = low + (high - low) / 2;
+                    let mut limits = byte_map_limits();
+                    limits.typed_bytes = middle;
+                    if Doc::read(bytes.as_ref(), limits).is_ok() { high = middle; } else { low = middle + 1; }
+                }
+                assert!(low > 0);
+                let mut limits = byte_map_limits();
+                limits.typed_bytes = low;
+                assert!(Doc::read(bytes.as_ref(), limits).is_ok(), "typed storage admitted");
+                limits.typed_bytes = low - 1;
+                assert!(matches!(Doc::read(bytes.as_ref(), limits), Err(pn_envelope::DeclaredReadError::Resource(ResourceFailure::Limit))));
+            }
+        }
+    };
+}
+width_map_fixture!(width_1_2, "com.example.byte-map.w12", 1, 2);
+width_map_fixture!(width_23_24, "com.example.byte-map.w2324", 23, 24);
+width_map_fixture!(width_255_256, "com.example.byte-map.w255256", 255, 256);
+width_map_fixture!(width_0_1, "com.example.byte-map.w01", 0, 1);
+width_map_fixture!(width_0_0, "com.example.byte-map.w00", 0, 0);
+
+macro_rules! map_local_hygiene_fixture {
+    ($module:ident, $namespace:literal, $field:ident) => {
+        mod $module {
+            use super::*;
+            struct Ns;
+            impl Namespace for Ns {
+                const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked($namespace);
+            }
+            #[cfg(debug_assertions)]
+            fn schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+                static CELL: OnceLock<Schema> = OnceLock::new();
+                Ok(CELL.get_or_init(|| variant_byte_map_schema($namespace, false, 32, 32)))
+            }
+            #[cfg(debug_assertions)]
+            fn assignment() -> Result<&'static Registry, pn_envelope::AssignmentEvidenceError> {
+                static CELL: OnceLock<Registry> = OnceLock::new();
+                Ok(CELL.get_or_init(|| variant_byte_map_assignment($namespace, schema().expect("hygiene schema"))))
+            }
+            #[cfg(debug_assertions)]
+            const SCHEMAS: &[pn_envelope::CaseEvidence<ExampleCase>] = &[pn_envelope::CaseEvidence { case: ExampleCase::Base, schema }];
+            #[envelope(owner = "ENVELOPE", namespace = Ns, major = 0, cases = CASES, schemas = SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = assignment, evidence = EVIDENCE)]
+            struct Doc {
+                #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+                $field: Vec<([u8; 32], [u8; 32])>,
+            }
+            pub(super) fn check() {
+                let entries = byte_map_entries(1);
+                let doc = Doc::try_new(ExampleCase::Base, entries.clone(), byte_map_limits()).expect("hygienic map construct");
+                let read = Doc::read(doc.bytes().as_ref(), byte_map_limits()).expect("hygienic map read");
+                assert_eq!(read.$field(), &entries);
+            }
+        }
+    };
+}
+map_local_hygiene_fixture!(map_header, "com.example.byte-map.header", header);
+map_local_hygiene_fixture!(map_stage, "com.example.byte-map.stage", stage);
+map_local_hygiene_fixture!(map_publication, "com.example.byte-map.publication", publication);
+
+/// ´test:integration:byte-map-generated-local-hygiene´
+#[test]
+fn byte_map_generated_local_hygiene() {
+    map_header::check();
+    map_stage::check();
+    map_publication::check();
+}
+
+/// ´test:integration:byte-map-independent-widths´
+#[test]
+fn byte_map_independent_widths() {
+    width_1_2::check(vec![([0; 1], [1; 2]), ([1; 1], [1; 2])]);
+    width_23_24::check(vec![([0; 23], [1; 24]), ([1; 23], [1; 24])]);
+    width_255_256::check(vec![([0; 255], [1; 256]), ([1; 255], [1; 256])]);
+    width_0_1::check(vec![([0; 0], [1; 1])]);
+    width_0_0::check(vec![]);
+    width_0_0::check(vec![([0; 0], [0; 0])]);
+    width_1_2::reject_duplicates();
+    width_23_24::reject_duplicates();
+    width_255_256::reject_duplicates();
+    width_0_1::reject_duplicates();
+    width_0_0::reject_duplicates();
+    width_1_2::typed_storage_boundary();
+    width_23_24::typed_storage_boundary();
+    width_255_256::typed_storage_boundary();
+    width_0_1::typed_storage_boundary();
+    width_0_0::typed_storage_boundary();
+}
+
+/// ´test:integration:byte-map-aliased-body-correspondence´
+#[test]
+fn byte_map_aliased_body_correspondence() {
+    #[cfg(debug_assertions)]
+    if std::env::var_os("PN_ALIASED_MAP_CHILD").is_none() {
+        let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
+            .args(["--exact", "byte_map_aliased_body_correspondence", "--nocapture"])
+            .env("PN_ALIASED_MAP_CHILD", "1")
+            .output()
+            .expect("isolated aliased map child");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        return;
+    }
+    let entries = byte_map_entries(2);
+    let limits = byte_map_limits();
+    #[cfg(debug_assertions)]
+    let captured = MembershipCapture(Arc::new(Mutex::new(Vec::new())));
+    #[cfg(debug_assertions)]
+    let observed = captured.0.clone();
+    let run = || {
+        let doc = AliasedByteMapDoc::try_new(ExampleCase::Base, entries.clone(), limits).expect("aliased map");
+        let bytes = doc.bytes();
+        let read = AliasedByteMapDoc::read(bytes.as_ref(), limits).expect("aliased map read");
+        assert_eq!(read.entries(), &entries);
+        #[cfg(debug_assertions)]
+        {
+            let source = aliased_byte_map_schema().expect("aliased schema").shape().rules_text();
+            let syntax = pn_cddl_serde::parse::parse(source).expect("aliased syntax");
+            let resolved = pn_cddl_serde::resolve::resolve(syntax).expect("aliased resolution");
+            let prepared = pn_document::evaluation::prepare_syntax(resolved).expect("aliased prepared theory");
+            let value = pn_cbor_serde::Value::from_canonical_bytes(bytes.as_ref()).expect("aliased canonical value");
+            assert!(matches!(
+                pn_document::evaluation::judge_map(&value, &prepared),
+                pn_document::evaluation::Evaluation::Holds
+            ));
+        }
+    };
+    #[cfg(debug_assertions)]
+    tracing::subscriber::with_default(captured, run);
+    #[cfg(not(debug_assertions))]
+    run();
+    #[cfg(debug_assertions)]
+    {
+        let events = observed.lock().expect("aliased membership capture");
+        assert_eq!(events.len(), 2);
+        assert!(
+            events
+                .iter()
+                .all(|fields| fields.get("outcome").is_some_and(|outcome| outcome == "accepted"))
+        );
+    }
+}
+
+/// ´test:integration:byte-map-naming-order´
+#[cfg(feature = "naming")]
+#[test]
+fn byte_map_naming_order() {
+    let limits = byte_map_limits();
+    let entries = byte_map_entries(2);
+    let first = NamedByteMapDoc::try_new(ExampleCase::Base, entries.clone(), limits).expect("named map");
+    let before = *first.name().as_bytes();
+    assert_eq!(first.name().as_bytes(), &before);
+    let bytes = first.bytes();
+    let second = NamedByteMapDoc::try_new(ExampleCase::Base, entries.clone(), limits).expect("second named map");
+    let second_bytes = second.bytes();
+    assert_eq!(second_bytes.as_ref(), bytes.as_ref());
+    assert_eq!(second.name().as_bytes(), &before);
+    let read = NamedByteMapDoc::read(bytes.as_ref(), limits).expect("named read");
+    assert_eq!(read.name().as_bytes(), &before);
+    let mut changed = entries;
+    changed[1].1[31] = 1;
+    let changed = NamedByteMapDoc::try_new(ExampleCase::Base, changed, limits).expect("changed named map");
+    assert_ne!(changed.name().as_bytes(), &before);
+}
+
+/// ´test:integration:byte-map-direct-body´
+#[test]
+fn byte_map_direct_body() {
+    for (entries, size) in [(vec![], 30), (vec![([1; 32], [2; 32])], 98)] {
+        let doc = ByteMapDoc::try_new(ExampleCase::Base, entries.clone(), limits()).expect("typed map");
+        let bytes = doc.bytes();
+        assert_eq!(bytes.as_ref().len(), size);
+        let read = ByteMapDoc::read(bytes.as_ref(), limits()).expect("borrowed map");
+        assert_eq!(read.entries(), &entries);
+        assert_eq!(read.bytes().as_ref(), bytes.as_ref());
+    }
+}
+
+fn byte_map_limits() -> InstanceLimits {
+    InstanceLimits::new(
+        1_048_576,
+        8_388_608,
+        8_388_608,
+        1_048_576,
+        8_388_608,
+        2_000_000,
+        32,
+        pn_cbor_serde::Limits {
+            bytes: 1_048_576,
+            items: 16_384,
+            depth: 32,
+            scratch: 128,
+            work: 2_000_000,
+        },
+    )
+}
+
+fn byte_map_entries(count: usize) -> Vec<([u8; 32], [u8; 32])> {
+    (0..count)
+        .map(|index| {
+            let mut key = [0; 32];
+            key[28..].copy_from_slice(&u32::try_from(index).expect("test ordinal").to_be_bytes());
+            (key, [0; 32])
+        })
+        .collect()
+}
+
+fn byte_map_prefix() -> Vec<u8> {
+    let doc = ByteMapDoc::try_new(ExampleCase::Base, vec![], byte_map_limits()).expect("empty map");
+    let mut prefix = doc.bytes().as_ref().to_vec();
+    assert_eq!(prefix.pop(), Some(0xa0));
+    prefix
+}
+
+fn byte_map_body(entries: &[(&[u8], &[u8])]) -> Vec<u8> {
+    let mut body = vec![u8::try_from(0xa0 + entries.len()).expect("small fixture map")];
+    for (key, value) in entries {
+        body.push(0x58);
+        body.push(u8::try_from(key.len()).expect("fixture key width"));
+        body.extend_from_slice(key);
+        body.push(0x58);
+        body.push(u8::try_from(value.len()).expect("fixture value width"));
+        body.extend_from_slice(value);
+    }
+    body
+}
+
+fn with_byte_map_body(body: &[u8]) -> Vec<u8> {
+    let mut bytes = byte_map_prefix();
+    bytes.extend_from_slice(body);
+    bytes
+}
+
+fn nonpreferred_byte_map_cell(key: &[u8; 32], value: &[u8; 32]) -> Vec<u8> {
+    let mut body = vec![0xa1, 0x59, 0, 32];
+    body.extend_from_slice(key);
+    body.extend_from_slice(&[0x58, 0x20]);
+    body.extend_from_slice(value);
+    body
+}
+
+/// ´test:integration:byte-map-heads-and-holds´
+#[test]
+fn byte_map_heads_and_holds() {
+    #[cfg(debug_assertions)]
+    if std::env::var_os("PN_BYTE_MAP_HOLDS_CHILD").is_none() {
+        let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
+            .args(["--exact", "byte_map_heads_and_holds", "--nocapture"])
+            .env("PN_BYTE_MAP_HOLDS_CHILD", "1")
+            .output()
+            .expect("isolated map Holds child");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        return;
+    }
+    for (count, size) in [
+        (0, 30),
+        (1, 98),
+        (23, 1594),
+        (24, 1663),
+        (255, 17371),
+        (256, 17440),
+        (1024, 69664),
+    ] {
+        let entries = byte_map_entries(count);
+        let mut limits = byte_map_limits();
+        limits.validation_work = match count {
+            256 => 250_000,
+            1024 => 1_000_000,
+            _ => limits.validation_work,
+        };
+        #[cfg(debug_assertions)]
+        let captured = MembershipCapture(Arc::new(Mutex::new(Vec::new())));
+        #[cfg(debug_assertions)]
+        let observed = captured.0.clone();
+        let run = || {
+            let doc = ByteMapDoc::try_new(ExampleCase::Base, entries.clone(), limits).expect("typed map");
+            let bytes = doc.bytes();
+            assert_eq!(bytes.as_ref().len(), size);
+            let read = ByteMapDoc::read(bytes.as_ref(), limits).expect("borrowed map");
+            assert_eq!(read.entries(), &entries);
+            assert_eq!(read.bytes().as_ref(), bytes.as_ref());
+        };
+        #[cfg(debug_assertions)]
+        tracing::subscriber::with_default(captured, run);
+        #[cfg(not(debug_assertions))]
+        run();
+        #[cfg(debug_assertions)]
+        {
+            let events = observed.lock().expect("map membership capture");
+            assert_eq!(events.len(), 2, "count {count}");
+            for fields in events.iter() {
+                assert_eq!(fields.get("outcome").map(String::as_str), Some("accepted"), "count {count}");
+                let values = ["evaluation_work", "evaluation_scratch_bytes", "evaluation_allocation_calls"].map(|name| {
+                    fields
+                        .get(name)
+                        .expect("numeric map usage")
+                        .parse::<usize>()
+                        .expect("map usage integer")
+                });
+                assert!(values.iter().all(|value| *value > 0), "count {count}");
+            }
+        }
+    }
+}
+
+/// ´test:integration:byte-map-order-and-values´
+#[test]
+fn byte_map_order_and_values() {
+    use pn_document::{FieldError, ShapeKind};
+    for entries in [
+        vec![([1; 32], [0; 32]), ([1; 32], [1; 32])],
+        vec![([2; 32], [0; 32]), ([1; 32], [1; 32])],
+    ] {
+        let Err(pn_envelope::DeclaredConstructError::Fields(FieldError::Rows(cause))) =
+            ByteMapDoc::try_new(ExampleCase::Base, entries, byte_map_limits())
+        else {
+            panic!("typed order refusal")
+        };
+        assert_eq!((cause.row, cause.cell, cause.kind), (1, Some(0), ShapeKind::Order));
+    }
+    let mut entries = byte_map_entries(2);
+    entries[0].1 = [0; 32];
+    entries[1].1 = [0; 32];
+    let doc = ByteMapDoc::try_new(ExampleCase::Base, entries, byte_map_limits()).expect("values may repeat");
+    assert_eq!(doc.entries().len(), 2);
+}
+
+/// ´test:integration:byte-map-canonical-and-shape-precedence´
+#[test]
+fn byte_map_canonical_and_shape_precedence() {
+    use pn_document::{FieldError, ShapeKind};
+    let k1 = [1; 32];
+    let k2 = [2; 32];
+    let value = [0; 32];
+    for entries in [
+        [(&k1[..], &value[..]), (&k1[..], &value[..])],
+        [(&k2[..], &value[..]), (&k1[..], &value[..])],
+    ] {
+        let bytes = with_byte_map_body(&byte_map_body(&entries));
+        assert!(matches!(
+            ByteMapDoc::read(&bytes, byte_map_limits()),
+            Err(pn_envelope::DeclaredReadError::Canonical(_))
+        ));
+    }
+    for body in [vec![0xb8, 1], vec![0xbf, 0xff], vec![0xa0, 0xf4], vec![0xa1, 0x59, 0, 32]] {
+        let bytes = with_byte_map_body(&body);
+        assert!(matches!(
+            ByteMapDoc::read(&bytes, byte_map_limits()),
+            Err(pn_envelope::DeclaredReadError::Canonical(_))
+        ));
+    }
+    let nonpreferred_cell = nonpreferred_byte_map_cell(&k1, &value);
+    assert!(matches!(
+        ByteMapDoc::read(&with_byte_map_body(&nonpreferred_cell), byte_map_limits()),
+        Err(pn_envelope::DeclaredReadError::Canonical(_))
+    ));
+    let mut short_key = [0; 31];
+    short_key[30] = 1;
+    let long_key = [1; 33];
+    let short_value = [0; 31];
+    let long_value = [0; 33];
+    for (key, val, cell) in [
+        (&short_key[..], &value[..], 0),
+        (&long_key[..], &value[..], 0),
+        (&k1[..], &short_value[..], 1),
+        (&k1[..], &long_value[..], 1),
+    ] {
+        let bytes = with_byte_map_body(&byte_map_body(&[(key, val)]));
+        let Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause))) = ByteMapDoc::read(&bytes, byte_map_limits())
+        else {
+            panic!("byte width refusal")
+        };
+        assert_eq!((cause.row, cause.cell, cause.kind), (0, Some(cell), ShapeKind::ByteWidth));
+    }
+    let mut wrong_key = vec![0xa1, 0xf4];
+    wrong_key.extend(byte_map_body(&[(&k1, &value)]).into_iter().skip(35));
+    let Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause))) =
+        ByteMapDoc::read(&with_byte_map_body(&wrong_key), byte_map_limits())
+    else {
+        panic!("key type refusal")
+    };
+    assert_eq!((cause.row, cause.cell, cause.kind), (0, Some(0), ShapeKind::Type));
+    let mut wrong_value = vec![0xa1, 0x58, 0x20];
+    wrong_value.extend_from_slice(&k1);
+    wrong_value.push(0xf4);
+    let Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause))) =
+        ByteMapDoc::read(&with_byte_map_body(&wrong_value), byte_map_limits())
+    else {
+        panic!("value type refusal")
+    };
+    assert_eq!((cause.row, cause.cell, cause.kind), (0, Some(1), ShapeKind::Type));
+    let mut bytes = with_byte_map_body(&byte_map_body(&[(&k1, &short_value)]));
+    let patch = byte_map_prefix().len() - 2;
+    bytes[patch] = 1;
+    let mut short_storage = byte_map_limits();
+    short_storage.typed_bytes = 0;
+    let Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause))) = ByteMapDoc::read(&bytes, short_storage) else {
+        panic!("shape precedes patch and storage")
+    };
+    assert_eq!((cause.row, cause.cell, cause.kind), (0, Some(1), ShapeKind::ByteWidth));
+    let mut bytes = with_byte_map_body(&byte_map_body(&[(&k1, &value)]));
+    bytes[patch] = 1;
+    assert!(matches!(
+        ByteMapDoc::read(&bytes, short_storage),
+        Err(pn_envelope::DeclaredReadError::Patch(_))
+    ));
+    bytes[patch] = 0;
+    assert!(matches!(
+        ByteMapDoc::read(&bytes, short_storage),
+        Err(pn_envelope::DeclaredReadError::Resource(ResourceFailure::Limit))
+    ));
+    let mut wrong_namespace = with_byte_map_body(&byte_map_body(&[(&k1, &short_value)]));
+    wrong_namespace[3] = b'd';
+    assert!(matches!(
+        ByteMapDoc::read(&wrong_namespace, byte_map_limits()),
+        Err(pn_envelope::DeclaredReadError::Pair(_))
+    ));
+    let mut wrong_minor = with_byte_map_body(&byte_map_body(&[(&k1, &short_value)]));
+    wrong_minor[patch - 1] = 1;
+    assert!(matches!(
+        ByteMapDoc::read(&wrong_minor, byte_map_limits()),
+        Err(pn_envelope::DeclaredReadError::Pair(_))
+    ));
+    let mut duplicate_and_width = with_byte_map_body(&byte_map_body(&[(&k1, &value), (&k1, &short_value)]));
+    duplicate_and_width[patch] = 1;
+    assert!(matches!(
+        ByteMapDoc::read(&duplicate_and_width, byte_map_limits()),
+        Err(pn_envelope::DeclaredReadError::Canonical(_))
+    ));
+}
+
+/// ´test:integration:byte-map-work-boundaries´
+#[test]
+fn byte_map_work_boundaries() {
+    let entries = byte_map_entries(1);
+    let mut at = byte_map_limits();
+    at.validation_work = 2;
+    let doc = ByteMapDoc::try_new(ExampleCase::Base, entries.clone(), at).expect("C(1) admitted");
+    let mut below = at;
+    below.validation_work = 1;
+    assert!(matches!(
+        ByteMapDoc::try_new(ExampleCase::Base, entries.clone(), below),
+        Err(pn_envelope::DeclaredConstructError::Resource(ResourceFailure::Limit))
+    ));
+    let bytes = doc.bytes();
+    let mut at = byte_map_limits();
+    at.validation_work = 406;
+    assert!(ByteMapDoc::read(bytes.as_ref(), at).is_ok(), "R(1) admitted");
+    let mut below = at;
+    below.validation_work = 405;
+    assert!(matches!(
+        ByteMapDoc::read(bytes.as_ref(), below),
+        Err(pn_envelope::DeclaredReadError::Resource(ResourceFailure::Limit))
+    ));
+    let entries = byte_map_entries(24);
+    let mut at = byte_map_limits();
+    at.validation_work = 807;
+    assert!(
+        ByteMapDoc::try_new(ExampleCase::Base, entries.clone(), at).is_ok(),
+        "C(24) admitted"
+    );
+    at.validation_work = 806;
+    assert!(matches!(
+        ByteMapDoc::try_new(ExampleCase::Base, entries, at),
+        Err(pn_envelope::DeclaredConstructError::Resource(ResourceFailure::Limit))
+    ));
+    let empty = ByteMapDoc::try_new(ExampleCase::Base, vec![], {
+        let mut zero = byte_map_limits();
+        zero.validation_work = 0;
+        zero
+    })
+    .expect("C(0)=0");
+    let mut at = byte_map_limits();
+    at.validation_work = 66;
+    assert!(ByteMapDoc::read(empty.bytes().as_ref(), at).is_ok(), "R(0)=66");
+    at.validation_work = 65;
+    assert!(matches!(
+        ByteMapDoc::read(empty.bytes().as_ref(), at),
+        Err(pn_envelope::DeclaredReadError::Resource(ResourceFailure::Limit))
+    ));
+    let doc = ByteMapDoc::try_new(ExampleCase::Base, byte_map_entries(24), byte_map_limits()).expect("24 entries for read work");
+    let mut at = byte_map_limits();
+    at.validation_work = 8230;
+    assert!(ByteMapDoc::read(doc.bytes().as_ref(), at).is_ok(), "R(24)=8230");
+    at.validation_work = 8229;
+    assert!(matches!(
+        ByteMapDoc::read(doc.bytes().as_ref(), at),
+        Err(pn_envelope::DeclaredReadError::Resource(ResourceFailure::Limit))
+    ));
+}
+
+/// ´test:integration:byte-map-late-malformed-cell-work-precedence´
+#[test]
+fn byte_map_late_malformed_cell_work_precedence() {
+    let entries = byte_map_entries(2);
+    let bytes = with_byte_map_body(&byte_map_body(&[
+        (&entries[0].0, &entries[0].1),
+        (&entries[1].0, &entries[1].1[..31]),
+    ]));
+    let mut low = 0;
+    let mut high = byte_map_limits().validation_work;
+    while low < high {
+        let middle = low + (high - low) / 2;
+        let mut limits = byte_map_limits();
+        limits.validation_work = middle;
+        if matches!(
+            ByteMapDoc::read(&bytes, limits),
+            Err(pn_envelope::DeclaredReadError::Fields(pn_document::FieldError::Rows(_)))
+        ) {
+            high = middle;
+        } else {
+            low = middle + 1;
+        }
+    }
+    assert!(low > 0, "fourth cell has a positive work charge");
+    let mut limits = byte_map_limits();
+    limits.validation_work = low - 1;
+    assert!(matches!(
+        ByteMapDoc::read(&bytes, limits),
+        Err(pn_envelope::DeclaredReadError::Resource(ResourceFailure::Limit))
+    ));
+    limits.validation_work = low;
+    let Err(pn_envelope::DeclaredReadError::Fields(pn_document::FieldError::Rows(cause))) = ByteMapDoc::read(&bytes, limits)
+    else {
+        panic!("one more unit reaches the malformed fourth cell")
+    };
+    assert_eq!(
+        (cause.row, cause.cell, cause.kind),
+        (1, Some(1), pn_document::ShapeKind::ByteWidth)
+    );
+}
+
+/// ´test:integration:byte-map-independent-resource-boundaries´
+#[test]
+fn byte_map_independent_resource_boundaries() {
+    let entries = byte_map_entries(1);
+    let full = byte_map_limits();
+    let doc = ByteMapDoc::try_new(ExampleCase::Base, entries.clone(), full).expect("one map entry");
+    let bytes = doc.bytes();
+    let envelope = bytes.as_ref().len();
+    assert_eq!(envelope, 98);
+    let frame_bytes = 2 * std::mem::size_of::<pn_cbor_serde::Frame>();
+    for (field, exact, short) in [
+        ("output", envelope, envelope - 1),
+        ("codec_bytes", envelope, envelope - 1),
+        ("items", 12, 11),
+        ("work", 110, 109),
+        ("depth", 3, 2),
+        ("codec_depth", 3, 2),
+        ("frames", 2, 1),
+        ("frame_bytes", frame_bytes, frame_bytes - 1),
+    ] {
+        let set = |limits: &mut InstanceLimits, value| match field {
+            "output" => limits.output_bytes = value,
+            "codec_bytes" => limits.codec.bytes = value,
+            "items" => limits.codec.items = value,
+            "work" => limits.codec.work = value,
+            "depth" => limits.depth = value,
+            "codec_depth" => limits.codec.depth = value,
+            "frames" => limits.codec.scratch = value,
+            "frame_bytes" => limits.scratch_bytes = value,
+            _ => unreachable!("fixed control field"),
+        };
+        let mut at = full;
+        set(&mut at, exact);
+        assert!(
+            ByteMapDoc::try_new(ExampleCase::Base, entries.clone(), at).is_ok(),
+            "{field} exact"
+        );
+        let mut below = full;
+        set(&mut below, short);
+        assert!(
+            matches!(
+                ByteMapDoc::try_new(ExampleCase::Base, entries.clone(), below),
+                Err(pn_envelope::DeclaredConstructError::Resource(ResourceFailure::Limit))
+            ),
+            "{field} short"
+        );
+    }
+    for (field, exact, short) in [
+        ("input", envelope, envelope - 1),
+        ("output", envelope, envelope - 1),
+        ("depth", 3, 2),
+    ] {
+        let set = |limits: &mut InstanceLimits, value| match field {
+            "input" => limits.input_bytes = value,
+            "output" => limits.output_bytes = value,
+            "depth" => limits.depth = value,
+            _ => unreachable!("fixed read field"),
+        };
+        let mut at = full;
+        set(&mut at, exact);
+        assert!(ByteMapDoc::read(bytes.as_ref(), at).is_ok(), "read {field} exact");
+        let mut below = full;
+        set(&mut below, short);
+        assert!(
+            matches!(
+                ByteMapDoc::read(bytes.as_ref(), below),
+                Err(pn_envelope::DeclaredReadError::Resource(ResourceFailure::Limit))
+            ),
+            "read {field} short"
+        );
+    }
+    let mut no_writer_scratch = full;
+    no_writer_scratch.scratch_bytes = 0;
+    assert!(ByteMapDoc::read(bytes.as_ref(), no_writer_scratch).is_ok());
+}
+
+/// ´test:integration:byte-map-retained-capacity-boundaries´
+#[test]
+fn byte_map_retained_capacity_boundaries() {
+    let minimum = |capacity: usize| {
+        let accepts = |budget| {
+            let mut entries = Vec::with_capacity(capacity);
+            entries.extend(byte_map_entries(2));
+            let mut limits = byte_map_limits();
+            limits.typed_bytes = budget;
+            ByteMapDoc::try_new(ExampleCase::Base, entries, limits).is_ok()
+        };
+        let mut low = 0;
+        let mut high = byte_map_limits().typed_bytes;
+        assert!(accepts(high));
+        while low < high {
+            let middle = low + (high - low) / 2;
+            if accepts(middle) {
+                high = middle;
+            } else {
+                low = middle + 1;
+            }
+        }
+        assert!(accepts(low));
+        assert!(!accepts(low - 1));
+        low
+    };
+    let exact = minimum(2);
+    let spare = minimum(8);
+    assert_eq!(spare - exact, 6 * std::mem::size_of::<([u8; 32], [u8; 32])>());
+    let doc = ByteMapDoc::try_new(ExampleCase::Base, byte_map_entries(2), byte_map_limits()).expect("two entries");
+    let bytes = doc.bytes();
+    let mut at = byte_map_limits();
+    at.typed_bytes = exact;
+    assert!(ByteMapDoc::read(bytes.as_ref(), at).is_ok(), "requested exact capacity");
+    at.typed_bytes -= 1;
+    assert!(matches!(
+        ByteMapDoc::read(bytes.as_ref(), at),
+        Err(pn_envelope::DeclaredReadError::Resource(ResourceFailure::Limit))
+    ));
+}
+
+/// ´test:integration:byte-map-canonical-allocation-boundary´
+#[test]
+fn byte_map_canonical_allocation_boundary() {
+    let doc = ByteMapDoc::try_new(ExampleCase::Base, byte_map_entries(2), byte_map_limits()).expect("two entry map");
+    let bytes = doc.bytes();
+    let mut usage = pn_cbor_serde::CanonicalUsage::default();
+    pn_cbor_serde::decode::view::validate_view(bytes.as_ref(), usize::MAX, &mut usage).expect("canonical map validation");
+    let measured = usage.allocation_bytes;
+    assert!(measured > 0);
+    let mut at = pn_cbor_serde::CanonicalUsage::default();
+    assert!(pn_cbor_serde::decode::view::validate_view(bytes.as_ref(), measured, &mut at).is_ok());
+    let mut below = pn_cbor_serde::CanonicalUsage::default();
+    assert!(pn_cbor_serde::decode::view::validate_view(bytes.as_ref(), measured - 1, &mut below).is_err());
+    let mut short = byte_map_limits();
+    short.canonical_allocation_bytes = measured - 1;
+    assert!(matches!(
+        ByteMapDoc::read(bytes.as_ref(), short),
+        Err(pn_envelope::DeclaredReadError::Canonical(_))
+    ));
+}
+
+/// ´test:integration:byte-map-writer-short-reservation-mutant´
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "inv:xchg:document-budget: writer succeeded")]
+fn byte_map_writer_short_reservation_mutant() {
+    let mut doc = ByteMapDoc::try_new(ExampleCase::Base, byte_map_entries(1), byte_map_limits()).expect("typed map");
+    let plan =
+        pn_envelope::__private::PublicationPlan::derive_envelope_byte_map::<32, 32>(20, [0, 0, 0], 0, 0, &byte_map_limits())
+            .expect("short mutant plan");
+    doc.__publication = pn_envelope::__private::Publication::reserve(plan).expect("mutant reservation");
+    drop(doc.bytes());
+}
+
+/// ´test:integration:byte-map-writer-long-reservation-mutant´
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "inv:xchg:document-budget: complete extent")]
+fn byte_map_writer_long_reservation_mutant() {
+    let mut doc = ByteMapDoc::try_new(ExampleCase::Base, byte_map_entries(1), byte_map_limits()).expect("typed map");
+    let plan =
+        pn_envelope::__private::PublicationPlan::derive_envelope_byte_map::<32, 32>(20, [0, 0, 0], 2, 0, &byte_map_limits())
+            .expect("long mutant plan");
+    doc.__publication = pn_envelope::__private::Publication::reserve(plan).expect("mutant reservation");
+    drop(doc.bytes());
+}
+
+/// ´test:integration:byte-map-evaluator-boundary´
+#[cfg(debug_assertions)]
+#[test]
+fn byte_map_evaluator_boundary() {
+    if std::env::var_os("PN_MAP_EVAL_CHILD").is_none() {
+        let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
+            .args(["--exact", "byte_map_evaluator_boundary", "--nocapture"])
+            .env("PN_MAP_EVAL_CHILD", "1")
+            .output()
+            .expect("isolated evaluator child");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        return;
+    }
+    let doc = ByteMapDoc::try_new(ExampleCase::Base, byte_map_entries(1024), byte_map_limits()).expect("large map");
+    let bytes = doc.bytes();
+    let captured = MembershipCapture(Arc::new(Mutex::new(Vec::new())));
+    let observed = captured.0.clone();
+    tracing::subscriber::with_default(captured, || {
+        let mut at = byte_map_limits();
+        at.validation_work = 981_454;
+        drop(ByteMapDoc::read(bytes.as_ref(), at).expect("exact evaluator allowance reads"));
+        at.validation_work -= 1;
+        drop(ByteMapDoc::read(bytes.as_ref(), at).expect("one-short evaluator still reads"));
+    });
+    let events = observed.lock().expect("evaluator boundary events");
+    assert_eq!(events.len(), 2);
+    assert_eq!(events[0].get("outcome").map(String::as_str), Some("accepted"));
+    assert_eq!(events[1].get("outcome").map(String::as_str), Some("skipped"));
+    assert_eq!(events[0].get("evaluation_work").map(String::as_str), Some("981454"));
 }
 
 #[cfg(debug_assertions)]
@@ -334,6 +1561,14 @@ fn rows_direct_body() {
         assert_eq!(read.pairs(), &pairs);
         assert_eq!(read.bytes().as_ref(), bytes.as_ref());
     }
+    let pairs: Vec<_> = (0_u8..24).map(|ordinal| ([ordinal; 32], [0; 32])).collect();
+    let ample = byte_map_limits();
+    let doc = RowsDoc::try_new(ExampleCase::Base, pairs.clone(), ample).expect("24 typed rows");
+    let bytes = doc.bytes();
+    assert_eq!(bytes.as_ref().len(), 1683);
+    let read = RowsDoc::read(bytes.as_ref(), ample).expect("24 borrowed rows");
+    assert_eq!(read.pairs(), &pairs);
+    assert_eq!(read.bytes().as_ref(), bytes.as_ref());
 }
 
 fn rows_prefix() -> Vec<u8> {
@@ -465,6 +1700,150 @@ fn rows_budget_boundaries() {
         RowsDoc::try_new(ExampleCase::Base, spare, short),
         Err(pn_envelope::DeclaredConstructError::Resource(ResourceFailure::Limit))
     ));
+}
+
+/// ´test:integration:rows-published-boundaries-at-24´
+#[test]
+fn rows_published_boundaries_at_24() {
+    let rows: Vec<_> = (0_u8..24).map(|ordinal| ([ordinal; 32], [0; 32])).collect();
+    let full = byte_map_limits();
+    let doc = RowsDoc::try_new(ExampleCase::Base, rows.clone(), full).expect("24 rows");
+    assert_eq!(doc.bytes().as_ref().len(), 1683);
+    for (field, exact, short) in [
+        ("output", 1683, 1682),
+        ("codec_bytes", 1683, 1682),
+        ("items", 82, 81),
+        ("work", 1765, 1764),
+        ("depth", 4, 3),
+        ("codec_depth", 4, 3),
+    ] {
+        let set = |limits: &mut InstanceLimits, value| match field {
+            "output" => limits.output_bytes = value,
+            "codec_bytes" => limits.codec.bytes = value,
+            "items" => limits.codec.items = value,
+            "work" => limits.codec.work = value,
+            "depth" => limits.depth = value,
+            "codec_depth" => limits.codec.depth = value,
+            _ => unreachable!("fixed rows limit"),
+        };
+        let mut at = full;
+        set(&mut at, exact);
+        assert!(RowsDoc::try_new(ExampleCase::Base, rows.clone(), at).is_ok(), "{field} exact");
+        let mut below = full;
+        set(&mut below, short);
+        assert!(
+            RowsDoc::try_new(ExampleCase::Base, rows.clone(), below).is_err(),
+            "{field} short"
+        );
+    }
+    let pair = vec![([1; 32], [2; 32])];
+    let frames = 3 * std::mem::size_of::<pn_cbor_serde::Frame>();
+    let scratch = frames + std::mem::size_of::<&[u8; 32]>();
+    for (field, exact, short) in [("count", 3, 2), ("bytes", scratch, scratch - 1)] {
+        let mut at = full;
+        let mut below = full;
+        if field == "count" {
+            at.codec.scratch = exact;
+            below.codec.scratch = short;
+        } else {
+            at.scratch_bytes = exact;
+            below.scratch_bytes = short;
+        }
+        assert!(RowsDoc::try_new(ExampleCase::Base, pair.clone(), at).is_ok(), "{field} exact");
+        assert!(
+            RowsDoc::try_new(ExampleCase::Base, pair.clone(), below).is_err(),
+            "{field} short"
+        );
+    }
+}
+
+/// ´test:integration:rows-work-and-storage-minima´
+#[test]
+fn rows_work_and_storage_minima() {
+    fn minimum(ceiling: usize, mut accepts: impl FnMut(usize) -> bool) -> usize {
+        let mut low = 0;
+        let mut high = ceiling;
+        assert!(accepts(high));
+        while low < high {
+            let middle = low + (high - low) / 2;
+            if accepts(middle) {
+                high = middle;
+            } else {
+                low = middle + 1;
+            }
+        }
+        assert!(accepts(low));
+        assert!(!accepts(low - 1));
+        low
+    }
+    let rows: Vec<_> = (0_u8..24).map(|ordinal| ([ordinal; 32], [0; 32])).collect();
+    let doc = RowsDoc::try_new(ExampleCase::Base, rows.clone(), byte_map_limits()).expect("24 rows");
+    let bytes = doc.bytes();
+    let constructor_work = minimum(byte_map_limits().validation_work, |budget| {
+        let mut limits = byte_map_limits();
+        limits.validation_work = budget;
+        RowsDoc::try_new(ExampleCase::Base, rows.clone(), limits).is_ok()
+    });
+    let read_work = minimum(byte_map_limits().validation_work, |budget| {
+        let mut limits = byte_map_limits();
+        limits.validation_work = budget;
+        RowsDoc::read(bytes.as_ref(), limits).is_ok()
+    });
+    assert!(constructor_work > 0 && read_work > 0);
+    let retained = |capacity, budget| {
+        let mut supplied = Vec::with_capacity(capacity);
+        supplied.extend(rows.iter().copied());
+        let mut limits = byte_map_limits();
+        limits.typed_bytes = budget;
+        RowsDoc::try_new(ExampleCase::Base, supplied, limits).is_ok()
+    };
+    let exact = minimum(byte_map_limits().typed_bytes, |budget| retained(24, budget));
+    let spare = minimum(byte_map_limits().typed_bytes, |budget| retained(48, budget));
+    assert_eq!(spare - exact, 24 * std::mem::size_of::<([u8; 32], [u8; 32])>());
+    let read_typed = minimum(byte_map_limits().typed_bytes, |budget| {
+        let mut limits = byte_map_limits();
+        limits.typed_bytes = budget;
+        RowsDoc::read(bytes.as_ref(), limits).is_ok()
+    });
+    assert_eq!(read_typed, exact);
+}
+
+/// ´test:integration:membership-usage-holds´
+#[cfg(debug_assertions)]
+#[test]
+fn membership_usage_holds() {
+    if std::env::var_os("PN_MEMBERSHIP_USAGE_CHILD").is_none() {
+        let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
+            .args(["--exact", "membership_usage_holds", "--nocapture"])
+            .env("PN_MEMBERSHIP_USAGE_CHILD", "1")
+            .output()
+            .expect("isolated membership child");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        return;
+    }
+    let captured = MembershipCapture(Arc::new(Mutex::new(Vec::new())));
+    let observed = captured.0.clone();
+    tracing::subscriber::with_default(captured, || {
+        let scalar = ExampleDoc::try_new(ExampleCase::Base, true, limits()).expect("scalar");
+        drop(ExampleDoc::read(scalar.bytes().as_ref(), limits()).expect("scalar read"));
+        let words = WordsDoc::try_new(ExampleCase::Base, [1; 32], limits()).expect("words");
+        drop(WordsDoc::read(words.bytes().as_ref(), limits()).expect("words read"));
+        let rows = RowsDoc::try_new(ExampleCase::Base, vec![([1; 32], [2; 32])], limits()).expect("rows");
+        drop(RowsDoc::read(rows.bytes().as_ref(), limits()).expect("rows read"));
+    });
+    let events = observed.lock().expect("membership capture");
+    assert_eq!(events.len(), 6);
+    for (index, fields) in events.iter().enumerate() {
+        assert_eq!(fields.get("outcome").map(String::as_str), Some("accepted"), "event {index}");
+        let values = ["evaluation_work", "evaluation_scratch_bytes", "evaluation_allocation_calls"].map(|name| {
+            fields
+                .get(name)
+                .expect("numeric usage field")
+                .parse::<usize>()
+                .expect("numeric usage")
+        });
+        assert!(values.iter().all(|value| *value > 0), "event {index}");
+    }
 }
 
 fn limits() -> InstanceLimits {

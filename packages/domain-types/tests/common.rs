@@ -239,6 +239,56 @@ impl Subscriber for RefusalCapture {
     }
 }
 
+/// ´test:integration:common-membership-usage-holds´
+#[cfg(debug_assertions)]
+#[test]
+fn common_membership_usage_holds() {
+    if std::env::var_os("PN_COMMON_HOLDS_CHILD").is_none() {
+        let output = std::process::Command::new(std::env::current_exe().expect("common test executable"))
+            .args(["--exact", "common_membership_usage_holds", "--nocapture"])
+            .env("PN_COMMON_HOLDS_CHILD", "1")
+            .output()
+            .expect("isolated membership child");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        return;
+    }
+    let capture = RefusalCapture {
+        level: Level::DEBUG,
+        next: Arc::new(AtomicU64::new(0)),
+        events: Arc::new(Mutex::new(Vec::new())),
+    };
+    let observed = capture.events.clone();
+    tracing::subscriber::with_default(capture, || {
+        let values = fixture();
+        let rows = values["cases"].as_array().expect("fixture cases");
+        let act = act(&rows[0]);
+        drop(ActDoc::read(act.bytes().as_ref(), limits()).expect("act read"));
+        let witness = witness(&rows[2]);
+        drop(WitnessedActDoc::read(witness.bytes().as_ref(), limits()).expect("witness read"));
+    });
+    let events = observed.lock().expect("membership capture");
+    let membership: Vec<_> = events
+        .iter()
+        .filter(|(_, _, fields)| {
+            fields
+                .get("source_item")
+                .is_some_and(|item| item == "assert_envelope_membership")
+        })
+        .collect();
+    assert_eq!(membership.len(), 4);
+    for (index, (_, _, fields)) in membership.iter().enumerate() {
+        assert_eq!(fields.get("outcome").map(String::as_str), Some("accepted"), "event {index}");
+        let values = ["evaluation_work", "evaluation_scratch_bytes", "evaluation_allocation_calls"].map(|name| {
+            fields
+                .get(name)
+                .expect("numeric usage field")
+                .parse::<usize>()
+                .expect("numeric usage")
+        });
+        assert!(values.iter().all(|value| *value > 0), "event {index}");
+    }
+}
+
 /// A contract refusal is a complete, default-visible event; success emits none.
 /// ´test:integration:witness-refusal-outcome´
 #[test]

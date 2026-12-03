@@ -117,6 +117,7 @@ pub(super) enum Kind {
     Text(usize),
     Reference,
     Rows,
+    Maps(usize, usize),
 }
 
 pub(super) struct Member {
@@ -124,6 +125,125 @@ pub(super) struct Member {
     pub(super) ident: Ident,
     pub(super) kind: Kind,
     pub(super) place: u64,
+}
+
+fn map_width(cell: &Meta) -> syn::Result<usize> {
+    let Meta::List(bytes) = cell else {
+        return Err(syn::Error::new_spanned(cell, "document Maps cell must be bytes(width = K)"));
+    };
+    if !bytes.path.is_ident("bytes") {
+        return Err(syn::Error::new_spanned(cell, "document Maps supports only bytes cells"));
+    }
+    let settings = bytes.parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated)?;
+    let settings: Vec<_> = settings.iter().collect();
+    let [Meta::NameValue(width)] = settings.as_slice() else {
+        let reason = if settings.is_empty() {
+            "document Maps cell requires width"
+        } else if settings.len() > 1 {
+            "document Maps cell requires exactly one width"
+        } else {
+            "document Maps cell requires width"
+        };
+        return Err(syn::Error::new_spanned(bytes, reason));
+    };
+    if !width.path.is_ident("width") {
+        return Err(syn::Error::new_spanned(width, "document Maps cell requires width"));
+    }
+    let Expr::Lit(ExprLit {
+        lit: Lit::Int(literal), ..
+    }) = &width.value
+    else {
+        return Err(syn::Error::new_spanned(
+            width,
+            "document Maps width must be an unsuffixed integer literal",
+        ));
+    };
+    if !literal.suffix().is_empty() {
+        return Err(syn::Error::new_spanned(width, "document Maps width must be unsuffixed"));
+    }
+    usize::try_from(number(&width.value, "Maps width")?)
+        .map_err(|_| syn::Error::new_spanned(width, "document Maps width exceeds the macro host"))
+}
+
+fn rows_kind(list: &syn::MetaList) -> syn::Result<Kind> {
+    let entries = list.parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated)?;
+    let entries: Vec<_> = entries.iter().collect();
+    let Some(Meta::Path(collection)) = entries.first() else {
+        return Err(syn::Error::new_spanned(list, "document rows require a collection"));
+    };
+    let Some(Meta::List(cells)) = entries.get(1) else {
+        return Err(syn::Error::new_spanned(list, "document rows require a cells clause"));
+    };
+    if entries.len() != 2 {
+        return Err(syn::Error::new_spanned(
+            list,
+            "document rows require exactly one cells clause",
+        ));
+    }
+    if !cells.path.is_ident("cells") {
+        return Err(syn::Error::new_spanned(cells, "document rows require cells"));
+    }
+    let cells = cells.parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated)?;
+    let cells: Vec<_> = cells.iter().collect();
+    let [first, second] = cells.as_slice() else {
+        return Err(syn::Error::new_spanned(list, "document rows require exactly two cells"));
+    };
+    if collection.is_ident("arrays") {
+        if matches!((first, second), (Meta::Path(a), Meta::Path(b)) if a.is_ident("reference") && b.is_ident("reference")) {
+            return Ok(Kind::Rows);
+        }
+        return Err(syn::Error::new_spanned(
+            list,
+            "document Arrays support only two reference cells",
+        ));
+    }
+    if collection.is_ident("maps") {
+        return Ok(Kind::Maps(map_width(first)?, map_width(second)?));
+    }
+    Err(syn::Error::new_spanned(
+        collection,
+        "document rows collection must be arrays or maps",
+    ))
+}
+
+fn map_field_widths(ty: &Type) -> Result<(usize, usize), &'static str> {
+    fn literal_width(expression: &Expr) -> Option<usize> {
+        match expression {
+            Expr::Group(group) => literal_width(&group.expr),
+            Expr::Lit(ExprLit {
+                lit: Lit::Int(number), ..
+            }) if number.suffix().is_empty() => number.base10_parse::<usize>().ok(),
+            _ => None,
+        }
+    }
+    let container = "document rows require Vec<([u8; K], [u8; V])>";
+    let Type::Path(path) = ty else { return Err(container) };
+    let segments: Vec<_> = path.path.segments.iter().collect();
+    let [vec] = segments.as_slice() else { return Err(container) };
+    if vec.ident != "Vec" {
+        return Err(container);
+    }
+    let syn::PathArguments::AngleBracketed(arguments) = &vec.arguments else {
+        return Err(container);
+    };
+    let arguments: Vec<_> = arguments.args.iter().collect();
+    let [syn::GenericArgument::Type(Type::Tuple(pair))] = arguments.as_slice() else {
+        return Err(container);
+    };
+    let elements: Vec<_> = pair.elems.iter().collect();
+    let [Type::Array(key), Type::Array(value)] = elements.as_slice() else {
+        return Err(container);
+    };
+    let width = |array: &syn::TypeArray| {
+        let Type::Path(element) = array.elem.as_ref() else {
+            return Err("document rows require u8 array elements");
+        };
+        if !element.path.is_ident("u8") {
+            return Err("document rows require u8 array elements");
+        }
+        literal_width(&array.len).ok_or("document rows array widths require unsuffixed integer literals")
+    };
+    Ok((width(key)?, width(value)?))
 }
 
 fn emit_getters(members: &[Member], stamped: bool) -> Vec<TokenStream> {
@@ -136,7 +256,7 @@ fn emit_getters(members: &[Member], stamped: bool) -> Vec<TokenStream> {
                 Kind::Unsigned(_, _) => (quote!(u64), quote!(self.#ident)),
                 Kind::Boolean => (quote!(bool), quote!(self.#ident)),
                 Kind::Text(_) => (quote!(&str), quote!(&self.#ident)),
-                Kind::Bytes(_) | Kind::Reference | Kind::Rows => {
+                Kind::Bytes(_) | Kind::Reference | Kind::Rows | Kind::Maps(_, _) => {
                     let ty = &member.field.ty;
                     (quote!(&#ty), quote!(&self.#ident))
                 }
@@ -286,7 +406,7 @@ pub(super) fn parse_member(mut field: Field, body_mode: bool) -> syn::Result<Mem
     let (mut key, mut body, mut min, mut max, mut width, mut max_bytes) = (None, None, None, None, None, None);
     let mut reference = false;
     let mut whole_body = false;
-    let mut rows = false;
+    let mut rows = None;
     for entry in entries {
         match entry {
             Meta::Path(path) if path.is_ident("reference") => {
@@ -302,17 +422,10 @@ pub(super) fn parse_member(mut field: Field, body_mode: bool) -> syn::Result<Mem
                 whole_body = true;
             }
             Meta::List(list) if list.path.is_ident("rows") => {
-                if rows {
+                if rows.is_some() {
                     return Err(syn::Error::new_spanned(list, "document field repeats rows"));
                 }
-                let syntax = list.tokens.to_string().replace(' ', "");
-                if syntax != "arrays,cells(reference,reference)" {
-                    return Err(syn::Error::new_spanned(
-                        list,
-                        "document rows support only arrays with two reference cells",
-                    ));
-                }
-                rows = true;
+                rows = Some(rows_kind(&list)?);
             }
             Meta::NameValue(pair) => {
                 let slot = if pair.path.is_ident("key") {
@@ -336,6 +449,12 @@ pub(super) fn parse_member(mut field: Field, body_mode: bool) -> syn::Result<Mem
             }
             other => return Err(syn::Error::new_spanned(other, "document field has an unsupported setting")),
         }
+    }
+    if !body_mode && matches!(rows.as_ref(), Some(Kind::Maps(_, _))) {
+        return Err(syn::Error::new_spanned(
+            &field,
+            "document Maps require envelope complete-body placement",
+        ));
     }
     let place = if body_mode {
         if key.is_some() {
@@ -361,7 +480,7 @@ pub(super) fn parse_member(mut field: Field, body_mode: bool) -> syn::Result<Mem
         }
         key.ok_or_else(|| syn::Error::new_spanned(&field, "document map field requires key"))?
     };
-    let kind = if rows
+    let kind = if let Some(declared) = rows.as_ref()
         && whole_body
         && body_mode
         && !reference
@@ -370,17 +489,22 @@ pub(super) fn parse_member(mut field: Field, body_mode: bool) -> syn::Result<Mem
         && width.is_none()
         && max_bytes.is_none()
     {
-        let wanted: Type = syn::parse_quote!(Vec<([u8; 32], [u8; 32])>);
-        let actual = &field.ty;
-        if quote!(#wanted).to_string() != quote!(#actual).to_string() {
+        let declared = declared.clone();
+        let wanted = match &declared {
+            Kind::Rows => (32, 32),
+            Kind::Maps(key, value) => (*key, *value),
+            _ => unreachable!("complete-body rows kind is parsed as Arrays or Maps"),
+        };
+        let actual = map_field_widths(&field.ty).map_err(|reason| syn::Error::new_spanned(&field, reason))?;
+        if actual != wanted {
             return Err(syn::Error::new_spanned(
                 &field,
-                "document rows require Vec<([u8; 32], [u8; 32])>",
+                "document rows field widths disagree with declared cells",
             ));
         }
-        Kind::Rows
+        declared
     } else {
-        if rows || whole_body {
+        if rows.is_some() || whole_body {
             return Err(syn::Error::new_spanned(
                 &field,
                 "document complete body requires supported rows",
@@ -460,6 +584,15 @@ pub(super) fn kind_tokens(kind: &Kind) -> TokenStream {
                 ],
             }
         )),
+        Kind::Maps(key, value) => quote!(::pn_document::__private::FieldKind::Rows(
+            &::pn_document::__private::RowSpec {
+                collection: ::pn_document::__private::RowCollection::Maps,
+                cells: &[
+                    ::pn_document::__private::FieldKind::Bytes { width: #key },
+                    ::pn_document::__private::FieldKind::Bytes { width: #value }
+                ],
+            }
+        )),
     }
 }
 
@@ -470,7 +603,7 @@ pub(super) fn value_tokens(kind: &Kind, source: &TokenStream) -> TokenStream {
         Kind::Bytes(_) => quote!(::pn_document::FieldValue::Bytes(&#source)),
         Kind::Text(_) => quote!(::pn_document::FieldValue::Text(&#source)),
         Kind::Reference => quote!(::pn_document::FieldValue::Reference(&#source)),
-        Kind::Rows => quote!(::core::compile_error!("rows require the envelope route")),
+        Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
     }
 }
 
@@ -481,7 +614,7 @@ pub(super) fn contribution_tokens(kind: &Kind, source: &TokenStream) -> TokenStr
         Kind::Bytes(width) => quote!(::pn_document::__private::ScalarContribution::Bytes(#width)),
         Kind::Text(_) => quote!(::pn_document::__private::ScalarContribution::Text(#source.len())),
         Kind::Reference => quote!(::pn_document::__private::ScalarContribution::Reference),
-        Kind::Rows => quote!(::core::compile_error!("rows require the envelope route")),
+        Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
     }
 }
 
@@ -692,7 +825,7 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
         Kind::Text(_) => quote!(<String as ::pn_document::__private::pn_cbor_serde::CodecProfile>::PROFILE),
         Kind::Bytes(_) => quote!(<::pn_document::__private::BytesWire<&'static [u8]> as ::pn_document::__private::pn_cbor_serde::CodecProfile>::PROFILE),
         Kind::Reference => quote!(<::pn_document::__private::pn_cbor_serde::Ref<[u8; 32]> as ::pn_document::__private::pn_cbor_serde::CodecProfile>::PROFILE),
-        Kind::Rows => quote!(::core::compile_error!("rows require the envelope route")),
+        Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
     }).collect::<Vec<_>>();
     let wire_types = members
         .iter()
@@ -702,7 +835,7 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
             Kind::Text(_) => quote!(&'a str),
             Kind::Bytes(_) => quote!(::pn_document::__private::BytesWire<&'a [u8]>),
             Kind::Reference => quote!(::pn_document::__private::pn_cbor_serde::Ref<[u8; 32]>),
-            Kind::Rows => quote!(::core::compile_error!("rows require the envelope route")),
+            Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
         })
         .collect::<Vec<_>>();
     let wire_values = members
@@ -714,7 +847,7 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
                 Kind::Text(_) => quote!(self.#ident.as_str()),
                 Kind::Bytes(_) => quote!(::pn_document::__private::BytesWire(self.#ident.as_slice())),
                 Kind::Reference => quote!(::pn_document::__private::pn_cbor_serde::Ref::from_word(self.#ident)),
-                Kind::Rows => quote!(::core::compile_error!("rows require the envelope route")),
+                Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
             }
         })
         .collect::<Vec<_>>();
@@ -1218,7 +1351,7 @@ fn read_tokens(members: &[Member]) -> (TokenStream, TokenStream) {
                 Kind::Bytes(width) => quote!(::pn_document::__private::borrow_bytes::<#width>(#slot, #index)?),
                 Kind::Text(max_bytes) => quote!(::pn_document::__private::borrow_text(#slot, #index, #max_bytes)?),
                 Kind::Reference => quote!(::pn_document::__private::borrow_reference(#slot, #index)?),
-                Kind::Rows => quote!(::core::compile_error!("rows require the envelope route")),
+                Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
             };
             let value = match member.kind {
                 Kind::Unsigned(_, _) => quote!(::pn_document::FieldValue::Unsigned(#borrowed)),
@@ -1226,7 +1359,7 @@ fn read_tokens(members: &[Member]) -> (TokenStream, TokenStream) {
                 Kind::Bytes(_) => quote!(::pn_document::FieldValue::Bytes(#borrowed)),
                 Kind::Text(_) => quote!(::pn_document::FieldValue::Text(#borrowed)),
                 Kind::Reference => quote!(::pn_document::FieldValue::Reference(#borrowed)),
-                Kind::Rows => quote!(::core::compile_error!("rows require the envelope route")),
+                Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
             };
             quote! {
                 let #slot = #slot.ok_or(::pn_document::FieldError::Shape(::pn_document::ShapeCause {
@@ -1261,7 +1394,7 @@ fn read_tokens(members: &[Member]) -> (TokenStream, TokenStream) {
                 },
                 Kind::Bytes(_) | Kind::Reference => quote!(*#borrowed),
                 Kind::Unsigned(_, _) | Kind::Boolean => quote!(#borrowed),
-                Kind::Rows => quote!(::core::compile_error!("rows require the envelope route")),
+                Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows require the envelope route")),
             }
         })
         .collect::<Vec<_>>();
@@ -1367,6 +1500,7 @@ fn envelope_child(kind: &Kind) -> TokenStream {
         Kind::Bytes(_) => quote!(<::pn_envelope::__private::BytesWire<&'static [u8]> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE),
         Kind::Reference => quote!(<::pn_envelope::__private::pn_cbor_serde::Ref<[u8; 32]> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE),
         Kind::Rows => quote!(<Row<'static> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE),
+        Kind::Maps(_, _) => quote!(map_profile()),
     }
 }
 
@@ -1378,6 +1512,7 @@ fn envelope_wire_type(kind: &Kind) -> TokenStream {
         Kind::Bytes(_) => quote!(::pn_envelope::__private::BytesWire<&'a [u8]>),
         Kind::Reference => quote!(::pn_envelope::__private::pn_cbor_serde::Ref<[u8; 32]>),
         Kind::Rows => quote!(&'a [([u8; 32], [u8; 32])]),
+        Kind::Maps(key, value) => quote!(&'a [([u8; #key], [u8; #value])]),
     }
 }
 
@@ -1387,7 +1522,7 @@ fn envelope_wire_value(kind: &Kind, ident: &Ident) -> TokenStream {
         Kind::Text(_) => quote!(self.#ident.as_str()),
         Kind::Bytes(_) => quote!(::pn_envelope::__private::BytesWire(self.#ident.as_slice())),
         Kind::Reference => quote!(::pn_envelope::__private::pn_cbor_serde::Ref::from_word(self.#ident)),
-        Kind::Rows => quote!(self.#ident.as_slice()),
+        Kind::Rows | Kind::Maps(_, _) => quote!(self.#ident.as_slice()),
     }
 }
 
@@ -1447,15 +1582,21 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
         .iter()
         .map(|member| kind_tokens(&member.kind))
         .collect::<Vec<_>>();
-    let rows = context.rule.as_ref();
-    let body_layout = if rows.is_some() {
+    let rows = matches!(context.members[0].kind, Kind::Rows);
+    let maps = matches!(context.members[0].kind, Kind::Maps(_, _));
+    let body_layout = if rows {
         quote!(::pn_envelope::__private::pn_cbor_serde::Layout::Sequence(row_profile))
+    } else if maps {
+        quote!(::pn_envelope::__private::pn_cbor_serde::Layout::Map {
+            key: key_profile,
+            value: value_profile
+        })
     } else {
         quote!(::pn_envelope::__private::pn_cbor_serde::Layout::Struct(&[
             #(::pn_envelope::__private::pn_cbor_serde::Member::new(::core::stringify!(#fields), ::pn_envelope::__private::pn_cbor_serde::Key::Unsigned(#body_keys), #child_names)),*
         ]))
     };
-    let binding_fields = if rows.is_some() {
+    let binding_fields = if rows || maps {
         quote!(&[::pn_envelope::__private::FieldSpec {
             place: ::pn_envelope::__private::FieldPlace::WholeBody,
             kind: #(#field_kinds)*,
@@ -1463,14 +1604,35 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
     } else {
         quote!(&[#(::pn_envelope::__private::FieldSpec { place: ::pn_envelope::__private::FieldPlace::Body(#body_positions), kind: #field_kinds }),*])
     };
-    let binding_rules = if let Some(rule) = rows {
+    let binding_rules = if let Some(rule) = context.rule.as_ref() {
         let label = &rule.label;
         quote!(&[::pn_envelope::__private::BodyRule { label: #label, fields: &[0] }])
     } else {
         quote!(&[])
     };
     let binding_repr = quote!(::pn_envelope::__private::pn_cbor_serde::Repr::Array);
-    let body_definition = if rows.is_some() {
+    let body_definition = if let Kind::Maps(key, value) = &context.members[0].kind {
+        quote! {
+            fn map_profile() -> ::pn_envelope::__private::pn_cbor_serde::Profile {
+                <Body<'static> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE
+            }
+            fn key_profile() -> ::pn_envelope::__private::pn_cbor_serde::Profile {
+                <::pn_envelope::__private::BytesWire<&'static [u8]> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE
+            }
+            fn value_profile() -> ::pn_envelope::__private::pn_cbor_serde::Profile { key_profile() }
+            pub(super) struct Body<'a> { pub(super) entries: &'a [([u8; #key], [u8; #value])] }
+            impl ::pn_envelope::__private::serde::Serialize for Body<'_> {
+                fn serialize<S: ::pn_envelope::__private::serde::Serializer>(&self, serializer: S) -> ::core::result::Result<S::Ok, S::Error> {
+                    use ::pn_envelope::__private::serde::ser::SerializeMap;
+                    let mut map = serializer.serialize_map(::core::option::Option::Some(self.entries.len()))?;
+                    for pair in self.entries {
+                        map.serialize_entry(&::pn_envelope::__private::BytesWire(&pair.0[..]), &::pn_envelope::__private::BytesWire(&pair.1[..]))?;
+                    }
+                    map.end()
+                }
+            }
+        }
+    } else if rows {
         quote! {
             fn row_profile() -> ::pn_envelope::__private::pn_cbor_serde::Profile {
                 <Row<'static> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE
@@ -1658,7 +1820,10 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
 // Justified: construction emits one ordered admission path before the document escapes.
 #[allow(clippy::too_many_lines)]
 fn emit_envelope_constructor(context: &EnvelopeContext) -> TokenStream {
-    if context.rule.is_some() {
+    if matches!(context.members[0].kind, Kind::Maps(_, _)) {
+        return emit_map_constructor(context);
+    }
+    if matches!(context.members[0].kind, Kind::Rows) {
         return emit_rows_constructor(context);
     }
     let name = &context.input.ident;
@@ -1774,6 +1939,83 @@ fn emit_envelope_constructor(context: &EnvelopeContext) -> TokenStream {
     }
 }
 
+fn emit_map_constructor(context: &EnvelopeContext) -> TokenStream {
+    let name = &context.input.ident;
+    let field = &context.members[0].ident;
+    let ty = &context.members[0].field.ty;
+    let Kind::Maps(key, value) = &context.members[0].kind else {
+        unreachable!("map emitter has map kind")
+    };
+    let case_type = &context.settings.case_type;
+    let owner = &context.settings.owner;
+    let namespace_binding = &context.namespace_binding;
+    let case_binding = &context.case_binding;
+    let evidence_spec_binding = &context.evidence_spec_binding;
+    let wire = &context.wire;
+    let accounting = &context.accounting;
+    let major = context.settings.major;
+    let case = generated_local("__case");
+    let entries = generated_local("__entries");
+    let limits = generated_local("__limits");
+    let stamp = generated_local("__stamp");
+    let work = generated_local("__work");
+    let error = generated_local("__error");
+    let storage = generated_local("__storage");
+    let typed = generated_local("__typed");
+    let plan = generated_local("__plan");
+    let publication = generated_local("__publication");
+    let name_cell = context
+        .settings
+        .name_role
+        .as_ref()
+        .map(|_| quote!(__pn_name: ::pn_envelope::__private::NameCell::new(),));
+    quote! {
+        impl #name {
+            /// Validate a requested case and complete byte map, then reserve and seal it.
+            ///
+            /// # Errors
+            /// Returns the first case, map-order or resource refusal.
+            #[::pn_envelope::__private::tracing::instrument(name = "rule:observe:spans", fields(execution_owner = #owner, claim_owner = "PEERNETWORK", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::try_new")), ret)]
+            pub fn try_new(#case: #case_type, #entries: #ty, #limits: ::pn_envelope::__private::InstanceLimits)
+                -> ::core::result::Result<Self, ::pn_envelope::DeclaredConstructError> {
+                #[cfg(all(debug_assertions, not(doc)))]
+                ::pn_envelope::__private::assert_envelope_evidence(&#wire::EVIDENCE_CELL, &#evidence_spec_binding);
+                if #case != #case_binding.case {
+                    return Err(::pn_envelope::DeclaredConstructError::Case(::pn_envelope::PairFault::UnofferedCase));
+                }
+                let #stamp = #case_binding.stamp;
+                let mut #work = ::pn_envelope::__private::PredicateWork::with_scratch(#limits.validation_work, #limits.depth, #limits.scratch_bytes);
+                ::pn_envelope::__private::checked_byte_map::<#key, #value>(&#entries, 0, &mut #work)
+                    .map_err(|#error| match #error {
+                        ::pn_envelope::__private::RowCheckError::Fields(cause) => ::pn_envelope::DeclaredConstructError::Fields(cause),
+                        ::pn_envelope::__private::RowCheckError::Resource(cause) => ::pn_envelope::DeclaredConstructError::Resource(cause),
+                    })?;
+                let #storage = #entries.capacity().checked_mul(::core::mem::size_of::<([u8; #key], [u8; #value])>())
+                    .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+                let #typed = ::core::mem::size_of::<#accounting>().checked_add(#storage)
+                    .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+                let #plan = ::pn_envelope::__private::PublicationPlan::derive_envelope_byte_map::<#key, #value>(
+                    #namespace_binding.as_str().len(), [#stamp.major(), #stamp.minor(), #stamp.patch()], #entries.len(), #typed, &#limits,
+                )?;
+                #work.admit_scratch_bytes(#plan.frame_bytes()?)?;
+                let #publication = ::pn_envelope::__private::Publication::reserve_in(#plan, #work.ledger())?;
+                #[cfg(all(debug_assertions, not(doc)))]
+                ::pn_envelope::__private::assert_declared_pair(#major, #stamp);
+                Ok(Self { #field: #entries, __case: #case, __version: #stamp, __publication: #publication,
+                    #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: #limits })
+            }
+            /// Return the checked namespace of this declaration.
+            pub const fn namespace(&self) -> ::pn_envelope::NamespaceLiteral { #namespace_binding }
+            /// Return its complete version.
+            pub fn version(&self) -> ::pn_envelope::Version { self.__version }
+            /// Return its sole declared case.
+            pub fn case(&self) -> #case_type { self.__case }
+            /// Return the immutable authored entries.
+            pub fn #field(&self) -> &#ty { &self.#field }
+        }
+    }
+}
+
 fn emit_rows_constructor(context: &EnvelopeContext) -> TokenStream {
     let name = &context.input.ident;
     let field = &context.members[0].ident;
@@ -1802,7 +2044,6 @@ fn emit_rows_constructor(context: &EnvelopeContext) -> TokenStream {
     let stamp = generated_local("__stamp");
     let work = generated_local("__work");
     let rows = generated_local("__rows");
-    let operands = generated_local("__operands");
     let accepted = generated_local("__accepted");
     let contribution_work = generated_local("__contribution_work");
     let storage = generated_local("__storage");
@@ -1832,8 +2073,7 @@ fn emit_rows_constructor(context: &EnvelopeContext) -> TokenStream {
                     #limits.validation_work, #limits.depth, #limits.scratch_bytes,
                 );
                 let #rows = ::pn_envelope::__private::checked_reference_pairs(&#pairs, &mut #work)?;
-                let #operands = [::pn_envelope::__private::FieldValue::Rows(#rows)];
-                let #accepted = #check(&#operands, &mut #work).map_err(|cause| {
+                let #accepted = #check(#rows, &mut #work).map_err(|cause| {
                     ::pn_envelope::DeclaredConstructError::Fields(::pn_envelope::__private::FieldError::Predicate { rule: 0, cause })
                 })?;
                 if !#accepted {
@@ -1896,7 +2136,10 @@ fn emit_envelope_publication(context: &EnvelopeContext) -> TokenStream {
         .iter()
         .map(|member| envelope_wire_value(&member.kind, &member.ident))
         .collect::<Vec<_>>();
-    let body_value = if context.rule.is_some() {
+    let body_value = if matches!(context.members[0].kind, Kind::Maps(_, _)) {
+        let field = &context.members[0].ident;
+        quote!(#wire::Body { entries: &self.#field })
+    } else if matches!(context.members[0].kind, Kind::Rows) {
         let field = &context.members[0].ident;
         quote!(#wire::Body { pairs: &self.#field })
     } else {
@@ -1956,7 +2199,10 @@ fn emit_envelope_publication(context: &EnvelopeContext) -> TokenStream {
 // Justified: reading emits the complete ordered stages over one validated borrowed root.
 #[allow(clippy::too_many_lines)]
 fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
-    if context.rule.is_some() {
+    if matches!(context.members[0].kind, Kind::Maps(_, _)) {
+        return emit_map_reading(context);
+    }
+    if matches!(context.members[0].kind, Kind::Rows) {
         return emit_rows_reading(context);
     }
     let name = &context.input.ident;
@@ -2008,7 +2254,7 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
             Kind::Bytes(width) => quote!(::pn_envelope::__private::borrow_bytes::<#width>(#item, #index)?),
             Kind::Text(max_bytes) => quote!(::pn_envelope::__private::borrow_text(#item, #index, #max_bytes)?),
             Kind::Reference => quote!(::pn_envelope::__private::borrow_reference(#item, #index)?),
-            Kind::Rows => quote!(::core::compile_error!("rows use the complete body route")),
+            Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows use the complete body route")),
         })
         .collect::<Vec<_>>();
     let text_lengths = context.members.iter().zip(&borrowed)
@@ -2029,7 +2275,7 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
             }},
             Kind::Bytes(_) | Kind::Reference => quote!(*#borrowed),
             Kind::Unsigned(_,_) | Kind::Boolean => quote!(#borrowed),
-            Kind::Rows => quote!(::core::compile_error!("rows use the complete body route")),
+            Kind::Rows | Kind::Maps(_, _) => quote!(::core::compile_error!("rows use the complete body route")),
         }
     }).collect::<Vec<_>>();
     quote! {
@@ -2107,6 +2353,127 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
                     #(#fields: #arguments,)* __case: #case_binding.case, __version: #header.stamp,
                     __publication: #publication, #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: limits,
                 })
+            }
+        }
+    }
+}
+
+// Justified: the map reader emits one ordered stage path whose local bindings must remain hygienic together.
+#[allow(clippy::too_many_lines)]
+fn emit_map_reading(context: &EnvelopeContext) -> TokenStream {
+    let name = &context.input.ident;
+    let field = &context.members[0].ident;
+    let Kind::Maps(key, value) = &context.members[0].kind else {
+        unreachable!("map emitter has map kind")
+    };
+    let owner = &context.settings.owner;
+    let wire = &context.wire;
+    let accounting = &context.accounting;
+    let major = context.settings.major;
+    let namespace_binding = &context.namespace_binding;
+    let case_binding = &context.case_binding;
+    let evidence_spec_binding = &context.evidence_spec_binding;
+    let bytes = generated_local("__bytes");
+    let limits = generated_local("__limits");
+    let stage = generated_local("__stage");
+    let usage = generated_local("__usage");
+    let view = generated_local("__view");
+    let work = generated_local("__work");
+    let root = generated_local("__root");
+    let header = generated_local("__header");
+    let candidate = generated_local("__candidate");
+    let error = generated_local("__error");
+    let count = generated_local("__count");
+    let body_extent = generated_local("__body_extent");
+    let cells = generated_local("__cells");
+    let copies = generated_local("__copies");
+    let materialization = generated_local("__materialization");
+    let amount = generated_local("__amount");
+    let typed = generated_local("__typed");
+    let base_typed = generated_local("__base_typed");
+    let requested = generated_local("__requested");
+    let publication = generated_local("__publication");
+    let entries = generated_local("__entries");
+    let ledger = generated_local("__ledger");
+    let name_cell = context
+        .settings
+        .name_role
+        .as_ref()
+        .map(|_| quote!(__pn_name: ::pn_envelope::__private::NameCell::new(),));
+    quote! {
+        impl #name {
+            /// Read a complete canonical envelope with a direct fixed-width byte map body.
+            ///
+            /// # Errors
+            /// Returns the first canonical, header, map-shape, patch or resource refusal.
+            #[::pn_envelope::__private::tracing::instrument(name = "rule:observe:spans", fields(execution_owner = #owner, claim_owner = "PEERNETWORK", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::read")), ret)]
+            pub fn read(#bytes: &[u8], #limits: ::pn_envelope::__private::InstanceLimits)
+                -> ::core::result::Result<Self, ::pn_envelope::DeclaredReadError> {
+                #[cfg(all(debug_assertions, not(doc)))]
+                ::pn_envelope::__private::assert_envelope_evidence(&#wire::EVIDENCE_CELL, &#evidence_spec_binding);
+                let mut #stage = ::pn_envelope::__private::Stage::Prerequisites;
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Input);
+                if #bytes.len() > #limits.input_bytes {
+                    return Err(::pn_envelope::DeclaredReadError::Resource(::pn_envelope::__private::ResourceFailure::Limit));
+                }
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Canonical);
+                let mut #usage = ::pn_envelope::__private::pn_cbor_serde::decode::CanonicalUsage::default();
+                let #view = ::pn_envelope::__private::pn_cbor_serde::decode::view::validate_view(#bytes, #limits.canonical_allocation_bytes, &mut #usage)
+                    .map_err(::pn_envelope::DeclaredReadError::Canonical)?;
+                let mut #work = ::pn_envelope::__private::PredicateWork::with_scratch(#limits.validation_work, #limits.depth, #limits.scratch_bytes);
+                #work.charge_field(#bytes.len())?;
+                let #root = #view.root().unwrap_or_else(|_| unreachable!("validated root"));
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Header);
+                let #header = ::pn_envelope::__private::declared_header_with_work(#root, #namespace_binding.as_str(), #major,
+                    #case_binding.stamp.minor(), &mut #work)?;
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Minor);
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Shape);
+                let #candidate = ::pn_envelope::__private::borrowed_byte_map::<#key, #value>(#header.body, 0, &mut #work)
+                    .map_err(|#error| match #error {
+                        ::pn_envelope::__private::RowCheckError::Fields(cause) => ::pn_envelope::DeclaredReadError::Fields(cause),
+                        ::pn_envelope::__private::RowCheckError::Resource(cause) => ::pn_envelope::DeclaredReadError::Resource(cause),
+                    })?;
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Instance);
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Patch);
+                if !::pn_envelope::__private::exact_stamp(#header.stamp, #case_binding.stamp) {
+                    return Err(::pn_envelope::DeclaredReadError::Patch(#header.stamp));
+                }
+                #[cfg(all(debug_assertions, not(doc)))]
+                ::pn_envelope::__private::assert_envelope_membership(#bytes, &#limits, &#wire::EVIDENCE_CELL);
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Materialize);
+                let #count = <usize as ::core::convert::TryFrom<u64>>::try_from(#header.body.head().unwrap_or_else(|_| unreachable!("validated map head")).argument)
+                    .map_err(|_| ::pn_envelope::__private::ResourceFailure::Representation)?;
+                let #body_extent = #header.body.range().1 - #header.body.range().0;
+                let #cells = #count.checked_mul(2).ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+                let #copies = #count.checked_mul(#key.checked_add(#value).ok_or(::pn_envelope::__private::ResourceFailure::Representation)?)
+                    .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+                let #materialization = #body_extent.checked_add(#cells).and_then(|#amount| #amount.checked_add(#copies))
+                    .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+                #work.charge_field(#materialization)?;
+                let #typed = ::core::mem::size_of::<#accounting>();
+                let #base_typed = #typed.checked_add(::pn_envelope::__private::shared_owner_size())
+                    .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+                let #requested = #count.checked_mul(::core::mem::size_of::<([u8; #key], [u8; #value])>())
+                    .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
+                if #base_typed.checked_add(#requested).ok_or(::pn_envelope::__private::ResourceFailure::Representation)? > #limits.typed_bytes
+                    || #bytes.len() > #limits.output_bytes {
+                    return Err(::pn_envelope::DeclaredReadError::Resource(::pn_envelope::__private::ResourceFailure::Limit));
+                }
+                let (#publication, #entries) = ::pn_envelope::__private::Publication::retained_with_in(
+                    #bytes, #typed, &#limits, #work.ledger(),
+                    |#ledger| -> ::core::result::Result<_, ::pn_envelope::DeclaredReadError> {
+                        ::pn_envelope::__private::materialize_byte_map::<#key, #value>(#candidate, #ledger, #base_typed, #limits.typed_bytes)
+                            .map_err(::pn_envelope::DeclaredReadError::Resource)
+                    },
+                )?;
+                #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Sealed);
+                #[cfg(all(debug_assertions, not(doc)))] {
+                    ::pn_envelope::__private::assert_declared_pair(#major, #header.stamp);
+                    ::pn_envelope::__private::assert_exact_stamp(#header.stamp, #case_binding.stamp);
+                }
+                let _ = #stage;
+                Ok(Self { #field: #entries, __case: #case_binding.case, __version: #header.stamp, __publication: #publication,
+                    #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: #limits })
             }
         }
     }
@@ -2190,7 +2557,6 @@ fn emit_rows_reading(context: &EnvelopeContext) -> TokenStream {
     let root = generated_local("__root");
     let header = generated_local("__header");
     let rows = generated_local("__rows");
-    let operands = generated_local("__operands");
     let accepted = generated_local("__accepted");
     let finish = emit_rows_reading_finish(context);
     quote! {
@@ -2233,8 +2599,7 @@ fn emit_rows_reading(context: &EnvelopeContext) -> TokenStream {
                         ::pn_envelope::__private::RowCheckError::Resource(cause) => ::pn_envelope::DeclaredReadError::Resource(cause),
                     })?;
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Instance);
-                let #operands = [::pn_envelope::__private::FieldValue::Rows(#rows)];
-                let #accepted = #check(&#operands, &mut #work).map_err(|cause| {
+                let #accepted = #check(#rows, &mut #work).map_err(|cause| {
                     ::pn_envelope::DeclaredReadError::Fields(::pn_envelope::__private::FieldError::Predicate { rule: 0, cause })
                 })?;
                 if !#accepted {
@@ -2272,6 +2637,20 @@ mod tests {
 
     fn refusal(item: proc_macro2::TokenStream) -> String {
         expand_checked(args(), item).expect_err("declaration refused").to_string()
+    }
+
+    /// ´test:unit:structural-document-refuses-byte-maps´
+    #[test]
+    fn structural_document_refuses_byte_maps() {
+        assert_eq!(
+            refusal(quote!(
+                struct Doc {
+                    #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32))))]
+                    entries: Vec<([u8; 32], [u8; 32])>,
+                }
+            )),
+            "document Maps require envelope complete-body placement"
+        );
     }
 
     /// ´test:unit:declaration-settings-refuse-missing-and-unknown´

@@ -5,14 +5,14 @@
 use std::collections::{HashMap, HashSet};
 
 use super::{
-    FiniteArrayWalk, FiniteAtom, FiniteMapAccess, finite_array_walk, finite_byte_length, finite_literal, finite_map_walk,
-    finite_primitive, finite_range,
+    FiniteArrayWalk, FiniteAtom, FiniteMapAccess, finite_array_walk, finite_byte_length, finite_byte_map_member, finite_literal,
+    finite_map_walk, finite_primitive, finite_range,
 };
 use super::{PreparedTheory, control};
 use crate::internal::budget::{AllocationLedger, ResourceFailure};
 use crate::internal::limits::{EvalLimits, EvalUsage};
 use pn_cbor_serde::DecodeError;
-use pn_cbor_serde::decode::view::{ItemCursor, ValidatedView};
+use pn_cbor_serde::decode::view::{ChildCursors, ItemCursor, ValidatedView};
 use pn_cddl_serde::ast::{
     Group, GroupEntryKind, MemberKeyKind, OccurKind, Operator, RuleBody, Type, Type1, Type2, Type2Kind, ValueKind,
 };
@@ -168,6 +168,9 @@ fn check_group(
             offset: group.span.start,
         });
     };
+    if keyed && let Some((key, value)) = finite_byte_map_member(group, table) {
+        return Ok(2 + check_choice(key, table, rules)?.max(check_type(value, table, rules)?));
+    }
     let mut maximum = 0;
     let mut keys = HashSet::new();
     for entry in &choice.entries {
@@ -359,12 +362,40 @@ impl<'a> From<NodeKind<'a>> for FiniteAtom<'a> {
 }
 
 trait Node<'a>: Copy {
+    type Children: Iterator<Item = Result<Self, DecodeError>>;
     fn kind(self) -> Result<NodeKind<'a>, DecodeError>;
     fn child(self, index: usize) -> Result<Option<(Self, usize)>, DecodeError>;
+    fn children(self) -> Result<Self::Children, DecodeError>;
+    fn extent(self) -> usize;
+    fn is_text(self) -> Result<bool, DecodeError>;
     fn byte_offset(self) -> Option<usize>;
 }
 
+#[cfg(test)]
+thread_local! {
+    static CURSOR_CALLS: std::cell::Cell<(usize, usize)> = const { std::cell::Cell::new((0, 0)) };
+}
+
 impl<'a> Node<'a> for ItemCursor<'a> {
+    type Children = ChildCursors<'a>;
+
+    fn extent(self) -> usize {
+        self.range().1 - self.range().0
+    }
+
+    fn is_text(self) -> Result<bool, DecodeError> {
+        Ok(self.head()?.major == 3)
+    }
+
+    fn children(self) -> Result<Self::Children, DecodeError> {
+        #[cfg(test)]
+        CURSOR_CALLS.with(|calls| {
+            let (children, indexed) = calls.get();
+            calls.set((children + 1, indexed));
+        });
+        self.children()
+    }
+
     fn byte_offset(self) -> Option<usize> {
         Some(self.range().0)
     }
@@ -389,6 +420,11 @@ impl<'a> Node<'a> for ItemCursor<'a> {
     }
 
     fn child(self, index: usize) -> Result<Option<(Self, usize)>, DecodeError> {
+        #[cfg(test)]
+        CURSOR_CALLS.with(|calls| {
+            let (children, indexed) = calls.get();
+            calls.set((children, indexed + 1));
+        });
         self.child_at(index)
     }
 }
@@ -417,7 +453,7 @@ impl<'t, 'n, N: Node<'n>> FiniteMapAccess<'t> for BorrowedFiniteMap<'_, '_, 'n, 
             .child(self.node, position)?
             .ok_or_else(|| self.matcher.workspace.cause(ShapeKind::Count))?;
         self.key_offset = child.byte_offset();
-        match child.kind().map_err(|_| ShapeFailure::Decoder)? {
+        match self.matcher.kind(child)? {
             NodeKind::Unsigned(number) => Ok(Some(number)),
             _ => Ok(None),
         }
@@ -472,11 +508,16 @@ impl Matcher<'_> {
     }
 
     fn child<'a, N: Node<'a>>(&mut self, node: N, index: usize) -> Result<Option<N>, ShapeFailure> {
+        self.tick(node.extent())?;
         let child = node.child(index).map_err(|_| ShapeFailure::Decoder)?;
-        if let Some((_, cost)) = child {
-            self.tick(cost)?;
-        }
         Ok(child.map(|(node, _)| node))
+    }
+
+    fn kind<'a, N: Node<'a>>(&mut self, node: N) -> Result<NodeKind<'a>, ShapeFailure> {
+        if node.is_text().map_err(|_| ShapeFailure::Decoder)? {
+            self.tick(node.extent())?;
+        }
+        node.kind().map_err(|_| ShapeFailure::Decoder)
     }
 
     fn matches<'a, N: Node<'a>>(&mut self, node: N, ty: &Type, table: &RuleTable) -> Result<(), ShapeFailure> {
@@ -510,7 +551,7 @@ impl Matcher<'_> {
         self.workspace.rule_offset = ty.span.start;
         self.workspace.byte_offset = node.byte_offset();
         if let Some(operation) = &ty.operation {
-            let kind = node.kind().map_err(|_| ShapeFailure::Decoder)?;
+            let kind = self.kind(node)?;
             return match &operation.operator {
                 Operator::RangeInclusive | Operator::RangeExclusive => {
                     let NodeKind::Unsigned(value) = kind else {
@@ -546,7 +587,7 @@ impl Matcher<'_> {
     fn type2<'a, N: Node<'a>>(&mut self, node: N, ty: &Type2, table: &RuleTable) -> Result<(), ShapeFailure> {
         self.workspace.rule_offset = ty.span.start;
         self.workspace.byte_offset = node.byte_offset();
-        let kind = node.kind().map_err(|_| ShapeFailure::Decoder)?;
+        let kind = self.kind(node)?;
         match &ty.kind {
             Type2Kind::Value(value) => {
                 let admitted = finite_literal(value, kind.into()).unwrap_or(false);
@@ -586,10 +627,13 @@ impl Matcher<'_> {
     fn array<'a, N: Node<'a>>(&mut self, node: N, length: usize, group: &Group, table: &RuleTable) -> Result<(), ShapeFailure> {
         self.workspace.rule_offset = group.span.start;
         self.workspace.byte_offset = node.byte_offset();
+        self.tick(node.extent())?;
+        let mut children = node.children().map_err(|_| ShapeFailure::Decoder)?;
         match finite_array_walk(group, length, |index, value| {
-            let child = self
-                .child(node, index)?
-                .ok_or_else(|| self.workspace.cause(ShapeKind::Count))?;
+            let child = children
+                .next()
+                .ok_or_else(|| self.workspace.cause(ShapeKind::Count))?
+                .map_err(|_| ShapeFailure::Decoder)?;
             self.workspace
                 .enter(u64::try_from(index).map_err(|_| ShapeFailure::Work)?)
                 .map_err(ShapeFailure::Resource)?;
@@ -607,6 +651,36 @@ impl Matcher<'_> {
     fn map<'a, N: Node<'a>>(&mut self, node: N, length: usize, group: &Group, table: &RuleTable) -> Result<(), ShapeFailure> {
         self.workspace.rule_offset = group.span.start;
         self.workspace.byte_offset = node.byte_offset();
+        if let Some((key_type, value_type)) = finite_byte_map_member(group, table) {
+            self.tick(node.extent())?;
+            let mut children = node.children().map_err(|_| ShapeFailure::Decoder)?;
+            for index in 0..length {
+                self.tick(1)?;
+                self.workspace
+                    .enter(u64::try_from(index).map_err(|_| ShapeFailure::Work)?)
+                    .map_err(ShapeFailure::Resource)?;
+                for cell in 0..2 {
+                    self.tick(1)?;
+                    let child = children
+                        .next()
+                        .ok_or_else(|| self.workspace.cause(ShapeKind::Count))?
+                        .map_err(|_| ShapeFailure::Decoder)?;
+                    self.workspace.enter(cell).map_err(ShapeFailure::Resource)?;
+                    let result = if cell == 0 {
+                        self.choice(child, key_type, table)
+                    } else {
+                        self.matches(child, value_type, table)
+                    };
+                    self.workspace.leave();
+                    if let Err(failure) = result {
+                        self.workspace.leave();
+                        return Err(failure);
+                    }
+                }
+                self.workspace.leave();
+            }
+            return Ok(());
+        }
         let mut access = BorrowedFiniteMap {
             matcher: self,
             node,
@@ -644,12 +718,13 @@ pub fn satisfies_view(
         return Err(ShapeFailure::Resource(ResourceFailure::Limit));
     }
     let root = super::root_map(theory.theory.ast()).ok_or_else(|| workspace.cause(ShapeKind::Type))?;
-    let node = value.root().map_err(|_| ShapeFailure::Decoder)?;
     let mut matcher = Matcher {
         workspace,
         limits,
         usage,
     };
+    matcher.tick(value.bytes().len())?;
+    let node = value.root().map_err(|_| ShapeFailure::Decoder)?;
     let NodeKind::Map(length) = node.kind().map_err(|_| ShapeFailure::Decoder)? else {
         let failure = matcher.workspace.cause(ShapeKind::Type);
         return Err(matcher.workspace.finish(failure));
@@ -865,6 +940,147 @@ mod tests {
             run(&prepared, body[2].0, 0),
             Err(ShapeFailure::Resource(_) | ShapeFailure::Work)
         ));
+    }
+
+    /// ´test:unit:repeated-byte-map-membership-agrees´
+    #[test]
+    fn repeated_byte_map_membership_agrees() {
+        let theory = prepared_theory("e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => body}\nbody = {* key => val}\nkey = bstr .size 1\nval = bstr .size 2")
+            .expect("aliased repeated byte map theory");
+        let prepared = prepare_borrowed(&theory).expect("repeated byte map is supported");
+        let prefix = b"\xa3\x00\x6bcom.example\x01\x83\x01\x00\x00\x02";
+        for (body, expected) in [
+            (b"\xa0".as_slice(), true),
+            (b"\xa1\x41\x01\x42\x00\x00".as_slice(), true),
+            (b"\xa2\x41\x01\x42\x00\x00\x41\x02\x42\x00\x00".as_slice(), true),
+            (b"\xa1\x42\x00\x01\x42\x00\x00".as_slice(), false),
+            (b"\xa1\x41\x01\x41\x00".as_slice(), false),
+        ] {
+            let mut bytes = prefix.to_vec();
+            bytes.extend_from_slice(body);
+            let owned = Value::from_canonical_bytes(&bytes).expect("canonical map fixture");
+            assert_eq!(judge_map(&owned, &theory).holds(), expected, "owned {body:?}");
+            assert_eq!(run(&prepared, &bytes, 10_000).is_ok(), expected, "borrowed {body:?}");
+        }
+        for source in [
+            "e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => {+ bstr .size 1 => bstr .size 2}}",
+            "e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => {* uint => bstr .size 2}}",
+        ] {
+            let theory = prepared_theory(source).expect("valid unsupported theory");
+            assert!(matches!(
+                prepare_borrowed(&theory),
+                Err(DefinitionFailure::Unsupported { .. })
+            ));
+        }
+    }
+
+    /// ´test:unit:advancing-cursors-after-precharge´
+    #[test]
+    fn advancing_cursors_after_precharge() {
+        let array = prepared_theory("e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => [* uint]}").expect("array theory");
+        let array = prepare_borrowed(&array).expect("array preparation");
+        let array_bytes = b"\xa3\x00\x6bcom.example\x01\x83\x01\x00\x00\x02\x83\x01\x02\x03";
+        CURSOR_CALLS.with(|calls| calls.set((0, 0)));
+        assert!(matches!(run(&array, array_bytes, 0), Err(ShapeFailure::Work)));
+        CURSOR_CALLS.with(|calls| assert_eq!(calls.get(), (0, 0), "no child traversal after root precharge refusal"));
+        CURSOR_CALLS.with(|calls| calls.set((0, 0)));
+        assert!(run(&array, array_bytes, 10_000).is_ok());
+        CURSOR_CALLS.with(|calls| assert_eq!(calls.get().0, 2, "stamp and body each open one advancing iterator"));
+        let map = prepared_theory("e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => {* bstr .size 1 => bstr .size 2}}")
+            .expect("map theory");
+        let map = prepare_borrowed(&map).expect("map preparation");
+        let map_bytes = b"\xa3\x00\x6bcom.example\x01\x83\x01\x00\x00\x02\xa2\x41\x01\x42\x00\x00\x41\x02\x42\x00\x00";
+        CURSOR_CALLS.with(|calls| calls.set((0, 0)));
+        assert!(run(&map, map_bytes, 10_000).is_ok());
+        CURSOR_CALLS.with(|calls| assert_eq!(calls.get().0, 2, "stamp and map each open one advancing iterator"));
+        for (prepared, bytes) in [(&array, array_bytes.as_slice()), (&map, map_bytes.as_slice())] {
+            let mut low = 0;
+            let mut high = 10_000;
+            while low < high {
+                let middle = low + (high - low) / 2;
+                CURSOR_CALLS.with(|calls| calls.set((0, 0)));
+                let _ = run(prepared, bytes, middle);
+                if CURSOR_CALLS.with(|calls| calls.get().0) >= 2 {
+                    high = middle;
+                } else {
+                    low = middle + 1;
+                }
+            }
+            assert!(low > 0);
+            CURSOR_CALLS.with(|calls| calls.set((0, 0)));
+            assert!(matches!(run(prepared, bytes, low - 1), Err(ShapeFailure::Work)));
+            let before = CURSOR_CALLS.with(std::cell::Cell::get);
+            assert_eq!(before.0, 1, "body container is not opened after its extent precharge refuses");
+            CURSOR_CALLS.with(|calls| calls.set((0, 0)));
+            let _ = run(prepared, bytes, low);
+            let after = CURSOR_CALLS.with(std::cell::Cell::get);
+            assert_eq!(after.0, 2, "one more work unit opens the body cursor");
+            assert_eq!(before.1, after.1, "the body extent charge adds no indexed lookup");
+        }
+    }
+
+    /// ´test:unit:byte-map-workspace-and-linear-growth´
+    #[test]
+    fn byte_map_workspace_and_linear_growth() {
+        let theory = prepared_theory("e = {0 => \"com.example\", 1 => [1, 0, uint], 2 => {* bstr .size 2 => bstr .size 2}}")
+            .expect("fixed-width map theory");
+        let theory = prepare_borrowed(&theory).expect("fixed-width map preparation");
+        let mut work = Vec::new();
+        for count in [24_usize, 256, 1024] {
+            let mut bytes = b"\xa3\x00\x6bcom.example\x01\x83\x01\x00\x00\x02".to_vec();
+            if count == 24 {
+                bytes.extend_from_slice(&[0xb8, 24]);
+            } else {
+                bytes.extend_from_slice(&[
+                    0xb9,
+                    u8::try_from(count >> 8).expect("count high"),
+                    u8::try_from(count & 255).expect("count low"),
+                ]);
+            }
+            for ordinal in 0..count {
+                bytes.push(0x42);
+                bytes.extend_from_slice(&u16::try_from(ordinal).expect("key ordinal").to_be_bytes());
+                bytes.extend_from_slice(&[0x42, 0, 0]);
+            }
+            let mut canonical = CanonicalUsage::default();
+            let view = pn_cbor_serde::decode::view::validate_view(&bytes, 4096, &mut canonical).expect("canonical map");
+            let mut ledger = AllocationLedger::new(4096);
+            let mut workspace = EvalWorkspace::reserve(&theory, &mut ledger).expect("map workspace");
+            let mut usage = EvalUsage::default();
+            let scratch = workspace.capacity * 2 * std::mem::size_of::<u64>();
+            assert!(
+                satisfies_view(
+                    &theory,
+                    view,
+                    &mut workspace,
+                    EvalLimits {
+                        scratch_bytes: scratch,
+                        work: 100_000
+                    },
+                    &mut usage
+                )
+                .is_ok()
+            );
+            assert_eq!(usage.allocation_bytes, scratch);
+            let mut short = EvalUsage::default();
+            assert!(matches!(
+                satisfies_view(
+                    &theory,
+                    view,
+                    &mut workspace,
+                    EvalLimits {
+                        scratch_bytes: scratch - 1,
+                        work: 100_000
+                    },
+                    &mut short
+                ),
+                Err(ShapeFailure::Resource(ResourceFailure::Limit))
+            ));
+            work.push(usage.work);
+        }
+        assert!(work[0] < work[1] && work[1] < work[2]);
+        assert!(work[1] < work[0] * 12, "24 to 256 bounded growth");
+        assert!(work[2] < work[1] * 5, "256 to 1024 bounded growth");
     }
 
     /// ´test:unit:unsupported-definition-refuses´

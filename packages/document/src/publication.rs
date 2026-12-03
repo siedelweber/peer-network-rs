@@ -309,6 +309,61 @@ impl PublicationPlan {
         })
     }
 
+    /// Derive a complete envelope with a direct fixed-width byte map body.
+    ///
+    /// # Errors
+    /// Returns a representation or class-limit refusal before any reservation.
+    #[doc(hidden)]
+    pub fn derive_envelope_byte_map<const K: usize, const V: usize>(
+        namespace_bytes: usize,
+        stamp: [u64; 3],
+        entries: usize,
+        typed: usize,
+        limits: &InstanceLimits,
+    ) -> Result<Self, ResourceFailure> {
+        let count = u64::try_from(entries).map_err(|_| ResourceFailure::Representation)?;
+        let key = value_width(ScalarContribution::Bytes(K))?;
+        let value = value_width(ScalarContribution::Bytes(V))?;
+        let pair = checked_add(key, value)?;
+        let body = entries.checked_mul(pair).ok_or(ResourceFailure::Representation)?;
+        let mut output = checked_add(head_width(3), 3)?;
+        output = checked_add(output, value_width(ScalarContribution::Text(namespace_bytes))?)?;
+        output = checked_add(output, head_width(3))?;
+        for component in stamp {
+            output = checked_add(output, head_width(component))?;
+        }
+        output = checked_add(output, head_width(count))?;
+        output = checked_add(output, body)?;
+        let cells = entries.checked_mul(2).ok_or(ResourceFailure::Representation)?;
+        let items = checked_add(10, cells)?;
+        let frames = 2;
+        let depth = 3;
+        let work = checked_add(output, items)?;
+        let typed_with_owner = checked_add(typed, SHARED_OWNER_SIZE)?;
+        let frame_bytes = std::mem::size_of::<Frame>()
+            .checked_mul(frames)
+            .ok_or(ResourceFailure::Representation)?;
+        if output > limits.output_bytes
+            || output > limits.codec.bytes
+            || items > limits.codec.items
+            || frames > limits.codec.scratch
+            || depth > limits.codec.depth
+            || depth > limits.depth
+            || work > limits.codec.work
+            || frame_bytes > limits.scratch_bytes
+            || typed_with_owner > limits.typed_bytes
+        {
+            return Err(ResourceFailure::Limit);
+        }
+        Ok(Self {
+            output,
+            items,
+            frames,
+            work,
+            depth,
+        })
+    }
+
     const fn codec_limits(self) -> pn_cbor_serde::Limits {
         pn_cbor_serde::Limits {
             bytes: self.output,
@@ -579,6 +634,127 @@ impl Publication {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn map_test_limits() -> InstanceLimits {
+        InstanceLimits::new(
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            8,
+            pn_cbor_serde::Limits {
+                bytes: 4096,
+                items: 4096,
+                depth: 8,
+                scratch: 8,
+                work: 4096,
+            },
+        )
+    }
+
+    /// ´test:unit:byte-map-retained-output-allocation-refusal´
+    #[test]
+    fn byte_map_retained_output_allocation_refusal() {
+        let mut ledger = AllocationLedger::new(4096);
+        pn_cbor_serde::test_support::clear();
+        pn_cbor_serde::test_support::fail_next();
+        let result =
+            Publication::retained_with_in::<(), ResourceFailure>(&[0xa0], 0, &map_test_limits(), &mut ledger, |_| Ok(()));
+        assert!(
+            matches!(result, Err(ResourceFailure::Allocation)),
+            "no retained publication escapes"
+        );
+        assert_eq!(
+            pn_cbor_serde::test_support::calls().len(),
+            1,
+            "retained output reached the fault seam"
+        );
+    }
+
+    /// ´test:unit:byte-map-publication-output-allocation-refusal´
+    #[test]
+    fn byte_map_publication_output_allocation_refusal() {
+        let plan =
+            PublicationPlan::derive_envelope_byte_map::<1, 1>(20, [0, 0, 0], 1, 0, &map_test_limits()).expect("finite map plan");
+        let mut ledger = AllocationLedger::new(4096);
+        pn_cbor_serde::test_support::clear();
+        pn_cbor_serde::test_support::fail_next();
+        let result = Publication::reserve_in(plan, &mut ledger);
+        assert!(matches!(result, Err(ResourceFailure::Allocation)), "no publication escapes");
+        assert_eq!(
+            pn_cbor_serde::test_support::calls().len(),
+            1,
+            "output reservation reached the fault seam"
+        );
+    }
+
+    /// ´test:unit:byte-map-array-projection-extent-refusal´
+    #[test]
+    fn byte_map_array_projection_extent_refusal() {
+        let plan =
+            PublicationPlan::derive_envelope_byte_map::<1, 1>(20, [0, 0, 0], 1, 0, &map_test_limits()).expect("finite map plan");
+        let publication = Publication::reserve(plan).expect("map publication reservation");
+        let mut projected = vec![0xa3, 0x00, 0x74];
+        projected.extend_from_slice(&[b'x'; 20]);
+        projected.extend_from_slice(&[0x01, 0x83, 0x00, 0x00, 0x00, 0x02, 0xa1, 0x41, 0x01, 0x80]);
+        assert_eq!(
+            projected.len() + 1,
+            plan.output(),
+            "empty array replaces one-byte value string"
+        );
+        let result = publication.bytes(|output, _, _| {
+            output[..projected.len()].copy_from_slice(&projected);
+            Ok(projected.len())
+        });
+        assert!(
+            matches!(result, Err(PublicationWriteError::Extent { .. })),
+            "array projection cannot seal"
+        );
+        assert!(matches!(
+            publication.bytes(|_, _, _| unreachable!("closed latch")),
+            Err(PublicationWriteError::Extent { .. })
+        ));
+    }
+
+    /// ´test:unit:byte-map-writer-plan´
+    #[test]
+    fn byte_map_writer_plan() {
+        let limits = InstanceLimits::new(
+            1_048_576,
+            8_388_608,
+            8_388_608,
+            1_048_576,
+            8_388_608,
+            2_000_000,
+            32,
+            pn_cbor_serde::Limits {
+                bytes: 1_048_576,
+                items: 16_384,
+                depth: 32,
+                scratch: 128,
+                work: 2_000_000,
+            },
+        );
+        for (entries, output) in [(0, 30), (1, 98), (23, 1594), (24, 1663), (255, 17371), (256, 17440)] {
+            let plan =
+                PublicationPlan::derive_envelope_byte_map::<32, 32>(20, [0, 0, 0], entries, 0, &limits).expect("finite map plan");
+            assert_eq!(plan.output(), output);
+            assert_eq!(plan.items, 10 + 2 * entries);
+            assert_eq!(plan.frames, 2);
+            assert_eq!(plan.depth, 3);
+            assert_eq!(plan.work, output + 10 + 2 * entries);
+        }
+        for result in [
+            PublicationPlan::derive_envelope_byte_map::<32, 32>(usize::MAX, [0, 0, 0], 1, 0, &limits),
+            PublicationPlan::derive_envelope_byte_map::<{ usize::MAX }, 32>(20, [0, 0, 0], 1, 0, &limits),
+            PublicationPlan::derive_envelope_byte_map::<32, 32>(20, [0, 0, 0], usize::MAX, 0, &limits),
+            PublicationPlan::derive_envelope_byte_map::<32, 32>(20, [0, 0, 0], 1, usize::MAX, &limits),
+        ] {
+            assert!(matches!(result, Err(ResourceFailure::Representation)));
+        }
+    }
 
     /// ´test:unit:rows-writer-plan´
     #[test]

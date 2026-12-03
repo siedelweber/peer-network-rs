@@ -352,6 +352,56 @@ fn finite_map_entries(group: &Group) -> bool {
     })
 }
 
+fn exact_byte_choice(choice: &Type1, rules: &RuleTable, depth: usize) -> Option<usize> {
+    if depth == 0 {
+        return None;
+    }
+    if let Some(operation) = &choice.operation {
+        if !matches!(&operation.operator, Operator::Control(name) if name.text == "size")
+            || !matches!(&choice.target.kind, Type2Kind::Typename { name, args: None } if name.text == "bstr")
+        {
+            return None;
+        }
+        let (low, high) = borrowed::size_bounds(&operation.operand)?;
+        return (low == high).then(|| usize::try_from(low).ok()).flatten();
+    }
+    let Type2Kind::Typename { name, args: None } = &choice.target.kind else {
+        return None;
+    };
+    let rule = rules.get(&name.text)?;
+    if rule.is_from_prelude() || !rule.params().is_empty() {
+        return None;
+    }
+    let RuleBody::Type(value) = rule.body() else { return None };
+    let [next] = value.choices.as_slice() else { return None };
+    exact_byte_choice(next, rules, depth - 1)
+}
+
+/// Recognize only the admitted repeated map of exactly sized byte strings.
+pub(super) fn finite_byte_map_member<'a>(group: &'a Group, rules: &RuleTable) -> Option<(&'a Type1, &'a Type)> {
+    let [choice] = group.choices.as_slice() else { return None };
+    let [entry] = choice.entries.as_slice() else { return None };
+    if !matches!(
+        entry.occur.as_ref().map(|occur| &occur.kind),
+        Some(OccurKind::Bounded { min: None, max: None })
+    ) {
+        return None;
+    }
+    let GroupEntryKind::Member { key: Some(key), value } = &entry.kind else {
+        return None;
+    };
+    let MemberKeyKind::Type { key, cut: false } = &key.kind else {
+        return None;
+    };
+    let depth = rules.own_rules().count().saturating_add(1);
+    let [value_choice] = value.choices.as_slice() else {
+        return None;
+    };
+    exact_byte_choice(key, rules, depth)?;
+    exact_byte_choice(value_choice, rules, depth)?;
+    Some((key, value))
+}
+
 pub(super) fn finite_array_entry(entry: &GroupEntry) -> Option<&Type> {
     match &entry.kind {
         GroupEntryKind::Member { key: None, value } if entry.occur.is_none() => Some(value),
