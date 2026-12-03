@@ -208,12 +208,15 @@ fn single(ty: &ast::Type) -> Option<&ast::Type2> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(debug_assertions)]
     use pn_cddl_serde::ast::RuleBody;
 
+    #[cfg(debug_assertions)]
     use super::prepare_syntax;
 
     /// A derived root cannot bypass the prepared-control boundary.
     /// ´test:unit:derived-root-control-assertion´
+    #[cfg(debug_assertions)]
     #[test]
     #[should_panic(expected = "inv:xchg:prepared-controls: derived root control is evaluable")]
     fn derived_root_control_assertion() {

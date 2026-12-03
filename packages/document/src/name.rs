@@ -5,13 +5,73 @@ use core::marker::PhantomData;
 #[cfg(feature = "naming")]
 use std::sync::OnceLock;
 
-#[cfg(feature = "naming")]
+#[cfg(feature = "hash-protocol")]
 use crate::ByteLease;
+#[cfg(all(feature = "hash-protocol", not(feature = "naming")))]
+use pn_hash::Hasher as _;
 #[cfg(feature = "naming")]
 use pn_hash::{Blake3Hasher, Hasher};
 
 /// A family's distinct complete-byte name role.
+/// A role bound under `NativeNameRole` is never a declared Doc's name role.
+/// The compiler does not enforce this, so review checks it whenever a declared Doc selects its name role, including a role defined in another crate (´[PEERNETWORK-sig:xchg:native-naming]´).
 pub trait NameRole {}
+
+/// A fixed complete native naming recipe selected by a role.
+///
+/// Its state must be an infallible, allocation-free, fixed-workspace 32-byte adapter.
+/// Writes append independently of chunking; finish is stable, does not reset,
+/// and allows later writes. The declared costs include initialization and finish.
+/// A recipe's identity includes its native preimage and output-byte convention.
+#[cfg(feature = "hash-protocol")]
+pub trait NameRecipe {
+    /// State of a fresh invocation of this recipe.
+    type State: pn_hash::Hasher;
+    /// Identifier of the complete domain recipe.
+    const ID: &'static str;
+    /// Upper work units per input byte.
+    const WORK_PER_BYTE: usize;
+    /// Upper work units for initialization and one finish.
+    const FIXED_WORK: usize;
+    /// Peak workspace beyond the state, including finish snapshots.
+    const AUXILIARY_BYTES: usize;
+    /// Create a newly initialized state.
+    fn start() -> Self::State;
+}
+
+/// A native role with one compiled recipe; the declared-route exclusion on `NameRole` is a review duty.
+/// A dual-bound role compiles, so both binding sites must be checked.
+/// A name under another role cannot be used for association:
+/// ```compile_fail,E0308
+/// use pn_document::{Name, NameRole};
+/// struct Native;
+/// struct Other;
+/// impl NameRole for Native {}
+/// impl NameRole for Other {}
+/// let native = Name::<Native>::from_bytes([1; 32]);
+/// let other = Name::<Other>::from_bytes([1; 32]);
+/// assert_eq!(native, other);
+/// ```
+/// A role without a recipe cannot select a native carrier:
+/// ```compile_fail,E0277
+/// use pn_document::{NameRole, NativeBytes};
+/// struct Plain;
+/// impl NameRole for Plain {}
+/// fn needs_recipe(_: NativeBytes<Plain>) {}
+/// ```
+#[cfg(feature = "hash-protocol")]
+pub trait NativeNameRole: NameRole {
+    /// The role's sole native naming recipe in this build.
+    type Recipe: NameRecipe;
+}
+
+/// Compute the production word from the complete retained lease.
+#[cfg(feature = "hash-protocol")]
+pub(crate) fn native_word<R: NativeNameRole>(bytes: &ByteLease) -> Name<R> {
+    let mut state = R::Recipe::start();
+    state.write(bytes.as_ref());
+    Name::from_bytes(state.finish())
+}
 
 /// A complete-byte, role-typed document name.
 pub struct Name<R> {

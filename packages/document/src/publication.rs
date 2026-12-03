@@ -3,6 +3,8 @@
 use crate::ResourceFailure;
 use crate::binding::InstanceLimits;
 use crate::internal::budget::AllocationLedger;
+#[cfg(feature = "hash-protocol")]
+use crate::name::{Name, NameRecipe, NativeNameRole, native_word};
 use pn_cbor_serde::Frame;
 use std::alloc::Layout;
 use std::convert::Infallible;
@@ -30,6 +32,89 @@ impl AsRef<[u8]> for ByteLease {
 impl fmt::Debug for ByteLease {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         out.debug_struct("ByteLease").field("len", &self.0.len()).finish()
+    }
+}
+
+/// Immutable retained native preimage and its eagerly computed role-bound name.
+#[cfg(feature = "hash-protocol")]
+pub struct NativeBytes<R: NativeNameRole> {
+    bytes: ByteLease,
+    name: Name<R>,
+}
+
+#[cfg(feature = "hash-protocol")]
+impl<R: NativeNameRole> NativeBytes<R> {
+    const TYPED_BYTES: usize = std::mem::size_of::<Self>() + SHARED_OWNER_SIZE;
+    const SCRATCH_BYTES: usize = std::mem::size_of::<<R::Recipe as NameRecipe>::State>() + R::Recipe::AUXILIARY_BYTES;
+
+    /// Retain the already selected complete native preimage and compute its name.
+    /// Native retention uses input, output, typed, scratch and validation-work ceilings; canonical allocation, depth and codec are unused (´[PEERNETWORK-rule:xchg:native-retention]´).
+    ///
+    /// # Errors
+    /// Returns Representation on arithmetic overflow, Limit on a supplied ceiling,
+    /// or Allocation when the byte reservation fails.
+    pub fn retain(preimage: &[u8], limits: &InstanceLimits) -> Result<Self, ResourceFailure> {
+        let length = preimage.len();
+        let work = length
+            .checked_mul(R::Recipe::WORK_PER_BYTE)
+            .and_then(|hash| hash.checked_add(length))
+            .and_then(|copy_hash| copy_hash.checked_add(R::Recipe::FIXED_WORK))
+            .ok_or(ResourceFailure::Representation)?;
+        let typed = Self::TYPED_BYTES;
+        let scratch = Self::SCRATCH_BYTES;
+        if length > limits.input_bytes
+            || length > limits.output_bytes
+            || typed > limits.typed_bytes
+            || scratch > limits.scratch_bytes
+            || work > limits.validation_work
+        {
+            return Err(ResourceFailure::Limit);
+        }
+        let mut ledger = AllocationLedger::new(usize::MAX);
+        let bytes = ByteLease(Arc::new(reserve_retained_bytes(preimage, &mut ledger)?));
+        let name = native_word::<R>(&bytes);
+        Ok(Self { bytes, name })
+    }
+
+    /// Clone a lease of the immutable complete preimage.
+    #[must_use]
+    pub fn bytes(&self) -> ByteLease {
+        self.bytes.clone()
+    }
+
+    /// Length of the retained preimage.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.bytes.as_ref().len()
+    }
+
+    /// Whether the retained preimage is empty.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// The eagerly computed production name.
+    #[must_use]
+    pub const fn name(&self) -> &Name<R> {
+        &self.name
+    }
+}
+
+#[cfg(feature = "hash-protocol")]
+impl<R: NativeNameRole> fmt::Debug for NativeBytes<R> {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.debug_struct("NativeBytes")
+            .field("bytes", &self.bytes)
+            .field("name", &self.name)
+            .finish()
+    }
+}
+
+#[cfg(feature = "hash-protocol")]
+impl<R: NativeNameRole> pn_hash::Hash for NativeBytes<R> {
+    fn hash<H: pn_hash::Hasher>(&self, state: &mut H) {
+        state.write(self.bytes.as_ref());
     }
 }
 
@@ -97,6 +182,14 @@ pub struct PublicationPlan {
 
 fn checked_add(a: usize, b: usize) -> Result<usize, ResourceFailure> {
     a.checked_add(b).ok_or(ResourceFailure::Representation)
+}
+
+fn reserve_retained_bytes(bytes: &[u8], ledger: &mut AllocationLedger) -> Result<Vec<u8>, ResourceFailure> {
+    ledger.admit_shared(SHARED_OWNER_SIZE)?;
+    let mut retained = Vec::new();
+    ledger.reserve(&mut retained, bytes.len())?;
+    retained.extend_from_slice(bytes);
+    Ok(retained)
 }
 
 fn head_width(argument: u64) -> usize {
@@ -529,10 +622,7 @@ impl Publication {
         if typed_with_owner > limits.typed_bytes {
             return Err(ResourceFailure::Limit.into());
         }
-        ledger.admit_shared(SHARED_OWNER_SIZE)?;
-        let mut retained = Vec::new();
-        ledger.reserve(&mut retained, bytes.len())?;
-        retained.extend_from_slice(bytes);
+        let retained = reserve_retained_bytes(bytes, ledger)?;
         let fields = materialize(ledger)?;
         let lease = ByteLease(Arc::new(retained));
         Ok((
@@ -628,6 +718,102 @@ impl Publication {
             Some(error) => Err(*error),
             None => unreachable!("a completed publication latch records bytes or a closed failure"),
         }
+    }
+}
+
+#[cfg(all(test, feature = "hash-protocol"))]
+mod native_tests {
+    use super::*;
+    use pn_hash::Hasher;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static STARTS: AtomicUsize = AtomicUsize::new(0);
+    static WRITES: AtomicUsize = AtomicUsize::new(0);
+    static FINISHES: AtomicUsize = AtomicUsize::new(0);
+
+    struct State;
+    impl Hasher for State {
+        fn write(&mut self, _: &[u8]) {
+            WRITES.fetch_add(1, Ordering::SeqCst);
+        }
+        fn finish(&self) -> [u8; 32] {
+            FINISHES.fetch_add(1, Ordering::SeqCst);
+            [6; 32]
+        }
+    }
+    struct Recipe;
+    impl NameRecipe for Recipe {
+        type State = State;
+        const ID: &'static str = "test:publication:staging";
+        const WORK_PER_BYTE: usize = 1;
+        const FIXED_WORK: usize = 1;
+        const AUXILIARY_BYTES: usize = 2;
+        fn start() -> Self::State {
+            STARTS.fetch_add(1, Ordering::SeqCst);
+            State
+        }
+    }
+    /// Native `Recipe` role for publication admission and allocation-fault ordering.
+    struct Role;
+    impl crate::NameRole for Role {}
+    impl NativeNameRole for Role {
+        type Recipe = Recipe;
+    }
+
+    /// ´test:unit:limits-precede-reservation-and-recipe´
+    #[test]
+    fn limits_precede_reservation_and_recipe() {
+        let limits = InstanceLimits::new(
+            1,
+            0,
+            std::mem::size_of::<NativeBytes<Role>>() + SHARED_OWNER_SIZE,
+            1,
+            std::mem::size_of::<State>() + Recipe::AUXILIARY_BYTES,
+            3,
+            0,
+            pn_cbor_serde::Limits {
+                bytes: 0,
+                items: 0,
+                depth: 0,
+                scratch: 0,
+                work: 0,
+            },
+        );
+        let mut input = limits;
+        input.input_bytes = 0;
+        let mut output = limits;
+        output.output_bytes = 0;
+        let mut typed = limits;
+        typed.typed_bytes -= 1;
+        let mut scratch = limits;
+        scratch.scratch_bytes -= 1;
+        let mut work = limits;
+        work.validation_work -= 1;
+        for short in [input, output, typed, scratch, work] {
+            pn_cbor_serde::test_support::clear();
+            assert!(matches!(
+                NativeBytes::<Role>::retain(&[6], &short),
+                Err(ResourceFailure::Limit)
+            ));
+            assert_eq!(pn_cbor_serde::test_support::calls(), Vec::new());
+        }
+        assert_eq!(STARTS.load(Ordering::SeqCst), 0);
+        pn_cbor_serde::test_support::clear();
+        pn_cbor_serde::test_support::fail_next();
+        assert!(matches!(
+            NativeBytes::<Role>::retain(&[6], &limits),
+            Err(ResourceFailure::Allocation)
+        ));
+        assert_eq!(pn_cbor_serde::test_support::calls().len(), 1);
+        assert_eq!(STARTS.load(Ordering::SeqCst), 0);
+        pn_cbor_serde::test_support::clear();
+        let carrier = NativeBytes::<Role>::retain(&[6], &limits).expect("admitted and reserved");
+        assert_eq!(pn_cbor_serde::test_support::calls().len(), 1);
+        assert_eq!(STARTS.load(Ordering::SeqCst), 1);
+        assert_eq!(WRITES.load(Ordering::SeqCst), 1);
+        assert_eq!(FINISHES.load(Ordering::SeqCst), 1);
+        assert_eq!(carrier.name().as_bytes(), &[6; 32]);
+        pn_cbor_serde::test_support::clear();
     }
 }
 

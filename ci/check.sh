@@ -240,7 +240,11 @@ step test-cbor-serde-only cargo test -p pn-cbor-serde --no-default-features --fe
 step test-cbor-profiles cargo test -p pn-cbor-serde --no-default-features --features serde,alloc,value,derive --offline --locked --profile gate
 step lint-document cargo clippy -p pn-document --all-targets --no-deps --offline --locked --profile gate -- -D warnings
 step lint-document-naming cargo clippy -p pn-document --all-targets --no-default-features --features naming --no-deps --offline --locked --profile gate -- -D warnings
+step lint-document-native cargo clippy -p pn-document --all-targets --no-default-features --features hash-protocol --no-deps --offline --locked --profile gate -- -D warnings
 step lint-document-derive cargo clippy -p pn-document --all-targets --features derive --no-deps --offline --locked --profile gate -- -D warnings
+step test-document-native cargo test -p pn-document --no-default-features --features hash-protocol --lib --test native --offline --locked --profile gate
+step test-document-native-release cargo test -p pn-document --no-default-features --features hash-protocol --lib --test native --offline --locked --release
+step test-document-native-doc cargo test -p pn-document --no-default-features --features hash-protocol --doc --offline --locked --profile gate
 step test-document-declarations cargo test -p pn-document --features derive --offline --locked --profile gate
 step test-document-declarations-release cargo test -p pn-document --features derive --test declarations --offline --locked --release
 step lint-envelope cargo clippy -p pn-envelope --all-targets --no-deps --offline --locked --profile gate -- -D warnings

@@ -200,7 +200,8 @@
           "optional": [
             "pn-document-derive (build host)",
             "serde with derive",
-            "pn-hash/blake3"
+            "pn-hash (hash-protocol feature)",
+            "pn-hash/blake3 (naming feature)"
           ],
           "role": "CBOR-CDDL evaluation and structural document services; built subsets stated under rule:xchg:document-schema"
         },

@@ -1306,6 +1306,7 @@
       "features": [
         "default",
         "derive",
+        "hash-protocol",
         "naming"
       ],
       "source": "workspace:packages/document",

@@ -308,12 +308,17 @@ fn compare(left: Num, right: Num) -> Option<Ordering> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(debug_assertions)]
     use std::collections::BTreeMap;
 
+    #[cfg(debug_assertions)]
     use pn_cbor_serde::value::Value;
+    #[cfg(debug_assertions)]
     use pn_cddl_serde::ast::{Operator, RuleBody};
 
-    use super::{Evaluator, apply, bit_ordinal};
+    use super::bit_ordinal;
+    #[cfg(debug_assertions)]
+    use super::{Evaluator, apply};
 
     /// An unrepresentable byte index is no membership match, never a wrapped bit number.
     /// ´test:unit:bit-ordinal-does-not-wrap´
@@ -327,6 +332,7 @@ mod tests {
 
     /// A preparation bypass cannot dispatch an unsupported control.
     /// ´test:unit:prepared-control-assertion´
+    #[cfg(debug_assertions)]
     #[test]
     #[should_panic(expected = "inv:xchg:prepared-controls: prepared control is evaluable")]
     fn prepared_control_assertion() {

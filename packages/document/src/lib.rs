@@ -31,6 +31,8 @@ pub use internal::budget::ResourceFailure;
 #[doc(hidden)]
 pub use name::NameCell;
 pub use name::{Name, NameRole};
+#[cfg(feature = "hash-protocol")]
+pub use name::{NameRecipe, NativeNameRole};
 #[cfg(feature = "derive")]
 /// A generated wire is private to the declaration's module.
 ///
@@ -166,6 +168,8 @@ pub use name::{Name, NameRole};
 /// ```
 pub use pn_document_derive::document;
 pub use publication::ByteLease;
+#[cfg(feature = "hash-protocol")]
+pub use publication::NativeBytes;
 pub use rows::Rows;
 
 /// Expansion support shared by the declared document attribute.

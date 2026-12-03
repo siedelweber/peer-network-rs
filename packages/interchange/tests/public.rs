@@ -114,6 +114,7 @@ fn facade_manifest_surface() {
     );
     assert!(!targets.iter().any(|target| target["kind"] == serde_json::json!(["bin"])));
     assert!(package["features"].get("naming").is_none());
+    assert!(package["features"].get("hash-protocol").is_none());
     assert!(
         !package["dependencies"]
             .as_array()
@@ -129,6 +130,7 @@ fn facade_manifest_surface() {
         .unwrap();
     assert_eq!(
         document["features"]["naming"],
-        serde_json::json!(["dep:pn-hash", "pn-hash/blake3"])
+        serde_json::json!(["hash-protocol", "pn-hash/blake3"])
     );
+    assert_eq!(document["features"]["hash-protocol"], serde_json::json!(["dep:pn-hash"]));
 }

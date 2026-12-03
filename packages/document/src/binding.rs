@@ -32,9 +32,9 @@ pub struct InstanceLimits {
     pub typed_bytes: usize,
     /// Maximum retained output bytes.
     pub output_bytes: usize,
-    /// Maximum writer-frame scratch bytes.
+    /// Maximum writer-frame scratch bytes; for native retention, recipe state and auxiliary workspace.
     pub scratch_bytes: usize,
-    /// Maximum field and predicate work.
+    /// Maximum field and predicate work; for native retention, copy and recipe work.
     pub validation_work: usize,
     /// Maximum predicate nesting and item depth.
     pub depth: usize,

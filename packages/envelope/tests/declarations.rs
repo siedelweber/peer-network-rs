@@ -1993,3 +1993,62 @@ fn exact_word_roundtrip() {
     assert!(lease.as_ref().ends_with(&tail));
     assert_eq!(WordsDoc::read(lease.as_ref(), limits()).expect("word bytes"), doc);
 }
+
+/// A synthetic native word is carried exactly by a declared reference field; `packages/document/tests/native.rs::native_reference_word_crosscheck` computes it from retained bytes.
+/// ´test:integration:native-reference-association´
+#[test]
+fn native_reference_association() {
+    struct ToyRole;
+    impl pn_document::NameRole for ToyRole {}
+    struct ToyDomainDoc {
+        bytes: Vec<u8>,
+        name: pn_document::Name<ToyRole>,
+    }
+    fn associate(expected: pn_document::Name<ToyRole>, supplied: &ToyDomainDoc) -> Option<&ToyDomainDoc> {
+        (expected == supplied.name).then_some(supplied)
+    }
+    const TOY_REFERENCE_WORD: [u8; 32] = {
+        let mut word = [0; 32];
+        word[0] = 0x43;
+        word[1] = 1;
+        word
+    };
+    let decode = |hex: &str| {
+        assert_eq!(hex.len() % 2, 0);
+        hex.as_bytes()
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).expect("hex pair"), 16).expect("hex byte"))
+            .collect::<Vec<_>>()
+    };
+    let mut fields = include_str!("../../document/tests/native-reference-word.hex")
+        .lines()
+        .filter(|line| !line.starts_with('#'));
+    let preimage = decode(fields.next().expect("preimage hex"));
+    let word: [u8; 32] = decode(fields.next().expect("name hex")).try_into().expect("32-byte word");
+    assert!(fields.next().is_none());
+    assert_eq!(preimage, [0x43]);
+    assert_eq!(word, TOY_REFERENCE_WORD);
+    let native = ToyDomainDoc {
+        bytes: preimage,
+        name: pn_document::Name::from_bytes(word),
+    };
+    let declared = WordsDoc::try_new(ExampleCase::Base, word, limits()).expect("known reference");
+    let encoded = declared.bytes();
+    let mut tail = vec![0x58, 0x20];
+    tail.extend_from_slice(&word);
+    assert!(encoded.as_ref().ends_with(&tail));
+    let read = WordsDoc::read(encoded.as_ref(), limits()).expect("read reference without lookup");
+    assert_eq!(read, declared);
+    assert_eq!(read.child(), &word);
+    assert_eq!(
+        associate(pn_document::Name::from_bytes(*read.child()), &native)
+            .expect("associated")
+            .bytes,
+        [0x43]
+    );
+    let mut wrong = word;
+    wrong[0] ^= 1;
+    assert!(associate(pn_document::Name::from_bytes(wrong), &native).is_none());
+}
