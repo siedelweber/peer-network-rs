@@ -351,6 +351,15 @@ mod tests {
             (
                 quote!(
                     struct Bad {
+                        #[field(body, rows(maps, cells(bytes(width = 32), bytes(width = 32)), sorted))]
+                        pairs: Vec<([u8; 32], [u8; 32])>,
+                    }
+                ),
+                "document rows have an unexpected extra clause",
+            ),
+            (
+                quote!(
+                    struct Bad {
                         #[field(body, rows(maps, cells(bytes(), bytes(width = 32))))]
                         pairs: Vec<([u8; 32], [u8; 32])>,
                     }

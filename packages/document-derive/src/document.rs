@@ -137,9 +137,7 @@ fn map_width(cell: &Meta) -> syn::Result<usize> {
     let settings = bytes.parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated)?;
     let settings: Vec<_> = settings.iter().collect();
     let [Meta::NameValue(width)] = settings.as_slice() else {
-        let reason = if settings.is_empty() {
-            "document Maps cell requires width"
-        } else if settings.len() > 1 {
+        let reason = if settings.len() > 1 {
             "document Maps cell requires exactly one width"
         } else {
             "document Maps cell requires width"
@@ -174,11 +172,13 @@ fn rows_kind(list: &syn::MetaList) -> syn::Result<Kind> {
     let Some(Meta::List(cells)) = entries.get(1) else {
         return Err(syn::Error::new_spanned(list, "document rows require a cells clause"));
     };
-    if entries.len() != 2 {
-        return Err(syn::Error::new_spanned(
-            list,
-            "document rows require exactly one cells clause",
-        ));
+    if let Some(extra) = entries.get(2) {
+        let reason = if matches!(extra, Meta::List(list) if list.path.is_ident("cells")) {
+            "document rows require exactly one cells clause"
+        } else {
+            "document rows have an unexpected extra clause"
+        };
+        return Err(syn::Error::new_spanned(extra, reason));
     }
     if !cells.path.is_ident("cells") {
         return Err(syn::Error::new_spanned(cells, "document rows require cells"));
@@ -1976,8 +1976,11 @@ fn emit_map_constructor(context: &EnvelopeContext) -> TokenStream {
             /// # Errors
             /// Returns the first case, map-order or resource refusal.
             #[::pn_envelope::__private::tracing::instrument(name = "rule:observe:spans", fields(execution_owner = #owner, claim_owner = "PEERNETWORK", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::try_new")), ret)]
-            pub fn try_new(#case: #case_type, #entries: #ty, #limits: ::pn_envelope::__private::InstanceLimits)
+            pub fn try_new(case: #case_type, entries: #ty, limits: ::pn_envelope::__private::InstanceLimits)
                 -> ::core::result::Result<Self, ::pn_envelope::DeclaredConstructError> {
+                let #case = case;
+                let #entries = entries;
+                let #limits = limits;
                 #[cfg(all(debug_assertions, not(doc)))]
                 ::pn_envelope::__private::assert_envelope_evidence(&#wire::EVIDENCE_CELL, &#evidence_spec_binding);
                 if #case != #case_binding.case {
@@ -2407,8 +2410,10 @@ fn emit_map_reading(context: &EnvelopeContext) -> TokenStream {
             /// # Errors
             /// Returns the first canonical, header, map-shape, patch or resource refusal.
             #[::pn_envelope::__private::tracing::instrument(name = "rule:observe:spans", fields(execution_owner = #owner, claim_owner = "PEERNETWORK", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::read")), ret)]
-            pub fn read(#bytes: &[u8], #limits: ::pn_envelope::__private::InstanceLimits)
+            pub fn read(bytes: &[u8], limits: ::pn_envelope::__private::InstanceLimits)
                 -> ::core::result::Result<Self, ::pn_envelope::DeclaredReadError> {
+                let #bytes = bytes;
+                let #limits = limits;
                 #[cfg(all(debug_assertions, not(doc)))]
                 ::pn_envelope::__private::assert_envelope_evidence(&#wire::EVIDENCE_CELL, &#evidence_spec_binding);
                 let mut #stage = ::pn_envelope::__private::Stage::Prerequisites;

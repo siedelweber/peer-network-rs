@@ -250,6 +250,7 @@ fn common_membership_usage_holds() {
             .output()
             .expect("isolated membership child");
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
         return;
     }
     let capture = RefusalCapture {
