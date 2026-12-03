@@ -27,7 +27,7 @@ refinements = [
   { bite = 0, work = "Foundation before bite 1: observability, claims, pn-testkit, harness and performance gates" },
   { bite = 2, work = "Host storage slice and secret-preserving PostgreSQL integration; pn-wallet chain/RPC slice, host development edge, mocks and real-service suites" },
   { bite = 5, work = "Pinned burn samples, immutable ledger vintages and storage evidence" },
-  { bite = 8, work = "Host publication; pn-interchange transport mode; pn node/API and local control; pn-wallet spending/recovery; pn-client and both pn-command surfaces; faucet" },
+  { bite = 8, work = "Host publication; pn-interchange transport mode; pn node/API and local control; pn-wallet spending/recovery; pn-client and both pn-command surfaces; faucet of the earlier local development-chain design" },
   { bite = 9, work = "Independent package replay and client replay-input fetching without a live chain" },
   { bite = 10, work = "Optional node readout edge and raw service" },
   { bite = 11, work = "Complete supported integration corpus and evidence ledger" },
