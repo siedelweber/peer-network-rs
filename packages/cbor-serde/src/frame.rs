@@ -1,6 +1,6 @@
 //! Caller-owned scratch slots and completion accounting for the slice bridge.
 
-use crate::profile::{Error, ErrorKind, Limits};
+use crate::profile::{Error, ErrorKind, Limits, Profile};
 
 /// Opaque scratch for one compound or key span.
 #[derive(Clone, Copy, Debug)]
@@ -11,6 +11,8 @@ pub struct Frame {
     pub(crate) pending: bool,
     pub(crate) prior: Option<(usize, usize)>,
     pub(crate) key: Option<(usize, usize)>,
+    pub(crate) stream_profile: Option<Profile>,
+    pub(crate) stream_map: bool,
 }
 
 impl Frame {
@@ -24,6 +26,8 @@ impl Frame {
             pending: false,
             prior: None,
             key: None,
+            stream_profile: None,
+            stream_map: false,
         }
     }
 }

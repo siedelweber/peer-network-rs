@@ -28,6 +28,8 @@ mod reference;
 #[cfg(feature = "serde")]
 mod ser;
 #[cfg(feature = "serde")]
+mod stream;
+#[cfg(feature = "serde")]
 #[doc(hidden)]
 pub use count::LengthPlan;
 #[cfg(all(feature = "serde", feature = "alloc"))]
@@ -47,6 +49,9 @@ pub use reference::{Ref, RefValue};
 pub use ser::to_vec;
 #[cfg(feature = "serde")]
 pub use ser::{encoded_profiled_len, to_profiled_slice, to_slice};
+#[cfg(feature = "serde")]
+#[doc(hidden)]
+pub use stream::{ByteSink, StreamCompletion, StreamEncoder, StreamError, begin_profiled_stream};
 
 #[cfg(feature = "derive")]
 /// Generate immutable profile metadata beside serde's Serialize and Deserialize derives.
