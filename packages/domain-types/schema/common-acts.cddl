@@ -1,0 +1,17 @@
+; @pn-envelope 1
+; @pn-namespace "org.peer-network.test.epoch.acts"
+; @pn-version 0 0 0
+; @pn-instance-rule rule:identity:common-document-reading
+acts-document = {
+  0 => "org.peer-network.test.epoch.acts",
+  1 => [0, 0, uint],
+  2 => [* [act-hash, witnessed-act-hash]]
+}
+
+act-hash = word
+
+witnessed-act-hash = word
+
+patch = 0..18446744073709551615
+
+word = bstr .size 32

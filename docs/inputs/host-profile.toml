@@ -71,12 +71,12 @@ assurance = "semantic computational equality of the complete public KeyDoc; bind
 name = "act-witness"
 category = "allocation"
 namespace = "org.peer-network.test.act.witness"
-major = 1
+major = 0
 minor = 0
 allocator = "repository maintainers for the centralized test deployment"
 theory = "witnessed-act"
-status = "original witnessed-act assignment and SHA-256 name implemented with historical independent unsigned evidence; zero-stamped BLAKE3 replacement designed under rule:identity:named-document-selection and awaits its coordinated cut"
-owner = "lane/design"
+status = "zero-stamped BLAKE3 replacement implemented in pn-domain-types under rule:identity:named-document-selection; original assignment is historical; production allocation held"
+owner = "domain-types"
 
 [[rows]]
 name = "epoch"
@@ -86,8 +86,8 @@ major = 0
 minor = 0
 allocator = "repository maintainers for the centralized test deployment"
 theory = "epoch"
-status = "test theory designed; registry publication, confusable-name review and independent vectors pending"
-owner = "lane/design"
+status = "generated theory, unnamed representation and acts/frame association implemented in pn-domain-types; epoch name waits for the root consumer; external enablement held"
+owner = "domain-types"
 
 [[rows]]
 name = "epoch-acts"
@@ -97,8 +97,19 @@ major = 0
 minor = 0
 allocator = "repository maintainers for the centralized test deployment"
 theory = "acts-list"
-status = "test theory designed; registry publication, confusable-name review and independent vectors pending"
-owner = "lane/design"
+status = "generated theory, v2 name and ordered association implemented in pn-domain-types with the epoch reference consumer; external enablement held"
+owner = "domain-types"
+
+[[rows]]
+name = "epoch-frame"
+category = "allocation"
+namespace = "org.peer-network.test.epoch.frame"
+major = 0
+minor = 0
+allocator = "repository maintainers for the centralized test deployment"
+theory = "frame"
+status = "generated exact-amount map theory and v2 name implemented in pn-domain-types with the epoch reference consumer under def:identity:frame-document-replacement; required-domain and oracle checking held"
+owner = "domain-types"
 
 [[rows]]
 name = "epoch-root"

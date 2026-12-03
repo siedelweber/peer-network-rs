@@ -21,7 +21,6 @@ pub mod constants;
 /// Public burn disclosures and pure marker recognition, without snapshot derivation.
 /// (´def:burn:carriers´)
 pub mod burn;
-pub mod frame;
 pub mod live_markers;
 /// Pure successor marker payloads and judgement over supplied facts.
 /// (´[PEERNETWORK-amend:identity:marker-static-admission]´)

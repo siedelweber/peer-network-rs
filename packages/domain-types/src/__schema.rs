@@ -1,8 +1,8 @@
 //! Debug-only checked schemas and the held act/witness assignment.
 
 use pn_cddl_serde::syntax::{
-    Assign, Group, GroupChoice, GroupEntry, GroupEntryKind, MemberKey, MemberKeyKind, Name, Operation, Operator, Rule, RuleBody,
-    Type, Type1, Type2, Type2Kind, Value, ValueKind,
+    Assign, Group, GroupChoice, GroupEntry, GroupEntryKind, MemberKey, MemberKeyKind, Name, Occur, OccurKind, Operation,
+    Operator, Rule, RuleBody, Type, Type1, Type2, Type2Kind, Value, ValueKind,
 };
 use pn_cddl_serde::{
     Comment, CommentPosition, CommentValue, Schema, SchemaBuildError, SchemaBuilder, SchemaLimits, Span, write_schema,
@@ -78,6 +78,25 @@ fn member(key: Option<&str>, value: Type) -> GroupEntry {
         span: HERE,
     }
 }
+fn repeated_member(key: Option<Type1>, value: Type) -> GroupEntry {
+    GroupEntry {
+        occur: Some(Occur {
+            kind: OccurKind::Bounded { min: None, max: None },
+            span: HERE,
+        }),
+        kind: GroupEntryKind::Member {
+            key: key.map(|key| MemberKey {
+                kind: MemberKeyKind::Type {
+                    key: Box::new(key),
+                    cut: false,
+                },
+                span: HERE,
+            }),
+            value,
+        },
+        span: HERE,
+    }
+}
 fn group(entries: Vec<GroupEntry>) -> Group {
     Group {
         choices: vec![GroupChoice { entries, span: HERE }],
@@ -137,10 +156,7 @@ fn patch() -> Type {
     }
 }
 
-fn build(namespace: &str, root: &str, fields: &[&str]) -> Result<Schema, SchemaBuildError> {
-    let body = ty(Type2Kind::Array(group(
-        fields.iter().map(|field| member(None, typename(field))).collect(),
-    )));
+fn build_body(namespace: &str, root: &str, body: Type, fields: &[&str], rules: &[&str]) -> Result<Schema, SchemaBuildError> {
     let version = ty(Type2Kind::Array(group(vec![
         member(None, literal_number("0")),
         member(None, literal_number("0")),
@@ -172,7 +188,23 @@ fn build(namespace: &str, root: &str, fields: &[&str]) -> Result<Schema, SchemaB
             },
         })?;
     }
+    for label in rules {
+        builder.comment(Comment {
+            position: CommentPosition::BeforeRule(0),
+            value: CommentValue::Directive {
+                name: "@pn-instance-rule".to_owned(),
+                arguments: vec![(*label).to_owned()],
+            },
+        })?;
+    }
     builder.finish()
+}
+
+fn build(namespace: &str, root: &str, fields: &[&str]) -> Result<Schema, SchemaBuildError> {
+    let body = ty(Type2Kind::Array(group(
+        fields.iter().map(|field| member(None, typename(field))).collect(),
+    )));
+    build_body(namespace, root, body, fields, &[])
 }
 
 fn act_result() -> Result<Schema, SchemaBuildError> {
@@ -199,6 +231,40 @@ fn witness_result() -> Result<Schema, SchemaBuildError> {
 }
 fn key_result() -> Result<Schema, SchemaBuildError> {
     build("org.peer-network.test.key", "key-document", &["base-key", "blinder"])
+}
+fn acts_result() -> Result<Schema, SchemaBuildError> {
+    let pair = ty(Type2Kind::Array(group(vec![
+        member(None, typename("act-hash")),
+        member(None, typename("witnessed-act-hash")),
+    ])));
+    let body = ty(Type2Kind::Array(group(vec![repeated_member(None, pair)])));
+    build_body(
+        "org.peer-network.test.epoch.acts",
+        "acts-document",
+        body,
+        &["act-hash", "witnessed-act-hash"],
+        &["rule:identity:common-document-reading"],
+    )
+}
+fn frame_result() -> Result<Schema, SchemaBuildError> {
+    let key = atom(Type2Kind::Typename {
+        name: name("actor-name"),
+        args: None,
+    });
+    let body = ty(Type2Kind::Map(group(vec![repeated_member(
+        Some(key),
+        typename("gross-amount"),
+    )])));
+    build_body(
+        "org.peer-network.test.epoch.frame",
+        "frame-document",
+        body,
+        &["actor-name", "gross-amount"],
+        &[],
+    )
+}
+fn epoch_result() -> Result<Schema, SchemaBuildError> {
+    build("org.peer-network.test.epoch", "epoch-document", &["acts-hash", "frame-hash"])
 }
 
 /// Borrow the first family's checked act schema, after its fixed construction.
@@ -236,6 +302,39 @@ pub fn key_schema() -> Result<&'static Schema, pn_document::__private::SchemaEvi
     })
 }
 
+/// Borrow the fixed acts-list schema after its checked construction.
+/// # Errors
+/// Returns `Provider` when the fixed schema cannot be built.
+pub fn acts_schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+    static CELL: OnceLock<Result<Schema, SchemaBuildError>> = OnceLock::new();
+    CELL.get_or_init(acts_result).as_ref().map_err(|error| {
+        tracing::debug!(error = %error, "fixed acts schema refused");
+        pn_document::__private::SchemaEvidenceError::Provider
+    })
+}
+
+/// Borrow the fixed frame schema after its checked construction.
+/// # Errors
+/// Returns `Provider` when the fixed schema cannot be built.
+pub fn frame_schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+    static CELL: OnceLock<Result<Schema, SchemaBuildError>> = OnceLock::new();
+    CELL.get_or_init(frame_result).as_ref().map_err(|error| {
+        tracing::debug!(error = %error, "fixed frame schema refused");
+        pn_document::__private::SchemaEvidenceError::Provider
+    })
+}
+
+/// Borrow the fixed unnamed epoch schema after its checked construction.
+/// # Errors
+/// Returns `Provider` when the fixed schema cannot be built.
+pub fn epoch_schema() -> Result<&'static Schema, pn_document::__private::SchemaEvidenceError> {
+    static CELL: OnceLock<Result<Schema, SchemaBuildError>> = OnceLock::new();
+    CELL.get_or_init(epoch_result).as_ref().map_err(|error| {
+        tracing::debug!(error = %error, "fixed epoch schema refused");
+        pn_document::__private::SchemaEvidenceError::Provider
+    })
+}
+
 fn schema_text(schema: &Schema) -> Result<String, AssignmentEvidenceError> {
     let mut text = String::new();
     write_schema(schema, &mut text, LIMITS).map_err(|_| AssignmentEvidenceError::Unavailable)?;
@@ -250,6 +349,9 @@ pub(crate) fn held_assignment() -> Result<&'static Registry, AssignmentEvidenceE
             ("org.peer-network.test.act", act_schema()),
             ("org.peer-network.test.act.witness", witness_schema()),
             ("org.peer-network.test.key", key_schema()),
+            ("org.peer-network.test.epoch.acts", acts_schema()),
+            ("org.peer-network.test.epoch.frame", frame_schema()),
+            ("org.peer-network.test.epoch", epoch_schema()),
         ] {
             let schema = schema.map_err(|_| AssignmentEvidenceError::Unavailable)?;
             let source = schema_text(schema)?;

@@ -1,5 +1,5 @@
 // Generated from ci/observation-registry by ci/observe.py --write-operation-vocabulary.
-pub(super) const RECORDS_OPERATIONS: [&str; 103] = [
+pub(super) const RECORDS_OPERATIONS: [&str; 101] = [
     "assemble-boundary-inputs",
     "assess-marker",
     "authentication-disclosure",
@@ -58,9 +58,7 @@ pub(super) const RECORDS_OPERATIONS: [&str; 103] = [
     "digest-marker-policy",
     "first-marker",
     "following-marker",
-    "frame-from-entries",
     "frame-integer",
-    "frame-name-from-bytes",
     "gross-amount-from-be-bytes",
     "marker-payload-value",
     "marker-payload-version",

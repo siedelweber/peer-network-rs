@@ -1,0 +1,16 @@
+; @pn-envelope 1
+; @pn-namespace "org.peer-network.test.epoch.frame"
+; @pn-version 0 0 0
+frame-document = {
+  0 => "org.peer-network.test.epoch.frame",
+  1 => [0, 0, uint],
+  2 => {* actor-name => gross-amount}
+}
+
+actor-name = word
+
+gross-amount = word
+
+patch = 0..18446744073709551615
+
+word = bstr .size 32

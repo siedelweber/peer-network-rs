@@ -12,7 +12,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         depth: 32,
     };
     let mode = std::env::args().nth(1);
-    let rows: [(&str, Provider); 3] = [
+    let rows: [(&str, Provider); 6] = [
         (
             "packages/domain-types/schema/common-act.cddl",
             pn_domain_types::__schema::act_schema,
@@ -22,6 +22,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             pn_domain_types::__schema::witness_schema,
         ),
         ("packages/domain-types/schema/key.cddl", pn_domain_types::__schema::key_schema),
+        (
+            "packages/domain-types/schema/common-acts.cddl",
+            pn_domain_types::__schema::acts_schema,
+        ),
+        (
+            "packages/domain-types/schema/frame.cddl",
+            pn_domain_types::__schema::frame_schema,
+        ),
+        (
+            "packages/domain-types/schema/common-epoch.cddl",
+            pn_domain_types::__schema::epoch_schema,
+        ),
     ];
     for (path, provider) in rows {
         let schema = provider()?;

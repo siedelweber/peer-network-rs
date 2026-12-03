@@ -1,6 +1,6 @@
 //! Sealed domain documents and borrowed associations.
 //!
-//! The first family contains the act and witnessed-act Docs at its initial stamp.
+//! The initial family contains act, witnessed-act, acts-list, frame and unnamed epoch Docs at its experimental stamp.
 //!
 //! Role names cannot be exchanged by assignment:
 //! ```compile_fail
@@ -14,11 +14,17 @@
 #[doc(hidden)]
 pub mod __schema;
 mod act;
+mod acts;
+mod epoch;
+mod frame;
 mod key;
 mod observe;
 mod witness;
 
 pub use act::{ActDoc, ActDocV1, ActName, ActNamespace, ActRole};
+pub use acts::{Acts, ActsDoc, ActsDocV1, ActsName, ActsNamespace, ActsOpenError, ActsRole};
+pub use epoch::{Epoch, EpochDoc, EpochDocV1, EpochNamespace, EpochOpenError};
+pub use frame::{Frame, FrameDoc, FrameDocV1, FrameName, FrameNamespace, FrameRole, GrossAmount};
 pub use key::{Key, KeyDoc, KeyDocV1, KeyDocumentName, KeyNamespace, KeyRole};
 pub use pn_envelope::DeclaredReadError;
 pub use witness::{

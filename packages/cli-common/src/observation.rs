@@ -1650,6 +1650,13 @@ impl<S: Subscriber + for<'a> LookupSpan<'a>> Layer<S> for AccountingLayer {
                     Some("DOCUMENTS") => Some(OperationKind::Document),
                     Some("INTERCHANGE") => Some(OperationKind::Interchange),
                     Some("RECORDS") => Some(OperationKind::Records),
+                    Some("DOMAIN")
+                        if fields.0.get("operation").and_then(Value::as_str) == Some("gross-amount-from-be-bytes")
+                            && fields.0.get("source_item").and_then(Value::as_str)
+                                == Some("frame::GrossAmount::from_be_bytes") =>
+                    {
+                        Some(OperationKind::Records)
+                    }
                     Some("HOST") => Some(OperationKind::Host),
                     Some("WALLET") => Some(OperationKind::Wallet),
                     Some("GRAPH") => Some(OperationKind::Graph),

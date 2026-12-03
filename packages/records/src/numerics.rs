@@ -1,6 +1,5 @@
 //! Exact unit carriers and bounded rational arithmetic; no byte encoding.
 //! (´def:numerics:exact-carriers´)
-use crate::frame::GrossAmount;
 use nrz_cas::{
     Rational,
     limits::{Budget, Limits},
@@ -310,11 +309,11 @@ impl NumericContext {
         ),
         ret
     )]
-    pub fn frame_integer(&mut self, amount: GrossAmount) -> Result<Computed, NumericError> {
+    pub fn frame_integer(&mut self, amount: &[u8; 32]) -> Result<Computed, NumericError> {
         let result = (|| {
             let radix = Rational::from_ratio(256, 1, &mut self.budget)?;
             let mut value = Rational::zero();
-            for byte in amount.bytes() {
+            for byte in amount {
                 value = value.mul(&radix, &mut self.budget)?;
                 let digit = Rational::from_ratio(i64::from(*byte), 1, &mut self.budget)?;
                 value = value.add(&digit, &mut self.budget)?;
@@ -1405,7 +1404,6 @@ impl ReducedBurn {
 #[cfg(test)]
 mod tests {
     use super::{ComparisonLimits, ExactLimits, NumericContext, NumericError};
-    use crate::frame::GrossAmount;
 
     /// Claim: Frame integers retain independently specified unsigned totals with denominator one, and a measured resource boundary refuses rather than approximates.
     /// ´claim:identity:frame-document-exact-input´
@@ -1447,7 +1445,7 @@ mod tests {
         ];
         for (bytes, expected) in cases {
             let mut context = NumericContext::new(ExactLimits::default(), ComparisonLimits::new(0, 0)).unwrap();
-            let computed = context.frame_integer(GrossAmount::from_be_bytes(bytes)).unwrap();
+            let computed = context.frame_integer(&bytes).unwrap();
             assert_eq!(computed.exact(), expected);
             assert!(computed.exact.value.is_integer());
             let usage = context.budget.usage();
@@ -1461,10 +1459,7 @@ mod tests {
                 ComparisonLimits::new(0, 0),
             )
             .unwrap();
-            assert!(matches!(
-                below.frame_integer(GrossAmount::from_be_bytes(bytes)),
-                Err(NumericError::Backend(_))
-            ));
+            assert!(matches!(below.frame_integer(&bytes), Err(NumericError::Backend(_))));
             let mut equal = NumericContext::new(
                 ExactLimits {
                     arithmetic_steps: measured,
@@ -1473,14 +1468,8 @@ mod tests {
                 ComparisonLimits::new(0, 0),
             )
             .unwrap();
-            assert_eq!(
-                equal.frame_integer(GrossAmount::from_be_bytes(bytes)).unwrap().exact(),
-                expected
-            );
-            assert!(matches!(
-                equal.frame_integer(GrossAmount::from_be_bytes(bytes)),
-                Err(NumericError::Backend(_))
-            ));
+            assert_eq!(equal.frame_integer(&bytes).unwrap().exact(), expected);
+            assert!(matches!(equal.frame_integer(&bytes), Err(NumericError::Backend(_))));
         }
     }
 

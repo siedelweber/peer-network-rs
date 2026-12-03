@@ -2755,6 +2755,84 @@ fn host_owner_accounting() {
     }
 }
 
+/// Only the exact moved gross constructor keeps the existing RECORDS series.
+/// Each near miss changes one of the three matching fields, in both modes.
+/// ´test:unit:domain-gross-attribution´
+#[test]
+fn domain_gross_attribution() {
+    if !isolated_span_witness("observation::tests::domain_gross_attribution") {
+        return;
+    }
+    for trace in [false, true] {
+        for (owner, operation, source_item, expected) in [
+            ("DOMAIN", "gross-amount-from-be-bytes", "frame::GrossAmount::from_be_bytes", 1),
+            (
+                "DOMAIN",
+                "gross-amount-from-be-bytes-other",
+                "frame::GrossAmount::from_be_bytes",
+                0,
+            ),
+            (
+                "DOMAIN",
+                "gross-amount-from-be-bytes",
+                "frame::GrossAmount::from_be_bytes_other",
+                0,
+            ),
+            (
+                "ACTAUTH",
+                "gross-amount-from-be-bytes",
+                "frame::GrossAmount::from_be_bytes",
+                0,
+            ),
+        ] {
+            let (mut observation, _, capture) = fixture();
+            observation.full_trace = trace;
+            let subscriber = tracing_subscriber::registry().with(AccountingLayer(observation.clone(), None));
+            tracing::subscriber::with_default(subscriber, || {
+                let span = tracing::info_span!(
+                    "amend:identity:frame-document-design",
+                    execution_owner = owner,
+                    claim_owner = "PEERNETWORK",
+                    claim_label = "amend:identity:frame-document-design",
+                    operation = operation,
+                    source_item = source_item,
+                );
+                let _entered = span.enter();
+            });
+            drop(BootstrapGuard(Some(observation.clone())));
+            let rows = records(&observation, &capture);
+            let mut instruments =
+                rows.iter().find(|row| row["kind"] == "metric_summary").expect("summary")["metrics"]["instruments"].clone();
+            if let Some(path) = instruments["artifact"]["path"].as_str() {
+                let bytes = std::fs::read(content::root().expect("root").join(path)).expect("artifact");
+                instruments = serde_json::from_slice(&bytes).expect("instruments");
+            }
+            let count: u64 = instruments
+                .as_array()
+                .expect("series")
+                .iter()
+                .filter(|row| row["name"] == "records__peernetwork__sig__design__records__started_operations")
+                .map(|row| row["counter"].as_u64().expect("counter"))
+                .sum();
+            assert_eq!(
+                count, expected,
+                "trace={trace}, owner={owner}, operation={operation}, item={source_item}"
+            );
+            let work_count: u64 = instruments
+                .as_array()
+                .expect("series")
+                .iter()
+                .filter(|row| row["name"] == "records__peernetwork__sig__design__records__work_operations")
+                .map(|row| row["counter"].as_u64().expect("counter"))
+                .sum();
+            assert_eq!(
+                work_count, expected,
+                "unlabelled work: trace={trace}, owner={owner}, operation={operation}, item={source_item}"
+            );
+        }
+    }
+}
+
 /// Claim: Storage commit, rollback and query measurements use only HOST's finite declared series; unrelated owners and an undeclared storage name cannot acquire a series.
 /// ´claim:cli:storage-instruments-retain-bounded-owner-accounting´
 /// ´test:unit:storage-instrument-accounting´

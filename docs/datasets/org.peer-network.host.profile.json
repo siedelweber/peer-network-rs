@@ -75,12 +75,12 @@
     {
       "allocator": "repository maintainers for the centralized test deployment",
       "category": "allocation",
-      "major": 1,
+      "major": 0,
       "minor": 0,
       "name": "act-witness",
       "namespace": "org.peer-network.test.act.witness",
-      "owner": "lane/design",
-      "status": "original witnessed-act assignment and SHA-256 name implemented with historical independent unsigned evidence; zero-stamped BLAKE3 replacement designed under rule:identity:named-document-selection and awaits its coordinated cut",
+      "owner": "domain-types",
+      "status": "zero-stamped BLAKE3 replacement implemented in pn-domain-types under rule:identity:named-document-selection; original assignment is historical; production allocation held",
       "theory": "witnessed-act"
     },
     {
@@ -90,8 +90,8 @@
       "minor": 0,
       "name": "epoch",
       "namespace": "org.peer-network.test.epoch",
-      "owner": "lane/design",
-      "status": "test theory designed; registry publication, confusable-name review and independent vectors pending",
+      "owner": "domain-types",
+      "status": "generated theory, unnamed representation and acts/frame association implemented in pn-domain-types; epoch name waits for the root consumer; external enablement held",
       "theory": "epoch"
     },
     {
@@ -101,9 +101,20 @@
       "minor": 0,
       "name": "epoch-acts",
       "namespace": "org.peer-network.test.epoch.acts",
-      "owner": "lane/design",
-      "status": "test theory designed; registry publication, confusable-name review and independent vectors pending",
+      "owner": "domain-types",
+      "status": "generated theory, v2 name and ordered association implemented in pn-domain-types with the epoch reference consumer; external enablement held",
       "theory": "acts-list"
+    },
+    {
+      "allocator": "repository maintainers for the centralized test deployment",
+      "category": "allocation",
+      "major": 0,
+      "minor": 0,
+      "name": "epoch-frame",
+      "namespace": "org.peer-network.test.epoch.frame",
+      "owner": "domain-types",
+      "status": "generated exact-amount map theory and v2 name implemented in pn-domain-types with the epoch reference consumer under def:identity:frame-document-replacement; required-domain and oracle checking held",
+      "theory": "frame"
     },
     {
       "allocator": "repository maintainers for the centralized test deployment",

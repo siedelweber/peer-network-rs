@@ -1,8 +1,0 @@
-{
-  "section": "operations",
-  "value": {
-    "package": "pn-records",
-    "mode": "instrumented",
-    "operation": "frame-from-entries"
-  }
-}

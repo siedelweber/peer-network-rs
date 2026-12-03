@@ -1,0 +1,16 @@
+; @pn-envelope 1
+; @pn-namespace "org.peer-network.test.epoch"
+; @pn-version 0 0 0
+epoch-document = {
+  0 => "org.peer-network.test.epoch",
+  1 => [0, 0, uint],
+  2 => [acts-hash, frame-hash]
+}
+
+acts-hash = word
+
+frame-hash = word
+
+patch = 0..18446744073709551615
+
+word = bstr .size 32
