@@ -99,10 +99,10 @@
       "recovery": "Retain the request; any replacement must preserve the common spent-input intersection."
     },
     {
-      "action": "Reserve node quota and grant intent, then recover node and selected-wallet status for that request.",
+      "action": "In the earlier local development-chain design, reserve node quota and grant intent, then recover node and selected-wallet status for that request.",
       "category": "recovery",
       "name": "funding",
-      "recovery": "Retain the reservation during uncertainty; no second grant request."
+      "recovery": "In that earlier local design, retain the reservation during uncertainty; no second grant request."
     },
     {
       "action": "Durably retain this attempt's owned spent outputs before signing, after serialized all-attempt intersection admission.",
@@ -280,7 +280,7 @@
       "status": "planned; not served"
     },
     {
-      "action": "Reconcile the node grant and receiving-wallet transaction under the original funding intent.",
+      "action": "In that earlier local design, reconcile the node grant and receiving-wallet transaction under the original funding intent.",
       "category": "recovery",
       "name": "funded",
       "recovery": "This completes funding only, never burn settlement or act admission."

@@ -108,7 +108,7 @@ These rows describe the cited paper's subjects, not extra predicates of this con
 
 **Example (Declare, then intersect)** · `ex:lineage:declare-then-intersect` Declarations before or on that intersection enter its window; declaration alone does not activate a key. Decided.
 
-**Example (Change keys)** · `ex:lineage:change-keys` A new counted intersection closes a new window; the model retains exactly its declared digests. The independent reading compares recorded act keys with that set.
+**Example (Change keys)** · `ex:lineage:change-keys` A new counted intersection closes a new window; the model retains exactly its declared digests. The independent reading compares the supplied names of new acts with that set.
 
 **Example (Window with no declaration)** · `ex:lineage:window-with-no-declaration` An empty counted window gives an empty set; no supplied name passes Authority for that token until another counted window supplies it.
 
@@ -122,7 +122,7 @@ These rows describe the cited paper's subjects, not extra predicates of this con
 
 **Example (Several burns in one transaction)** · `ex:lineage:several-burns-in-one-transaction` Each output is a separate destruction; none duplicates another by sharing a transaction. Decided; ordinary validity and representation admission remain.
 
-**Example (Burn in marker transaction)** · `ex:lineage:burn-in-marker-transaction` Reflexive reach includes it, provided the Actor-intersection predicate holds. Reflexive interpretation applies at the first marker too; transaction construction remains design work.
+**Example (Burn in marker transaction)** · `ex:lineage:burn-in-marker-transaction` Reflexive reach includes it, provided the Actor-intersection predicate holds. Reflexive interpretation applies at the first marker too; in the designed successor, transaction construction belongs to the other repository, while our wallet owns key custody and signing.
 
 **Example (Old key valid last epoch, absent now)** · `ex:lineage:old-key-valid-last-epoch-absent-now` Oracle does not authorize it now; a cryptographically valid signature alone is not local admission. Decided.
 

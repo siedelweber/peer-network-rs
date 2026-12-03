@@ -96,8 +96,8 @@ recovery = "Retain the request; any replacement must preserve the common spent-i
 [[rows]]
 name = "funding"
 category = "recovery"
-action = "Reserve node quota and grant intent, then recover node and selected-wallet status for that request."
-recovery = "Retain the reservation during uncertainty; no second grant request."
+action = "In the earlier local development-chain design, reserve node quota and grant intent, then recover node and selected-wallet status for that request."
+recovery = "In that earlier local design, retain the reservation during uncertainty; no second grant request."
 
 [[rows]]
 name = "associated"
@@ -277,7 +277,7 @@ status = "planned; not served"
 [[rows]]
 name = "funded"
 category = "recovery"
-action = "Reconcile the node grant and receiving-wallet transaction under the original funding intent."
+action = "In that earlier local design, reconcile the node grant and receiving-wallet transaction under the original funding intent."
 recovery = "This completes funding only, never burn settlement or act admission."
 
 [[rows]]
