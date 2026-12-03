@@ -782,10 +782,10 @@
       "crate": "pn-records",
       "environment": "definition",
       "kind": "type",
-      "label": "def:comparator:imported-frame",
+      "label": "def:comparator:frame-gross-map",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Consume one amount family: the supplied nonnegative gross map on opaque Actor identities. Its common ordered codomain is the comparator frame and each Actor's amount is its fibre. Exogeneity, persistence, boundary stability and identity association are supplied frame premises, not an independent address operand."
+      "statement": "Read the gross map belonging to the typed epoch frame at its identified boundary; it is not an independent imported address operand."
     },
     {
       "chapter": "02 Comparator",
@@ -793,10 +793,10 @@
       "crate": "pn-records",
       "environment": "equation",
       "kind": "function",
-      "label": "eq:comparator:seam",
+      "label": "eq:comparator:frame-gross-fiber",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Read an Actor’s supplied frame gross amount at that Actor’s identity."
+      "statement": "Read the supplied gross amount g_b(a) at Actor a in the boundary frame."
     },
     {
       "chapter": "02 Comparator",
@@ -848,10 +848,10 @@
       "crate": "pn-records",
       "environment": "lemma",
       "kind": "invariant check",
-      "label": "lem:comparator:frame-stability",
+      "label": "lem:comparator:declared-gross-nondecrease",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Fixed boundary entries, monotone gross history and nonnegative opaque-Actor attribution imply nondecreasing sampled frame gross amounts across connected consumed boundaries."
+      "statement": "Derive declared gross nondecrease from outgoing-frame comparison and semantic seam equality under the stated history hypotheses, without proving the source primitive."
     },
     {
       "chapter": "02 Comparator",
@@ -1390,7 +1390,7 @@
       "label": "def:network:write",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Write the accepted ordered whole acts only after evaluating their complete set against the declared inputs; dependent blocks are computed from those inputs."
+      "statement": "Write the complete authoritative act sequence after its structural formation, dependency and complete-set admission checks under the supplied epoch inputs; counted-parent closure derives dependent sets, and authentication success is not a closure prerequisite."
     },
     {
       "chapter": "03 Network",
@@ -1423,7 +1423,7 @@
       "label": "def:network:admission-closure",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Classify closure operands by their read-sites; identifier and endpoint shape are class-syntactic, while formation also checks freshness and asserted parents against supplied history and the submission batch."
+      "statement": "Classify operands by read-site; check structural identifier and endpoint shape, accepted-identity freshness and asserted-parent conditions using supplied entering state and the complete selected set's resolved batches and derived layers, without authentication."
     },
     {
       "chapter": "03 Network",
@@ -1797,7 +1797,7 @@
       "label": "rem:graph:act-ownership-invariant",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Every projection retains its parent act’s identity, approval, payload commitment and accounting; no projection independently creates another approved act."
+      "statement": "The authored act owns identity, body, references, commitments and accounting. Edge projections inherit their parent act’s fields and have no independent authority; attached authentication material belongs to its separate assessment domain."
     },
     {
       "chapter": "04 Graph",
@@ -1874,7 +1874,7 @@
       "label": "def:graph:act-identifier",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Fix the numeric act nonce before approval and submission, unique per author and family. Static validation refuses duplicates in the selected batch or positives in the entering accepted-identity resolution; history compares that resolution at the seam. Optional nonce binding and non-author statements remain separate."
+      "statement": "Fix the numeric nonce before ordering and approval; it is used once per recorded author and family and has no ordering meaning. Author preparation checks accepted history and its declared batch; singleton defaults remove no selected-sequence or entering-history uniqueness check. Host placement and minted targets are excluded from the identifier."
     },
     {
       "chapter": "04 Graph",
@@ -2300,10 +2300,10 @@
       "crate": "none",
       "environment": "proposition",
       "kind": "none",
-      "label": "prop:graph:revision-head-order-invariance",
+      "label": "prop:graph:revision-head-placement-preserving-invariance",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "The canonical terminal revision head depends on asserted references and their counted relation under the accepted epoch partition, not a residual valid host linearization."
+      "statement": "Fixed structural acts, completion epochs and resolved batches give the same revision head under permutations preserving asserted-parent and declared-dependency placement."
     },
     {
       "chapter": "04 Graph",
@@ -2501,7 +2501,7 @@
       "label": "def:graph:act-incidence-causality",
       "label_source": "explicit",
       "material_class": "courtesy",
-      "statement": "The optional Lamport fold reads complete public incidence and causal parents in accepted order, updates incident frontiers and carries reader-local accumulators; private dependencies and unchecked stamps are not recurrence inputs."
+      "statement": "The optional public-only Lamport fold uses complete incidence and counted public parents at lower epoch-position keys, with reader-local accumulated frontiers. Private dependencies and unchecked stamps are not recurrence inputs."
     },
     {
       "chapter": "04 Graph",
@@ -2600,7 +2600,7 @@
       "label": "rem:graph:act-ordering-relations",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Public asserted parents feed counted ancestry; dependency evidence is separate; act nonces order neither intentions nor published acts."
+      "statement": "Check placement for every asserted parent, including those excluded from counted ancestry. Counted parents determine ancestry; declared dependencies have their separate placement check, and act nonces order neither intentions nor completed acts."
     },
     {
       "chapter": "04 Graph",
@@ -3909,7 +3909,7 @@
       "label": "def:graph:act-causal-parents",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Public asserted-parent references belong to the non-removable reference projection. They supply assertions, not the counted relation itself; def:graph:counted-parent-relation excludes placement-fault edges even though the accepted act remains charged. Honest batch formation checks history and causal layers."
+      "statement": "Public asserted parents remain non-removable references; counted ancestry uses resolved submission batches, finite layers and placement, and a rejected edge does not remove its accepted act."
     },
     {
       "chapter": "04 Graph",
@@ -3953,7 +3953,7 @@
       "label": "def:graph:public-protocol-reference",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Public protocol references remain available independently of optional content-opening holdings; an unavailable opening does not remove the structural reference."
+      "statement": "Public references remain available without content openings. Optional author-scoped submission-group metadata resolves grouping but asserts no parent, dependency or additional referenced object."
     },
     {
       "chapter": "04 Graph",
@@ -4030,7 +4030,7 @@
       "label": "rem:graph:authentication-realization-out-of-scope",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "The accepting epoch governs formation; no act selector overrides it. Epoch acceptance is oracle agreement, not an epoch signature; a host may make a separate non-author statement, without changing act approval."
+      "statement": "The accepting epoch governs structural formation; the specification prescribes no authentication realization. A separate attributable non-author statement and authority oracle assessment neither add act projections nor change closure."
     },
     {
       "chapter": "04 Graph",
@@ -4041,7 +4041,7 @@
       "label": "def:graph:author-commitment-preparation",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Prepare the seven projections of the act approval message before approval; the witness completes eight. Bind author-formed commitments in their exact association, with the genesis target satisfying its rule and no host field entering the act."
+      "statement": "Prepare the seven structural projections and author-formed commitments in exact association before the separate authenticated-formation procedure; no witness completes another closure projection and no host field enters the act."
     },
     {
       "chapter": "04 Graph",
@@ -4049,21 +4049,10 @@
       "crate": "pn-records",
       "environment": "definition",
       "kind": "type",
-      "label": "def:graph:verified-act",
+      "label": "def:graph:structurally-verified-act",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "A verified act is the complete structurally well-formed tuple with author-formed commitments and a valid approval of their exact association; no bare signing subject alone supplies the witness."
-    },
-    {
-      "chapter": "04 Graph",
-      "citable": true,
-      "crate": "pn-records",
-      "environment": "definition",
-      "kind": "invariant check",
-      "label": "def:graph:approval-witness",
-      "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "Record one author signature over the act approval message, excluding that witness and external objects; recorded-key signature validity does not establish Actor authority."
+      "statement": "Resolve the complete structural act, independently required commitment binding, body, public references, grouping and dependency conditions under the governing version; establish neither authentication success nor inclusion nor Actor authority."
     },
     {
       "chapter": "04 Graph",
@@ -4074,7 +4063,7 @@
       "label": "def:graph:ordering-fraud-proof",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "An authenticated complete dependency opening, approved act and declared order can establish absent or nonpreceding dependencies without rewriting the completed calculation."
+      "statement": "A complete independently authenticated dependency opening, the recorded act and declared order can establish absent or nonpreceding dependencies without rewriting the completed calculation; no particular authentication realization is prescribed."
     },
     {
       "chapter": "04 Graph",
@@ -4085,7 +4074,7 @@
       "label": "post:graph:ordering-accountability",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Ordering and authenticated dependency evidence can show a placement violation without rewriting completed records or consequences; optional stamp accountability is a separate courtesy."
+      "statement": "Ordering and independently authenticated dependency evidence can show a placement violation without rewriting completed records or consequences; authentication is not a closure prerequisite and optional stamp accountability is separate courtesy."
     },
     {
       "chapter": "04 Graph",
@@ -4093,87 +4082,65 @@
       "crate": "pn-records",
       "environment": "postulate",
       "kind": "policy",
-      "label": "post:graph:act-authentication-requirements",
+      "label": "post:graph:act-record-coherence",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Check recorded complete-act approval, approved-byte integrity, transparency, hyper-act unity, retained binding and opening-qualified ordering accountability; key authority is a separate oracle assessment."
+      "statement": "Check one coherent structural act, common-parent projections and accepted author/nonce/family uniqueness independently of authentication; history compares the accepted-identity resolution at the seam."
     },
     {
       "chapter": "04 Graph",
-      "citable": false,
+      "citable": true,
       "crate": "pn-records",
-      "environment": "item",
+      "environment": "networkcondition",
       "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-signature-verification",
+      "label": "cond:graph:authenticated-approval-verification",
       "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "Verify the signature under the supplied mapped key over the act approval message; this does not establish that key’s authority for the Actor."
+      "material_class": "courtesy",
+      "statement": "Under the stated arrangement, verify the claimed authentication of the complete act approval subject using interpreted material; failure defeats authentication, not closure."
     },
     {
       "chapter": "04 Graph",
-      "citable": false,
+      "citable": true,
       "crate": "pn-records",
-      "environment": "item",
+      "environment": "networkcondition",
       "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-approved-act-integrity",
+      "label": "cond:graph:authenticated-formation-integrity",
       "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "Detect substitution of any act projection after approval; no opaque annex is introduced and the approval binds the other projections in their exact association."
+      "material_class": "courtesy",
+      "statement": "The claimed authentication detects substitution of any act projection after approval."
     },
     {
       "chapter": "04 Graph",
-      "citable": false,
+      "citable": true,
       "crate": "pn-records",
-      "environment": "item",
+      "environment": "networkcondition",
       "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-transparency",
+      "label": "cond:graph:authenticated-formation-coverage",
       "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "Place the complete act, including both commitments, within its recorded approval; no host contribution is required."
+      "material_class": "courtesy",
+      "statement": "The claimed authentication covers every act-defining byte of the complete subject."
     },
     {
       "chapter": "04 Graph",
-      "citable": false,
+      "citable": true,
       "crate": "pn-records",
-      "environment": "item",
+      "environment": "networkcondition",
       "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-approval",
+      "label": "cond:graph:authenticated-formation-approval",
       "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "Only a completion-ready act covered by a well-formed recorded approval is eligible for the authoritative sequence."
+      "material_class": "courtesy",
+      "statement": "Honest authenticated formation submits only its exactly approved complete act through that procedure; a published record remains structurally evaluated."
     },
     {
       "chapter": "04 Graph",
-      "citable": false,
+      "citable": true,
       "crate": "pn-records",
-      "environment": "item",
+      "environment": "networkcondition",
       "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-unity",
+      "label": "cond:graph:authenticated-formation-binding",
       "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "Require both hyper-edge projections to resolve to the same approved parent act."
-    },
-    {
-      "chapter": "04 Graph",
-      "citable": false,
-      "crate": "pn-records",
-      "environment": "item",
-      "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-projection-binding",
-      "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "Retain opening-independent binding of the approved act."
-    },
-    {
-      "chapter": "04 Graph",
-      "citable": false,
-      "crate": "pn-records",
-      "environment": "item",
-      "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-ordering",
-      "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "Where dependency compliance is claimed, retain public evidence that can establish a violation without changing completed history."
+      "material_class": "courtesy",
+      "statement": "Loss of an opening cannot rebind the approved act under its claimed authentication; independent commitment binding retains its own structural requirements."
     },
     {
       "chapter": "04 Graph",
@@ -4192,10 +4159,10 @@
       "crate": "pn-graph",
       "environment": "remark",
       "kind": "invariant check",
-      "label": "rem:graph:title-order-irrelevance",
+      "label": "rem:graph:branch-counted-parent-inputs",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Settlement references and cited-state eligibility use counted ancestry and asserted-parent causal topological layers. Residual order does not choose a branch or delete a completed child."
+      "statement": "Compute the branch from counted parents over fixed acts, completion epochs and resolved batches; incidental traversal order cannot substitute for eligibility."
     },
     {
       "chapter": "04 Graph",
@@ -4217,7 +4184,7 @@
       "label": "rem:graph:settlement-clause-structure",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Separate membership and binding, cited-state party authorization, buyer/seller challenge evidence and causal well-formedness; challenge evidence does not veto structural completion."
+      "statement": "Separate structural membership and binding, recorded parties and spent state, buyer/seller challenge evidence and counted-parent well-formedness; external authority is not tested and challenges do not veto structural completion."
     },
     {
       "chapter": "04 Graph",
@@ -4228,7 +4195,7 @@
       "label": "def:graph:title-certificate",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Compute the shared branch graph, terminal Actors and pending/attached epoch-stamped challenges from sufficient supplied state and acts; a named path and epoch select a reading, and an optional displayed copy remains optional."
+      "statement": "Compute all completed branches, terminal Actors and pending or attached challenges from sufficient structural state, acts, completion epochs, authoritative placement, resolved batches and counted references. A timeline and epoch select a reading; a displayed certificate copy is optional."
     },
     {
       "chapter": "04 Graph",
@@ -4247,10 +4214,10 @@
       "crate": "pn-graph",
       "environment": "theorem",
       "kind": "invariant check",
-      "label": "thm:graph:settlement-order-freeness",
+      "label": "thm:graph:settlement-placement-preserving-invariance",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Permitted processing order leaves the same completed branches and challenge unions keyed by Accept and cancellation identities; dates are attached replay evidence."
+      "statement": "For fixed structural acts, completion epochs and resolved batches, preserve settlement under orders satisfying both required placement relations."
     },
     {
       "chapter": "04 Graph",
@@ -6007,10 +5974,10 @@
       "crate": "pn-epoch",
       "environment": "postulate",
       "kind": "policy",
-      "label": "post:epoch:standing-epoch-set-determinism",
+      "label": "post:epoch:standing-placement-preserving-invariance",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Compile standing from the fixed accepted set and structural branch event result; ordinary stance withdrawal nets, while settlement challenges do not reverse persistent outward events."
+      "statement": "Standing is unchanged for fixed structural acts, completion epochs and batches under placement-preserving orders; unrestricted set permutations are not claimed."
     },
     {
       "chapter": "6 Epoch",
@@ -6692,7 +6659,7 @@
       "label": "prop:epoch:net-stance-properties",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Commutative sum-then-clip makes compilation invariant under dependency-compliant permutations of the accepted epoch set and preserves parameter ranges and existing ceilings. Mixed-sign and coherent-hostile stances fail the positive-coordinate person-vouch gate regardless of raw parity; near-zero net stance is routing-inert. Every revision increments the author’s count and dilutes the commitment rate; immutable records remain while their ongoing effect changes."
+      "statement": "Sum then clip authored parameter pairs and preserve ranges and ceilings; compilation invariance fixes structural acts, completion epochs and batches and preserves both placement relations. Mixed signs and coherent hostility do not become positive person-vouch input; revisions retain their full counts."
     },
     {
       "chapter": "6 Epoch",
@@ -8669,21 +8636,21 @@
       "crate": "none",
       "environment": "subsection",
       "kind": "none",
-      "label": "subsec:transport:frame-commitment",
+      "label": "subsec:transport:frame-input-reading",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Track frame commitment as a separately addressable subsection."
+      "statement": "Track frame input reading as a separately addressable subsection."
     },
     {
       "chapter": "8 Transport",
       "citable": true,
       "crate": "pn-records",
-      "environment": "definition",
+      "environment": "remark",
       "kind": "type",
-      "label": "def:transport:frame-commitment",
+      "label": "rem:transport:frame-input-reading",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "The supplied frame gross amount is a nonnegative amount attributed to an Actor. Costliness and irrecoverability are explicit input assumptions; transport consumes that amount under its boundary and history hypotheses."
+      "statement": "Read the frame's exact amounts and association at the boundary without treating them as source authentication or prescribing a transport commitment."
     },
     {
       "chapter": "8 Transport",
@@ -13204,7 +13171,7 @@
       "label": "subsec:verification:act-ownership",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Check act-owned identity, payload, approval and accounting across projections; optional logical-time checks and external key authority remain separate."
+      "statement": "Check that payload, dependencies, causal references, debit, count, stamp and time belong to the authored act, while projections own incidence and role. Identity-coordinate agreement is structural; authentication of that coordinate is separate."
     },
     {
       "chapter": "F Verification",
@@ -13278,10 +13245,10 @@
       "crate": "pn-verification",
       "environment": "labelled fixture paragraph",
       "kind": "fixture",
-      "label": "ver:ownership:one-approval",
+      "label": "ver:ownership:complete-act-approval",
       "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "Reject altered projections against the single approval witness."
+      "material_class": "courtesy",
+      "statement": "One complete-act approval covers the exact whole structural association, including a hyper-act's co-projections; test the selected authentication arrangement without making it a closure requirement."
     },
     {
       "chapter": "F Verification",
@@ -13391,7 +13358,7 @@
       "label": "ver:membership:invitation-netting",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Compare Invitation cancellation in the next epoch and in the same epoch under both dependency-compliant orders: the author’s bundle nets to zero, fails positivity and weighs home at coefficient zero. Check later positive re-establishment, unaffected independent authors and De-invite making no outward allocation and leaving its author’s Invitation bundle untouched, with one debit, one count increment and coefficient-one self-retention; every act remains in counts and debits."
+      "statement": "Compare co-epoch and later Invitation cancellation under both placement conditions for fixed structural acts and resolved batches. Zero net stance weighs home, positive restoration and independent authors remain distinct, De-invite weighs self, and every act retains one debit and count."
     },
     {
       "chapter": "F Verification",
@@ -13446,7 +13413,7 @@
       "label": "ver:revision:chain-ordered-head",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Inventory causal-chain terminal head selection and exclusion of chainless updates."
+      "statement": "Check a same-author declared-group chain and its derived layers, singleton separation, siblings and common-ancestor incumbency; malformed or excluded counted references cannot be repaired by mere earlier placement."
     },
     {
       "chapter": "F Verification",
@@ -13938,10 +13905,10 @@
       "crate": "pn-verification",
       "environment": "labelled fixture paragraph",
       "kind": "fixture",
-      "label": "ver:standing:epoch-permutation-invariance",
+      "label": "ver:standing:placement-preserving-permutations",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Compare standing under all tested dependency-compliant orderings."
+      "statement": "Compare standing only after fixing structural acts, completion epochs and batches and preserving asserted-parent and declared-dependency placement."
     },
     {
       "chapter": "F Verification",
@@ -14895,10 +14862,10 @@
       "crate": "pn-verification",
       "environment": "labelled fixture paragraph",
       "kind": "fixture",
-      "label": "ver:boundary:write-policy-invariance",
+      "label": "ver:boundary:candidate-submission-invariance",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Hold written-state measurements fixed when unwritten selection policy changes."
+      "statement": "Changing unpublished candidate submissions without changing the completed structural record changes no completed calculation."
     },
     {
       "chapter": "F Verification",
@@ -14986,7 +14953,7 @@
       "label": "subsec:verification:authored-act-fixtures",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Exercise unsigned author preparation, complete-act approval, atomicity, authoritative order and opening-qualified ordering-fraud proofs."
+      "statement": "Separate structural act admission, authenticated formation conduct, atomicity, authoritative order and ordering fraud proof; each fixture’s pass or failure is in its stated domain, and neither approval nor host assertion establishes external Actor authority or epoch acceptance."
     },
     {
       "chapter": "F Verification",
@@ -14996,8 +14963,8 @@
       "kind": "fixture",
       "label": "ver:handshake:approved-act-integrity",
       "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "Detect replacement of bytes covered by the complete-act approval; unsigned preparation is not a separate signature boundary."
+      "material_class": "courtesy",
+      "statement": "Under the chosen authentication arrangement, detect replacement of the approved complete-act subject; unsigned preparation is not a separate authentication boundary."
     },
     {
       "chapter": "F Verification",
@@ -15018,8 +14985,8 @@
       "kind": "fixture",
       "label": "ver:handshake:approval",
       "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "Reject missing, altered or transplanted actor approvals."
+      "material_class": "courtesy",
+      "statement": "Check claimed authenticated formation over the complete subject using its interpreted material; preserve the distinction from structural closure."
     },
     {
       "chapter": "F Verification",
@@ -15027,10 +14994,10 @@
       "crate": "pn-verification",
       "environment": "labelled fixture paragraph",
       "kind": "fixture",
-      "label": "ver:handshake:author-authority",
+      "label": "ver:handshake:authentication-closure-independence",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Check signature validity under the recorded key independently of the separate authority oracle; a valid signature can coexist with an adverse or unavailable authority result."
+      "statement": "Hold structural closure operands fixed while varying authentication through valid, invalid and unavailable forms; closure consequences stay fixed while separate authentication or oracle outcomes may differ."
     },
     {
       "chapter": "F Verification",
@@ -16607,7 +16574,7 @@
       "label": "case:necessity:payload-isolation-joint-commitment",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Refuse committing structure and payload jointly: structural authentication must remain possible when the separable payload opening is unavailable; binding and concealment rest on the declared cryptographic premise."
+      "statement": "Independent structural interpretation and binding remain possible after the removable payload opening is unavailable; an authentication arrangement does not merge the separable commitments."
     },
     {
       "chapter": "H Necessity",
@@ -16617,8 +16584,8 @@
       "kind": "invariant check",
       "label": "subsec:necessity:complete-act-approval",
       "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "Approval of the act approval message binds the seven pre-approval projections in exact association; unsigned preparation or an unrelated signature does not replace it."
+      "material_class": "courtesy",
+      "statement": "Within claimed authenticated formation, bind the exact seven-projection approval subject; approving only preparation or unrelated material does not establish that claim. This is courtesy, not closure necessity."
     },
     {
       "chapter": "H Necessity",
@@ -16628,8 +16595,8 @@
       "kind": "invariant check",
       "label": "case:necessity:complete-act-approval-no-approval",
       "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "Without approval of the act approval message, its identifier, author, family, body, references or commitments can be substituted without the author operation over that association; unsigned preparation is no approval."
+      "material_class": "courtesy",
+      "statement": "Omitting complete-act approval defeats claimed authenticated formation, without deleting the published structural act or changing its closure consequences."
     },
     {
       "chapter": "H Necessity",
@@ -16673,7 +16640,7 @@
       "label": "case:necessity:authoritative-order-local-linearization",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Refused simplification under ``subsec:necessity:authoritative-order``: Keep one published authoritative total act order; refuse publishing only the accepted set and letting readers linearize locally, which makes raw maturities, projected times and path eligibility diverge. Standing remains set-based on its evaluated-state inputs rather than using that residual order."
+      "statement": "Retain one authoritative order rather than letting readers locally linearize an accepted set. Standing invariance requires fixed structural acts, completion epochs, resolved batches and both placement conditions; raw readings and optional logical time keep their own order dependence."
     },
     {
       "chapter": "H Necessity",
@@ -16926,7 +16893,7 @@
       "label": "post:deployment:public-object-replay",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Replay public objects and complete accepted branch evidence under their record premise; a terminal selection cannot discard an unhonoured branch from replay inputs."
+      "statement": "Replay every completed branch from complete structural acts, authoritative orders and completion epochs, resolving declared submission batches, causal layers and counted references. A terminal selection discards no unhonoured branch."
     },
     {
       "chapter": "7 Sorting",
@@ -17135,7 +17102,7 @@
       "label": "cond:deployment:wall-calibration",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Consume the numeraire, policy-floor schedule, exact structural floor and defining object, margin, controller formula, initialization, reduced constants and arithmetic/comparison rules. Refine or reject an unresolved binding-floor proposal before acceptance. Keep proposal and delivered wall distinct through floor, deadband and step cap, and charge the writing-epoch vintage. A changed structural floor changes an input, not an epoch output."
+      "statement": "Consume the exact numeraire, policy-floor schedule, structural floor and defining object, margin, controller formula, initialization, reduced constants and comparison rules. For complete history, governing rules identify initialization independently of the proposed first entering state; missing initialization cannot establish a root. Keep floor, deadband, cap, delivered wall and writing-price vintage distinct."
     },
     {
       "chapter": "6 Epoch",
@@ -17168,7 +17135,7 @@
       "label": "cond:deployment:canonical-encoding",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Realizations exchanging or co-verifying the same epoch objects settle their shared binding encoding and exact interpretations; the paper prescribes no common codec. Equal semantic results do not make distinct bytes interchangeable under an existing approval signature or document-set commitment."
+      "statement": "A supplied public binding construction resolves the epoch document set with unambiguous semantic interpretation. Participating realizations settle their shared encoding and interpretation; no universal codec is prescribed, and equal semantic results do not make bytes interchangeable under an existing commitment."
     },
     {
       "chapter": "03 Network",
@@ -17894,7 +17861,7 @@
       "label": "cond:graph:act-incidence-causality-completed-predecessors",
       "label_source": "explicit",
       "material_class": "courtesy",
-      "statement": "Only completed public causal parents at lower accepted-order keys contribute to the optional time recurrence; missing or misplaced parents remain separately reportable placement faults."
+      "statement": "Only counted completed public parents at lower keys contribute to optional logical time; same-epoch cross-batch references contribute nothing, even when placed earlier. All asserted-parent placements remain separately checked."
     },
     {
       "chapter": "04 Graph",
@@ -18026,7 +17993,7 @@
       "label": "ver:boundary:act-time-recomputation",
       "label_source": "explicit",
       "material_class": "courtesy",
-      "statement": "For the optional history reading, recompute time from public incidence and causal parents without private dependency openings; the declared seven-act sample gives eta time two."
+      "statement": "Recompute optional logical time from public incidence and counted parents, with declared author/group metadata, singleton defaults and no private dependency openings. The seven-act input discriminator and same-epoch cross-batch cases are part of the issued fixture."
     },
     {
       "chapter": "02 Comparator",
@@ -18136,7 +18103,7 @@
       "label": "lem:epoch:tentative-fold-agreement",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Accepted candidates yield the same tentative and final shared branch certificate from the same sufficient state, membership and causal epoch partition."
+      "statement": "Accepted candidates and completed replay agree on the shared branch graph and certificate when structural acts, orders, epochs and resolved batches coincide; the tentative fold derives its layers before placement."
     },
     {
       "chapter": "6 Epoch",
@@ -18312,7 +18279,7 @@
       "label": "def:graph:author-authority-oracle",
       "label_source": "explicit",
       "material_class": "oracle",
-      "statement": "Declared public oracle rules determine the Actor-to-key relation, applicable authority history and assessment moment. Different placements identify different oracles; replay agreement fixes one oracle and its public inputs."
+      "statement": "Declared public oracle rules determine the authorization relation, applicable authority history and assessment moment for the complete structural act, recorded Actor and interpreted authentication instance. No authentication mechanism is prescribed and no assessment changes closure."
     },
     {
       "chapter": "04 Graph",
@@ -18323,7 +18290,7 @@
       "label": "def:graph:authority-history-inputs",
       "label_source": "explicit",
       "material_class": "oracle",
-      "statement": "Read the accepted act's recorded author and signing key, the oracle's declared rules and the public history those rules select, including evidence locating the assessment moment. Signature-to-key lookup is a verification operand, not an authorization verdict."
+      "statement": "Resolve the complete act and recorded Actor, the interpreted authentication material, the declared authority rules and applicable public history locating the assessment moment; this identifies an oracle subject and supplies no closure operand."
     },
     {
       "chapter": "04 Graph",
@@ -19013,10 +18980,10 @@
       "crate": "pn-host",
       "environment": "remark",
       "kind": "policy",
-      "label": "rem:verification:author-authority-oracle-witness",
+      "label": "rem:verification:author-authority-oracle-replay-cases",
       "label_source": "explicit",
       "material_class": "oracle",
-      "statement": "Check recorded-key signature validity separately from authority replay under one declared rule set, history and assessment placement; absent rules or unlocatable moment prevents a positive result, and no authority assessment changes completed calculation consequences."
+      "statement": "Fix the declared authority oracle, interpreted authentication subject, rules and applicable public history for replay; missing prerequisites give no positive assessment and no authority result changes completed calculations."
     },
     {
       "chapter": "Appendix I — Deployment",
@@ -19126,7 +19093,7 @@
       "label": "def:network:static-commitment-set",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "The set consists exactly of the operands needed by public static validation and calculation, including complete acts, approvals and signature-to-key verification lookup. External authority declarations, authority-rules versions, warrantors and proof objects are operands of neither closure; co-carried conduct data add no read-site."
+      "statement": "Resolve exactly the static calculation operands, cumulative entering state, structural acts and independently required commitments, boundary frames and comparison support. Resolve batches and layers from public references; authentication material, its interpretation and authority declarations are neither static nor history closure operands. Initial-boundary inputs resolve independently."
     },
     {
       "chapter": "03 Network",
@@ -19148,7 +19115,7 @@
       "label": "post:epoch:declared-history-consistency",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Compare consecutive computed and supplied state boundaries, including accepted-identity resolution, schedules and immutable accounting coordinates. Selected-triple collisions against entering resolution fail static validation; complete-history consistency additionally requires a nonempty run from the empty boundary."
+      "statement": "Compare consecutive computed and supplied semantic boundaries, accounting extension, ordinals and led schedules. Complete history additionally starts at independently identified initialization; missing initialization is not an unequal-state verdict."
     },
     {
       "chapter": "Appendix I — Deployment",
@@ -19258,7 +19225,7 @@
       "label": "def:epoch:tentative-branch-fold",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Compute the candidate branch certificate from the complete candidate set before recipient resolution; a rejected set publishes none of it."
+      "statement": "Resolve batches and derive layers over the complete candidate union, then apply parent placement and structural completion before recipient resolution; its accepted counterpart agrees on those same structural inputs."
     },
     {
       "chapter": "04 Graph",
@@ -19269,7 +19236,7 @@
       "label": "def:graph:act-projections",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "The complete act has eight projections; the author forms the two commitments and the witness authenticates their exact association through the act approval message. Public references include asserted parents and protocol references; private and optional nonce openings travel separately."
+      "statement": "The structural act has seven projections: identifier, recorded author, family, body, public references and two independently required commitments. References resolve grouping or singleton absence; authentication and private openings are separate, and no carried layer is required."
     },
     {
       "chapter": "04 Graph",
@@ -19291,7 +19258,7 @@
       "label": "def:graph:counted-parent-relation",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "An asserted parent counts only if it completes before its child, in an earlier epoch or an earlier asserted-parent causal topological layer. Placement faults and cross-batch forward citations contribute no counted edge, even after later completion; accepted acts remain charged."
+      "statement": "Count an asserted parent only when it completes before the child under the placement rules: an earlier epoch, or the same epoch and same resolved batch with an earlier finite causal layer. A fault leaves the act charged and contributes no counted edge, including after later completion."
     },
     {
       "chapter": "04 Graph",
@@ -19324,18 +19291,18 @@
       "label": "def:graph:settlement-structure",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Recognize complete, well-bound and authorized handshake structure with its cited state and causal order; cancellation annotates rather than prevents completion, and only the first correct Ratify completes each Accept handshake."
+      "statement": "Match recorded parties, cited unspent states and counted ancestry without external authority. For each Accept choose the least completion epoch of a structurally eligible Ratify, then the byte-least eligible Ratify there; an earlier ineligible Ratify blocks nothing."
     },
     {
       "chapter": "04 Graph",
-      "citable": false,
+      "citable": true,
       "crate": "pn-graph",
-      "environment": "item",
+      "environment": "networkcondition",
       "kind": "invariant check",
-      "label": "itm:graph:act-authentication-requirements-identity-uniqueness",
+      "label": "cond:graph:accepted-act-identity-uniqueness",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Static validation refuses a duplicate selected author/act-nonce/family triple or one positive in entering accepted-identity resolution; history checks that resolution against computed predecessor output. No tie-break, replay/conflict attribution or key authority follows from uniqueness; the stricter local slot restriction remains separate."
+      "statement": "Refuse duplicate author/nonce/family triples within the epoch or against entering accepted identities; history compares the computed extension. Nonces may repeat across families and no collision tie-break supplies a winner."
     },
     {
       "chapter": "04 Graph",
@@ -19343,10 +19310,10 @@
       "crate": "pn-graph",
       "environment": "item",
       "kind": "function",
-      "label": "itm:graph:settlement-structure-authorization",
+      "label": "itm:graph:settlement-structure-recorded-parties-and-spent-state",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Derive buyer from Bid and seller from the terminal Actor of Accept’s cited state; check the parties and reversed targets against those facts."
+      "statement": "Match the recorded seller and buyer to the cited title state, consume only an unspent eligible state and preserve the structural completion rules; this establishes no external Actor authority or exclusive sale right."
     },
     {
       "chapter": "04 Graph",
@@ -19401,7 +19368,7 @@
       "label": "itm:graph:settlement-structure-well-formedness",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Require one completed-genesis or completing-Ratify spent-state anchor on the Item and causal well-formedness. A missing, plural or unfinished anchor prevents structural completion; earlier or causally preceding co-epoch completion can supply it, but later completion does not repair that occurrence."
+      "statement": "Require one completed-genesis or completing-Ratify spent-state anchor on the Item and counted-parent well-formedness. Earlier-epoch references and same-epoch references within one resolved batch at earlier derived layers may count; absent, plural, unfinished or excluded anchors prevent completion."
     },
     {
       "chapter": "04 Graph",
@@ -19412,7 +19379,7 @@
       "label": "lem:graph:act-projection-necessity",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Each of the eight projections supplies an operand without which its named public static validation or fold is partial; this is semantic membership, not a serialized member count."
+      "statement": "Each of the seven projections supplies a required structural reader's operand; this semantic necessity prescribes no serialized member count or authentication material."
     },
     {
       "chapter": "Appendix I — Deployment",
@@ -19467,7 +19434,7 @@
       "label": "thm:graph:epoch-branch-fold",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "The accepted set and causal epoch partition determine the shared branch graph and computed certificate, preserving all completed children. Pending matches attach by Accept/cancellation identities; writing dates are derived evidence, not state keys."
+      "statement": "Complete structural acts, authoritative orders and completion epochs determine the shared branch graph, pending challenges, persistent events and recipients, including declared groups or singleton defaults and derived layers. Preserve all completed children; no first-seen traversal tie-break replaces structural eligibility."
     },
     {
       "chapter": "F Verification",
@@ -19478,7 +19445,7 @@
       "label": "ver:settlement:branch-conflicts",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Check that competing completed transfers create distinct retained sibling branches, not conflict consumption or a sole winner."
+      "statement": "Retain sibling completed transfers and causally referenced descendants across appropriate completion epochs; counted-parent and placement checks apply to every settlement reference, and no global winner consumes another branch."
     },
     {
       "chapter": "F Verification",
@@ -19497,10 +19464,10 @@
       "crate": "pn-act-authentication",
       "environment": "definition",
       "kind": "schema",
-      "label": "def:graph:act-approval-message",
+      "label": "def:graph:act-approval-subject",
       "label_source": "explicit",
-      "material_class": "closure",
-      "statement": "The realization’s unambiguous encoding covers identifier, author, family, structural body, public references and both commitments in exact association, excluding the witness and external objects; fixed cryptographic framing adds no variable annex."
+      "material_class": "courtesy",
+      "statement": "Under a chosen authentication arrangement, identify the unambiguous seven-projection complete structural act subject, including its public references and any declared submission group, but excluding authentication material, external objects, completion epoch, authoritative position, logical time, final-set membership and computed standing or title."
     },
     {
       "chapter": "04 Graph",
@@ -19533,7 +19500,7 @@
       "label": "def:graph:non-author-act-statement",
       "label_source": "explicit",
       "material_class": "closure",
-      "statement": "Another party’s signed statement about an act is a separate non-act object, distinct from approval. A separate author commitment binds only its selected auxiliary bytes, not necessarily that object’s whole encoding; neither assurance supplies a missing act projection."
+      "statement": "Another party’s attributable statement about an act is a separate non-act object and need not use signatures; a chosen authentication realization keeps its own rules. A separate optional author commitment binds its selected auxiliary bytes, not necessarily that object’s whole encoding."
     },
     {
       "chapter": "Appendix I — Deployment",
@@ -19600,6 +19567,259 @@
       "label_source": "explicit",
       "material_class": "closure",
       "statement": "Return the static-status sequence together with the history verdict; success requires a nonempty all-valid sequence and consistent history in its claimed mode."
+    },
+    {
+      "chapter": "02 Comparator",
+      "citable": true,
+      "crate": "none",
+      "environment": "definition",
+      "kind": "type",
+      "label": "def:comparator:epoch-frame",
+      "label_source": "explicit",
+      "material_class": "closure",
+      "statement": "The frame at identified boundary b associates the required opaque Actor domain with one common ordered nonnegative amount type and its gross map; inactive required Actors remain in the domain, and the association carries no source warrant."
+    },
+    {
+      "chapter": "04 Graph",
+      "citable": true,
+      "crate": "none",
+      "environment": "definition",
+      "kind": "type",
+      "label": "def:graph:batch-causal-layers",
+      "label_source": "explicit",
+      "material_class": "closure",
+      "statement": "Within each resolved batch in the complete epoch set, repeatedly remove all acts with no remaining asserted predecessor; cycles and their blocked descendants have no finite layer. Derive before placement and without dependency openings."
+    },
+    {
+      "chapter": "04 Graph",
+      "citable": true,
+      "crate": "none",
+      "environment": "definition",
+      "kind": "type",
+      "label": "def:graph:declared-submission-batch",
+      "label_source": "explicit",
+      "material_class": "closure",
+      "statement": "Resolve a group declaration to an author-qualified batch, or absence to a disjoint act-identifier singleton; conflicting or uninterpretable declarations are not absence, and grouping is not a dependency edge."
+    },
+    {
+      "chapter": "04 Graph",
+      "citable": true,
+      "crate": "none",
+      "environment": "definition",
+      "kind": "type",
+      "label": "def:graph:epoch-authentication-weld",
+      "label_source": "explicit",
+      "material_class": "oracle",
+      "statement": "Associate an epoch and each complete structural act with its recorded Actor and interpreted authentication instance; this identifies the oracle assessment subject, not a closure operand or prescribed serialization."
+    },
+    {
+      "chapter": "03 Network",
+      "citable": true,
+      "crate": "none",
+      "environment": "definition",
+      "kind": "type",
+      "label": "def:network:oracle-reading-supply",
+      "label_source": "explicit",
+      "material_class": "oracle",
+      "statement": "An oracle reading supplies an identified ordered epoch history, frames at identified boundaries and the authentication associated with accepted acts under its declared rules; closure selects none of these by its predicates."
+    },
+    {
+      "chapter": "03 Network",
+      "citable": true,
+      "crate": "none",
+      "environment": "definition",
+      "kind": "type",
+      "label": "def:network:oracle-reading-witness",
+      "label_source": "explicit",
+      "material_class": "courtesy",
+      "statement": "An optional publisher-attributed witness identifies a particular oracle reading and selected result without replacing its operands or establishing external truth."
+    },
+    {
+      "chapter": "04 Graph",
+      "citable": true,
+      "crate": "none",
+      "environment": "lemma",
+      "kind": "policy",
+      "label": "lem:graph:authentication-weld-input-necessity",
+      "label_source": "explicit",
+      "material_class": "oracle",
+      "statement": "The complete act association, recorded Actor and interpreted authentication material are necessary to identify the assessed authentication instance; no particular record layout follows."
+    },
+    {
+      "chapter": "02 Comparator",
+      "citable": false,
+      "crate": "none",
+      "environment": "postulate",
+      "kind": "policy",
+      "label": "post:comparator:frame-oracle-locking",
+      "label_source": "explicit",
+      "material_class": "oracle",
+      "statement": "The frame identifies boundary, Actor coordinates and attributed magnitudes for the separate source comparison; its association establishes neither source truth nor authority."
+    },
+    {
+      "chapter": "02 Comparator",
+      "citable": false,
+      "crate": "none",
+      "environment": "postulate",
+      "kind": "policy",
+      "label": "post:comparator:frame-sufficiency-and-restraint",
+      "label_source": "explicit",
+      "material_class": "closure",
+      "statement": "The frame supplies all frame information read by closure; convenient surplus neither becomes an operand nor changes a verdict."
+    },
+    {
+      "chapter": "04 Graph",
+      "citable": false,
+      "crate": "none",
+      "environment": "postulate",
+      "kind": "policy",
+      "label": "post:graph:authenticated-formation-conduct",
+      "label_source": "explicit",
+      "material_class": "courtesy",
+      "statement": "A realization claiming authenticated formation checks its exact offered association under its stated arrangement; failed authentication defeats that conduct claim, not the completed structural calculation."
+    },
+    {
+      "chapter": "04 Graph",
+      "citable": false,
+      "crate": "none",
+      "environment": "postulate",
+      "kind": "policy",
+      "label": "post:graph:authentication-locking-and-restraint",
+      "label_source": "explicit",
+      "material_class": "oracle",
+      "statement": "With the oracle and its inputs fixed, the weld fixes the assessed association; changing epoch, act, Actor or interpreted authentication instance changes the subject. Unclaimed surplus has no evaluation authority."
+    },
+    {
+      "chapter": "03 Network",
+      "citable": false,
+      "crate": "none",
+      "environment": "postulate",
+      "kind": "policy",
+      "label": "post:network:join-rule-grounding",
+      "label_source": "explicit",
+      "material_class": "closure",
+      "statement": "A join predicate names the history property preserved, its declared operands and the failure when relaxed; it establishes no outside referent and imposes no extra record form."
+    },
+    {
+      "chapter": "03 Network",
+      "citable": false,
+      "crate": "none",
+      "environment": "postulate",
+      "kind": "policy",
+      "label": "post:network:oracle-reading-auditability-and-restraint",
+      "label_source": "explicit",
+      "material_class": "courtesy",
+      "statement": "Audit an optional reading witness against its identified subject without letting surplus witness data change closure or oracle evaluation."
+    },
+    {
+      "chapter": "02 Comparator",
+      "citable": false,
+      "crate": "none",
+      "environment": "property",
+      "kind": "policy",
+      "label": "pty:comparator:declared-gross-nondecrease",
+      "label_source": "explicit",
+      "material_class": "closure",
+      "statement": "Persistent Actor gross readings do not decrease along a connected declared history under the named closure hypotheses; this is a property of supplied readings, not source truth."
+    },
+    {
+      "chapter": "6 Epoch",
+      "citable": false,
+      "crate": "none",
+      "environment": "property",
+      "kind": "policy",
+      "label": "pty:epoch:accepted-accounting-extension",
+      "label_source": "explicit",
+      "material_class": "closure",
+      "statement": "The completed accepted identity and accounting state extends its entering state by exactly the selected complete acts, preserving prior accepted entries."
+    },
+    {
+      "chapter": "6 Epoch",
+      "citable": false,
+      "crate": "none",
+      "environment": "property",
+      "kind": "policy",
+      "label": "pty:epoch:common-completed-boundary",
+      "label_source": "explicit",
+      "material_class": "closure",
+      "statement": "All selected complete acts of an epoch use that same completed evaluation boundary, without intermediate block states."
+    },
+    {
+      "chapter": "6 Epoch",
+      "citable": false,
+      "crate": "none",
+      "environment": "property",
+      "kind": "policy",
+      "label": "pty:epoch:declared-ordinal-succession",
+      "label_source": "explicit",
+      "material_class": "closure",
+      "statement": "Consecutive completed epochs have ordinals differing by one, determined by their own static sets rather than positions in the declared run."
+    },
+    {
+      "chapter": "6 Epoch",
+      "citable": false,
+      "crate": "none",
+      "environment": "property",
+      "kind": "policy",
+      "label": "pty:epoch:declared-state-continuity",
+      "label_source": "explicit",
+      "material_class": "closure",
+      "statement": "The successor's entering semantic state equals the predecessor's computed outgoing state at their shared declared boundary."
+    },
+    {
+      "chapter": "6 Epoch",
+      "citable": false,
+      "crate": "none",
+      "environment": "property",
+      "kind": "policy",
+      "label": "pty:epoch:identified-initial-state",
+      "label_source": "explicit",
+      "material_class": "closure",
+      "statement": "Complete history begins at an initialization independently identified by governing rules and the first static input set; missing initialization establishes no complete-history result."
+    },
+    {
+      "chapter": "6 Epoch",
+      "citable": false,
+      "crate": "none",
+      "environment": "property",
+      "kind": "policy",
+      "label": "pty:epoch:led-schedule-continuity",
+      "label_source": "explicit",
+      "material_class": "closure",
+      "statement": "The successor's in-force schedule matches the predecessor's computed led schedule with its specified one-boundary lead."
+    },
+    {
+      "chapter": "F Verification",
+      "citable": true,
+      "crate": "none",
+      "environment": "remark",
+      "kind": "policy",
+      "label": "rem:verification:oracle-reading-witness-audit",
+      "label_source": "explicit",
+      "material_class": "courtesy",
+      "statement": "Keep an optional witness audit separate from the underlying oracle assessment and from closure."
+    },
+    {
+      "chapter": "F Verification",
+      "citable": true,
+      "crate": "pn-verification",
+      "environment": "labelled fixture paragraph",
+      "kind": "fixture",
+      "label": "ver:boundary:declared-history-consistency",
+      "label_source": "explicit",
+      "material_class": "closure",
+      "statement": "Check state equality, accounting extension, ordinal succession, schedule continuity and independently identified initialization on declared histories; distinguish missing initialization from unequal initialization."
+    },
+    {
+      "chapter": "F Verification",
+      "citable": true,
+      "crate": "pn-verification",
+      "environment": "labelled fixture paragraph",
+      "kind": "fixture",
+      "label": "ver:handshake:authenticated-commitment-association",
+      "label_source": "explicit",
+      "material_class": "courtesy",
+      "statement": "The selected authentication realization binds the complete act's two independently constructed commitments in their exact association; changed associations cannot inherit approval."
     }
   ]
 }

@@ -106,7 +106,7 @@
       "topic": "Registration genesis"
     },
     {
-      "ambiguity": "Order-sensitive standing prose coexists with epoch-set determinism and permutation-invariance claims. (subsec:deployment:epoch-calculation-input-agreement) (rem:graph:host-ordering-discretion) (post:epoch:standing-epoch-set-determinism) (ver:standing:epoch-permutation-invariance)",
+      "ambiguity": "Order-sensitive standing prose coexists with epoch-set determinism and permutation-invariance claims. (subsec:deployment:epoch-calculation-input-agreement) (rem:graph:host-ordering-discretion) (post:epoch:standing-placement-preserving-invariance) (ver:standing:placement-preserving-permutations)",
       "class": "DEFECT",
       "conformance": [
         "realizes{``subsec:deployment:epoch-calculation-input-agreement``; The correction concerns deterministic standing for fixed accepted membership and inputs, not distributed convergence.}"
@@ -115,7 +115,7 @@
       "instruction": "Order-free standing folds are safe. Narrow your provisional “acceptance and recognition” wording: retain authoritative order for formation, but title/conflict recognition uses the specified epoch fold rather than intra-epoch latest-record order.",
       "reading": "Study judgment: Retain authoritative act order for acceptance and recognition while proposing order-free standing folds; do not claim the conflicting prose has been resolved.",
       "section": "Q10 — Order and standing",
-      "status": "**Status: corrected.** Authoritative grouping and counted causal precedence determine formation and structural completion; no residual host ordering chooses between branches. For a fixed complete accepted set and its grouping, the shared branch graph and persistent recipient inputs are deterministic under the specification (`def:foundation:specification`) ``thm:graph:epoch-branch-fold`` and ``post:epoch:standing-epoch-set-determinism``. The single-owner implementation remains only until preview:actepoch:title-cuts.",
+      "status": "**Status: corrected.** Authoritative grouping and counted causal precedence determine formation and structural completion; no residual host ordering chooses between branches. For fixed complete structural acts, completion epochs and resolved author-qualified submission batches, authoritative permutations satisfying both asserted-parent and declared-dependency placement preserve the shared branch graph and persistent recipient inputs under the specification (`def:foundation:specification`) ``thm:graph:epoch-branch-fold`` and ``post:epoch:standing-placement-preserving-invariance``. The single-owner implementation remains only until preview:actepoch:title-cuts.",
       "topic": "Order and standing"
     },
     {

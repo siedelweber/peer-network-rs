@@ -366,7 +366,6 @@ MATERIAL_EXCEPTIONS = {
     'rem:network:optional-host-conduct': 'courtesy',
     'rem:nodes:optional-bid-reputation': 'courtesy',
     'rem:nodes:optional-conduct-readouts': 'courtesy',
-    'rem:verification:author-authority-oracle-witness': 'oracle',
     'sec:introduction': 'courtesy',
     'subsec:comparator:burn-primitive': 'oracle',
     'subsec:deployment:calibration-declarations': 'courtesy',

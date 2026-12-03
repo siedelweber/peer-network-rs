@@ -18,17 +18,17 @@
     },
     {
       "category": "chapter",
-      "count": 125,
+      "count": 129,
       "name": "02 Comparator"
     },
     {
       "category": "chapter",
-      "count": 77,
+      "count": 81,
       "name": "03 Network"
     },
     {
       "category": "chapter",
-      "count": 292,
+      "count": 295,
       "name": "04 Graph"
     },
     {
@@ -38,7 +38,7 @@
     },
     {
       "category": "chapter",
-      "count": 251,
+      "count": 257,
       "name": "6 Epoch"
     },
     {
@@ -88,7 +88,7 @@
     },
     {
       "category": "chapter",
-      "count": 234,
+      "count": 237,
       "name": "F Verification"
     },
     {
@@ -144,7 +144,7 @@
     },
     {
       "category": "totals",
-      "count": 1781,
+      "count": 1801,
       "name": "inventory"
     },
     {
@@ -154,7 +154,7 @@
     },
     {
       "category": "labels",
-      "count": 1747,
+      "count": 1767,
       "name": "explicit"
     },
     {

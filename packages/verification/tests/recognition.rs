@@ -26,7 +26,7 @@ fn node(namespace: &str, name: &str) -> PublicReference {
     }
 }
 
-/// Claim: The seven fully carried acts in the local time declaration match all 31 declared result fields against an independent literal boundary table, retaining two parent-placement faults, one dependency violation and one stamp mismatch without changing any declared placement or stamp. Reversing presentation preserves the evidence.
+/// Claim: The seven fully carried acts in the local time declaration match all 31 declared result fields against an independent literal boundary table, retaining two parent-placement faults, one dependency violation and one stamp mismatch without changing any declared placement or stamp. Reversing presentation preserves the evidence. This is historical evidence for the carried local fixture in its form before submission groups; it establishes neither submission-batch semantics nor the paper's public-only act-time recurrence.
 /// ´claim:verification:carried-time-replay-matches-carried-fixture´
 /// ´test:integration:carried-time-fixture´
 #[test]

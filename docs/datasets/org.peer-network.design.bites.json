@@ -44,12 +44,12 @@
     {
       "dependency": "Study judgment: requires records/census; produces the title inputs consumed by epoch recipient resolution. No terminal membership or revision-policy engine.",
       "labels": [
-        "def:graph:verified-act",
+        "def:graph:structurally-verified-act",
         "post:epoch:settlement-standing-title-coupling",
         "ver:standing:title-coupling"
       ],
       "ordinal": 4,
-      "records": "Study judgment: verified complete acts, settlement recognition and title outputs; formation and title fixture record (def:graph:verified-act) (post:epoch:settlement-standing-title-coupling) (ver:standing:title-coupling).",
+      "records": "Study judgment: verified complete acts, settlement recognition and title outputs; formation and title fixture record (def:graph:structurally-verified-act) (post:epoch:settlement-standing-title-coupling) (ver:standing:title-coupling).",
       "slice": "pn-graph: complete-act structural folds and title"
     },
     {
@@ -57,10 +57,10 @@
       "labels": [
         "eq:epoch:computed-residual-balance",
         "def:epoch:standing-recipient-resolution",
-        "ver:standing:epoch-permutation-invariance"
+        "ver:standing:placement-preserving-permutations"
       ],
       "ordinal": 5,
-      "records": "Study judgment: final balances/counts/vintages, recipient resolutions, fold cells, coefficients, base allocation and emission; ledger, conservation and order-invariance fixture records (eq:epoch:computed-residual-balance) (def:epoch:standing-recipient-resolution) (ver:standing:epoch-permutation-invariance).",
+      "records": "Study judgment: final balances/counts/vintages, recipient resolutions, fold cells, coefficients, base allocation and emission; ledger, conservation and order-invariance fixture records (eq:epoch:computed-residual-balance) (def:epoch:standing-recipient-resolution) (ver:standing:placement-preserving-permutations).",
       "slice": "pn-epoch: final ledger and standing compiler"
     },
     {

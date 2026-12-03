@@ -25,7 +25,7 @@
       "responsibility": "Shared pure act profile, canonical commitment recipes and supplied-opening comparison; no host or authentication dependency",
       "surfaces": [
         "def:graph:author-commitment-preparation",
-        "def:graph:verified-act",
+        "def:graph:structurally-verified-act",
         "def:graph:ordering-fraud-proof"
       ]
     },

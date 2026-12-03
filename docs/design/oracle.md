@@ -6,7 +6,7 @@ Was the oracle read correctly in the values this epoch commits to? This reading 
 
 For every act new to the catalogue, the reading receives a supplied candidate set of opaque 32-byte declaration names. Let P denote the conjunction of the four comparisons below. A missing candidate set leaves the request incomplete, and P has no value for it; an empty supplied set fails Authority. Our composition owes the singleton preparation under (`rule:identity:witness-key-binding`); the reading executes no key-document derivation or digest recipe. Without new acts Authority holds vacuously.
 
-The four comparisons below take the forms of their operands as given. Document well-formedness, completeness and calculation, signature verification, the frame's domain and catalogue truth are closure checks, neither required nor implied here.
+The four comparisons below take the forms of their operands as given. Required structural document interpretation, completeness and calculation, the frame’s required domain and supplied catalogue consistency belong to closure, not to these comparisons. Signature verification belongs to this deployment’s separate authentication realization; neither its success nor external catalogue truth is established by closure or implied here.
 
 Write that predicate as P(G, K, E, c); the commitment is valid under this reading exactly when P holds. It needs only entry i's mappings and the next word, selected as above, not the rest of V. A proposed word is not a carried entry, and a false comparison changes neither V nor the status of another epoch.
 

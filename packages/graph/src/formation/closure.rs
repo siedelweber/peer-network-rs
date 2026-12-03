@@ -282,7 +282,7 @@ mod tests {
         assert!(validate_formation(&second, &history, &approval).is_ok());
     }
 
-    /// A concrete approval-only consumer reconstructs complete successor acts.
+    /// A concrete approval-only consumer reconstructs complete acts under the historical local contract, not authentication-free successor closure.
     /// ´claim:formation:closure-only-consumer´
     /// ´test:unit:closure-only-consumer´
     #[test]

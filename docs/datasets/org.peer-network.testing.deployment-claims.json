@@ -1329,10 +1329,10 @@
       "classification": "split",
       "evidence_status": "scope-only",
       "excluded": "a producer enclosure’s soundness before independent evaluation and unavailable evaluation.",
-      "included": "Completeness and binding of the static commitment set, required support form and recorded complete-act approval checks; no prior epoch, marker, host seal, declared authority case or redundant output copy is required.",
+      "included": "Completeness and binding of the static commitment set, required support form and structural act association, independently of authentication success or availability; no prior epoch, marker, host seal, declared authority case or redundant output copy is required.",
       "kind": "statement",
       "name": "def:deployment:published-epoch-replay-floor",
-      "reason": "The supplied static commitment set determines completeness, support binding and complete-act approval checks separately from Actor authority. A producer’s enclosure assertion does not establish its soundness, and unavailable evaluation remains inconclusive.",
+      "reason": "The supplied static commitment set determines structural completeness, support binding and calculation independently of authentication and Actor authority. A producer’s enclosure assertion does not establish its soundness, and unavailable evaluation remains inconclusive.",
       "witness_route": "rec:testing:deployment-replay-route"
     },
     {
@@ -1489,7 +1489,7 @@
       "classification": "split",
       "evidence_status": "scope-only",
       "excluded": "Truth, completeness, consensus validity and availability of external history and its selection; no closure predicate or declaration-carriage duty follows.",
-      "included": "Deterministic consistency of complete supplied history, rules, recorded keys and conditional comparison results, without establishing the external history or the Actor authority it asserts.",
+      "included": "Deterministic consistency of complete supplied history, rules, the complete structural act and its recorded Actor, and the interpreted authentication material and conditional comparison results, without establishing external history or the Actor authority asserted.",
       "kind": "statement",
       "name": "def:graph:author-authority-oracle",
       "reason": "The separate oracle can be evaluated conditionally on independently supplied complete inputs; the host retains its mandatory admission condition by consuming the epoch-window result, without a second authority account and without making authority part of the completed calculation.",
@@ -1499,7 +1499,7 @@
       "classification": "split",
       "evidence_status": "scope-only",
       "excluded": "Truth, completeness, consensus validity and availability of external history and its selection; no closure predicate or declaration-carriage duty follows.",
-      "included": "Deterministic consistency of complete supplied history, rules, recorded keys and conditional comparison results, without establishing the external history or the Actor authority it asserts.",
+      "included": "Deterministic consistency of complete supplied history, rules, the complete structural act and its recorded Actor, and the interpreted authentication material and conditional comparison results, without establishing external history or the Actor authority asserted.",
       "kind": "statement",
       "name": "def:graph:authority-history-inputs",
       "reason": "The separate oracle can be evaluated conditionally on independently supplied complete inputs; the host retains its mandatory admission condition by consuming the epoch-window result, without a second authority account and without making authority part of the completed calculation.",
@@ -1509,7 +1509,7 @@
       "classification": "split",
       "evidence_status": "scope-only",
       "excluded": "Truth, completeness, consensus validity and availability of external history and its selection; no closure predicate or declaration-carriage duty follows.",
-      "included": "Deterministic consistency of complete supplied history, rules, recorded keys and conditional comparison results, without establishing the external history or the Actor authority it asserts.",
+      "included": "Deterministic consistency of complete supplied history, rules, the complete structural act and its recorded Actor, and the interpreted authentication material and conditional comparison results, without establishing external history or the Actor authority asserted.",
       "kind": "statement",
       "name": "post:graph:public-author-authority-replay",
       "reason": "The separate oracle can be evaluated conditionally on independently supplied complete inputs; the host retains its mandatory admission condition by consuming the epoch-window result, without a second authority account and without making authority part of the completed calculation.",
@@ -1574,6 +1574,226 @@
       "name": "rem:deployment:computed-copy-accountability",
       "reason": "Optional computed copies assert a result only when supplied; this courtesy imposes no publication or monitoring duty.",
       "witness_route": ""
+    },
+    {
+      "classification": "split",
+      "evidence_status": "scope-only",
+      "excluded": "Historical compliance of a formation procedure, private generation and custody, universal cryptographic security and external Actor authority.",
+      "included": "For complete supplied public values under the chosen arrangement, compare the complete act subject, the claimed authentication and independently required commitment associations.",
+      "kind": "statement",
+      "name": "cond:graph:authenticated-approval-verification",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "split",
+      "evidence_status": "scope-only",
+      "excluded": "Historical compliance of a formation procedure, private generation and custody, universal cryptographic security and external Actor authority.",
+      "included": "For complete supplied public values under the chosen arrangement, compare the complete act subject, the claimed authentication and independently required commitment associations.",
+      "kind": "statement",
+      "name": "cond:graph:authenticated-formation-integrity",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "split",
+      "evidence_status": "scope-only",
+      "excluded": "Historical compliance of a formation procedure, private generation and custody, universal cryptographic security and external Actor authority.",
+      "included": "For complete supplied public values under the chosen arrangement, compare the complete act subject, the claimed authentication and independently required commitment associations.",
+      "kind": "statement",
+      "name": "cond:graph:authenticated-formation-coverage",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "split",
+      "evidence_status": "scope-only",
+      "excluded": "Historical compliance of a formation procedure, private generation and custody, universal cryptographic security and external Actor authority.",
+      "included": "For complete supplied public values under the chosen arrangement, compare the complete act subject, the claimed authentication and independently required commitment associations.",
+      "kind": "statement",
+      "name": "cond:graph:authenticated-formation-approval",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "split",
+      "evidence_status": "scope-only",
+      "excluded": "Historical compliance of a formation procedure, private generation and custody, universal cryptographic security and external Actor authority.",
+      "included": "For complete supplied public values under the chosen arrangement, compare the complete act subject, the claimed authentication and independently required commitment associations.",
+      "kind": "statement",
+      "name": "cond:graph:authenticated-formation-binding",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "claimed",
+      "evidence_status": "scope-only",
+      "excluded": "",
+      "included": "For complete supplied inputs under an explicitly chosen authentication arrangement, check the exact association and the finite predicate described by this verification case; no execution is claimed here.",
+      "kind": "statement",
+      "name": "ver:ownership:complete-act-approval",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "claimed",
+      "evidence_status": "scope-only",
+      "excluded": "",
+      "included": "For complete supplied inputs under an explicitly chosen authentication arrangement, check the exact association and the finite predicate described by this verification case; no execution is claimed here.",
+      "kind": "statement",
+      "name": "ver:handshake:approved-act-integrity",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "claimed",
+      "evidence_status": "scope-only",
+      "excluded": "",
+      "included": "For complete supplied inputs under an explicitly chosen authentication arrangement, check the exact association and the finite predicate described by this verification case; no execution is claimed here.",
+      "kind": "statement",
+      "name": "ver:handshake:approval",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "non-obligation",
+      "evidence_status": "scope-only",
+      "excluded": "",
+      "included": "",
+      "kind": "statement",
+      "name": "subsec:necessity:complete-act-approval",
+      "reason": "This explanatory statement locates the subject or a conditional example; it creates no separate service or execution claim.",
+      "witness_route": ""
+    },
+    {
+      "classification": "non-obligation",
+      "evidence_status": "scope-only",
+      "excluded": "",
+      "included": "",
+      "kind": "statement",
+      "name": "case:necessity:complete-act-approval-no-approval",
+      "reason": "This explanatory statement locates the subject or a conditional example; it creates no separate service or execution claim.",
+      "witness_route": ""
+    },
+    {
+      "classification": "split",
+      "evidence_status": "scope-only",
+      "excluded": "Truth, completeness and availability of external history, successful authority and any acquisition or oracle-selection warrant.",
+      "included": "For complete supplied public values, compare the exact epoch, structural act, recorded Actor and interpreted authentication subject identified by this statement, without establishing an outside referent.",
+      "kind": "statement",
+      "name": "rem:verification:author-authority-oracle-replay-cases",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "non-obligation",
+      "evidence_status": "scope-only",
+      "excluded": "",
+      "included": "",
+      "kind": "statement",
+      "name": "def:graph:act-approval-subject",
+      "reason": "This explanatory statement locates the subject or a conditional example; it creates no separate service or execution claim.",
+      "witness_route": ""
+    },
+    {
+      "classification": "split",
+      "evidence_status": "scope-only",
+      "excluded": "Truth, completeness and availability of external history, successful authority and any acquisition or oracle-selection warrant.",
+      "included": "For complete supplied public values, compare the exact epoch, structural act, recorded Actor and interpreted authentication subject identified by this statement, without establishing an outside referent.",
+      "kind": "statement",
+      "name": "def:graph:epoch-authentication-weld",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "split",
+      "evidence_status": "scope-only",
+      "excluded": "Truth, completeness and availability of the external histories and supplied readings, successful Actor authority, and any acquisition or selection warrant; closure satisfaction selects none of these supplies, and their association establishes no common assessment mechanism or replacement closure check.",
+      "included": "For complete supplied public inputs, identify the exact ordered history of epochs, the frame at each identified boundary and the authentication associated with each accepted act, each under its own declared oracle rules; history fixes the epochs and order, frame supply fixes attributed magnitudes, and authentication identifies the act-to-Actor assessment subject without supplying a calculation operand.",
+      "kind": "statement",
+      "name": "def:network:oracle-reading-supply",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "not-claimed",
+      "evidence_status": "scope-only",
+      "excluded": "The optional oracle-reading-witness standard, including its attribution, carriage and audit undertaking, is not adopted by this cut.",
+      "included": "",
+      "kind": "statement",
+      "name": "def:network:oracle-reading-witness",
+      "reason": "Adding the inventory identity does not adopt this optional courtesy standard.",
+      "witness_route": ""
+    },
+    {
+      "classification": "split",
+      "evidence_status": "scope-only",
+      "excluded": "Truth, completeness and availability of external history, successful authority and any acquisition or oracle-selection warrant.",
+      "included": "For complete supplied public values, compare the exact epoch, structural act, recorded Actor and interpreted authentication subject identified by this statement, without establishing an outside referent.",
+      "kind": "statement",
+      "name": "lem:graph:authentication-weld-input-necessity",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "split",
+      "evidence_status": "scope-only",
+      "excluded": "Truth, completeness and availability of the external source history, and any warrant for that source or its selection; the frame association supplies no source warrant, and unclaimed realization surplus confers no authority over closure or oracle evaluation.",
+      "included": "For complete supplied values under identified oracle rules and public source history, compare the frame association’s identified boundary, Actor attribution and magnitudes with the declared source oracle’s reading; the comparison concerns this boundary-bound frame, not another satisfying assignment.",
+      "kind": "statement",
+      "name": "post:comparator:frame-oracle-locking",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "split",
+      "evidence_status": "scope-only",
+      "excluded": "Historical compliance of a formation procedure, private generation and custody, universal cryptographic security and external Actor authority.",
+      "included": "For complete supplied public values under the chosen arrangement, compare the complete act subject, the claimed authentication and independently required commitment associations.",
+      "kind": "statement",
+      "name": "post:graph:authenticated-formation-conduct",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "split",
+      "evidence_status": "scope-only",
+      "excluded": "Truth, completeness and availability of external history, successful authority and any acquisition or oracle-selection warrant.",
+      "included": "For complete supplied public values, compare the exact epoch, structural act, recorded Actor and interpreted authentication subject identified by this statement, without establishing an outside referent.",
+      "kind": "statement",
+      "name": "post:graph:authentication-locking-and-restraint",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
+    },
+    {
+      "classification": "not-claimed",
+      "evidence_status": "scope-only",
+      "excluded": "The optional oracle-reading-witness standard, including its attribution, carriage and audit undertaking, is not adopted by this cut.",
+      "included": "",
+      "kind": "statement",
+      "name": "post:network:oracle-reading-auditability-and-restraint",
+      "reason": "Adding the inventory identity does not adopt this optional courtesy standard.",
+      "witness_route": ""
+    },
+    {
+      "classification": "non-obligation",
+      "evidence_status": "scope-only",
+      "excluded": "",
+      "included": "",
+      "kind": "statement",
+      "name": "rem:verification:oracle-reading-witness-audit",
+      "reason": "This explanatory statement locates the subject or a conditional example; it creates no separate service or execution claim.",
+      "witness_route": ""
+    },
+    {
+      "classification": "claimed",
+      "evidence_status": "scope-only",
+      "excluded": "",
+      "included": "For complete supplied inputs under an explicitly chosen authentication arrangement, check the exact association and the finite predicate described by this verification case; no execution is claimed here.",
+      "kind": "statement",
+      "name": "ver:handshake:authenticated-commitment-association",
+      "reason": "This is a scope-only supplied-record predicate. Its material class does not make authentication or external authority a closure input, and no new test execution is asserted.",
+      "witness_route": "rec:testing:deployment-replay-route"
     }
   ]
 }

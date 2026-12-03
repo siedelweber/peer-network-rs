@@ -120,7 +120,7 @@
       "fixture": "compiler-cases",
       "hold": "Deployment authentication and settled-lineage realization remain the public verifier contract; canonical publication, persistent admitted results, nonlinear evidence and unrestricted corpus retain their owning holds. Branch recipients, both compilers and publication/rebuild/fixture consumers remain unbuilt under preview:actepoch:title-cuts.",
       "labels": [
-        "post:epoch:standing-epoch-set-determinism",
+        "post:epoch:standing-placement-preserving-invariance",
         "post:epoch:standing-memorylessness",
         "prop:deployment:allocation-input-completeness",
         "def:epoch:standing-domain-profile",
@@ -128,7 +128,7 @@
       ],
       "name": "final-state",
       "oracle": "Small direct cell and recipient tables written independently of production aggregation.",
-      "property": "Dependency-compliant permutations preserve the compiled base, emission and hull when all stated inputs are fixed.",
+      "property": "Permutations preserving both asserted-parent and declared-dependency placement preserve the compiled base, emission and hull for fixed structural acts, completion epochs, resolved submission batches and remaining operands; batch resolution and layer derivation remain successor controls, not evidence supplied by the existing fixed-input cases.",
       "requirements": [
         "final-state"
       ],

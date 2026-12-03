@@ -1582,7 +1582,7 @@
         }
       ],
       "kind": "type",
-      "label": "def:comparator:imported-frame",
+      "label": "def:comparator:frame-gross-map",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -1600,7 +1600,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "function",
-      "label": "eq:comparator:seam",
+      "label": "eq:comparator:frame-gross-fiber",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -1686,7 +1686,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "invariant check",
-      "label": "lem:comparator:frame-stability",
+      "label": "lem:comparator:declared-gross-nondecrease",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -4300,7 +4300,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "none",
-      "label": "prop:graph:revision-head-order-invariance",
+      "label": "prop:graph:revision-head-placement-preserving-invariance",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -7240,7 +7240,7 @@
         }
       ],
       "kind": "type",
-      "label": "def:graph:verified-act",
+      "label": "def:graph:structurally-verified-act",
       "portions": [
         {
           "clause": "Premise only: Act acceptance is independent of optional content carriage.",
@@ -7289,7 +7289,7 @@
         }
       ],
       "kind": "invariant check",
-      "label": "def:graph:approval-witness",
+      "label": "post:graph:authenticated-formation-conduct",
       "portions": [
         {
           "clause": "delegation to the declared approval verifier",
@@ -7438,7 +7438,7 @@
         }
       ],
       "kind": "policy",
-      "label": "post:graph:act-authentication-requirements",
+      "label": "post:graph:act-record-coherence",
       "portions": [
         {
           "clause": "Premise only: recorded signatures are checked without relating the record's signature-to-key map to its author-to-act map",
@@ -7472,7 +7472,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-signature-verification",
+      "label": "cond:graph:authenticated-approval-verification",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -7491,7 +7491,7 @@
       ],
       "holds": [],
       "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-approved-act-integrity",
+      "label": "cond:graph:authenticated-formation-integrity",
       "portions": [
         {
           "clause": "Premise only: substitution of the approved proposal is detectable",
@@ -7512,7 +7512,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-transparency",
+      "label": "cond:graph:authenticated-formation-coverage",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -7528,7 +7528,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-approval",
+      "label": "cond:graph:authenticated-formation-approval",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -7547,7 +7547,7 @@
       ],
       "holds": [],
       "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-unity",
+      "label": "cor:graph:act-projection-atomicity",
       "portions": [
         {
           "clause": "Premise only: both projections share one approved parent act",
@@ -7571,7 +7571,7 @@
       ],
       "holds": [],
       "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-projection-binding",
+      "label": "cond:graph:authenticated-formation-binding",
       "portions": [
         {
           "clause": "Premise only: removal preserves immutable binding",
@@ -7595,7 +7595,7 @@
       ],
       "holds": [],
       "kind": "policy",
-      "label": "itm:graph:act-authentication-requirements-ordering",
+      "label": "post:graph:ordering-accountability",
       "portions": [
         {
           "clause": "Premise only: dependency violations are publicly provable without rewriting history",
@@ -7639,7 +7639,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "invariant check",
-      "label": "rem:graph:title-order-irrelevance",
+      "label": "rem:graph:branch-counted-parent-inputs",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -7773,7 +7773,7 @@
       ],
       "holds": [],
       "kind": "invariant check",
-      "label": "thm:graph:settlement-order-freeness",
+      "label": "thm:graph:settlement-placement-preserving-invariance",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -10577,7 +10577,7 @@
         }
       ],
       "kind": "policy",
-      "label": "post:epoch:standing-epoch-set-determinism",
+      "label": "post:epoch:standing-placement-preserving-invariance",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -15858,7 +15858,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "none",
-      "label": "subsec:transport:frame-commitment",
+      "label": "subsec:transport:frame-input-reading",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -15874,7 +15874,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "type",
-      "label": "def:transport:frame-commitment",
+      "label": "rem:transport:frame-input-reading",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -25473,7 +25473,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "fixture",
-      "label": "ver:ownership:one-approval",
+      "label": "ver:ownership:complete-act-approval",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -26637,7 +26637,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "fixture",
-      "label": "ver:standing:epoch-permutation-invariance",
+      "label": "ver:standing:placement-preserving-permutations",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -28416,7 +28416,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "fixture",
-      "label": "ver:boundary:write-policy-invariance",
+      "label": "ver:boundary:candidate-submission-invariance",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -28620,7 +28620,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "fixture",
-      "label": "ver:handshake:author-authority",
+      "label": "ver:handshake:authentication-closure-independence",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -36329,7 +36329,7 @@
       ],
       "holds": [],
       "kind": "policy",
-      "label": "rem:verification:author-authority-oracle-witness",
+      "label": "rem:verification:author-authority-oracle-replay-cases",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -36926,7 +36926,7 @@
       "elsewhere": [],
       "holds": [],
       "kind": "invariant check",
-      "label": "itm:graph:act-authentication-requirements-identity-uniqueness",
+      "label": "cond:graph:accepted-act-identity-uniqueness",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -36949,7 +36949,7 @@
         }
       ],
       "kind": "function",
-      "label": "itm:graph:settlement-structure-authorization",
+      "label": "itm:graph:settlement-structure-recorded-parties-and-spent-state",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
@@ -37232,7 +37232,7 @@
         }
       ],
       "kind": "schema",
-      "label": "def:graph:act-approval-message",
+      "label": "def:graph:act-approval-subject",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],

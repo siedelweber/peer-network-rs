@@ -54,7 +54,7 @@
     },
     {
       "labels": [
-        "post:epoch:standing-epoch-set-determinism",
+        "post:epoch:standing-placement-preserving-invariance",
         "post:epoch:standing-memorylessness",
         "prop:deployment:allocation-input-completeness",
         "def:epoch:standing-domain-profile",

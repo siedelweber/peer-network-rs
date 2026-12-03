@@ -46103,8 +46103,10 @@
       "definition": {
         "acts": [
           {
+            "author": "a",
             "dependencies": [],
             "epoch": 1,
+            "group": "alpha-beta",
             "incidence": [
               "a",
               "b"
@@ -46114,8 +46116,10 @@
             "published": 1
           },
           {
+            "author": "a",
             "dependencies": [],
             "epoch": 1,
+            "group": "alpha-beta",
             "incidence": [
               "a",
               "b"
@@ -46127,6 +46131,7 @@
             "published": 2
           },
           {
+            "author": "c",
             "dependencies": [],
             "epoch": 1,
             "incidence": [
@@ -46138,6 +46143,7 @@
             "published": 1
           },
           {
+            "author": "a",
             "dependencies": [],
             "epoch": 2,
             "incidence": [
@@ -46149,6 +46155,7 @@
             "published": 3
           },
           {
+            "author": "x",
             "dependencies": [
               "gamma"
             ],
@@ -46164,6 +46171,7 @@
             "published": 2
           },
           {
+            "author": "u",
             "dependencies": [
               "omega"
             ],
@@ -46180,6 +46188,7 @@
             "published": 1
           },
           {
+            "author": "u",
             "dependencies": [
               "delta"
             ],
@@ -46194,7 +46203,7 @@
           }
         ],
         "initial_frontier": 0,
-        "schema": "peer-act-time-inputs-1"
+        "schema": "peer-act-time-inputs-2"
       },
       "home": "pn-verification",
       "id": "act_time_fixture",

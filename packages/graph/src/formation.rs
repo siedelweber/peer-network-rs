@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use crate::registration::{self, FamilyError, GroundedNode, RegistrationError, RegistrationProjection, RegistrationVerifier};
 
-/// Successor reconstruction from immutable closure history and approval alone.
+/// Historical local reconstruction from immutable closure history and its declared approval contract; this is not authentication-free successor closure conformance.
 pub mod closure;
 
 /// Borrowed geometry of one act; removal and approval remain with its caller.
