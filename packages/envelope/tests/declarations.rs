@@ -803,16 +803,30 @@ fn flat_sequence_order_refusals() {
         matches!(PlainSequenceDoc::try_new(ExampleCase::Base, vec![], byte_map_limits()),
         Err(pn_envelope::DeclaredConstructError::Fields(FieldError::Rows(cause))) if cause.kind == ShapeKind::Empty)
     );
-    for words in [vec![[1; 32], [1; 32]], vec![[2; 32], [1; 32]]] {
+    for (words, row) in [
+        (vec![[1; 32], [1; 32]], 1),
+        (vec![[2; 32], [1; 32]], 1),
+        (vec![[1; 32], [3; 32], [2; 32]], 2),
+        (vec![[1; 32], [2; 32], [2; 32]], 2),
+    ] {
         assert!(
             matches!(PlainSequenceDoc::try_new(ExampleCase::Base, words.clone(), byte_map_limits()),
             Err(pn_envelope::DeclaredConstructError::Fields(FieldError::Rows(cause)))
-                if (cause.row, cause.cell, cause.kind) == (1, Some(0), ShapeKind::Order))
+                if (cause.row, cause.cell, cause.kind) == (row, Some(0), ShapeKind::Order))
         );
         let bytes = sequence_wire("com.example.sequence", &words);
         assert!(matches!(PlainSequenceDoc::read(&bytes, byte_map_limits()),
             Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
-                if (cause.row, cause.cell, cause.kind) == (1, Some(0), ShapeKind::Order)));
+                if (cause.row, cause.cell, cause.kind) == (row, Some(0), ShapeKind::Order)));
+        assert!(
+            matches!(ReferenceSequenceDoc::try_new(ExampleCase::Base, words.clone(), byte_map_limits()),
+            Err(pn_envelope::DeclaredConstructError::Fields(FieldError::Rows(cause)))
+                if (cause.row, cause.cell, cause.kind) == (row, Some(0), ShapeKind::Order))
+        );
+        let bytes = sequence_wire("com.example.reference-sequence", &words);
+        assert!(matches!(ReferenceSequenceDoc::read(&bytes, byte_map_limits()),
+            Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
+                if (cause.row, cause.cell, cause.kind) == (row, Some(0), ShapeKind::Order)));
     }
     let empty = sequence_wire("com.example.sequence", &[]);
     assert!(matches!(PlainSequenceDoc::read(&empty, byte_map_limits()),
@@ -837,6 +851,14 @@ fn flat_sequence_canonical_shape_and_patch() {
     assert!(matches!(PlainSequenceDoc::read(&width_fault, byte_map_limits()),
         Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
             if (cause.row, cause.cell, cause.kind) == (0, Some(0), ShapeKind::ByteWidth)));
+    let words = sequence_words(3);
+    let mut last_width_fault = sequence_wire("com.example.sequence", &words);
+    let last = last_width_fault.len() - 34;
+    last_width_fault[last + 1] = 31;
+    last_width_fault.pop();
+    assert!(matches!(PlainSequenceDoc::read(&last_width_fault, byte_map_limits()),
+        Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
+            if (cause.row, cause.cell, cause.kind) == (2, Some(0), ShapeKind::ByteWidth)));
     let mut patch_and_width = width_fault.clone();
     patch_and_width[head - 2] = 1;
     assert!(matches!(PlainSequenceDoc::read(&patch_and_width, byte_map_limits()),

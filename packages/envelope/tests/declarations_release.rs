@@ -263,26 +263,31 @@ fn release_sequence_wire(namespace: &str, words: &[[u8; 32]]) -> Vec<u8> {
 
 fn sequence_release_refusals(limits: InstanceLimits) {
     use pn_document::{FieldError, ShapeKind};
-    for words in [vec![[1; 32], [1; 32]], vec![[2; 32], [1; 32]]] {
+    for (words, row) in [
+        (vec![[1; 32], [1; 32]], 1),
+        (vec![[2; 32], [1; 32]], 1),
+        (vec![[1; 32], [3; 32], [2; 32]], 2),
+        (vec![[1; 32], [2; 32], [2; 32]], 2),
+    ] {
         assert!(
             matches!(ReleaseSequencePlain::try_new(ReleaseCase::Base, words.clone(), limits),
             Err(pn_envelope::DeclaredConstructError::Fields(FieldError::Rows(cause)))
-                if (cause.row, cause.cell, cause.kind) == (1, Some(0), ShapeKind::Order))
+                if (cause.row, cause.cell, cause.kind) == (row, Some(0), ShapeKind::Order))
         );
         assert!(
             matches!(ReleaseSequencePlain::read(&release_sequence_wire("com.example.release.sequence", &words), limits),
             Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
-                if (cause.row, cause.cell, cause.kind) == (1, Some(0), ShapeKind::Order))
+                if (cause.row, cause.cell, cause.kind) == (row, Some(0), ShapeKind::Order))
         );
         assert!(
             matches!(ReleaseSequenceReferences::try_new(ReleaseCase::Base, words.clone(), limits),
             Err(pn_envelope::DeclaredConstructError::Fields(FieldError::Rows(cause)))
-                if (cause.row, cause.cell, cause.kind) == (1, Some(0), ShapeKind::Order))
+                if (cause.row, cause.cell, cause.kind) == (row, Some(0), ShapeKind::Order))
         );
         assert!(
             matches!(ReleaseSequenceReferences::read(&release_sequence_wire("com.example.release.references", &words), limits),
             Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
-                if (cause.row, cause.cell, cause.kind) == (1, Some(0), ShapeKind::Order))
+                if (cause.row, cause.cell, cause.kind) == (row, Some(0), ShapeKind::Order))
         );
     }
     assert!(matches!(ReleaseSequencePlain::try_new(ReleaseCase::Base, vec![], limits),
@@ -304,6 +309,14 @@ fn sequence_release_read_faults(limits: InstanceLimits) {
     assert!(matches!(ReleaseSequencePlain::read(&width, limits),
         Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
             if (cause.row, cause.cell, cause.kind) == (0, Some(0), ShapeKind::ByteWidth)));
+    let words = release_sequence_words(3);
+    let mut last_width = release_sequence_wire("com.example.release.sequence", &words);
+    let last = last_width.len() - 34;
+    last_width[last + 1] = 31;
+    last_width.pop();
+    assert!(matches!(ReleaseSequencePlain::read(&last_width, limits),
+        Err(pn_envelope::DeclaredReadError::Fields(FieldError::Rows(cause)))
+            if (cause.row, cause.cell, cause.kind) == (2, Some(0), ShapeKind::ByteWidth)));
     let mut patch = valid;
     let stamp = patch.iter().position(|byte| *byte == 0x83).expect("stamp head");
     patch[stamp + 3] = 1;

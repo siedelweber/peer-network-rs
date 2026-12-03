@@ -446,6 +446,19 @@ mod tests {
     }
 
     #[test]
+    /// ´test:unit:misplaced-cells-clause-exact-diagnostic´
+    fn misplaced_cells_clause_exact_diagnostic() {
+        let item = quote!(
+            struct Bad {
+                #[field(body, rows(maps, sorted(), cells(bytes(width = 32), bytes(width = 32))))]
+                pairs: Vec<([u8; 32], [u8; 32])>,
+            }
+        );
+        let error = expand_checked(envelope_args(), item).expect_err("misplaced cells refused");
+        assert_eq!(error.to_string(), "document rows require cells as the second clause");
+    }
+
+    #[test]
     /// ´test:unit:byte-map-field-and-placement-errors´
     fn byte_map_field_and_placement_errors() {
         let args = envelope_args();

@@ -10,10 +10,19 @@ static BYTES_LAYOUT: Layout = Layout::Scalar;
 #[derive(Debug)]
 pub struct BytesWire<T: AsRef<[u8]>>(pub T);
 
-impl<T: AsRef<[u8]>> BytesWire<T> {
-    /// Marks this serializer as a plain byte-string adapter for generated bindings.
-    #[doc(hidden)]
-    pub const IS_REFERENCE: bool = false;
+/// Supplies the adapter kind read by a generated sequence binding.
+#[doc(hidden)]
+pub trait __WireCellKind {
+    /// True when the adapter writes a reference word.
+    const IS_REFERENCE: bool;
+}
+
+impl<T: AsRef<[u8]>> __WireCellKind for BytesWire<T> {
+    const IS_REFERENCE: bool = false;
+}
+
+impl __WireCellKind for pn_cbor_serde::Ref<[u8; 32]> {
+    const IS_REFERENCE: bool = true;
 }
 
 impl<T: AsRef<[u8]>> Serialize for BytesWire<T> {

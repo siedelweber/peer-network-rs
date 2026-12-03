@@ -687,6 +687,18 @@ mod sequence_tests {
         assert!(checked_sequence::<0>(&[], false, 0, &mut work).is_ok());
     }
 
+    /// ´test:unit:sequence-validation-work-overflow´
+    #[test]
+    fn sequence_validation_work_overflow() {
+        const TOO_MANY: usize = usize::MAX / 2 + 2;
+        let words: &[[u8; 0]] = &[[0; 0]; TOO_MANY];
+        let mut work = PredicateWork::new(usize::MAX, 3);
+        assert!(matches!(
+            checked_sequence::<0>(words, false, 0, &mut work),
+            Err(RowCheckError::Resource(ResourceFailure::Representation))
+        ));
+    }
+
     /// ´test:unit:linear-work-and-reservation´
     #[test]
     fn linear_work_and_reservation() {
@@ -714,10 +726,12 @@ mod sequence_tests {
             Err(ResourceFailure::Limit)
         ));
         let mut enough = AllocationLedger::new(2);
+        test_support::clear();
         assert!(matches!(
             materialize_sequence(candidate, &mut enough, 0, 1),
             Err(ResourceFailure::Limit)
         ));
+        assert!(test_support::calls().is_empty(), "typed precheck precedes reservation");
         let output = materialize_sequence(candidate, &mut enough, 0, 2).expect("exact reservation");
         assert_eq!(output, vec![[1], [2]]);
         assert!(output.capacity() <= 2);

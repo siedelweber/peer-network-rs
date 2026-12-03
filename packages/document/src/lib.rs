@@ -195,7 +195,7 @@ pub mod __private {
         checked_reference_pairs, checked_sequence, materialize_byte_map, materialize_reference_pairs, materialize_sequence,
     };
     #[cfg(feature = "derive")]
-    pub use crate::wire::BytesWire;
+    pub use crate::wire::{__WireCellKind, BytesWire};
     pub use pn_cbor_serde;
     pub use pn_cddl_serde;
     #[cfg(feature = "derive")]

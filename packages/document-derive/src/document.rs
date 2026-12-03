@@ -178,6 +178,12 @@ fn rows_kind(list: &syn::MetaList) -> syn::Result<Kind> {
     let Some(Meta::List(cells)) = entries.get(1) else {
         return Err(syn::Error::new_spanned(list, "document rows require a cells clause"));
     };
+    if !cells.path.is_ident("cells") {
+        return Err(syn::Error::new_spanned(
+            cells,
+            "document rows require cells as the second clause",
+        ));
+    }
     if let Some(extra) = entries.get(2) {
         let reason = if matches!(extra, Meta::List(list) if list.path.is_ident("cells")) {
             "document rows require exactly one cells clause"
@@ -185,9 +191,6 @@ fn rows_kind(list: &syn::MetaList) -> syn::Result<Kind> {
             "document rows have an unexpected extra clause"
         };
         return Err(syn::Error::new_spanned(extra, reason));
-    }
-    if !cells.path.is_ident("cells") {
-        return Err(syn::Error::new_spanned(cells, "document rows require cells"));
     }
     let cells = cells.parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated)?;
     let cells: Vec<_> = cells.iter().collect();
@@ -1866,10 +1869,16 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
     let body_definition = if let Kind::Sequence { width, reference, .. } = &context.members[0].kind {
         let (word, wire_kind) = if *reference {
             let adapter = quote!(::pn_envelope::__private::pn_cbor_serde::Ref);
-            (quote!(#adapter::from_word(*word)), quote!(#adapter::<[u8; 32]>::IS_REFERENCE))
+            (
+                quote!(#adapter::from_word(*word)),
+                quote!(<#adapter<[u8; 32]> as ::pn_envelope::__private::__WireCellKind>::IS_REFERENCE),
+            )
         } else {
             let adapter = quote!(::pn_envelope::__private::BytesWire);
-            (quote!(#adapter(&word[..])), quote!(#adapter::<&[u8]>::IS_REFERENCE))
+            (
+                quote!(#adapter(&word[..])),
+                quote!(<#adapter<&[u8]> as ::pn_envelope::__private::__WireCellKind>::IS_REFERENCE),
+            )
         };
         quote! {
             pub(super) const WIRE_CELL: ::pn_envelope::__private::FieldKind = if #wire_kind {
@@ -2762,6 +2771,7 @@ fn emit_sequence_reading(context: &EnvelopeContext) -> TokenStream {
     let body_extent = generated_local("__body_extent");
     let copies = generated_local("__copies");
     let materialization = generated_local("__materialization");
+    let amount = generated_local("__amount");
     let typed = generated_local("__typed");
     let base_typed = generated_local("__base_typed");
     let requested = generated_local("__requested");
@@ -2814,7 +2824,7 @@ fn emit_sequence_reading(context: &EnvelopeContext) -> TokenStream {
                 let #count = #candidate.len();
                 let #body_extent = #header.body.range().1 - #header.body.range().0;
                 let #copies = #count.checked_mul(#width).ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
-                let #materialization = #body_extent.checked_add(#count).and_then(|amount| amount.checked_add(#copies))
+                let #materialization = #body_extent.checked_add(#count).and_then(|#amount| #amount.checked_add(#copies))
                     .ok_or(::pn_envelope::__private::ResourceFailure::Representation)?;
                 #work.charge_field(#materialization)?;
                 let #typed = ::core::mem::size_of::<#accounting>();

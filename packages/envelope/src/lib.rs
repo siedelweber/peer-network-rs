@@ -65,9 +65,9 @@ pub mod __private {
     pub use crate::internal::read::{Stage, stage_allows};
     pub use pn_cbor_serde;
     #[cfg(feature = "derive")]
-    pub use pn_document::__private::BytesWire;
-    #[cfg(feature = "derive")]
     pub use pn_document::__private::serde;
+    #[cfg(feature = "derive")]
+    pub use pn_document::__private::{__WireCellKind, BytesWire};
     pub use pn_document::__private::{
         BindingSpec, BodyRule, FieldKind, FieldPlace, FieldSpec, Publication, PublicationPlan, PublicationWriteError,
         ROW_TRAVERSAL_WORK, RowCheckError, ScalarContribution, SequenceSpec, borrow_boolean, borrow_bytes, borrow_reference,

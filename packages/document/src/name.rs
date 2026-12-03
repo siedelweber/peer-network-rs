@@ -13,6 +13,7 @@ use pn_hash::Hasher as _;
 use pn_hash::{Blake3Hasher, Hasher};
 
 /// A family's distinct complete-byte name role.
+///
 /// A role bound under `NativeNameRole` is never a declared Doc's name role.
 /// The compiler does not enforce this, so review checks it whenever a declared Doc selects its name role, including a role defined in another crate (´[PEERNETWORK-sig:xchg:native-naming]´).
 pub trait NameRole {}

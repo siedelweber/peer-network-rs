@@ -37,10 +37,6 @@ impl<R: RefValue> Ref<R> {
 }
 
 impl Ref<[u8; 32]> {
-    /// Marks this known-word serializer as a reference adapter for generated bindings.
-    #[doc(hidden)]
-    pub const IS_REFERENCE: bool = true;
-
     /// Hold an already known word.
     #[must_use]
     pub const fn from_word(word: [u8; 32]) -> Self {
