@@ -401,6 +401,8 @@ def package_selections(run, registry, source):
 def split_main(action):
     """Build one complete inventory, execute disjoint tiers, require their union."""
     run = Path('.lane/tier-tests')
+    if action != 'prepare' and (run/'metadata.stdout').is_file():
+        os.environ['PN_TEST_WORKSPACE_METADATA'] = str((run/'metadata.stdout').resolve())
     source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     registry = load_registry()
     from flake_ledger import Session
@@ -443,6 +445,8 @@ def split_main(action):
         if version or (run/'version.stdout').read_text().strip().split()[:2] != ['cargo-nextest', '0.9.149']:
             raise StructuralError('cargo-nextest version must be exactly 0.9.149')
         status = execute('metadata', ['cargo', 'metadata', '--no-deps', '--locked', '--offline', '--format-version=1'])
+        if status == 0:
+            os.environ['PN_TEST_WORKSPACE_METADATA'] = str((run/'metadata.stdout').resolve())
         status |= execute('build', ['cargo', 'nextest', 'list', '--workspace', '--locked', '--offline',
             '--cargo-profile', 'gate', '--features', 'pn-wallet/fuzzing,pn-host/development-network', '--config-file', str(policy),
             '--profile', 'default', '--user-config-file', 'none', '--list-type', 'binaries-only', '--message-format', 'json'], 'incremental-build')
@@ -584,6 +588,8 @@ def run_main(action=None):
         print('PERFORMANCE-STRUCTURAL-ERROR cargo-nextest version must be exactly 0.9.149', file=sys.stderr)
         return 2
     metadata_status = execute('metadata', ['cargo', 'metadata', '--no-deps', '--locked', '--offline', '--format-version=1'])
+    if metadata_status == 0:
+        os.environ['PN_TEST_WORKSPACE_METADATA'] = str((run/'metadata.stdout').resolve())
     build_status = execute('build', ['cargo', 'nextest', 'list', '--workspace', '--locked', '--offline',
                                      '--cargo-profile', 'gate', '--features', 'pn-wallet/fuzzing,pn-host/development-network',
                                      '--config-file', str(policy_path), '--profile', 'default',

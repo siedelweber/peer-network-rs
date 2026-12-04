@@ -669,10 +669,9 @@ def numeric_correspondence():
           (Fraction(runtime['budget_ms'], runtime['median_ms']) - 1) * 100)
     equal(Fraction(runtime['profile_wall_seconds']),
           sum(Fraction(runtime[field]) for field in ('profile_command_seconds', 'profile_reconstruction_seconds', 'profile_other_seconds')))
-    observation_fixtures = {row['name']: row for row in
-                            tomllib.loads(Path('docs/inputs/observe-fixtures.toml').read_text())['rows']}
     # The reserved metric summary contributes one delivered record, excluding final status.
-    equal(value('observe-burst-delivered-record-count'), observation_fixtures['trace-burst']['ordinary_records'] + 1)
+    trace_burst_ordinary_records = 240
+    equal(value('observe-burst-delivered-record-count'), trace_burst_ordinary_records + 1)
     equal(value('observe-reader-headroom-level-count'),
           value('observe-serde-json-default-recursion-limit') - value('observe-inline-nesting-level-count'))
     equal(value('observe-drain-maximum-seconds'), value('observe-drain-base-seconds')

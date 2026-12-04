@@ -78,8 +78,63 @@ fn root_creation() {
 }
 
 fn artifact() -> std::io::Result<PathBuf> {
-    runtime_path(RuntimePath::Executable("pn-credential-generator"))
+    if std::env::var("CARGO_PKG_NAME").as_deref() != Ok("pn-host") {
+        return Err(std::io::Error::other("credential executable requires the host test owner"));
+    }
+    let root = runtime_path(RuntimePath::Workspace(""))?;
+    let executable = runtime_path(RuntimePath::Executable("pn-credential-generator"))?;
+    bound_executable(&root, &executable)?;
+    Ok(executable)
 }
+
+fn bound_executable(root: &std::path::Path, executable: &std::path::Path) -> std::io::Result<()> {
+    let interpreter = std::env::var_os("PN_TEST_PYTHON")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute() && path.is_file())
+        .ok_or_else(|| std::io::Error::other("test executable interpreter absent"))?;
+    let manifest = std::env::var_os("PN_TEST_BUILD_MANIFEST")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute() && path.is_file())
+        .ok_or_else(|| std::io::Error::other("test executable build manifest absent"))?;
+    let output = Command::new(interpreter)
+        .args(["-c", EXECUTABLE_CHECK])
+        .arg(manifest)
+        .arg(root)
+        .arg(executable)
+        .output()
+        .map_err(|_| std::io::Error::other("test executable interpreter unavailable"))?;
+    if !output.status.success() {
+        return Err(std::io::Error::other(match output.status.code() {
+            Some(4) => "test executable artifact record absent",
+            Some(5) => "test executable artifact bytes differ",
+            _ => "test executable build binding refused",
+        }));
+    }
+    Ok(())
+}
+
+// The receipt is local build evidence, never an installed artifact identifier.
+// (´[PEERNETWORK-rule:observe:credential-store-contract]´)
+const EXECUTABLE_CHECK: &str = r"
+import hashlib,json,os,pathlib,sys
+try:
+    manifest=json.loads(pathlib.Path(sys.argv[1]).read_text())
+    row=manifest.get('credential_executable')
+    if row is None: sys.exit(4)
+    assert set(row)=={'name','path','length','sha256','workspace'}
+    assert row['name']=='pn-credential-generator'
+    assert row['workspace']==str(pathlib.Path(sys.argv[2]).resolve())
+    path=pathlib.Path(sys.argv[3])
+    assert row['path']==str(path.resolve())
+    assert manifest['source']==os.environ['PN_HARNESS_SOURCE']
+    assert manifest['configuration']==os.environ['PN_HARNESS_CONFIGURATION']
+    assert manifest['run'] and manifest['run']==os.environ['PN_BUILDGRAPH_RUN']
+    with path.open('rb') as stream:
+        assert os.fstat(stream.fileno()).st_size==row['length']
+        if hashlib.file_digest(stream,'sha256').hexdigest()!=row['sha256']: sys.exit(5)
+except (OSError,ValueError,KeyError,TypeError,AssertionError):
+    sys.exit(2)
+";
 
 /// The host binds the selected build's artifact bytes at resolution; each missing prerequisite and a same-length replacement refuses before launch. Replacement between resolution and exec, and a caller setting runner variables or rewriting the receipt and its inputs, are outside the claim.
 /// ´claim:host:credential-artifact-binding-refuses-substitution´

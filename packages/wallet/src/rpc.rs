@@ -594,6 +594,9 @@ pub(crate) fn basic(bytes: &[u8], target: &mut Buffer) -> Result<(), RpcRefusal>
 }
 
 #[cfg(test)]
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&crate::compiled_records_operations::RECORDS_OPERATIONS);
+#[cfg(test)]
 mod tests {
     use super::*;
     fn decoder_limits() -> crate::Limits {
@@ -805,7 +808,7 @@ mod tests {
             assert!(!error.contains("[environment withheld]"));
             return;
         }
-        let guard = cli_common::observation::bootstrap(true, false, tracing::Level::TRACE).unwrap();
+        let guard = cli_common::observation::bootstrap(true, false, tracing::Level::TRACE, RECORDS_CATALOGUE).unwrap();
         let fixture = Fixture::new();
         let mut reader = fixture.reader();
         let unused = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

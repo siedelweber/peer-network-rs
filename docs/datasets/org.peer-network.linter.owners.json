@@ -7,7 +7,16 @@
   ],
   "rows": [
     {
-      "imports": [],
+      "imports": [
+        {
+          "owner": "CLICOMMON",
+          "registry": ".linter/imports/pn-common-clicommon.toml"
+        },
+        {
+          "owner": "TESTKIT",
+          "registry": ".linter/imports/pn-common-testkit.toml"
+        }
+      ],
       "may_cite": [
         {
           "owner": "EPOCH",
@@ -146,10 +155,6 @@
           "target": "DOCUMENTS"
         },
         {
-          "owner": "CLICOMMON",
-          "target": "PEERNETWORK"
-        },
-        {
           "owner": "EXECWRAP",
           "target": "PEERNETWORK"
         },
@@ -160,10 +165,6 @@
         {
           "owner": "PEERNETWORK",
           "target": "EXECWRAP"
-        },
-        {
-          "owner": "TESTKIT",
-          "target": "PEERNETWORK"
         },
         {
           "owner": "INTERCHANGE",
@@ -439,9 +440,7 @@
         "PEERNETWORK",
         "DOCUMENTS",
         "INTERCHANGE",
-        "CLICOMMON",
         "EXECWRAP",
-        "TESTKIT",
         "RECORDS",
         "VERIFICATION",
         "HOST",
@@ -536,19 +535,9 @@
           "pattern": "%s\"ci/\" *VCHAR"
         },
         {
-          "name": "cli-common",
-          "owner": "CLICOMMON",
-          "pattern": "%s\"packages/cli-common/\" *VCHAR"
-        },
-        {
           "name": "execwrap",
           "owner": "EXECWRAP",
           "pattern": "%s\"packages/execwrap/\" *VCHAR"
-        },
-        {
-          "name": "testkit",
-          "owner": "TESTKIT",
-          "pattern": "%s\"packages/testkit/\" *VCHAR"
         },
         {
           "name": "act-profile-package",
@@ -614,11 +603,6 @@
           "name": "document-derive-package",
           "owner": "DOCDERIVE",
           "pattern": "%s\"packages/document-derive/\" *VCHAR"
-        },
-        {
-          "name": "environment-context",
-          "owner": "CLICOMMON",
-          "pattern": "%s\"packages/environment-context/\" *VCHAR"
         },
         {
           "name": "domain-types-package",

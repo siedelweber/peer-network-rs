@@ -136,7 +136,8 @@ def owners(paths, prefix):
                 if set(entry) != {'position', 'value'} or set(entry['value']) != expected:
                     raise ValueError('unknown owner edge key')
                 value = entry['value']
-                if value['owner'] != row['name'] or value.get('target', row['name']) not in names:
+                imported = [item['owner'] for item in declaration['imports']]
+                if value['owner'] != row['name'] or value.get('target', row['name']) not in names + imported:
                     raise ValueError('unresolved owner edge')
                 target.append(entry)
     partitions = [row['value'] for row in ordered(partitions)]

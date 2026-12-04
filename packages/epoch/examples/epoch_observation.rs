@@ -25,7 +25,8 @@ impl pn_graph::registration::RegistrationVerifier for Verifier {
 
 fn main() -> std::process::ExitCode {
     let enabled = std::env::args().nth(1).as_deref() != Some("disabled");
-    let guard = cli_common::observation::bootstrap(enabled, false, tracing::Level::INFO).expect("controlled observation fixture");
+    let guard = cli_common::observation::bootstrap(enabled, false, tracing::Level::INFO, RECORDS_CATALOGUE)
+        .expect("controlled observation fixture");
     let (declaration, edition, input) = common::fixture();
     let empty = pn_records::validate_history(&[], &[]).unwrap();
     let records = pn_records::validate_record(&[], &empty, &[declaration]).unwrap();
@@ -191,3 +192,8 @@ fn joined_results() -> String {
     .unwrap_err();
     format!("{held:?};{accepted:?};{refused:?}")
 }
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

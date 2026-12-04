@@ -1231,11 +1231,7 @@
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "CLICOMMON::claim:cli:observation-loss-is-nonbinding",
-        "CLICOMMON::claim:cli:recursive-observation-is-loss-not-recursion",
-        "CLICOMMON::claim:cli:summary-capacity-survives-ordinary-saturation"
-      ],
+      "claims": [],
       "closing_condition": "Passing current-source evidence under the recorded premises; renew on a contract or configuration change.",
       "closing_step": "Foundation close, current declared configuration",
       "evidence_paragraph": "EXECWRAP::amend:foundation:evidence-dec-observe-sinks",
@@ -1244,7 +1240,7 @@
       "name": "PEERNETWORK::dec:observe:sinks",
       "owner": "Foundation implementer and repository reviewer",
       "path": "adr/016-observability.md",
-      "premises": "Current executable-owned JSON delivery, queue saturation and recursive-entry fixtures preserve binding results and reserve summary capacity. Real service export and service configuration are outside this scope.",
+      "premises": "Current executable-owned JSON delivery, queue saturation and recursive-entry fixtures preserve binding results and reserve summary capacity. Real service export and service configuration are outside this scope. The pinned pn-common source at 887b5d9d01ed853dc193c90a5214309453603b68 retains CLICOMMON::claim:cli:observation-loss-is-nonbinding, CLICOMMON::claim:cli:recursive-observation-is-loss-not-recursion, CLICOMMON::claim:cli:summary-capacity-survives-ordinary-saturation as source claims; they are outside this repository’s claim join.",
       "realizers": [],
       "status": "scoped-supported",
       "witnessed_labels": []
@@ -1263,9 +1259,6 @@
         "DOCUMENTS::claim:cli:check-findings-observation",
         "DOCUMENTS::claim:cli:operation-report-result",
         "DOCUMENTS::claim:cli:document-surface-selection",
-        "CLICOMMON::claim:cli:checker-file-role-spellings",
-        "CLICOMMON::claim:cli:callback-terminal-refusal",
-        "CLICOMMON::claim:cli:callback-terminal-refusal-output",
         "DOCUMENTS::claim:cli:runtime-error",
         "DOCUMENTS::claim:cli:panic-proxy"
       ],
@@ -1277,7 +1270,7 @@
       "name": "PEERNETWORK::dec:output:policy",
       "owner": "Foundation implementer and repository reviewer",
       "path": "adr/004-command-line-output-contract.md",
-      "premises": "Subprocess witnesses cover help and version as successful stdout results, a terminal diagnostic for a failed result sink when enabled, usage as an enabled terminal observation, terminal and piped clean results, a drained terminal error at the error level, findings under the implemented status-three stdout baseline, runtime errors and public panic diagnostics. The shared boundary admits terminal results and filters observation by compiled kind and selected level. The common origin runner's typed callback refusal has separate mapping and output controls, including a release-kind observation-disabled child. Status-three stdout reports remain the implemented documents premise; the decided modes and report-option replacement has no implementation evidence in this row, and separately compiled shipped recipe evidence remains owed.",
+      "premises": "Subprocess witnesses cover help and version as successful stdout results, a terminal diagnostic for a failed result sink when enabled, usage as an enabled terminal observation, terminal and piped clean results, a drained terminal error at the error level, findings under the implemented status-three stdout baseline, runtime errors and public panic diagnostics. The shared boundary admits terminal results and filters observation by compiled kind and selected level. The common origin runner's typed callback refusal has separate mapping and output controls, including a release-kind observation-disabled child. Status-three stdout reports remain the implemented documents premise; the decided modes and report-option replacement has no implementation evidence in this row, and separately compiled shipped recipe evidence remains owed. The pinned pn-common source at 887b5d9d01ed853dc193c90a5214309453603b68 retains CLICOMMON::claim:cli:checker-file-role-spellings, CLICOMMON::claim:cli:callback-terminal-refusal, CLICOMMON::claim:cli:callback-terminal-refusal-output as source claims; they are outside this repository’s claim join.",
       "realizers": [],
       "status": "scoped-supported",
       "witnessed_labels": []
@@ -1847,8 +1840,7 @@
         "RECORDS::claim:acts:shared-conformance-preserves-whole-acts",
         "VERIFICATION::claim:verification:generated-closures-match-independent-search",
         "VERIFICATION::claim:verification:single-corruptions-retain-typed-causes",
-        "VERIFICATION::claim:verification:shared-conformance-preserves-whole-acts",
-        "TESTKIT::claim:testkit:recorded-seed-replays-a-shrunk-failure"
+        "VERIFICATION::claim:verification:shared-conformance-preserves-whole-acts"
       ],
       "closing_condition": "Attach test-site evidence with reviewed premises and passing source/configuration-matched results for the supported surface.",
       "closing_step": "Admitted in independent review round 44 within amend:decomposition:bite-one-admission",
@@ -1858,7 +1850,7 @@
       "name": "PEERNETWORK::gate:design:bite-1",
       "owner": "Domain implementer and repository reviewer",
       "path": "docs/design/implementation.md",
-      "premises": "Finite structural, act-removal, whole-history, canonical dependency and asserted-parent, opaque declaration and outside-history causal closure-input fixtures, with local unit/public/integration levels, shared conformance, recorded inner and outer properties and runtime outcomes; no partition, family formation or declaration payload semantics is claimed.",
+      "premises": "Finite structural, act-removal, whole-history, canonical dependency and asserted-parent, opaque declaration and outside-history causal closure-input fixtures, with local unit/public/integration levels, shared conformance, recorded inner and outer properties and runtime outcomes; no partition, family formation or declaration payload semantics is claimed. The pinned pn-common source at 887b5d9d01ed853dc193c90a5214309453603b68 retains TESTKIT::claim:testkit:recorded-seed-replays-a-shrunk-failure as source claims; they are outside this repository’s claim join.",
       "realizers": [],
       "status": "scoped-supported",
       "witnessed_labels": []
@@ -2211,26 +2203,6 @@
       "witnessed_labels": []
     },
     {
-      "claims": [
-        "TESTKIT::claim:testkit:duplicate-roster-prevents-effects",
-        "TESTKIT::claim:testkit:generator-edition-vector",
-        "TESTKIT::claim:testkit:seed-and-fault-replay",
-        "TESTKIT::claim:testkit:all-predicates-retain-identity"
-      ],
-      "closing_condition": "The retired machinery has no current execution-support closure.",
-      "closing_step": "No closing step is owed for the retired harness gate.",
-      "evidence_paragraph": "TESTKIT::amend:testkit:harness-foundation-evidence",
-      "hold": "PEERNETWORK::open:testing:obligation-evidence",
-      "missing": "The cited support belonged to the retired harness gate, which the adopted entry no longer runs; surviving package claims, if any, cover narrower product behavior.",
-      "name": "PEERNETWORK::gate:design:harness-foundation",
-      "owner": "Domain implementer and repository reviewer",
-      "path": "docs/design/implementation.md",
-      "premises": "The cited support belonged to the retired harness gate, which the adopted entry no longer runs; surviving package claims, if any, cover narrower product behavior.",
-      "realizers": [],
-      "status": "held",
-      "witnessed_labels": []
-    },
-    {
       "claims": [],
       "closing_condition": "Attach test-site evidence with reviewed premises and passing source/configuration-matched results for the supported surface.",
       "closing_step": "Assigned domain bite, with evidence review in bite 11",
@@ -2239,46 +2211,6 @@
       "name": "PEERNETWORK::gate:design:implementation-evidence",
       "owner": "Domain implementer and repository reviewer",
       "path": "docs/design/implementation.md",
-      "realizers": [],
-      "status": "held",
-      "witnessed_labels": []
-    },
-    {
-      "claims": [
-        "CLICOMMON::claim:cli:artifact-root-is-fixed-before-directory-change",
-        "CLICOMMON::claim:cli:accounting-survives-trace-filtering",
-        "CLICOMMON::claim:cli:all-bootstrap-routes-preserve-configuration-refusal",
-        "CLICOMMON::claim:cli:async-context-follows-polls-not-thread-lifetime",
-        "CLICOMMON::claim:cli:custom-debug-errors-remain-errors",
-        "CLICOMMON::claim:cli:default-emission-retains-problems-and-cost",
-        "CLICOMMON::claim:cli:dropped-futures-record-cancellation-without-a-result",
-        "CLICOMMON::claim:cli:invalid-clock-cannot-change-outcome",
-        "CLICOMMON::claim:cli:large-content-is-addressed-once",
-        "CLICOMMON::claim:cli:metering-preserves-inclusive-time-and-owned-work",
-        "CLICOMMON::claim:cli:metric-series-are-declared-and-bounded",
-        "CLICOMMON::claim:cli:observation-loss-is-nonbinding",
-        "CLICOMMON::claim:cli:private-configuration-remains-owned-through-failure-and-drop",
-        "CLICOMMON::claim:cli:provider-bridge-preserves-counts-and-secret-boundary",
-        "CLICOMMON::claim:cli:public-content-encoding-is-lossless",
-        "CLICOMMON::claim:cli:recursive-observation-is-loss-not-recursion",
-        "CLICOMMON::claim:cli:secret-carriers-protect-nested-errors",
-        "CLICOMMON::claim:cli:terminal-accounting-distinguishes-incomplete-work",
-        "CLICOMMON::claim:cli:utc-input-never-infers-a-zone",
-        "EXECWRAP::claim:cli:observation-preserves-child-results",
-        "EXECWRAP::claim:cli:public-child-arguments-are-observed",
-        "EXECWRAP::claim:cli:public-child-urls-are-observed",
-        "EXECWRAP::claim:cli:raw-redirect-is-byte-exact",
-        "INTERCHANGE::claim:vectors:deep-debug-retains-public-structure"
-      ],
-      "closing_condition": "Admit current-source coverage and semantic review alongside the retained package tests.",
-      "closing_step": "Observation-coverage admission with its owner",
-      "evidence_paragraph": "EXECWRAP::amend:observe:foundation-operation-evidence",
-      "hold": "PEERNETWORK::open:testing:obligation-evidence",
-      "missing": "The deleted coverage census and semantic-review claims supplied part of this gate. Retained package claims cover narrower behavior, not the whole gate.",
-      "name": "PEERNETWORK::gate:design:observability-foundation",
-      "owner": "Foundation implementer and repository reviewer",
-      "path": "docs/design/implementation.md",
-      "premises": "The deleted coverage census and semantic-review claims supplied part of this gate. Retained package claims cover narrower behavior, not the whole gate.",
       "realizers": [],
       "status": "held",
       "witnessed_labels": []
@@ -2339,26 +2271,6 @@
       "premises": "The adopted verification entry runs its named commands on the committed tree and reports each status and wall.",
       "realizers": [],
       "status": "scoped-supported",
-      "witnessed_labels": []
-    },
-    {
-      "claims": [
-        "TESTKIT::claim:testkit:duplicate-roster-prevents-effects",
-        "TESTKIT::claim:testkit:generator-edition-vector",
-        "TESTKIT::claim:testkit:seed-and-fault-replay",
-        "TESTKIT::claim:testkit:all-predicates-retain-identity"
-      ],
-      "closing_condition": "The retired machinery has no current execution-support closure.",
-      "closing_step": "No closing step is owed for the retired harness gate.",
-      "evidence_paragraph": "TESTKIT::amend:testkit:harness-foundation-evidence",
-      "hold": "PEERNETWORK::open:testing:obligation-evidence",
-      "missing": "The cited support belonged to the retired harness gate, which the adopted entry no longer runs; surviving package claims, if any, cover narrower product behavior.",
-      "name": "PEERNETWORK::gate:harness:foundation",
-      "owner": "Foundation implementer and repository reviewer",
-      "path": "adr/020-testing-harness.md",
-      "premises": "The cited support belonged to the retired harness gate, which the adopted entry no longer runs; surviving package claims, if any, cover narrower product behavior.",
-      "realizers": [],
-      "status": "held",
       "witnessed_labels": []
     },
     {
@@ -2451,46 +2363,6 @@
     },
     {
       "claims": [
-        "CLICOMMON::claim:cli:artifact-root-is-fixed-before-directory-change",
-        "CLICOMMON::claim:cli:accounting-survives-trace-filtering",
-        "CLICOMMON::claim:cli:all-bootstrap-routes-preserve-configuration-refusal",
-        "CLICOMMON::claim:cli:async-context-follows-polls-not-thread-lifetime",
-        "CLICOMMON::claim:cli:custom-debug-errors-remain-errors",
-        "CLICOMMON::claim:cli:default-emission-retains-problems-and-cost",
-        "CLICOMMON::claim:cli:dropped-futures-record-cancellation-without-a-result",
-        "CLICOMMON::claim:cli:invalid-clock-cannot-change-outcome",
-        "CLICOMMON::claim:cli:large-content-is-addressed-once",
-        "CLICOMMON::claim:cli:metering-preserves-inclusive-time-and-owned-work",
-        "CLICOMMON::claim:cli:metric-series-are-declared-and-bounded",
-        "CLICOMMON::claim:cli:observation-loss-is-nonbinding",
-        "CLICOMMON::claim:cli:private-configuration-remains-owned-through-failure-and-drop",
-        "CLICOMMON::claim:cli:provider-bridge-preserves-counts-and-secret-boundary",
-        "CLICOMMON::claim:cli:public-content-encoding-is-lossless",
-        "CLICOMMON::claim:cli:recursive-observation-is-loss-not-recursion",
-        "CLICOMMON::claim:cli:secret-carriers-protect-nested-errors",
-        "CLICOMMON::claim:cli:terminal-accounting-distinguishes-incomplete-work",
-        "CLICOMMON::claim:cli:utc-input-never-infers-a-zone",
-        "EXECWRAP::claim:cli:observation-preserves-child-results",
-        "EXECWRAP::claim:cli:public-child-arguments-are-observed",
-        "EXECWRAP::claim:cli:public-child-urls-are-observed",
-        "EXECWRAP::claim:cli:raw-redirect-is-byte-exact",
-        "INTERCHANGE::claim:vectors:deep-debug-retains-public-structure"
-      ],
-      "closing_condition": "Admit current-source coverage and semantic review alongside the retained package tests.",
-      "closing_step": "Observation-coverage admission with its owner",
-      "evidence_paragraph": "EXECWRAP::amend:observe:foundation-operation-evidence",
-      "hold": "PEERNETWORK::open:testing:obligation-evidence",
-      "missing": "The deleted coverage census and semantic-review claims supplied part of this gate. Retained package claims cover narrower behavior, not the whole gate.",
-      "name": "PEERNETWORK::gate:observe:foundation",
-      "owner": "Foundation implementer and repository reviewer",
-      "path": "adr/016-observability.md",
-      "premises": "The deleted coverage census and semantic-review claims supplied part of this gate. Retained package claims cover narrower behavior, not the whole gate.",
-      "realizers": [],
-      "status": "held",
-      "witnessed_labels": []
-    },
-    {
-      "claims": [
         "DOCUMENTS::claim:cli:control-records",
         "DOCUMENTS::claim:cli:result-terminal-admission",
         "DOCUMENTS::claim:cli:help-version-are-results",
@@ -2503,9 +2375,6 @@
         "DOCUMENTS::claim:cli:check-findings-observation",
         "DOCUMENTS::claim:cli:operation-report-result",
         "DOCUMENTS::claim:cli:document-surface-selection",
-        "CLICOMMON::claim:cli:checker-file-role-spellings",
-        "CLICOMMON::claim:cli:callback-terminal-refusal",
-        "CLICOMMON::claim:cli:callback-terminal-refusal-output",
         "DOCUMENTS::claim:cli:runtime-error",
         "DOCUMENTS::claim:cli:panic-proxy"
       ],
@@ -2517,7 +2386,7 @@
       "name": "PEERNETWORK::gate:output:verification",
       "owner": "Foundation implementer and repository reviewer",
       "path": "adr/004-command-line-output-contract.md",
-      "premises": "Subprocess witnesses cover help and version as successful stdout results, a terminal diagnostic for a failed result sink when enabled, usage as an enabled terminal observation, terminal and piped clean results, a drained terminal error at the error level, findings under the implemented status-three stdout baseline, runtime errors and public panic diagnostics. The shared boundary admits terminal results and filters observation by compiled kind and selected level. The common origin runner's typed callback refusal has separate mapping and output controls, including a release-kind observation-disabled child. Status-three stdout reports remain the implemented documents premise; the decided modes and report-option replacement has no implementation evidence in this row, and separately compiled shipped recipe evidence remains owed.",
+      "premises": "Subprocess witnesses cover help and version as successful stdout results, a terminal diagnostic for a failed result sink when enabled, usage as an enabled terminal observation, terminal and piped clean results, a drained terminal error at the error level, findings under the implemented status-three stdout baseline, runtime errors and public panic diagnostics. The shared boundary admits terminal results and filters observation by compiled kind and selected level. The common origin runner's typed callback refusal has separate mapping and output controls, including a release-kind observation-disabled child. Status-three stdout reports remain the implemented documents premise; the decided modes and report-option replacement has no implementation evidence in this row, and separately compiled shipped recipe evidence remains owed. The pinned pn-common source at 887b5d9d01ed853dc193c90a5214309453603b68 retains CLICOMMON::claim:cli:checker-file-role-spellings, CLICOMMON::claim:cli:callback-terminal-refusal, CLICOMMON::claim:cli:callback-terminal-refusal-output as source claims; they are outside this repository’s claim join.",
       "realizers": [],
       "status": "scoped-supported",
       "witnessed_labels": []

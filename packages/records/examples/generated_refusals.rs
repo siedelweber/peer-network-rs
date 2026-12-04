@@ -11,7 +11,7 @@ fn check(case: &Scenario) -> Result<(), ValidationError> {
 }
 
 fn main() -> std::process::ExitCode {
-    let guard = bootstrap(true, false, tracing::Level::INFO).expect("controlled observation fixture");
+    let guard = bootstrap(true, false, tracing::Level::INFO, RECORDS_CATALOGUE).expect("controlled observation fixture");
     let seed = std::env::var("PN_RECORDS_SEED")
         .expect("recorded seed")
         .parse::<u64>()
@@ -31,3 +31,8 @@ fn main() -> std::process::ExitCode {
         std::process::ExitCode::FAILURE
     }
 }
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

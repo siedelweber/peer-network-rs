@@ -7,7 +7,7 @@ use serde_json::json;
 /// ´test:unit:public-transport´
 #[test]
 fn public_transport() {
-    let guard = cli_common::observation::bootstrap(true, false, tracing::Level::WARN).unwrap();
+    let guard = cli_common::observation::bootstrap(true, false, tracing::Level::WARN, crate::RECORDS_CATALOGUE).unwrap();
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
     let result = runtime.block_on(exercise());
     drop(runtime);

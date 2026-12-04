@@ -261,6 +261,14 @@ def members(material):
             for path, (mode, data, target) in sorted(material.items())]
 
 
+def locked_git_directory(base, location, revision):
+    """Select one offline object store by the lock's full locator and revision."""
+    if not location.startswith('https://') or not re.fullmatch(r'[0-9a-f]{40}', revision):
+        raise ValueError('locked Git source has an unsupported locator')
+    key = hashlib.sha256((location + '\n' + revision).encode()).hexdigest()[:24]
+    return Path(base) / f'{key}.git'
+
+
 def git_source_repository(location, git_sources=None, revision=None):
     if git_sources is not None:
         if location not in git_sources:
@@ -269,9 +277,16 @@ def git_source_repository(location, git_sources=None, revision=None):
     if revision is None:
         raise ValueError('locked Git revision is absent')
     declared = os.environ.get('PN_INSTALLATION_GIT_OBJECTS', '')
-    repository = Path(declared)
-    if not repository.is_absolute() or not repository.is_dir():
+    base = Path(declared)
+    if not declared or not base.is_absolute() or not base.is_dir() or base.is_symlink():
         raise ValueError(f'locked Git source missing: {location}; provision PN_INSTALLATION_GIT_OBJECTS before the gate')
+    repository = locked_git_directory(base, location, revision)
+    if repository.is_symlink() or not repository.is_dir():
+        raise ValueError(f'locked Git source missing: {location}; provision PN_INSTALLATION_GIT_OBJECTS before the gate')
+    remote = subprocess.run(['git', '-C', str(repository), 'config', '--get', 'remote.origin.url'],
+                            capture_output=True, text=True, check=False)
+    if remote.returncode != 0 or remote.stdout.strip() != location:
+        raise ValueError(f'locked Git source origin differs: {location}')
     found = subprocess.run(['git', '-C', str(repository), 'cat-file', '-e', f'{revision}^{{commit}}'],
                            capture_output=True, env=dict(os.environ, GIT_NO_REPLACE_OBJECTS='1', GIT_NO_LAZY_FETCH='1'))
     if found.returncode != 0:

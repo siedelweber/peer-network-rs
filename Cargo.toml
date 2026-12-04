@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 exclude = ["packages/interchange/fuzz", "packages/wallet/fuzz", "vendor/bitcoin", "vendor/elements", "vendor/secp256k1", "vendor/secp256k1-sys", "vendor/secp256k1-zkp", "vendor/secp256k1-zkp-sys"]
-members = ["packages/node", "packages/credential-generator", "packages/interchange", "vendor/regexml", "packages/documents", "packages/cli-common", "packages/environment-context", "packages/execwrap", "packages/testkit", "packages/records", "packages/verification", "packages/host", "packages/wallet", "packages/graph", "packages/epoch", "packages/act-profile", "packages/secret-home", "packages/act-authentication", "packages/credential-derivation", "packages/fixtures", "packages/hash", "packages/cbor-serde", "packages/cddl-serde", "packages/document", "packages/envelope", "packages/document-derive", "packages/domain-types"]
+members = ["packages/node", "packages/credential-generator", "packages/interchange", "vendor/regexml", "packages/documents", "packages/execwrap", "packages/records", "packages/verification", "packages/host", "packages/wallet", "packages/graph", "packages/epoch", "packages/act-profile", "packages/secret-home", "packages/act-authentication", "packages/credential-derivation", "packages/fixtures", "packages/hash", "packages/cbor-serde", "packages/cddl-serde", "packages/document", "packages/envelope", "packages/document-derive", "packages/domain-types"]
 
 [workspace.package]
 authors = ["Peer Network contributors"]
@@ -30,7 +30,7 @@ nrz-cas = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum"
 regexml = { path = "vendor/regexml" }
 # Property obligations require shrinking and prop_recursive over the recursive Value model.
 proptest = "1"
-pn-testkit = { path = "packages/testkit" }
+pn-testkit = { git = "https://github.com/siedelweber/pn-common", rev = "887b5d9d01ed853dc193c90a5214309453603b68", version = "0.1.0" }
 pn-cbor-serde = { path = "packages/cbor-serde", default-features = false }
 pn-cddl-serde = { path = "packages/cddl-serde" }
 pn-document = { path = "packages/document" }
@@ -40,8 +40,8 @@ pn-domain-types = { path = "packages/domain-types" }
 pn-hash = { path = "packages/hash" }
 # Measurement only; plotting and parallel analysis are unnecessary for owned smoke runs.
 criterion = { version = "0.8", default-features = false }
-cli-common = { path = "packages/cli-common" }
-pn-environment-context = { path = "packages/environment-context", default-features = false }
+cli-common = { git = "https://github.com/siedelweber/pn-common", rev = "887b5d9d01ed853dc193c90a5214309453603b68", version = "0.1.0" }
+pn-environment-context = { git = "https://github.com/siedelweber/pn-common", rev = "887b5d9d01ed853dc193c90a5214309453603b68", version = "0.1.0", default-features = false }
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 # Private canonical-bridge traversal; no derive or allocating serde collection policy.
@@ -52,22 +52,15 @@ tempfile = "3"
 thiserror = "2"
 # Pre-1.0 minor lines preserve the API used by the public pack.
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 secrecy = { version = "0.10", default-features = false }
 metrics = { version = "0.24", default-features = false }
 sha2 = { version = "=0.11.1", default-features = false, features = ["zeroize"] }
-# Parser-only development tooling and a compatible local exporter stack.
+# Parser-only development tooling.
 syn = { version = "3", features = ["full", "visit"] }
 quote = "1"
 proc-macro2 = { version = "1", features = ["span-locations"] }
-opentelemetry = { version = "0.33.1", default-features = false, features = ["trace", "metrics"] }
-opentelemetry_sdk = { version = "0.33.1", default-features = false, features = ["trace", "metrics", "experimental_metrics_custom_reader"] }
-opentelemetry-otlp = { version = "0.33.1", default-features = false, features = ["http-proto", "trace", "metrics"] }
-tracing-opentelemetry = { version = "0.34", default-features = false }
-opentelemetry-http = { version = "0.33.1", default-features = false }
 http = { version = "=1.5.0", default-features = false }
 bytes = "1"
-futures-executor = "0.3"
 textwrap = "0.16"
 # Keep the renderer on its reviewed major line with default features and dataset serialization.
 minijinja = { version = "3", features = ["serde"] }

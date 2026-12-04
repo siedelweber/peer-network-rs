@@ -97,9 +97,13 @@ fn main() -> ExitCode {
             files,
         ),
         Command::Census => {
-            return cli_common::run_stdout_json_command("documents", arguments.base.debug, tracing::Level::INFO, || {
-                documents::run(&arguments.root, Operation::Census)
-            });
+            return cli_common::run_stdout_json_command(
+                "documents",
+                arguments.base.debug,
+                tracing::Level::INFO,
+                RECORDS_CATALOGUE,
+                || documents::run(&arguments.root, Operation::Census),
+            );
         }
         Command::InstallationCheck { check } => {
             let (selected, facts) = match check {
@@ -107,17 +111,24 @@ fn main() -> ExitCode {
                 InstallationCheck::Sources { facts } => ("sources", facts),
                 InstallationCheck::Placement { facts } => ("placement", facts),
             };
-            return cli_common::run_stdout_json_command("documents", arguments.base.debug, tracing::Level::INFO, || {
-                documents::installation::check_file(&arguments.root, selected, &facts)
-            });
+            return cli_common::run_stdout_json_command(
+                "documents",
+                arguments.base.debug,
+                tracing::Level::INFO,
+                RECORDS_CATALOGUE,
+                || documents::installation::check_file(&arguments.root, selected, &facts),
+            );
         }
     };
     cli_common::run_document_mode(
         "documents",
         arguments.base.debug,
         tracing::Level::INFO,
-        check,
-        arguments.output.is_some(),
+        cli_common::DocumentModeSettings {
+            check,
+            stdout_report: arguments.output.is_some(),
+            catalogue: RECORDS_CATALOGUE,
+        },
         &files,
         || {
             let report = documents::run(&arguments.root, operation)?;
@@ -126,3 +137,8 @@ fn main() -> ExitCode {
         },
     )
 }
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

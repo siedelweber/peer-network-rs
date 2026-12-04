@@ -86,7 +86,7 @@ fn ledger_table(state: &CompiledState, rows: &[(&str, u64, &str, &str)]) {
     }
     assert_eq!(
         view.ledger.debits.len(),
-        rows.iter().map(|(_, n, _, _)| usize::try_from(*n).unwrap()).sum()
+        rows.iter().map(|(_, n, _, _)| usize::try_from(*n).unwrap()).sum::<usize>()
     );
     for debit in view.ledger.debits.values() {
         assert_eq!(debit.charged().exact(), "2");

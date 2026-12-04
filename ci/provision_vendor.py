@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import urllib.request
 from discipline import vendor_packages
-from installation_inventory import catalogue, committed_lock, git, lock_packages, require_coverage
+from installation_inventory import catalogue, committed_lock, git, lock_packages, locked_git_directory, require_coverage
 
 COMMAND = 'python3 -B ci/provision_vendor.py'
 
@@ -68,38 +68,46 @@ def fetch_archive(root, name, version, checksum, opener=urllib.request.urlopen):
 
 
 def provision_git_objects(root, packages):
-    """Prepare the one locked Git repository at its declared offline input."""
+    """Prepare every locked Git source and Cargo's offline checkout material."""
     sources = {item['source'] for item in packages if item.get('source', '').startswith('git+')}
-    if len(sources) != 1:
-        raise ValueError('Git object provisioning requires one locked repository')
-    source = sources.pop()
-    location, revision = source[4:].split('?rev=', 1)
-    revision, pinned = revision.split('#', 1)
-    if not location.startswith('https://') or not re.fullmatch(r'[0-9a-f]{40}', revision) or pinned != revision:
-        raise ValueError('locked Git source has an unsupported locator')
     declared = os.environ.get('PN_INSTALLATION_GIT_OBJECTS', '')
-    destination = Path(declared)
-    if not declared or not destination.is_absolute() or destination.is_relative_to(root.resolve()) or destination.is_symlink():
-        raise ValueError('declare an absolute PN_INSTALLATION_GIT_OBJECTS outside the checkout before provisioning')
-    if destination.exists():
+    base = Path(declared)
+    if not declared or not base.is_absolute() or base.is_relative_to(root.resolve()) or base.is_symlink():
+        raise ValueError('declare an absolute PN_INSTALLATION_GIT_OBJECTS directory outside the checkout before provisioning')
+    base.mkdir(parents=True, exist_ok=True)
+    for source in sorted(sources):
+        location, revision = source[4:].split('?rev=', 1)
+        revision, pinned = revision.split('#', 1)
+        if pinned != revision:
+            raise ValueError('locked Git source has an unsupported locator')
+        destination = locked_git_directory(base, location, revision)
+        if not destination.exists():
+            with tempfile.TemporaryDirectory(prefix='installation-git-', dir=base) as directory:
+                staged = Path(directory) / 'objects.git'
+                fetched = subprocess.run(['git', 'clone', '--mirror', location, str(staged)],
+                                         capture_output=True, text=True, check=False)
+                if fetched.returncode != 0:
+                    raise ValueError(f'locked Git source fetch failed: {location} status={fetched.returncode}')
+                try:
+                    git(staged, 'cat-file', '-e', f'{revision}^{{commit}}')
+                except (OSError, subprocess.CalledProcessError) as error:
+                    raise ValueError(f'fetched Git repository lacks locked object: {revision}') from error
+                os.replace(staged, destination)
+        if destination.is_symlink() or git(destination, 'config', '--get', 'remote.origin.url').decode().strip() != location:
+            raise ValueError(f'locked Git source origin differs: {location}')
         try:
             git(destination, 'cat-file', '-e', f'{revision}^{{commit}}')
         except (OSError, subprocess.CalledProcessError) as error:
             raise ValueError(f'locked Git object missing: {revision}; reprovision PN_INSTALLATION_GIT_OBJECTS') from error
-    else:
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix='installation-git-', dir=destination.parent) as directory:
-            staged = Path(directory) / 'objects.git'
-            fetched = subprocess.run(['git', 'clone', '--mirror', location, str(staged)],
-                                     capture_output=True, text=True, check=False)
-            if fetched.returncode != 0:
-                raise ValueError(f'locked Git source fetch failed: {location} status={fetched.returncode}')
-            try:
-                git(staged, 'cat-file', '-e', f'{revision}^{{commit}}')
-            except (OSError, subprocess.CalledProcessError) as error:
-                raise ValueError(f'fetched Git repository lacks locked object: {revision}') from error
-            os.replace(staged, destination)
-    print(f'GIT-PROVISION revision={revision} directory={destination} status=verified', flush=True)
+        print(f'GIT-PROVISION revision={revision} directory={destination} status=verified', flush=True)
+    fetched = subprocess.run(['cargo', 'fetch', '--locked'], cwd=root, capture_output=True, text=True, check=False)
+    if fetched.returncode != 0:
+        raise ValueError(f'Cargo-ready locked source fetch failed: status={fetched.returncode}: {fetched.stderr.strip()}')
+    checked = subprocess.run(['cargo', 'metadata', '--offline', '--locked', '--format-version', '1'],
+                             cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, check=False)
+    if checked.returncode != 0:
+        raise ValueError(f'offline locked metadata failed after provisioning: status={checked.returncode}: {checked.stderr.strip()}')
+    print(f'GIT-PROVISION sources={len(sources)} cargo-offline=ready', flush=True)
 
 
 def provision(root):

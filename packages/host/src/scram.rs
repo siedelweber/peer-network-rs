@@ -526,7 +526,7 @@ mod tests {
         use super::*;
         use tokio::io::AsyncReadExt;
         let _observer = if std::env::var_os("PN_SCRAM_OBSERVATION_CHILD").is_some() {
-            Some(cli_common::init_json_tracing(tracing::Level::INFO).unwrap())
+            Some(cli_common::init_json_tracing(tracing::Level::INFO, crate::RECORDS_CATALOGUE).unwrap())
         } else {
             None
         };

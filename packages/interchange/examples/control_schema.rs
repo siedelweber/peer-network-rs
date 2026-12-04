@@ -32,7 +32,10 @@ pub(crate) fn run(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<
 
 #[cfg(not(test))]
 fn main() -> std::process::ExitCode {
-    cli_common::run_stdout_json_command("control-schema", false, tracing::Level::INFO, || {
+    cli_common::run_stdout_json_command("control-schema", false, tracing::Level::INFO, EMPTY_CATALOGUE, || {
         run(std::env::args_os().skip(1))
     })
 }
+
+#[cfg(not(test))]
+const EMPTY_CATALOGUE: cli_common::observation::OperationCatalogue = cli_common::observation::OperationCatalogue::new(&[]);

@@ -1534,7 +1534,7 @@ mod store_error_tests {
     #[test]
     fn request_read_commit_effect() {
         if std::env::var_os("PN_HOST_EFFECT_CHILD").is_some() {
-            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE, crate::RECORDS_CATALOGUE).unwrap();
             run(async {
                 for context in [RequestContext::Commit, RequestContext::ReadCommit] {
                     let state = state();
@@ -1572,7 +1572,7 @@ mod store_error_tests {
     #[test]
     fn request_early_and_cancelled_effect() {
         if std::env::var_os("PN_HOST_EFFECT_CHILD").is_some() {
-            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE, crate::RECORDS_CATALOGUE).unwrap();
             run(async {
                 for pending_answer in [true, false] {
                     let state = state();
@@ -1639,7 +1639,7 @@ mod store_error_tests {
     #[test]
     fn statement_raw_error_projection() {
         if std::env::var_os("PN_HOST_EFFECT_CHILD").is_some() {
-            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE, crate::RECORDS_CATALOGUE).unwrap();
             run(async {
                 let selection = if std::env::var_os("PN_HOST_EFFECT_ALLOWED").is_some() {
                     EnvironmentSelection::allowed_for_test()
@@ -1718,7 +1718,7 @@ mod store_error_tests {
     #[test]
     fn transaction_effect_once() {
         if std::env::var_os("PN_HOST_EFFECT_CHILD").is_some() {
-            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE, crate::RECORDS_CATALOGUE).unwrap();
             run(async {
                 let state = state();
                 let first = std::sync::atomic::AtomicBool::new(false);

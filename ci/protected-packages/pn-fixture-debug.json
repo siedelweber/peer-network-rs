@@ -305,7 +305,7 @@
       "features": [
         "debug-observation"
       ],
-      "source": "workspace:packages/cli-common",
+      "source": "git+https://github.com/siedelweber/pn-common?rev=887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68",
       "checksum": null
     },
     {
@@ -1346,7 +1346,7 @@
       "features": [
         "parse"
       ],
-      "source": "workspace:packages/environment-context",
+      "source": "git+https://github.com/siedelweber/pn-common?rev=887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68",
       "checksum": null
     },
     {
@@ -2210,13 +2210,6 @@
       ],
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "checksum": "ee855f1f400bd0e5c02d150ae5de3840039a3f54b025156404e34c23c03f47c3"
-    },
-    {
-      "name": "tracing-opentelemetry",
-      "version": "0.34.0",
-      "features": [],
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "checksum": "0a904802a1b902f43638b677ff2a650847e3b4404101b6c586d648e8c1e3e8fe"
     },
     {
       "name": "tracing-serde",

@@ -994,6 +994,9 @@ pub(crate) fn head(wire: &[u8], limits: RpcLimits) -> Result<u16, RpcRefusal> {
 }
 
 #[cfg(test)]
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&crate::compiled_records_operations::RECORDS_OPERATIONS);
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -1115,7 +1118,7 @@ mod tests {
             assert!(!records.contains("\"error\":"));
             return;
         }
-        let guard = cli_common::observation::bootstrap(true, false, tracing::Level::TRACE).unwrap();
+        let guard = cli_common::observation::bootstrap(true, false, tracing::Level::TRACE, RECORDS_CATALOGUE).unwrap();
         let watch = Watch::new(RpcLimits::default(), EnvironmentSelection::denied());
         let deadline = Source::Monotonic.fixed(Instant::now(), Duration::from_secs(1)).unwrap();
         assert_eq!(

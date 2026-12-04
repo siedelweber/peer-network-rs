@@ -199,7 +199,7 @@ fn authentication_refusals() {
 #[test]
 fn observations() {
     if std::env::var_os("PN_WALLET_OBSERVATION_CHILD").is_some() {
-        let guard = cli_common::observation::bootstrap(true, false, tracing::Level::INFO).unwrap();
+        let guard = cli_common::observation::bootstrap(true, false, tracing::Level::INFO, RECORDS_CATALOGUE).unwrap();
         genesis_reads();
         authentication_refusals();
         drop(guard);
@@ -887,3 +887,8 @@ fn settlement_forks() {
     assert_eq!(settlement.observe(&observation(moved.clone(), Some(&view))), Err(fault));
     assert_eq!(settlement.observe(&observation(vec![], Some(&view))), Err(fault));
 }
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

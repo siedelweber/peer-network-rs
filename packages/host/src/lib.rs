@@ -4,6 +4,12 @@
 #[cfg(test)]
 #[path = "storage/admitted_tests.rs"]
 mod admitted_carrier_tests;
+#[cfg(test)]
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+#[cfg(test)]
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);
 mod admitted_result;
 /// Explicit binary64 fragments, without publication or admission integration.
 /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
@@ -1224,7 +1230,7 @@ mod tests {
             assert!(shutdown.contains("[environment withheld]"));
             return;
         }
-        let _guard = cli_common::init_json_tracing(tracing::Level::WARN).unwrap();
+        let _guard = cli_common::init_json_tracing(tracing::Level::WARN, crate::RECORDS_CATALOGUE).unwrap();
         tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()

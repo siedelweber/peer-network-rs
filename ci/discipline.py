@@ -259,13 +259,6 @@ def source_findings(path, source, mode, forced_test=False, forced_support=False)
         # emitter and child-byte relay. Other calls, imports and print macros
         # remain prohibited even inside these items.
         boundaries = {
-            "packages/cli-common/src/lib.rs": {
-                "exit_with": r"std\s*::\s*process\s*::\s*exit",
-                "stdout_tty_refusal_record": r"io\s*::\s*stdout",
-                "emit": r"io\s*::\s*stdout",
-                "locked_stderr": r"io\s*::\s*stderr",
-                "try_locked_stderr": r"io\s*::\s*stderr",
-            },
             "packages/execwrap/src/lib.rs": {"run_observed": r"io\s*::\s*(?:stdout|stderr)"},
             # The harness-free allocation target owns only nextest discovery,
             # under amend:output:test-harness-protocol, outside its profiler.
@@ -413,9 +406,11 @@ def credential_fixture_findings(sources):
     findings = []
     if '#[cfg(test)]\nmod credential_fixture;' not in entry or re.search(r'pub(?:\([^)]*\))?\s+(?:fn|mod|struct|enum)', fixture):
         findings.append('credential fixture requires a private exact test module')
-    expected = 'fn artifact() -> std::io::Result<PathBuf> {\n    runtime_path(RuntimePath::Executable("pn-credential-generator"))\n}'
-    if fixture.count(expected) != 1 or fixture.count('RuntimePath::Executable(') != 1:
-        findings.append('credential artifact requires the sole runtime resolver call')
+    expected = ('let root = runtime_path(RuntimePath::Workspace(""))?;\n'
+                '    let executable = runtime_path(RuntimePath::Executable("pn-credential-generator"))?;\n'
+                '    bound_executable(&root, &executable)?;')
+    if fixture.count(expected) != 1 or fixture.count('RuntimePath::Executable(') != 1 or fixture.count('fn bound_executable(') != 1:
+        findings.append('credential artifact requires its host-owned binding after the sole executable resolver call')
     for path, source in normalized.items():
         if path not in {'packages/host/src/credential_fixture.rs', 'packages/credential-generator/tests/process.rs'} and (
                 'CARGO_BIN_EXE_pn-credential-generator' in source or
@@ -454,7 +449,10 @@ def credential_model_findings(sources, manifest):
     declaration = '#[cfg(test)]\nmod tests;'
     if entry.count(declaration) != 1:
         findings.append('credential model entry is not the exact private test-only module')
-    remaining = entry.replace(declaration, '')
+    catalogue = '#[path = "../../../ci/generated/records_operations.rs"]\nmod compiled_records_operations;'
+    if entry.count(catalogue) != 1:
+        findings.append('credential entry requires the shared operation catalogue once')
+    remaining = entry.replace(declaration, '').replace(catalogue, '')
     if re.search(r'\b(?:include|include_str|include_bytes)\s*!|\bmod\s+\w+\s*;', rust_code(remaining)):
         # The package documentation is a literal include_str attribute, not a
         # model source entry. Its text is excluded by rust_code's literal mask.
@@ -939,7 +937,7 @@ def main():
             return 0
         if result.returncode:
             return result.returncode
-        for package in ('cli-common', 'pn-credential-generator', 'documents'):
+        for package in ('pn-credential-generator', 'documents'):
             command = ['cargo', 'clippy', '--offline', '--locked', '--profile', 'gate', '-p', package,
                        '--all-targets', '--features', 'debug-observation', '--no-deps', '--', '-D', 'warnings']
             checked = subprocess.run(command, cwd=pathlib.Path.cwd())

@@ -7046,3 +7046,24 @@ Optional interchange naming source coverage
 blake3 1.8.8: CC0-1.0 selected from CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception.
 constant_time_eq 0.6.2: MIT-0 selected from CC0-1.0 OR MIT-0 OR Apache-2.0.
 These sources are part of the locked optional naming dependency, not evidence that a node selection enables naming. Retain the upstream licence files with source distributions; no private-input or independent security assurance follows from this notice.
+
+Pinned shared support source notices
+
+PACKAGE cli-common 0.1.0
+SPDX AGPL-3.0-only
+PIN 887b5d9d01ed853dc193c90a5214309453603b68
+SOURCE https://github.com/siedelweber/pn-common
+NOTICES LICENSE-CODE, LICENSE-DOCS, packages/cli-common/LICENSE-MIT
+
+PACKAGE pn-environment-context 0.1.0
+SPDX AGPL-3.0-only
+PIN 887b5d9d01ed853dc193c90a5214309453603b68
+SOURCE https://github.com/siedelweber/pn-common
+NOTICES LICENSE-CODE, LICENSE-DOCS
+
+PACKAGE pn-testkit 0.1.0
+SPDX AGPL-3.0-only
+PIN 887b5d9d01ed853dc193c90a5214309453603b68
+SOURCE https://github.com/siedelweber/pn-common
+NOTICES LICENSE-CODE, LICENSE-DOCS
+

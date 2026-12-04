@@ -88,7 +88,7 @@
           "dependencies": [],
           "name": "pn-testkit",
           "optional": [],
-          "role": "Development-only generic runners, models and mocks; no production imports"
+          "role": "Development-only generic runners, models and mocks from pinned pn-common; no production imports"
         },
         {
           "dependencies": [
@@ -98,7 +98,7 @@
           "optional": [
             "clap (parse feature)"
           ],
-          "role": "Host-environment selection and guarded values; private completion after full parsing"
+          "role": "Host-environment selection and guarded values from pinned pn-common; private completion after full parsing"
         }
       ],
       "host_dependencies": [

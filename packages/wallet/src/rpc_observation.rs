@@ -156,6 +156,9 @@ pub(crate) fn observe_lent(kind: RpcFailureKind, place: RpcFailurePlace) {
 }
 
 #[cfg(test)]
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&crate::compiled_records_operations::RECORDS_OPERATIONS);
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::fmt;
@@ -202,7 +205,7 @@ mod tests {
     #[test]
     fn lent_failure_has_only_kind_and_place() {
         if std::env::var_os("PN_WALLET_FAILURE_CASE").is_some() {
-            let guard = cli_common::observation::bootstrap(true, false, tracing::Level::TRACE).unwrap();
+            let guard = cli_common::observation::bootstrap(true, false, tracing::Level::TRACE, RECORDS_CATALOGUE).unwrap();
             observe_lent(
                 RpcFailureKind::Io(io::ErrorKind::PermissionDenied),
                 RpcFailurePlace::CookieRead,
@@ -231,7 +234,7 @@ mod tests {
     #[test]
     fn environment_error_uses_bound_guard() {
         if let Some(case) = std::env::var_os("PN_WALLET_FAILURE_CASE") {
-            let guard = cli_common::observation::bootstrap(true, false, tracing::Level::TRACE).unwrap();
+            let guard = cli_common::observation::bootstrap(true, false, tracing::Level::TRACE, RECORDS_CATALOGUE).unwrap();
             if case == "denied" {
                 observe_environment(RpcFailurePlace::Connect, EnvironmentSelection::denied(), &Hostile);
             } else {

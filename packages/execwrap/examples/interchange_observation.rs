@@ -3,7 +3,8 @@
 use pn_interchange::{Content, ContentKey, Document, Envelope, NamespaceLabel, Registry, Value, Version};
 
 fn main() {
-    let guard = cli_common::observation::bootstrap(true, false, tracing::Level::INFO).expect("fixture bootstrap");
+    let guard =
+        cli_common::observation::bootstrap(true, false, tracing::Level::INFO, RECORDS_CATALOGUE).expect("fixture bootstrap");
     assert!(Value::from_canonical_bytes(&[255]).is_err());
     assert_eq!(Value::from_canonical_bytes(&[1]).unwrap(), Value::Unsigned(1));
     assert!(Value::from_canonical_prefix(&[255]).is_err());
@@ -31,3 +32,8 @@ fn main() {
         std::io::stdin().read_exact(&mut [0]).unwrap();
     }
 }
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

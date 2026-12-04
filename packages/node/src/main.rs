@@ -197,7 +197,7 @@ fn parse_and_prepare(
 /// (´[PEERNETWORK-amend:observe:entry-origin]´) (´[PEERNETWORK-amend:api:health-lifecycle]´)
 /// Justified: Entry capture must precede all instrumentation; this binary delegates the observed command root, terminal output and exit to the origin runner.
 fn main() -> ExitCode {
-    let origin = EntryOrigin::capture();
+    let origin = EntryOrigin::capture(RECORDS_CATALOGUE);
     cli_common::select_observation_policy_or_exit("pn");
     let version_query_switch = cli_common::select_version_query_switch_or_exit("pn");
     cli_common::run_host_stdout_json_command_from_origin_with_load(
@@ -250,8 +250,8 @@ mod tests {
     #[test]
     fn environment_node_capture() {
         if let Ok(mode) = std::env::var("PN_NODE_ENV_CAPTURE_CHILD") {
-            let origin = cli_common::observation::EntryOrigin::capture();
-            let guard = cli_common::observation::bootstrap(true, false, tracing::Level::TRACE).unwrap();
+            let origin = cli_common::observation::EntryOrigin::capture(super::RECORDS_CATALOGUE);
+            let guard = cli_common::observation::bootstrap(true, false, tracing::Level::TRACE, super::RECORDS_CATALOGUE).unwrap();
             let arguments = if mode == "selected" {
                 vec!["pn", "--log-environment-context", "start"]
             } else {
@@ -307,7 +307,7 @@ mod tests {
     #[test]
     fn environment_off_with_option() {
         if let Ok(mode) = std::env::var("PN_NODE_OFF_CHILD") {
-            let origin = cli_common::observation::EntryOrigin::capture();
+            let origin = cli_common::observation::EntryOrigin::capture(super::RECORDS_CATALOGUE);
             cli_common::observation::select_process_policy().expect("valid child observation policy");
             let mut arguments = vec!["pn"];
             if mode == "selected" {
@@ -484,3 +484,8 @@ mod tests {
         assert_eq!(*calls.borrow(), vec!["signal_registration", "public_inputs", "notification"]);
     }
 }
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

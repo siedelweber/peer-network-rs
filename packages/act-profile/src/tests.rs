@@ -667,7 +667,7 @@ fn captured_recipe(recipe: &str) {
         .then(|| proposal_commitment(&proposal_body, &author_proposal_blinding_value, &payload, &dependency_ids).unwrap());
     let prepared = total_started.elapsed();
     let capture_started = std::time::Instant::now();
-    let guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+    let guard = cli_common::init_json_tracing(tracing::Level::TRACE, RECORDS_CATALOGUE).unwrap();
     let bytes = match recipe {
         "proposal" => {
             proposal_commitment(&proposal_body, &author_proposal_blinding_value, &payload, &dependency_ids)
@@ -1142,3 +1142,8 @@ fn proposal_projection_vectors() {
         assert_eq!(hex(&result.bytes), expected["digest"].as_str().unwrap(), "{name}");
     }
 }
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

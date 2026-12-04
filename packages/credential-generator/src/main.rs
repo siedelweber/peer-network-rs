@@ -39,9 +39,13 @@ fn main() -> ExitCode {
             };
         }
     };
-    cli_common::run_host_stdout_json_command("pn-credential-generator", args.common.debug, tracing::Level::INFO, || {
-        entry(receivers, protection)
-    })
+    cli_common::run_host_stdout_json_command(
+        "pn-credential-generator",
+        args.common.debug,
+        tracing::Level::INFO,
+        RECORDS_CATALOGUE,
+        || entry(receivers, protection),
+    )
 }
 
 /// The complete terminal operation records public convention values, constructs
@@ -180,3 +184,8 @@ fn missing() -> DeliveryError {
 
 #[cfg(test)]
 mod tests;
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

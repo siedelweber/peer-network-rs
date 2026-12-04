@@ -90,6 +90,7 @@ fn main() -> ExitCode {
         args.observation == ObservationMode::Enabled,
         args.debug,
         tracing::Level::INFO,
+        RECORDS_CATALOGUE,
     ) {
         Ok(guard) => Some(guard),
         Err(error @ cli_common::observation::BootstrapError::Configuration(_)) => {
@@ -206,3 +207,8 @@ fn emit_notification(notification: &Notification) {
         }
     }
 }
+
+#[path = "../../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

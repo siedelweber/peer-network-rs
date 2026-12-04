@@ -102,7 +102,7 @@ name = "pn-testkit"
 version = "0.1.0"
 license = "AGPL-3.0-only"
 features = []
-source = "workspace package manifest; unpublished"
+source = "pn-common public Git package manifest at 887b5d9d01ed853dc193c90a5214309453603b68; development dependency"
 role = "development-only support"
 
 [[rows]]

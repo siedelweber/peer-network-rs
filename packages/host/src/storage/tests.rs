@@ -869,7 +869,7 @@ fn storage_runtime() {
         }
     });
     let mut tree_reader = reader_only.then(|| runtime.block_on(super::tree::prepare_reader_trace(&reader_fixture)));
-    let guard = cli_common::observation::bootstrap(true, false, tracing::Level::WARN).unwrap();
+    let guard = cli_common::observation::bootstrap(true, false, tracing::Level::WARN, crate::RECORDS_CATALOGUE).unwrap();
     runtime.block_on(async {
         if reader_only {
             return;

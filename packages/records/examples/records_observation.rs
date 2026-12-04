@@ -12,7 +12,7 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let mode = std::env::args().nth(1).unwrap_or_else(|| "default".into());
-    let guard = match bootstrap(mode != "disabled", false, tracing::Level::INFO) {
+    let guard = match bootstrap(mode != "disabled", false, tracing::Level::INFO, RECORDS_CATALOGUE) {
         Ok(guard) => Some(guard),
         Err(BootstrapError::Unavailable(_)) => None,
         Err(error @ BootstrapError::Configuration(_)) => {
@@ -85,3 +85,8 @@ fn main() -> ExitCode {
     }
     exit
 }
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

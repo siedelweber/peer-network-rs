@@ -21,7 +21,8 @@ impl RegistrationVerifier for FixtureApproval {
 
 fn main() {
     let enabled = std::env::args().nth(1).as_deref() != Some("disabled");
-    let guard = cli_common::observation::bootstrap(enabled, false, tracing::Level::INFO).expect("configured observation");
+    let guard = cli_common::observation::bootstrap(enabled, false, tracing::Level::INFO, RECORDS_CATALOGUE)
+        .expect("configured observation");
     let names: Vec<_> = ["addr", "name"]
         .into_iter()
         .map(|namespace| PublicReference::Named {
@@ -517,3 +518,8 @@ fn settlement(mut input: CandidateAct, sequence: u64, bid: &CandidateAct, accept
     input.logical_time = sequence;
     input
 }
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

@@ -1,4 +1,4 @@
 "namespace" = "org.peer-network.linter.owners"
 "version" = [1, 0, 0]
-"declaration" = { "name" = "declaration", "root_owner" = "PEERNETWORK", "imports" = [] }
+"declaration" = { "name" = "declaration", "root_owner" = "PEERNETWORK", "imports" = [{ "owner" = "CLICOMMON", "registry" = ".linter/imports/pn-common-clicommon.toml" }, { "owner" = "TESTKIT", "registry" = ".linter/imports/pn-common-testkit.toml" }] }
 "fields" = ["name", "position", "partitions", "may_cite"]

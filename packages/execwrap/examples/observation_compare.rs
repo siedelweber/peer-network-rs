@@ -65,9 +65,10 @@ fn main() -> ExitCode {
                 transport: Arc::new(Unavailable),
                 credential: PrivateString::new(SecretRole::Authentication, SecretString::from("fixture-private-token")),
             },
+            RECORDS_CATALOGUE,
         )
     } else {
-        cli_common::observation::bootstrap(mode != "disabled", false, tracing::Level::INFO)
+        cli_common::observation::bootstrap(mode != "disabled", false, tracing::Level::INFO, RECORDS_CATALOGUE)
     };
     let observation_guard = match guard {
         Ok(guard) => Some(guard),
@@ -97,3 +98,8 @@ fn main() -> ExitCode {
     }
     exit
 }
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

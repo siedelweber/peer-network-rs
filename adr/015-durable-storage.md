@@ -276,7 +276,6 @@
 | tracing-attributes 0.1.31 | MIT | none enabled | 1.65.0 | none; procedural macro tracing_attributes | 7490cfa5ec963746568740651ac6781f701c9c5ea257c58e057f3ba8cf69e8da |
 | tracing-core 0.1.36 | MIT | default, once_cell, std | 1.65.0 | none | db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a |
 | tracing-log 0.2.0 | MIT | log-tracer, std | 1.56.0 | none | ee855f1f400bd0e5c02d150ae5de3840039a3f54b025156404e34c23c03f47c3 |
-| tracing-opentelemetry 0.34.0 | MIT | none enabled | 1.75.0 | none | 0a904802a1b902f43638b677ff2a650847e3b4404101b6c586d648e8c1e3e8fe |
 | tracing-serde 0.2.0 | MIT | none enabled | 1.63.0 | none | 704b1aeb7be0d0a84fc9828cae51dab5970fee5088f83d1dd7ee6f6246fc6ff1 |
 | tracing-subscriber 0.3.23 | MIT | alloc, ansi, default, env-filter, fmt, json, matchers, nu-ansi-term, once_cell, registry, serde, serde_json, sharded-slab, smallvec, std, thread_local, tracing, tracing-log, tracing-serde | 1.65.0 | none | cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319 |
 | typenum 1.20.1 | MIT OR Apache-2.0 | const-generics | 1.41.0 | none | b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20 |
@@ -299,7 +298,6 @@
 | wasm-bindgen-macro-support 0.2.129 | MIT OR Apache-2.0 | not built for pn-host | 1.81 | none | 6f501a8bc3719dba86ef8ae4728879c08001bea749eb1333ac5b91e040e2a6b7 |
 | wasm-bindgen-shared 0.2.129 | MIT OR Apache-2.0 | not built for pn-host | 1.81 | build script: build-script-build | 23f0c9c52aa7cd7d77769a4cfe2a9adb1b331f489a41d912ce14513d5ab995c6 |
 | web-sys 0.3.106 | MIT OR Apache-2.0 | not built for pn-host | 1.81 | none | 88261b9deccee56594c11a3460c462c41f58d148598fe70ad77070126a68aba4 |
-| web-time 1.1.0 | MIT OR Apache-2.0 | not built for pn-host | 1.60 | none | 5a6580f308b1fad9207618087a65c04e7a10bc77e02c8e84e9b00dd4b12fa0bb |
 | whoami 2.1.3 | Apache-2.0 OR BSL-1.0 OR MIT | default, std, wasi-wasite, wasm-web | 1.75 | none | 626c4bac6755d76ffc12cb01b2eac751db1996b9e0041de9aa02c8c211ddc82c |
 | winapi-util 0.1.11 | Unlicense OR MIT | not built for pn-host | not declared | none | c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22 |
 | windows-link 0.2.1 | MIT OR Apache-2.0 | not built for pn-host | 1.71 | none | f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5 |

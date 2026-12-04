@@ -22,7 +22,8 @@ impl RegistrationVerifier for FixtureApproval {
 
 fn main() {
     let enabled = std::env::args().nth(1).as_deref() != Some("disabled");
-    let guard = cli_common::observation::bootstrap(enabled, false, tracing::Level::INFO).expect("configured observation");
+    let guard = cli_common::observation::bootstrap(enabled, false, tracing::Level::INFO, RECORDS_CATALOGUE)
+        .expect("configured observation");
     let id = ActId {
         author: "fixture".into(),
         sequence: 1,
@@ -95,3 +96,8 @@ fn main() {
         let _ignored = std::io::Read::read_exact(&mut std::io::stdin(), &mut release);
     }
 }
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

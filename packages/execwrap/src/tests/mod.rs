@@ -648,7 +648,7 @@ fn calligraphic_output_is_chunking_invariant() {
 #[test]
 fn default_payload_sites() {
     if let Ok(mode) = std::env::var("PN_TEST_PAYLOAD_SITES") {
-        let _guard = cli_common::observation::bootstrap(true, false, tracing::Level::INFO).unwrap();
+        let _guard = cli_common::observation::bootstrap(true, false, tracing::Level::INFO, RECORDS_CATALOGUE).unwrap();
         let root = tempfile::tempdir().unwrap();
         let output = root.path().join("output");
         let error = root.path().join("error");
@@ -697,3 +697,8 @@ fn default_payload_sites() {
         }
     }
 }
+
+#[path = "../../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

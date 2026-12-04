@@ -155,12 +155,16 @@ step() {
     printf ' OWN_USER_S=%s OWN_SYS_S=%s\n' "${own_user:-unavailable}" "${own_sys:-unavailable}"
 }
 
-first_party=(pn pn-credential-generator pn-interchange documents cli-common pn-environment-context execwrap pn-testkit pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde pn-cddl-serde pn-document pn-envelope pn-document-derive pn-domain-types)
+first_party=(pn pn-credential-generator pn-interchange documents execwrap pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde pn-cddl-serde pn-document pn-envelope pn-document-derive pn-domain-types)
 package_args=()
 for package in "${first_party[@]}"; do package_args+=(-p "$package"); done
+PN_TEST_WORKSPACE_METADATA=$(mktemp "${TMPDIR:-/tmp}/pn-workspace-metadata.XXXXXX") || exit 2
+export PN_TEST_WORKSPACE_METADATA
+trap 'rm -f "$PN_TEST_WORKSPACE_METADATA"' EXIT
 guard_members() {
     local members expected
-    members=$(cargo metadata --no-deps --format-version 1 --offline --locked | python3 -I -c 'import json,sys; d=json.load(sys.stdin); ids=set(d["workspace_members"]); ps=[p for p in d["packages"] if p["id"] in ids]; print("\n".join(sorted(p["name"] for p in ps if p["name"] != "regexml"))); print("pn-features=" + ",".join(sorted(f for p in ps if p["name"] == "pn" for f in p["features"])))') || return 2
+    cargo metadata --no-deps --format-version 1 --offline --locked > "$PN_TEST_WORKSPACE_METADATA" || return 2
+    members=$(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); ids=set(d["workspace_members"]); ps=[p for p in d["packages"] if p["id"] in ids]; print("\n".join(sorted(p["name"] for p in ps if p["name"] != "regexml"))); print("pn-features=" + ",".join(sorted(f for p in ps if p["name"] == "pn" for f in p["features"])))' "$PN_TEST_WORKSPACE_METADATA") || return 2
     expected=$(printf '%s\n' "${first_party[@]}" | LC_ALL=C sort; printf 'pn-features=debug-observation,fixture\n')
     if [[ $members != "$expected" ]]; then printf 'MEMBERS-DECLARED refusal=members-or-node-features-differ\n' >&2; return 1; fi
     printf 'MEMBERS-DECLARED count=%s vendor=regexml\n' "${#first_party[@]}"
@@ -207,8 +211,6 @@ step members-declared guard_members
 step format cargo fmt "${package_args[@]}" -- --check
 step lint-workspace cargo clippy --workspace --exclude regexml --all-targets \
     --no-deps --offline --locked --profile gate -- -D warnings
-step lint-cli-debug cargo clippy -p cli-common --all-targets --no-deps \
-    --features debug-observation --offline --locked --profile gate -- -D warnings
 step lint-generator-debug cargo clippy -p pn-credential-generator --all-targets --no-deps \
     --features debug-observation --offline --locked --profile gate -- -D warnings
 step lint-documents-debug cargo clippy -p documents --all-targets --no-deps \

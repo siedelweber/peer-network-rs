@@ -12,8 +12,6 @@ from devperf import StructuralError
 # Complete first-party feature classification; spelling is not a policy rule.
 FEATURE_CLASSES = {
     'pn': {'debug-observation': 'production', 'fixture': 'production'},
-    'cli-common': {'debug-observation': 'production', 'observation-test-hook': 'development-only'},
-    'pn-environment-context': {'default': 'production', 'parse': 'production', 'test-support': 'development-only'},
     'documents': {'debug-observation': 'production'}, 'execwrap': {}, 'pn-act-authentication': {}, 'pn-act-profile': {},
     'pn-credential-derivation': {}, 'pn-credential-generator': {'debug-observation': 'production'},
     'pn-epoch': {'default': 'production', 'test-support': 'development-only'},
@@ -29,9 +27,18 @@ FEATURE_CLASSES = {
     'pn-domain-types': {},
     'pn-cddl-serde': {},
     'pn-records': {'test-support': 'development-only'},
-    'pn-secret-home': {}, 'pn-testkit': {}, 'pn-verification': {},
+    'pn-secret-home': {}, 'pn-verification': {},
     'pn-wallet': {'default': 'production', 'fuzzing': 'development-only'},
 }
+
+# The selected support source is external, but its development features remain
+# forbidden on normal and build edges of this workspace.
+EXTERNAL_SUPPORT_FEATURES = {
+    'cli-common': {'debug-observation': 'production', 'observation-test-hook': 'development-only'},
+    'pn-environment-context': {'default': 'production', 'parse': 'production', 'test-support': 'development-only'},
+    'pn-testkit': {},
+}
+PN_COMMON_SOURCE = 'git+https://github.com/siedelweber/pn-common?rev=887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68'
 
 
 def validate(metadata, feature_classes=FEATURE_CLASSES):
@@ -40,6 +47,13 @@ def validate(metadata, feature_classes=FEATURE_CLASSES):
                    Path(package['manifest_path']).is_relative_to(Path(metadata['workspace_root'])/'packages')}
     if set(first_party) != set(feature_classes):
         raise StructuralError('feature package inventory differs')
+    external = {package['name']: package for package in metadata['packages']
+                if package['name'] in EXTERNAL_SUPPORT_FEATURES}
+    if set(external) != set(EXTERNAL_SUPPORT_FEATURES) or any(
+            package.get('source') != PN_COMMON_SOURCE or
+            set(package.get('features', {})) != set(EXTERNAL_SUPPORT_FEATURES[name])
+            for name, package in external.items()):
+        raise StructuralError('pinned support feature inventory differs')
     for name, package in first_party.items():
         actual, declared = set(package.get('features', {})), set(feature_classes[name])
         if actual-declared:
@@ -49,7 +63,7 @@ def validate(metadata, feature_classes=FEATURE_CLASSES):
         if any(value not in {'production', 'development-only'} for value in feature_classes[name].values()):
             raise StructuralError('unknown feature class: '+name)
     development_features = {name: frozenset(feature for feature, kind in rows.items() if kind == 'development-only')
-                            for name, rows in feature_classes.items()}
+                            for name, rows in (feature_classes | EXTERNAL_SUPPORT_FEATURES).items()}
     support = {package['name']: package.get('features', {}) for package in metadata['packages']
                if package['name'] in development_features}
     def expanded(features, requested):
@@ -94,7 +108,7 @@ def main():
             packages = [package for package in metadata['packages'] if package['name'] == declaration['name'] and package['version'] == declaration['version']]
             if len(packages) != 1 or packages[0].get('license') != declaration['license'] or features[packages[0]['id']] != sorted(declaration['features']):
                 raise StructuralError('dependency review differs: '+declaration['name'])
-        counts = {kind: sum(value == kind for rows in FEATURE_CLASSES.values() for value in rows.values())
+        counts = {kind: sum(value == kind for rows in (FEATURE_CLASSES | EXTERNAL_SUPPORT_FEATURES).values() for value in rows.values())
                   for kind in ('production', 'development-only')}
         print('TESTKIT-GUARD production edges exclude pn-testkit and declared development-only features classification='+json.dumps(counts, sort_keys=True))
         return 0

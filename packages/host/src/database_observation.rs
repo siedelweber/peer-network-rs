@@ -566,7 +566,7 @@ mod tests {
     #[test]
     fn completion_ledger_acquisition() {
         if std::env::var_os("PN_HOST_COMPLETION_CHILD").is_some() {
-            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE, crate::RECORDS_CATALOGUE).unwrap();
             let valid = br#"{"transport":"unix","endpoint":"fixture","port":"1","user":"u","password":"p","database":"d"}"#;
             let mut input = valid.as_slice();
             assert!(
@@ -650,7 +650,7 @@ mod tests {
     fn completion_ledger_relay() {
         if std::env::var_os("PN_HOST_COMPLETION_CHILD").is_some() {
             use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE, crate::RECORDS_CATALOGUE).unwrap();
             tokio::runtime::Builder::new_current_thread()
                 .enable_all()
                 .build()
@@ -853,7 +853,7 @@ mod tests {
     fn external_exchange_once() {
         if std::env::var_os("PN_HOST_EXCHANGE_CHILD").is_some() {
             use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE, crate::RECORDS_CATALOGUE).unwrap();
             tokio::runtime::Builder::new_current_thread()
                 .enable_all()
                 .build()
@@ -964,7 +964,7 @@ mod tests {
     fn startup_exchange_selection() {
         if std::env::var_os("PN_HOST_EXCHANGE_CHILD").is_some() {
             use tokio::io::AsyncReadExt as _;
-            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE, crate::RECORDS_CATALOGUE).unwrap();
             let selection = if std::env::var_os("PN_HOST_EXCHANGE_ALLOWED").is_some() {
                 EnvironmentSelection::allowed_for_test()
             } else {
@@ -1024,7 +1024,7 @@ mod tests {
     #[test]
     fn account_parameter_projection() {
         if std::env::var_os("PN_HOST_EXCHANGE_CHILD").is_some() {
-            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE).unwrap();
+            let _guard = cli_common::init_json_tracing(tracing::Level::TRACE, crate::RECORDS_CATALOGUE).unwrap();
             let selection = if std::env::var_os("PN_HOST_EXCHANGE_ALLOWED").is_some() {
                 EnvironmentSelection::allowed_for_test()
             } else {
@@ -1091,7 +1091,7 @@ mod tests {
     #[test]
     fn database_failure_projection() {
         if std::env::var_os("PN_HOST_FAILURE_CHILD").is_some() {
-            let _guard = cli_common::init_json_tracing(tracing::Level::WARN).unwrap();
+            let _guard = cli_common::init_json_tracing(tracing::Level::WARN, crate::RECORDS_CATALOGUE).unwrap();
             // This child tests the join projection; the production hook owns the panic record.
             std::panic::set_hook(Box::new(|_| {}));
             let formatted = AtomicUsize::new(0);

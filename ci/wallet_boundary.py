@@ -246,11 +246,6 @@ def check(root=Path('.')):
         names = spellings(data, package['name'], CODEC_PACKAGES)
         for path in directory.rglob('*.rs'):
             original = path.read_text()
-            if path.name == 'observation_metrics.rs' and package['name'] == 'cli-common':
-                generated = rust_mask((path.parent/'observation_operations.rs').read_text())
-                if not re.fullmatch(r'\s*pub\(super\)\s+const\s+RECORDS_OPERATIONS:\s*\[&str;\s*\d+\]\s*=\s*\[[\s,]*\];\s*', generated):
-                    raise ValueError('reviewed operation vocabulary is not a string constant')
-                original = original.replace('include!("observation_operations.rs");','',1)
             source = rust_mask(original)
             name = path.relative_to(root.resolve()).as_posix()
             if re.search(r'\binclude\s*!', source):

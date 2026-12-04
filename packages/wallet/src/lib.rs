@@ -1,6 +1,9 @@
 //! Bounded public Elements layouts under (´[PEERNETWORK-amend:devnet:wallet-decoder]´).
 //! Closed secret-owning RPC reads do not expose signing or proof verification.
 
+#[cfg(test)]
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
 mod decoder;
 mod rpc;
 mod rpc_cookie;

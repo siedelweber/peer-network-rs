@@ -2709,19 +2709,6 @@ procedural_macros = []
 membership_scope = "Cargo.lock closure reachable from pn-host along all lock edges, including transitive development and platform-only edges."
 built_for_host = true
 feature_scope = "Features for pn-host alone with default features, including its own development targets, on the gate host; union of normal and build contexts, not workspace unification."
-name = "tracing-opentelemetry 0.34.0"
-version = "0.34.0"
-checksum = "0a904802a1b902f43638b677ff2a650847e3b4404101b6c586d648e8c1e3e8fe"
-licence = "MIT"
-msrv = "1.75.0"
-features = []
-build_time = "none"
-procedural_macros = []
-
-[[rows]]
-membership_scope = "Cargo.lock closure reachable from pn-host along all lock edges, including transitive development and platform-only edges."
-built_for_host = true
-feature_scope = "Features for pn-host alone with default features, including its own development targets, on the gate host; union of normal and build contexts, not workspace unification."
 name = "tracing-serde 0.2.0"
 version = "0.2.0"
 checksum = "704b1aeb7be0d0a84fc9828cae51dab5970fee5088f83d1dd7ee6f6246fc6ff1"
@@ -3000,19 +2987,6 @@ version = "0.3.106"
 checksum = "88261b9deccee56594c11a3460c462c41f58d148598fe70ad77070126a68aba4"
 licence = "MIT OR Apache-2.0"
 msrv = "1.81"
-features = []
-build_time = "none"
-procedural_macros = []
-
-[[rows]]
-membership_scope = "Cargo.lock closure reachable from pn-host along all lock edges, including transitive development and platform-only edges."
-built_for_host = false
-feature_scope = "Features for pn-host alone with default features, including its own development targets, on the gate host; union of normal and build contexts, not workspace unification."
-name = "web-time 1.1.0"
-version = "1.1.0"
-checksum = "5a6580f308b1fad9207618087a65c04e7a10bc77e02c8e84e9b00dd4b12fa0bb"
-licence = "MIT OR Apache-2.0"
-msrv = "1.60"
 features = []
 build_time = "none"
 procedural_macros = []

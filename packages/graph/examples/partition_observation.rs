@@ -3,7 +3,8 @@
 
 fn main() -> std::process::ExitCode {
     let enabled = std::env::args().nth(1).as_deref() != Some("disabled");
-    let guard = cli_common::observation::bootstrap(enabled, false, tracing::Level::INFO).expect("controlled observation fixture");
+    let guard = cli_common::observation::bootstrap(enabled, false, tracing::Level::INFO, RECORDS_CATALOGUE)
+        .expect("controlled observation fixture");
     let mut outputs = Vec::new();
     for words in [&[][..], &[u64::MAX; 8][..]] {
         let case = pn_records::test_support::generate(words);
@@ -21,3 +22,8 @@ fn main() -> std::process::ExitCode {
         std::process::ExitCode::FAILURE
     }
 }
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
+    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);

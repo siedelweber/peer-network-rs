@@ -253,7 +253,7 @@ fn server_error_observation_fixture() {
     let runtime = runtime();
     let owner = runtime.block_on(error_setup());
     drop(owner);
-    let guard = cli_common::observation::bootstrap(true, false, tracing::Level::WARN).unwrap();
+    let guard = cli_common::observation::bootstrap(true, false, tracing::Level::WARN, crate::RECORDS_CATALOGUE).unwrap();
     runtime.block_on(async {
         constraint_answer().await;
         login_answers().await;

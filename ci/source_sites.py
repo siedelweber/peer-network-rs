@@ -13,8 +13,8 @@ import tomllib
 
 from devperf import StructuralError
 
-OWNERS = {'node':'NODE','credential-generator':'GENERATOR','credential-derivation':'DERIVATION','act-authentication':'ACTAUTH','secret-home': 'SECRETHOME', 'interchange': 'INTERCHANGE', 'cli-common': 'CLICOMMON',
-          'execwrap': 'EXECWRAP', 'documents': 'DOCUMENTS', 'testkit': 'TESTKIT', 'act-profile': 'ACTPROFILE', 'epoch': 'EPOCH', 'graph': 'GRAPH', 'wallet': 'WALLET', 'host': 'HOST', 'records': 'RECORDS', 'fixtures': 'FIXTURES', 'verification': 'VERIFICATION'}
+OWNERS = {'node':'NODE','credential-generator':'GENERATOR','credential-derivation':'DERIVATION','act-authentication':'ACTAUTH','secret-home': 'SECRETHOME', 'interchange': 'INTERCHANGE',
+          'execwrap': 'EXECWRAP', 'documents': 'DOCUMENTS', 'act-profile': 'ACTPROFILE', 'epoch': 'EPOCH', 'graph': 'GRAPH', 'wallet': 'WALLET', 'host': 'HOST', 'records': 'RECORDS', 'fixtures': 'FIXTURES', 'verification': 'VERIFICATION'}
 RAW_STRING = re.compile(r'(?:br|r)(#*)"')
 CHAR_LITERAL = re.compile(r"'(?:\\(?:u\{[0-9a-fA-F]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\n])'")
 DOC_ATTRIBUTE = re.compile(r'#\[doc\s*=\s*("(?:[^"\\]|\\.)*")\s*\]')
