@@ -46476,7 +46476,7 @@
           "name": "secp256k1-sys",
           "version": "0.10.1",
           "origin": "path",
-          "tracked_tree": "7cdafdf11416f3263193b1fcf371876e16f2a7ba",
+          "tracked_tree": "dff593e12f716f783b772792230545e53c3ec7a7",
           "package_path": "vendor/secp256k1-sys"
         },
         "member_map": [
@@ -47037,7 +47037,7 @@
             "path": "depend/secp256k1/src/ecdsa_impl.h",
             "kind": "file",
             "mode": "100644",
-            "sha256": "4e63c1d680a8ad55e84b6d0522f221aada890d3aa5a770b471cec2ad0d6764f1",
+            "sha256": "6ca84e2117149ac02cd8aae487061bdb9bf1bb73c82af76781e53aeca73164d3",
             "target": null
           },
           {
@@ -47114,7 +47114,7 @@
             "path": "depend/secp256k1/src/ecmult_gen_impl.h",
             "kind": "file",
             "mode": "100644",
-            "sha256": "44bc40879e453166c5e76017a2d70be71734ef302c028a7cc137c4324566e422",
+            "sha256": "c90c35760d990fed5f2a95ae3a5e4b5ef13576f939042ae31b929f885dcb844f",
             "target": null
           },
           {
@@ -47156,7 +47156,7 @@
             "path": "depend/secp256k1/src/field_5x52_impl.h",
             "kind": "file",
             "mode": "100644",
-            "sha256": "a1fe1a7396393739e9d1d6827b62c5df84fff65ca16a2e617d9ed34d1ad33ffa",
+            "sha256": "ade4f189d167f61264fe7265c1de2aae4e1da0deb235f255b1a9b8c410ff4c6d",
             "target": null
           },
           {
@@ -47170,7 +47170,7 @@
             "path": "depend/secp256k1/src/field_impl.h",
             "kind": "file",
             "mode": "100644",
-            "sha256": "8449ba69589e587e82f0a74ce390f11673307c3991eee9b36c49a7af1f411fce",
+            "sha256": "751a29766d2307c5102d09cb83c62b6d715fe33ce11723c12ab4a6bdf9077338",
             "target": null
           },
           {
@@ -47184,7 +47184,7 @@
             "path": "depend/secp256k1/src/group_impl.h",
             "kind": "file",
             "mode": "100644",
-            "sha256": "a4174bf079bf923be38a930d7f431d5012690459defda80263f1864274d18197",
+            "sha256": "74aa5026d78944030f590d173cf09373ae89bdc3aaf280c578d96ce1bb6fb5ce",
             "target": null
           },
           {
@@ -47198,7 +47198,7 @@
             "path": "depend/secp256k1/src/hash_impl.h",
             "kind": "file",
             "mode": "100644",
-            "sha256": "1093fcd019e6ba755cebc69fac0acd4b30fa08cfee226b86b60289543e063162",
+            "sha256": "6a90142ab2a7c30018a7a35da96f0f69a024aa7c7c40d3e35e3a7ab3f337e21a",
             "target": null
           },
           {
@@ -47268,7 +47268,7 @@
             "path": "depend/secp256k1/src/modinv64_impl.h",
             "kind": "file",
             "mode": "100644",
-            "sha256": "38cdf48f5b51bda0245b2b82013707a0cf2caf757c0e8d92b8efdc981748cf89",
+            "sha256": "9ff284471768da4aefbab6a834be4f4e4c1869f31416e56d14d5bce73048d4c4",
             "target": null
           },
           {
@@ -47317,7 +47317,7 @@
             "path": "depend/secp256k1/src/modules/ellswift/main_impl.h",
             "kind": "file",
             "mode": "100644",
-            "sha256": "d7f665384536fccb9659d401667bb35156a7cac7597d59bd55266b8b9fd42792",
+            "sha256": "9046737f2f9bcf3f747d152e64ff308df2a76d5e516834dd6f67a613764c5e5b",
             "target": null
           },
           {
@@ -47345,7 +47345,7 @@
             "path": "depend/secp256k1/src/modules/extrakeys/main_impl.h",
             "kind": "file",
             "mode": "100644",
-            "sha256": "d8bb115b9010e0de090e221bba2a428d91f90ed7001816d47dc1b093b2db6881",
+            "sha256": "c4f4ec5f286c86c532400a2aa8b4c110316e2154a3aa2c4d9fca1da10f3120fd",
             "target": null
           },
           {
@@ -47415,7 +47415,7 @@
             "path": "depend/secp256k1/src/modules/schnorrsig/main_impl.h",
             "kind": "file",
             "mode": "100644",
-            "sha256": "7259e5b767654c8a09b7c0eabb11755a64b55072ef3d38b4d10c25f298017c90",
+            "sha256": "ec2e20a01125bb41c363c790aeff09f36c43df5127cc701471fc5d4d8f807558",
             "target": null
           },
           {
@@ -47492,7 +47492,7 @@
             "path": "depend/secp256k1/src/scalar_4x64_impl.h",
             "kind": "file",
             "mode": "100644",
-            "sha256": "2246a7be8429ebfeff67ef3c65f60b384ea50ca189810dd7352654645f68ffd9",
+            "sha256": "c027d654a166530d7eb74b4230f3f123ff57da5046fa7829a7b1caa49a4525f3",
             "target": null
           },
           {
@@ -47548,7 +47548,7 @@
             "path": "depend/secp256k1/src/secp256k1.c",
             "kind": "file",
             "mode": "100644",
-            "sha256": "ab6974fdae1dcf6e837446faba008e3733e160fc87514c93f1b1c52d0f5b99c9",
+            "sha256": "5c896a4411b351adbffa1c2399507590d3c0f231aeb6ed8ffa477bdabe281b12",
             "target": null
           },
           {
@@ -47576,7 +47576,7 @@
             "path": "depend/secp256k1/src/tests.c",
             "kind": "file",
             "mode": "100644",
-            "sha256": "62fed1be3d15f4f00c474477faaf54372f31daae5c3dbd5a200b7e3308baaad8",
+            "sha256": "468f0da108176a94feae4a96a94f7d111ce5c693441e79cab4d40a2220f4ad49",
             "target": null
           },
           {
@@ -47597,7 +47597,7 @@
             "path": "depend/secp256k1/src/util.h",
             "kind": "file",
             "mode": "100644",
-            "sha256": "6249c5b136ece81e6c010e846255adb68dabf856c2b32d8580ac231d5d32273d",
+            "sha256": "261ed38cc6e88fc7311dc7e0c6e259d9ed0136c92628015c845bac7a498949e9",
             "target": null
           },
           {
@@ -47713,7 +47713,7 @@
             "target": null
           }
         ],
-        "member_map_sha256": "b0c6614e07615b8ba6374546bdd78b8cb5426a7ba78c331cc1807079862c721d",
+        "member_map_sha256": "5eeb2e009eb18a230b36671e6f2df45c31d2edf57cd11c78fe25255e023b4c51",
         "declarations": [
           {
             "path": "Cargo.toml",
@@ -49772,7 +49772,7 @@
           "name": "secp256k1",
           "version": "0.29.1",
           "origin": "path",
-          "tracked_tree": "7893700ff71ddb97ad8360dae6e4c86667c42eeb",
+          "tracked_tree": "81f08e3d64065775228c5301f63e53d0ab1c06b6",
           "package_path": "vendor/secp256k1"
         },
         "member_map": [
@@ -50053,7 +50053,7 @@
             "path": "src/schnorr.rs",
             "kind": "file",
             "mode": "100644",
-            "sha256": "0c8b1f981aec3557a7a2981102c14ef90b119f8242d6ca317adcd7d046078d36",
+            "sha256": "ad5a9250d2bf0c6476e3ca39df04954a6e4c79deb431b9468f6623d5d937e7b0",
             "target": null
           },
           {
@@ -50078,7 +50078,7 @@
             "target": null
           }
         ],
-        "member_map_sha256": "dd6b5b82f7919ec9e6f9d0dd6ef177527ea6d4bee96cc65af7eef8896f9cddc5",
+        "member_map_sha256": "48953cbfc08db898cd7faf989a824c5d78b052d18c5c0165cae2309c87a92995",
         "declarations": [
           {
             "path": "Cargo.toml",

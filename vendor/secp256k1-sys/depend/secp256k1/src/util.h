@@ -48,6 +48,16 @@ typedef struct {
     const void* data;
 } rustsecp256k1_v0_10_0_callback;
 
+/* Retain stores to an owned, memory-resident native workspace on ordinary exits.
+ * The supported GCC/Clang build is checked again in the optimized artifact. */
+SECP256K1_INLINE static void rustsecp256k1_v0_10_0_clear_memory(void *p, size_t n) {
+    volatile unsigned char *bytes = (volatile unsigned char *)p;
+    size_t i;
+    for (i = 0; i < n; ++i) {
+        bytes[i] = 0;
+    }
+}
+
 static SECP256K1_INLINE void rustsecp256k1_v0_10_0_callback_call(const rustsecp256k1_v0_10_0_callback * const cb, const char * const text) {
     cb->fn(text, (void*)cb->data);
 }

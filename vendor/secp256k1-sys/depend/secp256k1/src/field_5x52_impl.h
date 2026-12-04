@@ -213,10 +213,7 @@ SECP256K1_INLINE static int rustsecp256k1_v0_10_0_fe_impl_is_odd(const rustsecp2
 }
 
 SECP256K1_INLINE static void rustsecp256k1_v0_10_0_fe_impl_clear(rustsecp256k1_v0_10_0_fe *a) {
-    int i;
-    for (i=0; i<5; i++) {
-        a->n[i] = 0;
-    }
+    rustsecp256k1_v0_10_0_clear_memory(a->n, sizeof(a->n));
 }
 
 static int rustsecp256k1_v0_10_0_fe_impl_cmp_var(const rustsecp256k1_v0_10_0_fe *a, const rustsecp256k1_v0_10_0_fe *b) {
@@ -491,6 +488,8 @@ static void rustsecp256k1_v0_10_0_fe_impl_inv(rustsecp256k1_v0_10_0_fe *r, const
     rustsecp256k1_v0_10_0_fe_to_signed62(&s, &tmp);
     rustsecp256k1_v0_10_0_modinv64(&s, &rustsecp256k1_v0_10_0_const_modinfo_fe);
     rustsecp256k1_v0_10_0_fe_from_signed62(r, &s);
+    rustsecp256k1_v0_10_0_clear_memory(&tmp, sizeof(tmp));
+    rustsecp256k1_v0_10_0_clear_memory(&s, sizeof(s));
 }
 
 static void rustsecp256k1_v0_10_0_fe_impl_inv_var(rustsecp256k1_v0_10_0_fe *r, const rustsecp256k1_v0_10_0_fe *x) {

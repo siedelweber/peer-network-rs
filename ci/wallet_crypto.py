@@ -238,6 +238,65 @@ def check_record(record, channel):
         raise ValueError('codec record omits the pinned compiler')
 
 
+def check_native_cleanup(root):
+    """Check the patched native boundary against the locked sys archive, then run its C tests."""
+    evidence = json.loads((root / 'ci/vendor-content/secp256k1-sys.json').read_text())
+    archive_path = checked_archive(root, evidence['name'], evidence['version'], evidence['archive_checksum'])
+    source_root = root / 'vendor/secp256k1-sys'
+    prefix = 'secp256k1-sys-0.10.1/'
+    with tarfile.open(archive_path, 'r:gz') as archive:
+        original = {member.name[len(prefix):]: archive.extractfile(member).read()
+                    for member in archive if member.isfile() and member.name.startswith(prefix)}
+    changed = evidence['patch']['members']
+    if any(name.startswith('depend/secp256k1/include/') for name in changed):
+        raise ValueError('native cleanup changed a public C header')
+    source_names = ['depend/secp256k1/src/secp256k1.c',
+                    'depend/secp256k1/src/modules/extrakeys/main_impl.h',
+                    'depend/secp256k1/src/modules/schnorrsig/main_impl.h']
+    definition = re.compile(r'^(?!static\b)(?!SECP256K1_INLINE\b)[A-Za-z_][A-Za-z0-9_ *]*'
+                            r'\brustsecp256k1_v0_10_0_[A-Za-z0-9_]+\([^;{}]*\)\s*\{\s*$', re.M)
+    original_defs = {line for name in source_names for line in definition.findall(original[name].decode())}
+    patched_defs = {line for name in source_names for line in definition.findall((source_root/name).read_text())}
+    if len(original_defs) < 30 or patched_defs != original_defs:
+        raise ValueError('native public C definition signature differs')
+    objects = ('context_static', 'context_no_precomp', 'nonce_function_rfc6979',
+               'nonce_function_default', 'nonce_function_bip340')
+    for symbol in objects:
+        name = source_names[2] if symbol == 'nonce_function_bip340' else source_names[0]
+        pattern = re.compile(r'^const .*\brustsecp256k1_v0_10_0_' + symbol + r'\s*=.*;$', re.M)
+        before = pattern.findall(original[name].decode())
+        after = pattern.findall((source_root/name).read_text())
+        if len(before) != 1 or after != before:
+            raise ValueError('native exported object definition differs: ' + symbol)
+    context = re.compile(r'struct rustsecp256k1_v0_10_0_context_struct\s*\{[^}]+\};', re.S)
+    before = context.findall(original[source_names[0]].decode())
+    after = context.findall((source_root/source_names[0]).read_text())
+    if len(before) != 1 or after != before:
+        raise ValueError('native context layout differs')
+    size_fn = re.compile(r'^size_t rustsecp256k1_v0_10_0_context_preallocated_size\([^)]*\)\s*\{.*?^\}', re.M | re.S)
+    if size_fn.findall(original[source_names[0]].decode()) != size_fn.findall((source_root/source_names[0]).read_text()):
+        raise ValueError('native preallocated-size answer differs')
+    tests = source_root / 'depend/secp256k1/src'
+    target = Path(os.environ['CARGO_TARGET_DIR'])
+    with tempfile.TemporaryDirectory(prefix='native-cleanup-', dir=target) as directory:
+        executable = Path(directory) / 'tests'
+        compiler = os.environ.get('CC', 'cc')
+        flags = ['-std=c99', '-O2', '-include', 'stdio.h', '-DPN_NATIVE_CLEANUP_ONLY=1', '-DENABLE_MODULE_ECDH=1',
+                 '-DENABLE_MODULE_SCHNORRSIG=1', '-DENABLE_MODULE_EXTRAKEYS=1',
+                 '-DENABLE_MODULE_ELLSWIFT=1', '-DECMULT_WINDOW_SIZE=15',
+                 '-DECMULT_GEN_PREC_BITS=4']
+        command = [compiler, *flags, '-I', str(source_root/'depend/secp256k1'),
+                   '-I', str(source_root/'depend/secp256k1/include'), '-I', str(tests),
+                   str(tests/'tests.c'), str(tests/'precomputed_ecmult.c'),
+                   str(tests/'precomputed_ecmult_gen.c'), '-o', str(executable)]
+        subprocess.run(command, cwd=root, check=True)
+        result = subprocess.run([str(executable), '1'], cwd=root, capture_output=True, text=True, check=True)
+        if 'no problems found' not in result.stdout.lower():
+            raise ValueError('native C test runner lacks success marker')
+    print(f'NATIVE-CLEANUP H=equal D={len(original_defs)} L=equal Q=equal '
+          f'objects={len(objects)} tests=passed compiler={compiler} flags="{" ".join(flags)}"')
+
+
 def build_artifacts(root, package='pn-wallet'):
     output = subprocess.run(['cargo', 'build', '--offline', '--locked', '--profile', 'gate', '-p', package,
                              '--message-format=json'], cwd=root, capture_output=True, text=True, check=True).stdout
@@ -283,6 +342,7 @@ def check(root=Path('.')):
         check_compiler(package, entry['rlib'].read_bytes(), version, commit)
     from authentication_crypto import check_artifacts
     check_artifacts(root, version, commit)
+    check_native_cleanup(root)
     print(f'WALLET-CODEC-ARTIFACTS packages={len(packages)} snapshots={len(SNAPSHOTS)} compiler="{version}"')
     return True
 

@@ -20,6 +20,22 @@ pub struct Signature([u8; constants::SCHNORR_SIGNATURE_SIZE]);
 impl_array_newtype!(Signature, u8, constants::SCHNORR_SIGNATURE_SIZE);
 impl_pretty_debug!(Signature);
 
+/// A native refusal while forming a Schnorr signature.
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum SigningError {
+    /// The native signer did not produce a signature.
+    NativeFailure,
+}
+
+impl fmt::Display for SigningError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("native Schnorr signing failed")
+    }
+}
+
+#[cfg(feature = "std")]
+impl std::error::Error for SigningError {}
+
 #[cfg(feature = "serde")]
 impl serde::Serialize for Signature {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -104,22 +120,32 @@ impl<C: Signing> Secp256k1<C> {
         msg: &Message,
         keypair: &Keypair,
         nonce_data: *const ffi::types::c_uchar,
-    ) -> Signature {
+    ) -> Result<Signature, SigningError> {
         unsafe {
             let mut sig = [0u8; constants::SCHNORR_SIGNATURE_SIZE];
-            assert_eq!(
-                1,
-                ffi::secp256k1_schnorrsig_sign(
+            let result = ffi::secp256k1_schnorrsig_sign(
                     self.ctx.as_ptr(),
                     sig.as_mut_c_ptr(),
                     msg.as_c_ptr(),
                     keypair.as_c_ptr(),
                     nonce_data,
-                )
             );
-
-            Signature(sig)
+            if result == 1 {
+                Ok(Signature(sig))
+            } else {
+                Err(SigningError::NativeFailure)
+            }
         }
+    }
+
+    fn sign_schnorr_helper_or_panic(
+        &self,
+        msg: &Message,
+        keypair: &Keypair,
+        nonce_data: *const ffi::types::c_uchar,
+    ) -> Signature {
+        self.sign_schnorr_helper(msg, keypair, nonce_data)
+            .expect("native Schnorr signing failed")
     }
 
     /// Creates a schnorr signature internally using the [`rand::rngs::ThreadRng`] random number
@@ -131,7 +157,7 @@ impl<C: Signing> Secp256k1<C> {
 
     /// Creates a schnorr signature without using any auxiliary random data.
     pub fn sign_schnorr_no_aux_rand(&self, msg: &Message, keypair: &Keypair) -> Signature {
-        self.sign_schnorr_helper(msg, keypair, ptr::null())
+        self.sign_schnorr_helper_or_panic(msg, keypair, ptr::null())
     }
 
     /// Creates a schnorr signature using the given auxiliary random data.
@@ -141,6 +167,18 @@ impl<C: Signing> Secp256k1<C> {
         keypair: &Keypair,
         aux_rand: &[u8; 32],
     ) -> Signature {
+        self.sign_schnorr_helper_or_panic(msg, keypair, aux_rand.as_c_ptr() as *const ffi::types::c_uchar)
+    }
+
+    /// Creates a Schnorr signature using the supplied auxiliary data.
+    ///
+    /// Native signing failure returns a constant error without signature bytes.
+    pub fn try_sign_schnorr_with_aux_rand(
+        &self,
+        msg: &Message,
+        keypair: &Keypair,
+        aux_rand: &[u8; 32],
+    ) -> Result<Signature, SigningError> {
         self.sign_schnorr_helper(msg, keypair, aux_rand.as_c_ptr() as *const ffi::types::c_uchar)
     }
 
@@ -155,7 +193,7 @@ impl<C: Signing> Secp256k1<C> {
     ) -> Signature {
         let mut aux = [0u8; 32];
         rng.fill_bytes(&mut aux);
-        self.sign_schnorr_helper(msg, keypair, aux.as_c_ptr() as *const ffi::types::c_uchar)
+        self.sign_schnorr_helper_or_panic(msg, keypair, aux.as_c_ptr() as *const ffi::types::c_uchar)
     }
 }
 

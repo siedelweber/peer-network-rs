@@ -62,6 +62,7 @@ static int nonce_function_bip340(unsigned char *nonce32, const unsigned char *ms
         rustsecp256k1_v0_10_0_nonce_function_bip340_sha256_tagged_aux(&sha);
         rustsecp256k1_v0_10_0_sha256_write(&sha, data, 32);
         rustsecp256k1_v0_10_0_sha256_finalize(&sha, masked_key);
+        rustsecp256k1_v0_10_0_clear_memory(&sha, sizeof(sha));
         for (i = 0; i < 32; i++) {
             masked_key[i] ^= key32[i];
         }
@@ -93,6 +94,8 @@ static int nonce_function_bip340(unsigned char *nonce32, const unsigned char *ms
     rustsecp256k1_v0_10_0_sha256_write(&sha, xonly_pk32, 32);
     rustsecp256k1_v0_10_0_sha256_write(&sha, msg, msglen);
     rustsecp256k1_v0_10_0_sha256_finalize(&sha, nonce32);
+    rustsecp256k1_v0_10_0_clear_memory(&sha, sizeof(sha));
+    rustsecp256k1_v0_10_0_clear_memory(masked_key, sizeof(masked_key));
     return 1;
 }
 
@@ -127,6 +130,8 @@ static void rustsecp256k1_v0_10_0_schnorrsig_challenge(rustsecp256k1_v0_10_0_sca
     /* Set scalar e to the challenge hash modulo the curve order as per
      * BIP340. */
     rustsecp256k1_v0_10_0_scalar_set_b32(e, buf, NULL);
+    rustsecp256k1_v0_10_0_clear_memory(&sha, sizeof(sha));
+    rustsecp256k1_v0_10_0_clear_memory(buf, sizeof(buf));
 }
 
 static int rustsecp256k1_v0_10_0_schnorrsig_sign_internal(const rustsecp256k1_v0_10_0_context* ctx, unsigned char *sig64, const unsigned char *msg, size_t msglen, const rustsecp256k1_v0_10_0_keypair *keypair, rustsecp256k1_v0_10_0_nonce_function_hardened noncefp, void *ndata) {
@@ -139,6 +144,7 @@ static int rustsecp256k1_v0_10_0_schnorrsig_sign_internal(const rustsecp256k1_v0
     unsigned char buf[32] = { 0 };
     unsigned char pk_buf[32];
     unsigned char seckey[32];
+    unsigned char candidate[64];
     int ret = 1;
 
     VERIFY_CHECK(ctx != NULL);
@@ -177,17 +183,25 @@ static int rustsecp256k1_v0_10_0_schnorrsig_sign_internal(const rustsecp256k1_v0
         rustsecp256k1_v0_10_0_scalar_negate(&k, &k);
     }
     rustsecp256k1_v0_10_0_fe_normalize_var(&r.x);
-    rustsecp256k1_v0_10_0_fe_get_b32(&sig64[0], &r.x);
+    rustsecp256k1_v0_10_0_fe_get_b32(&candidate[0], &r.x);
 
-    rustsecp256k1_v0_10_0_schnorrsig_challenge(&e, &sig64[0], msg, msglen, pk_buf);
+    rustsecp256k1_v0_10_0_schnorrsig_challenge(&e, &candidate[0], msg, msglen, pk_buf);
     rustsecp256k1_v0_10_0_scalar_mul(&e, &e, &sk);
     rustsecp256k1_v0_10_0_scalar_add(&e, &e, &k);
-    rustsecp256k1_v0_10_0_scalar_get_b32(&sig64[32], &e);
+    rustsecp256k1_v0_10_0_scalar_get_b32(&candidate[32], &e);
 
-    rustsecp256k1_v0_10_0_memczero(sig64, 64, !ret);
-    rustsecp256k1_v0_10_0_scalar_clear(&k);
-    rustsecp256k1_v0_10_0_scalar_clear(&sk);
-    memset(seckey, 0, sizeof(seckey));
+    rustsecp256k1_v0_10_0_memczero(candidate, sizeof(candidate), !ret);
+    memcpy(sig64, candidate, sizeof(candidate));
+    rustsecp256k1_v0_10_0_clear_memory(candidate, sizeof(candidate));
+    rustsecp256k1_v0_10_0_clear_memory(&k, sizeof(k));
+    rustsecp256k1_v0_10_0_clear_memory(&sk, sizeof(sk));
+    rustsecp256k1_v0_10_0_clear_memory(&e, sizeof(e));
+    rustsecp256k1_v0_10_0_clear_memory(&rj, sizeof(rj));
+    rustsecp256k1_v0_10_0_clear_memory(&pk, sizeof(pk));
+    rustsecp256k1_v0_10_0_clear_memory(&r, sizeof(r));
+    rustsecp256k1_v0_10_0_clear_memory(buf, sizeof(buf));
+    rustsecp256k1_v0_10_0_clear_memory(pk_buf, sizeof(pk_buf));
+    rustsecp256k1_v0_10_0_clear_memory(seckey, sizeof(seckey));
 
     return ret;
 }

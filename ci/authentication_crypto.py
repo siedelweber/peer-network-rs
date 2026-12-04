@@ -29,7 +29,7 @@ EXAMPLE_METHODS = {
     'and_then', 'as_bytes', 'as_slice', 'as_chunks', 'collect', 'enumerate',
     'find', 'first', 'get', 'into', 'iter', 'join', 'label', 'len', 'lines', 'map_err',
     'ok_or', 'push', 'resize', 'seeded_randomize', 'serialize',
-    'sign_schnorr_with_aux_rand', 'skip', 'split', 'take', 'to_string',
+    'try_sign_schnorr_with_aux_rand', 'skip', 'split', 'take', 'to_string',
     'trim_end_matches', 'try_reserve_exact', 'verify_schnorr',
 }
 
@@ -43,7 +43,7 @@ TWEAK_CALLS = {
 TWEAK_METHODS = {
     'add_xonly_tweak', 'as_array', 'as_bytes', 'as_chunks', 'as_slice', 'enumerate',
     'expect', 'extend_from_slice', 'find', 'finish', 'into', 'iter', 'len', 'map_err',
-    'lock', 'ok_or', 'push', 'resize', 'seeded_randomize', 'serialize', 'sign_schnorr_with_aux_rand',
+    'lock', 'ok_or', 'push', 'resize', 'seeded_randomize', 'serialize', 'try_sign_schnorr_with_aux_rand',
     'skip', 'to_lowercase', 'try_reserve_exact', 'verify_schnorr', 'write',
 }
 
@@ -71,7 +71,7 @@ def check_tweak_example(source):
     methods = set(re.findall(r'\.([A-Za-z_]\w*)(?:\s*::<[^>]+>)?\s*\(', code))
     if calls != TWEAK_CALLS or methods != TWEAK_METHODS:
         raise ValueError('key tweak fixture binding calls differ')
-    for method in ('add_xonly_tweak', 'seeded_randomize', 'sign_schnorr_with_aux_rand', 'verify_schnorr'):
+    for method in ('add_xonly_tweak', 'seeded_randomize', 'try_sign_schnorr_with_aux_rand', 'verify_schnorr'):
         if len(re.findall(r'\.' + method + r'\s*\(', code)) != 1:
             raise ValueError('key tweak fixture binding count differs')
     if len(re.findall(r'\bstd::env::args\s*\(', code)) != 1:
@@ -112,7 +112,7 @@ def check_example(source):
     methods = set(re.findall(r'\.([A-Za-z_]\w*)(?:\s*::<[^>]+>)?\s*\(', code))
     if calls != EXAMPLE_CALLS or methods != EXAMPLE_METHODS:
         raise ValueError('authentication fixture binding calls differ')
-    for method in ('seeded_randomize', 'sign_schnorr_with_aux_rand', 'verify_schnorr'):
+    for method in ('seeded_randomize', 'try_sign_schnorr_with_aux_rand', 'verify_schnorr'):
         if len(re.findall(r'\.'+method+r'\s*\(', code)) != 1:
             raise ValueError('authentication fixture binding count differs')
 

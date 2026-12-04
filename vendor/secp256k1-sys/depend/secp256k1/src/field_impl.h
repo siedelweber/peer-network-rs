@@ -20,6 +20,7 @@
 
 SECP256K1_INLINE static int rustsecp256k1_v0_10_0_fe_equal(const rustsecp256k1_v0_10_0_fe *a, const rustsecp256k1_v0_10_0_fe *b) {
     rustsecp256k1_v0_10_0_fe na;
+    int ret;
     SECP256K1_FE_VERIFY(a);
     SECP256K1_FE_VERIFY(b);
     SECP256K1_FE_VERIFY_MAGNITUDE(a, 1);
@@ -27,7 +28,9 @@ SECP256K1_INLINE static int rustsecp256k1_v0_10_0_fe_equal(const rustsecp256k1_v
 
     rustsecp256k1_v0_10_0_fe_negate(&na, a, 1);
     rustsecp256k1_v0_10_0_fe_add(&na, b);
-    return rustsecp256k1_v0_10_0_fe_normalizes_to_zero(&na);
+    ret = rustsecp256k1_v0_10_0_fe_normalizes_to_zero(&na);
+    rustsecp256k1_v0_10_0_clear_memory(&na, sizeof(na));
+    return ret;
 }
 
 static int rustsecp256k1_v0_10_0_fe_sqrt(rustsecp256k1_v0_10_0_fe * SECP256K1_RESTRICT r, const rustsecp256k1_v0_10_0_fe * SECP256K1_RESTRICT a) {

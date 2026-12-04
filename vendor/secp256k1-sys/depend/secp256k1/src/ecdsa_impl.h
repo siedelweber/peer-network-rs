@@ -270,6 +270,7 @@ static int rustsecp256k1_v0_10_0_ecdsa_sig_sign(const rustsecp256k1_v0_10_0_ecmu
     rustsecp256k1_v0_10_0_scalar n;
     int overflow = 0;
     int high;
+    int ret;
 
     rustsecp256k1_v0_10_0_ecmult_gen(ctx, &rp, nonce);
     rustsecp256k1_v0_10_0_ge_set_gej(&r, &rp);
@@ -287,9 +288,6 @@ static int rustsecp256k1_v0_10_0_ecdsa_sig_sign(const rustsecp256k1_v0_10_0_ecmu
     rustsecp256k1_v0_10_0_scalar_add(&n, &n, message);
     rustsecp256k1_v0_10_0_scalar_inverse(sigs, nonce);
     rustsecp256k1_v0_10_0_scalar_mul(sigs, sigs, &n);
-    rustsecp256k1_v0_10_0_scalar_clear(&n);
-    rustsecp256k1_v0_10_0_gej_clear(&rp);
-    rustsecp256k1_v0_10_0_ge_clear(&r);
     high = rustsecp256k1_v0_10_0_scalar_is_high(sigs);
     rustsecp256k1_v0_10_0_scalar_cond_negate(sigs, high);
     if (recid) {
@@ -298,7 +296,12 @@ static int rustsecp256k1_v0_10_0_ecdsa_sig_sign(const rustsecp256k1_v0_10_0_ecmu
     /* P.x = order is on the curve, so technically sig->r could end up being zero, which would be an invalid signature.
      * This is cryptographically unreachable as hitting it requires finding the discrete log of P.x = N.
      */
-    return (int)(!rustsecp256k1_v0_10_0_scalar_is_zero(sigr)) & (int)(!rustsecp256k1_v0_10_0_scalar_is_zero(sigs));
+    ret = (int)(!rustsecp256k1_v0_10_0_scalar_is_zero(sigr)) & (int)(!rustsecp256k1_v0_10_0_scalar_is_zero(sigs));
+    rustsecp256k1_v0_10_0_clear_memory(b, sizeof(b));
+    rustsecp256k1_v0_10_0_clear_memory(&rp, sizeof(rp));
+    rustsecp256k1_v0_10_0_clear_memory(&r, sizeof(r));
+    rustsecp256k1_v0_10_0_clear_memory(&n, sizeof(n));
+    return ret;
 }
 
 #endif /* SECP256K1_ECDSA_IMPL_H */

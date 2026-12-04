@@ -56,6 +56,7 @@ static void rustsecp256k1_v0_10_0_modinv64_mul_62(rustsecp256k1_v0_10_0_modinv64
 /* Return -1 for a<b*factor, 0 for a==b*factor, 1 for a>b*factor. A has alen limbs; b has 5. */
 static int rustsecp256k1_v0_10_0_modinv64_mul_cmp_62(const rustsecp256k1_v0_10_0_modinv64_signed62 *a, int alen, const rustsecp256k1_v0_10_0_modinv64_signed62 *b, int64_t factor) {
     int i;
+    int ret = 0;
     rustsecp256k1_v0_10_0_modinv64_signed62 am, bm;
     rustsecp256k1_v0_10_0_modinv64_mul_62(&am, a, alen, 1); /* Normalize all but the top limb of a. */
     rustsecp256k1_v0_10_0_modinv64_mul_62(&bm, b, 5, factor);
@@ -65,10 +66,12 @@ static int rustsecp256k1_v0_10_0_modinv64_mul_cmp_62(const rustsecp256k1_v0_10_0
         VERIFY_CHECK(bm.v[i] >> 62 == 0);
     }
     for (i = 4; i >= 0; --i) {
-        if (am.v[i] < bm.v[i]) return -1;
-        if (am.v[i] > bm.v[i]) return 1;
+        if (am.v[i] < bm.v[i]) { ret = -1; break; }
+        if (am.v[i] > bm.v[i]) { ret = 1; break; }
     }
-    return 0;
+    rustsecp256k1_v0_10_0_clear_memory(&am, sizeof(am));
+    rustsecp256k1_v0_10_0_clear_memory(&bm, sizeof(bm));
+    return ret;
 }
 
 /* Check if the determinant of t is equal to 1 << n. If abs, check if |det t| == 1 << n. */
@@ -613,6 +616,7 @@ static void rustsecp256k1_v0_10_0_modinv64(rustsecp256k1_v0_10_0_modinv64_signed
         VERIFY_CHECK(rustsecp256k1_v0_10_0_modinv64_mul_cmp_62(&f, 5, &modinfo->modulus, 1) <= 0); /* f <= modulus */
         VERIFY_CHECK(rustsecp256k1_v0_10_0_modinv64_mul_cmp_62(&g, 5, &modinfo->modulus, -1) > 0); /* g > -modulus */
         VERIFY_CHECK(rustsecp256k1_v0_10_0_modinv64_mul_cmp_62(&g, 5, &modinfo->modulus, 1) < 0);  /* g <  modulus */
+        rustsecp256k1_v0_10_0_clear_memory(&t, sizeof(t));
     }
 
     /* At this point sufficient iterations have been performed that g must have reached 0
@@ -632,6 +636,10 @@ static void rustsecp256k1_v0_10_0_modinv64(rustsecp256k1_v0_10_0_modinv64_signed
     /* Optionally negate d, normalize to [0,modulus), and return it. */
     rustsecp256k1_v0_10_0_modinv64_normalize_62(&d, f.v[4], modinfo);
     *x = d;
+    rustsecp256k1_v0_10_0_clear_memory(&d, sizeof(d));
+    rustsecp256k1_v0_10_0_clear_memory(&e, sizeof(e));
+    rustsecp256k1_v0_10_0_clear_memory(&f, sizeof(f));
+    rustsecp256k1_v0_10_0_clear_memory(&g, sizeof(g));
 }
 
 /* Compute the inverse of x modulo modinfo->modulus, and replace x with it (variable time). */

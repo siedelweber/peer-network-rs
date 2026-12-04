@@ -207,7 +207,8 @@ int rustsecp256k1_v0_10_0_keypair_create(const rustsecp256k1_v0_10_0_context* ct
     rustsecp256k1_v0_10_0_keypair_save(keypair, &sk, &pk);
     rustsecp256k1_v0_10_0_memczero(keypair, sizeof(*keypair), !ret);
 
-    rustsecp256k1_v0_10_0_scalar_clear(&sk);
+    rustsecp256k1_v0_10_0_clear_memory(&sk, sizeof(sk));
+    rustsecp256k1_v0_10_0_clear_memory(&pk, sizeof(pk));
     return ret;
 }
 
@@ -278,7 +279,8 @@ int rustsecp256k1_v0_10_0_keypair_xonly_tweak_add(const rustsecp256k1_v0_10_0_co
         rustsecp256k1_v0_10_0_keypair_save(keypair, &sk, &pk);
     }
 
-    rustsecp256k1_v0_10_0_scalar_clear(&sk);
+    rustsecp256k1_v0_10_0_clear_memory(&sk, sizeof(sk));
+    rustsecp256k1_v0_10_0_clear_memory(&pk, sizeof(pk));
     return ret;
 }
 

@@ -162,7 +162,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             return Err("derived key differs".into());
         }
         let signature = context
-            .sign_schnorr_with_aux_rand(&message_native, &pair, &[0; 32])
+            .try_sign_schnorr_with_aux_rand(&message_native, &pair, &[0; 32])
+            .map_err(|_| "native signing failed")?
             .serialize();
         if signature != decode::<64>(case.signature)? {
             return Err("signature differs".into());

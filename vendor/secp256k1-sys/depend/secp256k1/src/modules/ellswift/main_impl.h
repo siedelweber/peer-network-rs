@@ -312,16 +312,21 @@ static void rustsecp256k1_v0_10_0_ellswift_prng(unsigned char* out32, const rust
     unsigned char buf4[4];
 #ifdef VERIFY
     size_t blocks = hash.bytes >> 6;
+    size_t finalized_blocks;
 #endif
     buf4[0] = cnt;
     buf4[1] = cnt >> 8;
     buf4[2] = cnt >> 16;
     buf4[3] = cnt >> 24;
     rustsecp256k1_v0_10_0_sha256_write(&hash, buf4, 4);
+#ifdef VERIFY
+    /* Finalization clears hash, so retain its expected block count first. */
+    finalized_blocks = (hash.bytes + 72) >> 6;
+#endif
     rustsecp256k1_v0_10_0_sha256_finalize(&hash, out32);
 
     /* Writing and finalizing together should trigger exactly one SHA256 compression. */
-    VERIFY_CHECK(((hash.bytes) >> 6) == (blocks + 1));
+    VERIFY_CHECK(finalized_blocks == (blocks + 1));
 }
 
 /** Find an ElligatorSwift encoding (u, t) for X coordinate x, and random Y coordinate.

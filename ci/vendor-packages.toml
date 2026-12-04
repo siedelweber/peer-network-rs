@@ -35,6 +35,7 @@ version = "0.10.1"
 path = "vendor/secp256k1-sys"
 mode = "patch"
 content_manifest = "ci/vendor-content/secp256k1-sys.json"
+patch_file = "vendor/secp256k1-sys.patch"
 
 [[packages]]
 name = "secp256k1-zkp"

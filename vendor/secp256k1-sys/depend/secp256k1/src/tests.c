@@ -18,7 +18,190 @@
     #pragma message("Defining VERIFY for tests being built for coverage analysis support is meaningless.")
 #endif
 #include "secp256k1.c"
+#ifdef PN_NATIVE_CLEANUP_ONLY
+/* The sys crate omits upstream's allocating context and scratch wrappers.
+ * Run this native group through its retained preallocated boundary. */
+static int all_bytes_equal(const void *source, unsigned char value, size_t length) {
+    const unsigned char *bytes = source;
+    size_t i;
+    for (i = 0; i < length; ++i) {
+        if (bytes[i] != value) return 0;
+    }
+    return 1;
+}
 
+#if defined(ENABLE_MODULE_EXTRAKEYS) && defined(ENABLE_MODULE_SCHNORRSIG)
+static int native_cleanup_zero_nonce(unsigned char *nonce32, const unsigned char *msg,
+                                     size_t msglen, const unsigned char *key32,
+                                     const unsigned char *xonly_pk32, const unsigned char *algo,
+                                     size_t algolen, void *data) {
+    (void)msg; (void)msglen; (void)key32; (void)xonly_pk32;
+    (void)algo; (void)algolen; (void)data;
+    memset(nonce32, 0, 32);
+    return 1;
+}
+
+static int native_cleanup_refuse_nonce(unsigned char *nonce32, const unsigned char *msg,
+                                       size_t msglen, const unsigned char *key32,
+                                       const unsigned char *xonly_pk32, const unsigned char *algo,
+                                       size_t algolen, void *data) {
+    (void)nonce32; (void)msg; (void)msglen; (void)key32;
+    (void)xonly_pk32; (void)algo; (void)algolen; (void)data;
+    return 0;
+}
+
+static int native_cleanup_ecdsa_refuse(unsigned char *nonce32, const unsigned char *msg32,
+                                       const unsigned char *key32, const unsigned char *algo16,
+                                       void *data, unsigned int counter) {
+    (void)nonce32; (void)msg32; (void)key32; (void)algo16; (void)data; (void)counter;
+    return 0;
+}
+
+static int native_cleanup_ecdsa_retry(unsigned char *nonce32, const unsigned char *msg32,
+                                      const unsigned char *key32, const unsigned char *algo16,
+                                      void *data, unsigned int counter) {
+    (void)msg32; (void)key32; (void)algo16;
+    if (counter == 0) {
+        memset(nonce32, 0, 32);
+        return 1;
+    }
+    if (counter == 1) {
+        memcpy(nonce32, data, 32);
+        return 1;
+    }
+    return 0;
+}
+
+/* Known answers from this snapshot's upstream run_hmac_sha256_tests and
+ * run_rfc6979_hmac_sha256_tests, carried into the focused native group. */
+static void native_cleanup_hash_known_answers(void) {
+    static const unsigned char hmac_key1[20] = {
+        0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b,
+        0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b
+    };
+    static const unsigned char hmac_out1[32] = {
+        0xb0, 0x34, 0x4c, 0x61, 0xd8, 0xdb, 0x38, 0x53,
+        0x5c, 0xa8, 0xaf, 0xce, 0xaf, 0x0b, 0xf1, 0x2b,
+        0x88, 0x1d, 0xc2, 0x00, 0xc9, 0x83, 0x3d, 0xa7,
+        0x26, 0xe9, 0x37, 0x6c, 0x2e, 0x32, 0xcf, 0xf7
+    };
+    static const unsigned char hmac_out2[32] = {
+        0x5b, 0xdc, 0xc1, 0x46, 0xbf, 0x60, 0x75, 0x4e,
+        0x6a, 0x04, 0x24, 0x26, 0x08, 0x95, 0x75, 0xc7,
+        0x5a, 0x00, 0x3f, 0x08, 0x9d, 0x27, 0x39, 0x83,
+        0x9d, 0xec, 0x58, 0xb9, 0x64, 0xec, 0x38, 0x43
+    };
+    static const unsigned char rfc_key[64] = {
+        0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
+        0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10,
+        0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18,
+        0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x00,
+        0x4b, 0xf5, 0x12, 0x2f, 0x34, 0x45, 0x54, 0xc5,
+        0x3b, 0xde, 0x2e, 0xbb, 0x8c, 0xd2, 0xb7, 0xe3,
+        0xd1, 0x60, 0x0a, 0xd6, 0x31, 0xc3, 0x85, 0xa5,
+        0xd7, 0xcc, 0xe2, 0x3c, 0x77, 0x85, 0x45, 0x9a
+    };
+    static const unsigned char rfc_out[3][32] = {
+        {0x4f, 0xe2, 0x95, 0x25, 0xb2, 0x08, 0x68, 0x09, 0x15, 0x9a, 0xcd, 0xf0, 0x50, 0x6e, 0xfb, 0x86, 0xb0, 0xec, 0x93, 0x2c, 0x7b, 0xa4, 0x42, 0x56, 0xab, 0x32, 0x1e, 0x42, 0x1e, 0x67, 0xe9, 0xfb},
+        {0x2b, 0xf0, 0xff, 0xf1, 0xd3, 0xc3, 0x78, 0xa2, 0x2d, 0xc5, 0xde, 0x1d, 0x85, 0x65, 0x22, 0x32, 0x5c, 0x65, 0xb5, 0x04, 0x49, 0x1a, 0x0c, 0xbd, 0x01, 0xcb, 0x8f, 0x3a, 0xa6, 0x7f, 0xfd, 0x4a},
+        {0xf5, 0x28, 0xb4, 0x10, 0xcb, 0x54, 0x1f, 0x77, 0x00, 0x0d, 0x7a, 0xfb, 0x6c, 0x5b, 0x53, 0xc5, 0xc4, 0x71, 0xea, 0xb4, 0x3e, 0x46, 0x6d, 0x9a, 0xc5, 0x19, 0x0c, 0x39, 0xc8, 0x2f, 0xd8, 0x2e}
+    };
+    rustsecp256k1_v0_10_0_hmac_sha256 hmac;
+    rustsecp256k1_v0_10_0_rfc6979_hmac_sha256 rng;
+    unsigned char out[32];
+    int i;
+
+    rustsecp256k1_v0_10_0_hmac_sha256_initialize(&hmac, hmac_key1, sizeof(hmac_key1));
+    rustsecp256k1_v0_10_0_hmac_sha256_write(&hmac, (const unsigned char *)"Hi There", 8);
+    rustsecp256k1_v0_10_0_hmac_sha256_finalize(&hmac, out);
+    CHECK(rustsecp256k1_v0_10_0_memcmp_var(out, hmac_out1, sizeof(out)) == 0);
+    rustsecp256k1_v0_10_0_hmac_sha256_initialize(&hmac, (const unsigned char *)"Jefe", 4);
+    rustsecp256k1_v0_10_0_hmac_sha256_write(&hmac, (const unsigned char *)"what do ya want for nothing?", 28);
+    rustsecp256k1_v0_10_0_hmac_sha256_finalize(&hmac, out);
+    CHECK(rustsecp256k1_v0_10_0_memcmp_var(out, hmac_out2, sizeof(out)) == 0);
+    rustsecp256k1_v0_10_0_rfc6979_hmac_sha256_initialize(&rng, rfc_key, sizeof(rfc_key));
+    for (i = 0; i < 3; ++i) {
+        rustsecp256k1_v0_10_0_rfc6979_hmac_sha256_generate(&rng, out, sizeof(out));
+        CHECK(rustsecp256k1_v0_10_0_memcmp_var(out, rfc_out[i], sizeof(out)) == 0);
+    }
+    rustsecp256k1_v0_10_0_rfc6979_hmac_sha256_finalize(&rng);
+}
+
+static void run_native_cleanup_tests(void) {
+    size_t context_size = rustsecp256k1_v0_10_0_context_preallocated_size(SECP256K1_CONTEXT_SIGN);
+    void *memory = malloc(context_size);
+    rustsecp256k1_v0_10_0_context *ctx;
+    CHECK(memory != NULL);
+    ctx = rustsecp256k1_v0_10_0_context_preallocated_create(memory, SECP256K1_CONTEXT_SIGN);
+    CHECK(ctx != NULL);
+    static const unsigned char order_minus_one[32] = {
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xfe,
+        0xba, 0xae, 0xdc, 0xe6, 0xaf, 0x48, 0xa0, 0x3b,
+        0xbf, 0xd2, 0x5e, 0x8c, 0xd0, 0x36, 0x41, 0x40
+    };
+    rustsecp256k1_v0_10_0_keypair pair;
+    rustsecp256k1_v0_10_0_ecdsa_signature ecdsa;
+    rustsecp256k1_v0_10_0_ecdsa_signature default_ecdsa;
+    rustsecp256k1_v0_10_0_pubkey pubkey;
+    rustsecp256k1_v0_10_0_schnorrsig_extraparams extra = SECP256K1_SCHNORRSIG_EXTRAPARAMS_INIT;
+    unsigned char key[32] = {0};
+    unsigned char msg[32] = {0};
+    unsigned char aux[32] = {0};
+    unsigned char sig64[64];
+    unsigned char compact[64];
+    unsigned char zero_tweak[32] = {0};
+    unsigned char bad_tweak[32];
+    unsigned char nonce[32] = {0};
+    rustsecp256k1_v0_10_0_scalar low_s;
+
+    key[31] = 1;
+    msg[31] = 2;
+    aux[31] = 3;
+    nonce[31] = 4;
+    native_cleanup_hash_known_answers();
+    CHECK(rustsecp256k1_v0_10_0_ec_pubkey_create(ctx, &pubkey, key) == 1);
+    CHECK(rustsecp256k1_v0_10_0_keypair_create(ctx, &pair, key) == 1);
+    CHECK(rustsecp256k1_v0_10_0_schnorrsig_sign32(ctx, sig64, msg, &pair, aux) == 1);
+    extra.noncefp = native_cleanup_zero_nonce;
+    memset(sig64, 0xa5, sizeof(sig64));
+    CHECK(rustsecp256k1_v0_10_0_schnorrsig_sign_custom(ctx, sig64, msg, sizeof(msg), &pair, &extra) == 0);
+    CHECK(all_bytes_equal(sig64, 0, sizeof(sig64)));
+    extra.noncefp = native_cleanup_refuse_nonce;
+    memset(sig64, 0xa5, sizeof(sig64));
+    CHECK(rustsecp256k1_v0_10_0_schnorrsig_sign_custom(ctx, sig64, msg, sizeof(msg), &pair, &extra) == 0);
+    CHECK(all_bytes_equal(sig64, 0, sizeof(sig64)));
+
+    CHECK(rustsecp256k1_v0_10_0_keypair_xonly_tweak_add(ctx, &pair, zero_tweak) == 1);
+    memset(bad_tweak, 0xff, sizeof(bad_tweak));
+    CHECK(rustsecp256k1_v0_10_0_keypair_xonly_tweak_add(ctx, &pair, bad_tweak) == 0);
+    CHECK(all_bytes_equal(pair.data, 0, sizeof(pair.data)));
+    CHECK(rustsecp256k1_v0_10_0_keypair_create(ctx, &pair, key) == 1);
+    CHECK(rustsecp256k1_v0_10_0_keypair_xonly_tweak_add(ctx, &pair, order_minus_one) == 0);
+    CHECK(all_bytes_equal(pair.data, 0, sizeof(pair.data)));
+
+    CHECK(rustsecp256k1_v0_10_0_ecdsa_sign(ctx, &default_ecdsa, msg, key, NULL, NULL) == 1);
+    CHECK(rustsecp256k1_v0_10_0_ecdsa_verify(ctx, &default_ecdsa, msg, &pubkey) == 1);
+    memset(&ecdsa, 0xa5, sizeof(ecdsa));
+    CHECK(rustsecp256k1_v0_10_0_ecdsa_sign(ctx, &ecdsa, msg, key, native_cleanup_ecdsa_refuse, zero_tweak) == 0);
+    CHECK(all_bytes_equal(&ecdsa, 0, sizeof(ecdsa)));
+    CHECK(rustsecp256k1_v0_10_0_ecdsa_sign(ctx, &ecdsa, msg, key, native_cleanup_ecdsa_retry, nonce) == 1);
+    CHECK(rustsecp256k1_v0_10_0_ecdsa_verify(ctx, &ecdsa, msg, &pubkey) == 1);
+    CHECK(rustsecp256k1_v0_10_0_ecdsa_signature_serialize_compact(ctx, compact, &ecdsa) == 1);
+    rustsecp256k1_v0_10_0_scalar_set_b32(&low_s, compact + 32, NULL);
+    CHECK(!rustsecp256k1_v0_10_0_scalar_is_high(&low_s));
+    rustsecp256k1_v0_10_0_scalar_clear(&low_s);
+    rustsecp256k1_v0_10_0_context_preallocated_destroy(ctx);
+    free(memory);
+}
+#endif
+
+int main(void) {
+    run_native_cleanup_tests();
+    printf("no problems found\n");
+    return 0;
+}
+#else
 #include "../include/secp256k1.h"
 #include "../include/secp256k1_preallocated.h"
 #include "testrand_impl.h"
@@ -7650,3 +7833,5 @@ int main(int argc, char **argv) {
     printf("no problems found\n");
     return 0;
 }
+
+#endif /* PN_NATIVE_CLEANUP_ONLY */

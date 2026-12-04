@@ -442,11 +442,14 @@ static int nonce_function_rfc6979(unsigned char *nonce32, const unsigned char *m
        buffer_append(keydata, &offset, algo16, 16);
    }
    rustsecp256k1_v0_10_0_rfc6979_hmac_sha256_initialize(&rng, keydata, offset);
-   memset(keydata, 0, sizeof(keydata));
+   rustsecp256k1_v0_10_0_clear_memory(keydata, sizeof(keydata));
    for (i = 0; i <= counter; i++) {
        rustsecp256k1_v0_10_0_rfc6979_hmac_sha256_generate(&rng, nonce32, 32);
    }
    rustsecp256k1_v0_10_0_rfc6979_hmac_sha256_finalize(&rng);
+   rustsecp256k1_v0_10_0_clear_memory(&rng, sizeof(rng));
+   rustsecp256k1_v0_10_0_clear_memory(&msg, sizeof(msg));
+   rustsecp256k1_v0_10_0_clear_memory(msgmod32, sizeof(msgmod32));
    return 1;
 }
 
@@ -490,22 +493,24 @@ static int rustsecp256k1_v0_10_0_ecdsa_sign_inner(const rustsecp256k1_v0_10_0_co
                 break;
             }
         }
+        rustsecp256k1_v0_10_0_clear_memory(&non, sizeof(non));
+        rustsecp256k1_v0_10_0_clear_memory(nonce32, sizeof(nonce32));
         count++;
     }
     /* We don't want to declassify is_sec_valid and therefore the range of
      * seckey. As a result is_sec_valid is included in ret only after ret was
      * used as a branching variable. */
     ret &= is_sec_valid;
-    memset(nonce32, 0, 32);
-    rustsecp256k1_v0_10_0_scalar_clear(&msg);
-    rustsecp256k1_v0_10_0_scalar_clear(&non);
-    rustsecp256k1_v0_10_0_scalar_clear(&sec);
     rustsecp256k1_v0_10_0_scalar_cmov(r, &rustsecp256k1_v0_10_0_scalar_zero, !ret);
     rustsecp256k1_v0_10_0_scalar_cmov(s, &rustsecp256k1_v0_10_0_scalar_zero, !ret);
     if (recid) {
         const int zero = 0;
         rustsecp256k1_v0_10_0_int_cmov(recid, &zero, !ret);
     }
+    rustsecp256k1_v0_10_0_clear_memory(nonce32, sizeof(nonce32));
+    rustsecp256k1_v0_10_0_clear_memory(&msg, sizeof(msg));
+    rustsecp256k1_v0_10_0_clear_memory(&non, sizeof(non));
+    rustsecp256k1_v0_10_0_clear_memory(&sec, sizeof(sec));
     return ret;
 }
 
@@ -520,6 +525,8 @@ int rustsecp256k1_v0_10_0_ecdsa_sign(const rustsecp256k1_v0_10_0_context* ctx, r
 
     ret = rustsecp256k1_v0_10_0_ecdsa_sign_inner(ctx, &r, &s, NULL, msghash32, seckey, noncefp, noncedata);
     rustsecp256k1_v0_10_0_ecdsa_signature_save(signature, &r, &s);
+    rustsecp256k1_v0_10_0_clear_memory(&r, sizeof(r));
+    rustsecp256k1_v0_10_0_clear_memory(&s, sizeof(s));
     return ret;
 }
 
@@ -543,6 +550,7 @@ static int rustsecp256k1_v0_10_0_ec_pubkey_create_helper(const rustsecp256k1_v0_
 
     rustsecp256k1_v0_10_0_ecmult_gen(ecmult_gen_ctx, &pj, seckey_scalar);
     rustsecp256k1_v0_10_0_ge_set_gej(p, &pj);
+    rustsecp256k1_v0_10_0_clear_memory(&pj, sizeof(pj));
     return ret;
 }
 
@@ -606,7 +614,7 @@ static int rustsecp256k1_v0_10_0_ec_seckey_tweak_add_helper(rustsecp256k1_v0_10_
 
     rustsecp256k1_v0_10_0_scalar_set_b32(&term, tweak32, &overflow);
     ret = (!overflow) & rustsecp256k1_v0_10_0_eckey_privkey_tweak_add(sec, &term);
-    rustsecp256k1_v0_10_0_scalar_clear(&term);
+    rustsecp256k1_v0_10_0_clear_memory(&term, sizeof(term));
     return ret;
 }
 
@@ -622,7 +630,7 @@ int rustsecp256k1_v0_10_0_ec_seckey_tweak_add(const rustsecp256k1_v0_10_0_contex
     rustsecp256k1_v0_10_0_scalar_cmov(&sec, &rustsecp256k1_v0_10_0_scalar_zero, !ret);
     rustsecp256k1_v0_10_0_scalar_get_b32(seckey, &sec);
 
-    rustsecp256k1_v0_10_0_scalar_clear(&sec);
+    rustsecp256k1_v0_10_0_clear_memory(&sec, sizeof(sec));
     return ret;
 }
 

@@ -170,6 +170,8 @@ static void rustsecp256k1_v0_10_0_ge_set_gej(rustsecp256k1_v0_10_0_ge *r, rustse
 
     SECP256K1_GEJ_VERIFY(a);
     SECP256K1_GE_VERIFY(r);
+    rustsecp256k1_v0_10_0_clear_memory(&z2, sizeof(z2));
+    rustsecp256k1_v0_10_0_clear_memory(&z3, sizeof(z3));
 }
 
 static void rustsecp256k1_v0_10_0_ge_set_gej_var(rustsecp256k1_v0_10_0_ge *r, rustsecp256k1_v0_10_0_gej *a) {
@@ -459,6 +461,9 @@ static SECP256K1_INLINE void rustsecp256k1_v0_10_0_gej_double(rustsecp256k1_v0_1
     rustsecp256k1_v0_10_0_fe_negate(&r->y, &r->y, 2);  /* Y3 = -(L*(X3 + T) + S^2) (3) */
 
     SECP256K1_GEJ_VERIFY(r);
+    rustsecp256k1_v0_10_0_clear_memory(&l, sizeof(l));
+    rustsecp256k1_v0_10_0_clear_memory(&s, sizeof(s));
+    rustsecp256k1_v0_10_0_clear_memory(&t, sizeof(t));
 }
 
 static void rustsecp256k1_v0_10_0_gej_double_var(rustsecp256k1_v0_10_0_gej *r, const rustsecp256k1_v0_10_0_gej *a, rustsecp256k1_v0_10_0_fe *rzr) {
@@ -825,6 +830,19 @@ static void rustsecp256k1_v0_10_0_gej_add_ge(rustsecp256k1_v0_10_0_gej *r, const
     r->infinity = rustsecp256k1_v0_10_0_fe_normalizes_to_zero(&r->z);
 
     SECP256K1_GEJ_VERIFY(r);
+    rustsecp256k1_v0_10_0_clear_memory(&zz, sizeof(zz));
+    rustsecp256k1_v0_10_0_clear_memory(&u1, sizeof(u1));
+    rustsecp256k1_v0_10_0_clear_memory(&u2, sizeof(u2));
+    rustsecp256k1_v0_10_0_clear_memory(&s1, sizeof(s1));
+    rustsecp256k1_v0_10_0_clear_memory(&s2, sizeof(s2));
+    rustsecp256k1_v0_10_0_clear_memory(&t, sizeof(t));
+    rustsecp256k1_v0_10_0_clear_memory(&tt, sizeof(tt));
+    rustsecp256k1_v0_10_0_clear_memory(&m, sizeof(m));
+    rustsecp256k1_v0_10_0_clear_memory(&n, sizeof(n));
+    rustsecp256k1_v0_10_0_clear_memory(&q, sizeof(q));
+    rustsecp256k1_v0_10_0_clear_memory(&rr, sizeof(rr));
+    rustsecp256k1_v0_10_0_clear_memory(&m_alt, sizeof(m_alt));
+    rustsecp256k1_v0_10_0_clear_memory(&rr_alt, sizeof(rr_alt));
 }
 
 static void rustsecp256k1_v0_10_0_gej_rescale(rustsecp256k1_v0_10_0_gej *r, const rustsecp256k1_v0_10_0_fe *s) {
@@ -841,6 +859,7 @@ static void rustsecp256k1_v0_10_0_gej_rescale(rustsecp256k1_v0_10_0_gej *r, cons
     rustsecp256k1_v0_10_0_fe_mul(&r->z, &r->z, s);                  /* r->z *= s   */
 
     SECP256K1_GEJ_VERIFY(r);
+    rustsecp256k1_v0_10_0_clear_memory(&zz, sizeof(zz));
 }
 
 static void rustsecp256k1_v0_10_0_ge_to_storage(rustsecp256k1_v0_10_0_ge_storage *r, const rustsecp256k1_v0_10_0_ge *a) {
@@ -854,6 +873,8 @@ static void rustsecp256k1_v0_10_0_ge_to_storage(rustsecp256k1_v0_10_0_ge_storage
     rustsecp256k1_v0_10_0_fe_normalize(&y);
     rustsecp256k1_v0_10_0_fe_to_storage(&r->x, &x);
     rustsecp256k1_v0_10_0_fe_to_storage(&r->y, &y);
+    rustsecp256k1_v0_10_0_clear_memory(&x, sizeof(x));
+    rustsecp256k1_v0_10_0_clear_memory(&y, sizeof(y));
 }
 
 static void rustsecp256k1_v0_10_0_ge_from_storage(rustsecp256k1_v0_10_0_ge *r, const rustsecp256k1_v0_10_0_ge_storage *a) {

@@ -38,6 +38,7 @@ enum FixtureError {
     InvalidScalar,
     PublicKeyMismatch,
     KnownAnswerMismatch,
+    NativeSigning,
     NativeVerification,
     ArtifactMismatch,
     Write,
@@ -58,6 +59,7 @@ impl FixtureError {
             Self::InvalidScalar => "invalid scalar",
             Self::PublicKeyMismatch => "public key mismatch",
             Self::KnownAnswerMismatch => "known answer mismatch",
+            Self::NativeSigning => "native signing",
             Self::NativeVerification => "native verification",
             Self::ArtifactMismatch => "artifact mismatch",
             Self::Write => "write",
@@ -177,7 +179,9 @@ fn run() -> Result<(), FixtureError> {
             return Err(FixtureError::PublicKeyMismatch);
         }
         let message = Message::from_digest(message);
-        let signature = signing.sign_schnorr_with_aux_rand(&message, &pair, &auxiliary);
+        let signature = signing
+            .try_sign_schnorr_with_aux_rand(&message, &pair, &auxiliary)
+            .map_err(|_| FixtureError::NativeSigning)?;
         let bytes = signature.serialize();
         let parsed = Signature::from_slice(&bytes).map_err(|_| FixtureError::NativeVerification)?;
         let public = XOnlyPublicKey::from_slice(&expected_key).map_err(|_| FixtureError::PublicKeyMismatch)?;

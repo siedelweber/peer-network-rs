@@ -24,6 +24,7 @@ static int rustsecp256k1_v0_10_0_ecmult_gen_context_is_built(const rustsecp256k1
 }
 
 static void rustsecp256k1_v0_10_0_ecmult_gen_context_clear(rustsecp256k1_v0_10_0_ecmult_gen_context *ctx) {
+    rustsecp256k1_v0_10_0_clear_memory(ctx, sizeof(*ctx));
     ctx->built = 0;
     rustsecp256k1_v0_10_0_scalar_clear(&ctx->blind);
     rustsecp256k1_v0_10_0_gej_clear(&ctx->initial);
@@ -76,8 +77,9 @@ static void rustsecp256k1_v0_10_0_ecmult_gen(const rustsecp256k1_v0_10_0_ecmult_
         rustsecp256k1_v0_10_0_gej_add_ge(r, r, &add);
     }
     n_i = 0;
-    rustsecp256k1_v0_10_0_ge_clear(&add);
-    rustsecp256k1_v0_10_0_scalar_clear(&gnb);
+    rustsecp256k1_v0_10_0_clear_memory(&add, sizeof(add));
+    rustsecp256k1_v0_10_0_clear_memory(&adds, sizeof(adds));
+    rustsecp256k1_v0_10_0_clear_memory(&gnb, sizeof(gnb));
 }
 
 /* Setup blinding values for rustsecp256k1_v0_10_0_ecmult_gen. */
@@ -104,27 +106,29 @@ static void rustsecp256k1_v0_10_0_ecmult_gen_blind(rustsecp256k1_v0_10_0_ecmult_
     VERIFY_CHECK(seed32 != NULL);
     memcpy(keydata + 32, seed32, 32);
     rustsecp256k1_v0_10_0_rfc6979_hmac_sha256_initialize(&rng, keydata, 64);
-    memset(keydata, 0, sizeof(keydata));
+    rustsecp256k1_v0_10_0_clear_memory(keydata, sizeof(keydata));
     rustsecp256k1_v0_10_0_rfc6979_hmac_sha256_generate(&rng, nonce32, 32);
     rustsecp256k1_v0_10_0_fe_set_b32_mod(&s, nonce32);
     rustsecp256k1_v0_10_0_fe_cmov(&s, &rustsecp256k1_v0_10_0_fe_one, rustsecp256k1_v0_10_0_fe_normalizes_to_zero(&s));
     /* Randomize the projection to defend against multiplier sidechannels.
        Do this before our own call to rustsecp256k1_v0_10_0_ecmult_gen below. */
     rustsecp256k1_v0_10_0_gej_rescale(&ctx->initial, &s);
-    rustsecp256k1_v0_10_0_fe_clear(&s);
+    rustsecp256k1_v0_10_0_clear_memory(&s, sizeof(s));
     rustsecp256k1_v0_10_0_rfc6979_hmac_sha256_generate(&rng, nonce32, 32);
     rustsecp256k1_v0_10_0_scalar_set_b32(&b, nonce32, NULL);
     /* A blinding value of 0 works, but would undermine the projection hardening. */
     rustsecp256k1_v0_10_0_scalar_cmov(&b, &rustsecp256k1_v0_10_0_scalar_one, rustsecp256k1_v0_10_0_scalar_is_zero(&b));
     rustsecp256k1_v0_10_0_rfc6979_hmac_sha256_finalize(&rng);
-    memset(nonce32, 0, 32);
+    rustsecp256k1_v0_10_0_clear_memory(nonce32, sizeof(nonce32));
     /* The random projection in ctx->initial ensures that gb will have a random projection. */
     rustsecp256k1_v0_10_0_ecmult_gen(ctx, &gb, &b);
     rustsecp256k1_v0_10_0_scalar_negate(&b, &b);
     ctx->blind = b;
     ctx->initial = gb;
-    rustsecp256k1_v0_10_0_scalar_clear(&b);
-    rustsecp256k1_v0_10_0_gej_clear(&gb);
+    rustsecp256k1_v0_10_0_clear_memory(&b, sizeof(b));
+    rustsecp256k1_v0_10_0_clear_memory(&gb, sizeof(gb));
+    rustsecp256k1_v0_10_0_clear_memory(&s, sizeof(s));
+    rustsecp256k1_v0_10_0_clear_memory(&rng, sizeof(rng));
 }
 
 #endif /* SECP256K1_ECMULT_GEN_IMPL_H */
