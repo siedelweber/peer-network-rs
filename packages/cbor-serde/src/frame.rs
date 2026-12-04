@@ -169,10 +169,12 @@ impl Account {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(debug_assertions)]
     use super::*;
 
     /// A private mock disturbs only the open-compound count after release checks.
     /// ´test:unit:unfinished-root-panics´
+    #[cfg(debug_assertions)]
     #[test]
     #[should_panic(expected = "inv:xchg:bridge-publication open-compounds")]
     fn unfinished_root_panics() {

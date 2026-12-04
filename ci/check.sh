@@ -238,6 +238,7 @@ step lint-cbor-alloc cargo clippy -p pn-cbor-serde --all-targets --no-default-fe
 step lint-cbor-derive cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features serde,derive --no-deps --offline --locked --profile gate -- -D warnings
 step test-cbor-serde-only cargo test -p pn-cbor-serde --no-default-features --features serde --test profiles --offline --locked --profile gate
 step test-cbor-profiles cargo test -p pn-cbor-serde --no-default-features --features serde,alloc,value,derive --offline --locked --profile gate
+step test-cbor-profiles-release cargo test -p pn-cbor-serde --no-default-features --features serde,alloc,value,derive --offline --locked --release
 step lint-document cargo clippy -p pn-document --all-targets --no-deps --offline --locked --profile gate -- -D warnings
 step lint-document-naming cargo clippy -p pn-document --all-targets --no-default-features --features naming --no-deps --offline --locked --profile gate -- -D warnings
 step lint-document-native cargo clippy -p pn-document --all-targets --no-default-features --features hash-protocol --no-deps --offline --locked --profile gate -- -D warnings

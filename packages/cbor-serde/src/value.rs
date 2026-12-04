@@ -73,10 +73,12 @@ pub enum Value {
 
 #[cfg(test)]
 mod invariant_tests {
+    #[cfg(debug_assertions)]
     use super::{Map, Value, clone_iter_with};
 
     /// An extra reconstructed root violates the complete-copy assertion.
     /// ´test:unit:clone-extra-root-panics´
+    #[cfg(debug_assertions)]
     #[test]
     #[should_panic(expected = "inv:xchg:value-copy")]
     fn clone_extra_root_panics() {
@@ -86,6 +88,7 @@ mod invariant_tests {
 
     /// A private decoded-map mock reverses two validated key entries.
     /// ´test:unit:decoded-map-order-panics´
+    #[cfg(debug_assertions)]
     #[test]
     #[should_panic(expected = "inv:xchg:canonical-by-construction")]
     fn decoded_map_order_panics() {
