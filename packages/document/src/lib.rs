@@ -170,6 +170,9 @@ pub use pn_document_derive::document;
 pub use publication::ByteLease;
 #[cfg(feature = "hash-protocol")]
 pub use publication::NativeBytes;
+pub use publication::{
+    IoCost, SealStore, SealTransaction, SealedStorage, StorageQuote, StorageRequest, StorageReservation, StreamLimits,
+};
 pub use rows::Rows;
 pub use rows::{Sequence, SequenceWords};
 

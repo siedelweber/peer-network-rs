@@ -1,5 +1,10 @@
 //! Precharged storage and one retained byte publication.
 
+mod storage;
+pub use storage::{
+    IoCost, SealStore, SealTransaction, SealedStorage, StorageQuote, StorageRequest, StorageReservation, StreamLimits,
+};
+
 use crate::ResourceFailure;
 use crate::binding::InstanceLimits;
 use crate::internal::budget::AllocationLedger;
