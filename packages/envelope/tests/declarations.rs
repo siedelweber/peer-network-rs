@@ -741,10 +741,11 @@ mod sequence_seal_controls {
     use super::*;
     use pn_document::{
         Cancellation, FieldError, IoCost, RowCause, SealCause, SealPhase, SealStore, SealTransaction, SealedStorage,
-        SequenceSource, ShapeKind, SourceClaim, SourcePermit, StorageAdmission, StorageQuote, StorageRequest, StreamLimits,
+        SequenceSource, ShapeKind, SourceClaim, SourcePermit, StorageAdmission, StorageQuote, StorageRequest, StorageReservation,
+        StreamLimits,
     };
     use std::sync::Arc;
-    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     enum Fault {
@@ -1257,7 +1258,12 @@ mod sequence_seal_controls {
     }
 
     #[cfg(debug_assertions)]
-    struct SpanCapture(Arc<std::sync::Mutex<Vec<String>>>);
+    struct SpanCapture(
+        Arc<std::sync::Mutex<Vec<String>>>,
+        AtomicU64,
+        std::sync::Mutex<std::collections::BTreeMap<u64, String>>,
+        std::sync::Mutex<Vec<String>>,
+    );
 
     #[cfg(debug_assertions)]
     struct SpanFields(Vec<String>);
@@ -1286,32 +1292,50 @@ mod sequence_seal_controls {
         fn new_span(&self, attrs: &tracing::span::Attributes<'_>) -> tracing::span::Id {
             let mut fields = SpanFields(Vec::new());
             attrs.record(&mut fields);
+            let id = self.1.fetch_add(1, Ordering::SeqCst) + 1;
+            if let Some(item) = fields.0.iter().find_map(|field| field.strip_prefix("source_item=")) {
+                self.2.lock().expect("span items").insert(id, item.to_owned());
+            }
             self.0
                 .lock()
                 .expect("span capture")
                 .push(format!("span {}", fields.0.join(" ")));
-            tracing::span::Id::from_u64(1)
+            tracing::span::Id::from_u64(id)
         }
 
-        fn record(&self, _: &tracing::span::Id, values: &tracing::span::Record<'_>) {
+        fn record(&self, id: &tracing::span::Id, values: &tracing::span::Record<'_>) {
             let mut fields = SpanFields(Vec::new());
             values.record(&mut fields);
+            let item = self
+                .2
+                .lock()
+                .expect("span items")
+                .get(&id.into_u64())
+                .cloned()
+                .unwrap_or_default();
             self.0
                 .lock()
                 .expect("record capture")
-                .push(format!("record {}", fields.0.join(" ")));
+                .push(format!("record {item} {}", fields.0.join(" ")));
         }
         fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
-        fn enter(&self, _: &tracing::span::Id) {}
-        fn exit(&self, _: &tracing::span::Id) {}
+        fn enter(&self, id: &tracing::span::Id) {
+            if let Some(item) = self.2.lock().expect("span items").get(&id.into_u64()).cloned() {
+                self.3.lock().expect("active spans").push(item);
+            }
+        }
+        fn exit(&self, _: &tracing::span::Id) {
+            self.3.lock().expect("active spans").pop();
+        }
 
         fn event(&self, event: &tracing::Event<'_>) {
             let mut fields = SpanFields(Vec::new());
             event.record(&mut fields);
+            let item = self.3.lock().expect("active spans").last().cloned().unwrap_or_default();
             self.0
                 .lock()
                 .expect("event capture")
-                .push(format!("event {}", fields.0.join(" ")));
+                .push(format!("event {item} {}", fields.0.join(" ")));
         }
     }
 
@@ -1334,31 +1358,83 @@ mod sequence_seal_controls {
             return;
         }
         let captured = Arc::new(std::sync::Mutex::new(Vec::new()));
-        tracing::subscriber::with_default(SpanCapture(Arc::clone(&captured)), || {
-            let (result, calls) = attempt(Fault::None);
-            let doc = result.expect("observed seal");
-            let reads = calls.read.load(Ordering::SeqCst);
-            let _ = doc.name();
-            let _ = doc.case();
-            let _ = doc.stamp();
-            let lease = doc.bytes();
-            let _ = lease.len();
-            let _ = lease.is_empty();
-            assert_eq!(
-                calls.read.load(Ordering::SeqCst),
-                reads,
-                "observation and metadata do no storage I/O"
-            );
-            let _ = attempt(Fault::FailAppend).0.expect_err("observed store refusal");
-        });
-        let records = captured.lock().expect("captured records").join("\n");
-        assert!(records.contains("source=Source"), "source receiver recorded");
-        assert!(records.contains("claim=SourceClaim"), "public claim recorded");
-        assert!(
-            records.contains("store=Store"),
-            "store representation recorded by generated seal"
+        tracing::subscriber::with_default(
+            SpanCapture(
+                Arc::clone(&captured),
+                AtomicU64::new(0),
+                std::sync::Mutex::new(std::collections::BTreeMap::new()),
+                std::sync::Mutex::new(Vec::new()),
+            ),
+            || {
+                let (result, calls) = attempt(Fault::None);
+                let doc = result.expect("observed seal");
+                let reads = calls.read.load(Ordering::SeqCst);
+                let _ = doc.name();
+                let _ = doc.case();
+                let _ = doc.stamp();
+                let lease = doc.bytes();
+                let _ = lease.len();
+                let _ = lease.is_empty();
+                assert_eq!(
+                    calls.read.load(Ordering::SeqCst),
+                    reads,
+                    "observation and metadata do no storage I/O"
+                );
+                let _ = attempt(Fault::FailAppend).0.expect_err("observed store refusal");
+                let resident = NamedSequenceDoc::try_new(ExampleCase::Base, sequence_words(2), byte_map_limits())
+                    .expect("observed resident document");
+                drop(resident.bytes());
+                let _ = resident.name();
+                let calls = Arc::new(Calls::default());
+                let mut store = Store {
+                    fault: Fault::None,
+                    calls: Arc::clone(&calls),
+                };
+                let request = StorageRequest {
+                    max_extent: 8,
+                    transfer_buffer_bytes: 2,
+                };
+                let reservation = StorageReservation::prepare(&store, request, &limits()).expect("observed quote");
+                let _ = reservation.request();
+                let _ = reservation.quote();
+                let cancel = Cancel(calls);
+                let mut stage = reservation.admit(&mut store, &cancel).expect("observed admission");
+                stage.append_all(&[1, 2]).expect("observed append");
+                stage.abort().expect("observed abort");
+            },
         );
-        assert!(records.contains("cancel=Cancel"), "cancellation observer recorded");
+        let records = captured.lock().expect("captured records").join("\n");
+        let span_has = |item: &str, field: &str| {
+            records.lines().any(|line| {
+                line.starts_with("span ")
+                    && line.split_whitespace().any(|part| part == format!("source_item={item}"))
+                    && line.contains(field)
+            })
+        };
+        assert!(span_has("NamedSequenceDoc::seal_to", "source=Source"));
+        assert!(span_has("NamedSequenceDoc::seal_to", "claim=SourceClaim"));
+        assert!(span_has("NamedSequenceDoc::seal_to", "store=Store"));
+        assert!(span_has("NamedSequenceDoc::seal_to", "cancel=Cancel"));
+        assert!(span_has("StorageReservation::prepare", "request=StorageRequest"));
+        assert!(span_has("StorageReservation::prepare", "limits="));
+        assert!(records.contains("event StorageReservation::prepare return=StorageReservation"));
+        assert!(span_has("StorageAdmission::request", "self=StorageAdmission"));
+        assert!(records.contains("event StorageAdmission::request return=StorageRequest"));
+        assert!(span_has("StorageReservation::admit", "self=StorageReservation"));
+        assert!(span_has("StorageReservation::admit", "cancel=Cancel"));
+        assert!(span_has("StorageReservation::admit", "store_role=transaction_adapter"));
+        assert!(records.contains("event StorageReservation::admit return=PrivateStage"));
+        assert!(span_has("PrivateStage::append_all", "self=PrivateStage"));
+        assert!(span_has("PrivateStage::append_all", "bytes="));
+        assert!(records.contains("event PrivateStage::append_all return=()"));
+        assert!(span_has("PrivateStage::abort", "self=PrivateStage"));
+        assert!(records.contains("event PrivateStage::abort return=()"));
+        assert!(span_has("NamedSequenceDoc::bytes", "self=NamedSequenceDoc"));
+        assert!(records.contains("event NamedSequenceDoc::bytes return=ByteLease"));
+        assert!(
+            span_has("NamedSequenceDoc::name", "self=NamedSequenceDoc")
+                && records.contains("event NamedSequenceDoc::name return=Name")
+        );
         assert!(
             records.contains("error=SealError") && records.contains("append"),
             "concrete store refusal recorded: {records}"

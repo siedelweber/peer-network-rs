@@ -595,10 +595,12 @@ struct RecordedFields {
     owner: Option<String>,
     item: Option<String>,
     outcome: Option<String>,
+    values: Vec<(String, String)>,
 }
 
 impl Visit for RecordedFields {
     fn record_str(&mut self, field: &Field, value: &str) {
+        self.values.push((field.name().to_owned(), value.to_owned()));
         match field.name() {
             "execution_owner" => self.owner = Some(value.to_owned()),
             "source_item" => self.item = Some(value.to_owned()),
@@ -618,6 +620,9 @@ struct SpanCapture {
     next: Arc<AtomicU64>,
     records: Arc<Mutex<Vec<(String, String)>>>,
     events: Arc<Mutex<Vec<(String, String, String)>>>,
+    items: Arc<Mutex<std::collections::BTreeMap<u64, String>>>,
+    values: Arc<Mutex<Vec<(String, String, String)>>>,
+    active: Arc<Mutex<Vec<String>>>,
 }
 
 impl Subscriber for SpanCapture {
@@ -630,22 +635,52 @@ impl Subscriber for SpanCapture {
     fn new_span(&self, attrs: &Attributes<'_>) -> Id {
         let mut fields = RecordedFields::default();
         attrs.record(&mut fields);
+        let id = self.next.fetch_add(1, Ordering::Relaxed) + 1;
         if let (Some(owner), Some(item)) = (fields.owner, fields.item) {
+            self.values
+                .lock()
+                .expect("span values")
+                .extend(fields.values.into_iter().map(|(field, value)| (item.clone(), field, value)));
+            self.items.lock().expect("span items").insert(id, item.clone());
             self.records.lock().expect("span capture lock").push((owner, item));
         }
-        Id::from_u64(self.next.fetch_add(1, Ordering::Relaxed) + 1)
+        Id::from_u64(id)
     }
-    fn record(&self, _: &Id, _: &Record<'_>) {}
+    fn record(&self, id: &Id, values: &Record<'_>) {
+        let mut fields = RecordedFields::default();
+        values.record(&mut fields);
+        if let Some(item) = self.items.lock().expect("span items").get(&id.into_u64()).cloned() {
+            self.values
+                .lock()
+                .expect("span values")
+                .extend(fields.values.into_iter().map(|(field, value)| (item.clone(), field, value)));
+        }
+    }
     fn record_follows_from(&self, _: &Id, _: &Id) {}
     fn event(&self, event: &Event<'_>) {
         let mut fields = RecordedFields::default();
         event.record(&mut fields);
+        if let Some(item) = self.active.lock().expect("active spans").last().cloned() {
+            self.values.lock().expect("span values").extend(
+                fields
+                    .values
+                    .iter()
+                    .cloned()
+                    .map(|(field, value)| (item.clone(), field, value)),
+            );
+        }
         if let (Some(owner), Some(item), Some(outcome)) = (fields.owner, fields.item, fields.outcome) {
             self.events.lock().expect("event capture lock").push((owner, item, outcome));
         }
     }
-    fn enter(&self, _: &Id) {}
-    fn exit(&self, _: &Id) {}
+    fn enter(&self, id: &Id) {
+        if let Some(item) = self.items.lock().expect("span items").get(&id.into_u64()).cloned() {
+            self.active.lock().expect("active spans").push(item);
+        }
+    }
+    fn exit(&self, _: &Id) {
+        self.active.lock().expect("active spans").pop();
+    }
 }
 
 /// ´test:integration:declaration-observation-placement´
@@ -676,6 +711,10 @@ fn declaration_observation_placement() {
             "construction must not traverse the wire"
         );
         let first = doc.bytes();
+        let public_bytes: &[u8] = first.as_ref();
+        let lease_debug = format!("{first:?}");
+        assert!(lease_debug.contains("is_empty: false"));
+        assert!(lease_debug.contains(&format!("bytes: {public_bytes:?}")));
         let _cached = doc.bytes();
         let read = ExampleDoc::read(first.as_ref(), limits()).expect("observed read");
         let _retained = read.bytes();
@@ -688,6 +727,18 @@ fn declaration_observation_placement() {
     assert_eq!(count("DOCMODEL", "PublicationPlan::derive"), 1);
     assert_eq!(count("DOCMODEL", "Publication::reserve"), 1);
     assert_eq!(count("DOCMODEL", "Publication::write_once"), 1);
+    let values = observed.values.lock().expect("span values");
+    let has = |item: &str, field: &str, fragment: &str| {
+        values
+            .iter()
+            .any(|(i, f, value)| i == item && f == field && value.contains(fragment))
+    };
+    assert!(has("PublicationPlan::derive", "fields", "MapContribution"));
+    assert!(has("PublicationPlan::derive", "return", "PublicationPlan {"));
+    assert!(has("Publication::write_once", "limits", "Limits"));
+    assert!(has("Publication::write_once", "return", "43"));
+    assert!(has("ExampleDoc::bytes", "self", "ExampleDoc"));
+    assert!(has("ExampleDoc::bytes", "return", "ByteLease"));
     assert_eq!(count("CBORSERDE", "decode::Value::from_canonical_bytes"), 0);
     #[cfg(debug_assertions)]
     assert_eq!(count("DOCMODEL", "inspect_fixed_binding"), 1);

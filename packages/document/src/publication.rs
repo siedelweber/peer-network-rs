@@ -40,7 +40,11 @@ impl AsRef<[u8]> for ByteLease {
 
 impl fmt::Debug for ByteLease {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-        out.debug_struct("ByteLease").field("len", &self.0.len()).finish()
+        out.debug_struct("ByteLease")
+            .field("len", &self.0.len())
+            .field("bytes", &self.0.as_slice())
+            .field("is_empty", &self.0.is_empty())
+            .finish()
     }
 }
 
@@ -62,6 +66,17 @@ impl<R: NativeNameRole> NativeBytes<R> {
     /// # Errors
     /// Returns Representation on arithmetic overflow, Limit on a supplied ceiling,
     /// or Allocation when the byte reservation fails.
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "NativeBytes::retain"
+        ),
+        ret,
+        err(Debug)
+    )]
     pub fn retain(preimage: &[u8], limits: &InstanceLimits) -> Result<Self, ResourceFailure> {
         let length = preimage.len();
         let work = length
@@ -87,25 +102,65 @@ impl<R: NativeNameRole> NativeBytes<R> {
 
     /// Clone a lease of the immutable complete preimage.
     #[must_use]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "NativeBytes::bytes"
+        ),
+        ret
+    )]
     pub fn bytes(&self) -> ByteLease {
         self.bytes.clone()
     }
 
     /// Length of the retained preimage.
     #[must_use]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "NativeBytes::len"
+        ),
+        ret
+    )]
     pub fn len(&self) -> usize {
         self.bytes.as_ref().len()
     }
 
     /// Whether the retained preimage is empty.
     #[must_use]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "NativeBytes::is_empty"
+        ),
+        ret
+    )]
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
 
     /// The eagerly computed production name.
     #[must_use]
-    pub const fn name(&self) -> &Name<R> {
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "NativeBytes::name"
+        ),
+        ret
+    )]
+    pub fn name(&self) -> &Name<R> {
         &self.name
     }
 }
@@ -245,7 +300,17 @@ const SHARED_OWNER_SIZE: usize = {
 /// Shared lease owner storage admitted with the generated typed accounting layout.
 #[doc(hidden)]
 #[must_use]
-pub const fn shared_owner_size() -> usize {
+#[tracing::instrument(
+    name = "rule:observe:spans",
+    fields(
+        execution_owner = "DOCMODEL",
+        claim_owner = "PEERNETWORK",
+        claim_label = "rule:observe:spans",
+        source_item = "shared_owner_size"
+    ),
+    ret
+)]
+pub fn shared_owner_size() -> usize {
     SHARED_OWNER_SIZE
 }
 
@@ -256,14 +321,14 @@ impl PublicationPlan {
     /// Returns `Representation` on arithmetic overflow or `Limit` when a supplied allowance is too small.
     #[tracing::instrument(
         name = "rule:observe:spans",
-        skip(fields, limits),
         fields(
             execution_owner = "DOCMODEL",
             claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "PublicationPlan::derive"
         ),
-        ret
+        ret,
+        err(Debug)
     )]
     pub fn derive(fields: &[MapContribution], typed: usize, limits: &InstanceLimits) -> Result<Self, ResourceFailure> {
         let count = u64::try_from(fields.len())
@@ -310,6 +375,17 @@ impl PublicationPlan {
     /// # Errors
     /// Returns `Representation` on arithmetic overflow or `Limit` when an allowance is too small.
     #[doc(hidden)]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "PublicationPlan::derive_envelope"
+        ),
+        ret,
+        err(Debug)
+    )]
     pub fn derive_envelope(
         namespace_bytes: usize,
         stamp: [u64; 3],
@@ -363,6 +439,17 @@ impl PublicationPlan {
     /// # Errors
     /// Returns a representation or class-limit refusal before any reservation.
     #[doc(hidden)]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "PublicationPlan::derive_envelope_rows"
+        ),
+        ret,
+        err(Debug)
+    )]
     pub fn derive_envelope_rows(
         namespace_bytes: usize,
         stamp: [u64; 3],
@@ -416,6 +503,17 @@ impl PublicationPlan {
     /// # Errors
     /// Returns a representation or class-limit refusal before any reservation.
     #[doc(hidden)]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "PublicationPlan::derive_envelope_byte_map"
+        ),
+        ret,
+        err(Debug)
+    )]
     pub fn derive_envelope_byte_map<const K: usize, const V: usize>(
         namespace_bytes: usize,
         stamp: [u64; 3],
@@ -471,6 +569,17 @@ impl PublicationPlan {
     /// # Errors
     /// Returns a representation or class-limit refusal before reservation.
     #[doc(hidden)]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "PublicationPlan::derive_envelope_sequence"
+        ),
+        ret,
+        err(Debug)
+    )]
     pub fn derive_envelope_sequence<const N: usize>(
         namespace_bytes: usize,
         stamp: [u64; 3],
@@ -530,7 +639,17 @@ impl PublicationPlan {
 
     /// Exact output bytes admitted for publication.
     #[must_use]
-    pub const fn output(self) -> usize {
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "PublicationPlan::output"
+        ),
+        ret
+    )]
+    pub fn output(self) -> usize {
         self.output
     }
 
@@ -539,6 +658,17 @@ impl PublicationPlan {
     /// # Errors
     /// Returns Representation if the count cannot fit the target address space.
     #[doc(hidden)]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "PublicationPlan::frame_bytes"
+        ),
+        ret,
+        err(Debug)
+    )]
     pub fn frame_bytes(self) -> Result<usize, ResourceFailure> {
         self.frames
             .checked_mul(std::mem::size_of::<Frame>())
@@ -553,30 +683,65 @@ struct Reservations {
 
 #[doc(hidden)]
 #[must_use]
-pub const fn reservation_present(present: bool) -> bool {
+#[tracing::instrument(
+    name = "rule:observe:spans",
+    fields(
+        execution_owner = "DOCMODEL",
+        claim_owner = "PEERNETWORK",
+        claim_label = "rule:observe:spans",
+        source_item = "reservation_present"
+    ),
+    ret
+)]
+pub fn reservation_present(present: bool) -> bool {
     present
 }
 #[doc(hidden)]
 #[must_use]
-pub const fn writer_succeeded(succeeded: bool) -> bool {
+#[tracing::instrument(
+    name = "rule:observe:spans",
+    fields(
+        execution_owner = "DOCMODEL",
+        claim_owner = "PEERNETWORK",
+        claim_label = "rule:observe:spans",
+        source_item = "writer_succeeded"
+    ),
+    ret
+)]
+pub fn writer_succeeded(succeeded: bool) -> bool {
     succeeded
 }
 #[doc(hidden)]
 #[must_use]
-pub const fn complete_extent(written: usize, expected: usize, length: usize, frames: usize, expected_frames: usize) -> bool {
+#[tracing::instrument(
+    name = "rule:observe:spans",
+    fields(
+        execution_owner = "DOCMODEL",
+        claim_owner = "PEERNETWORK",
+        claim_label = "rule:observe:spans",
+        source_item = "complete_extent"
+    ),
+    ret
+)]
+pub fn complete_extent(written: usize, expected: usize, length: usize, frames: usize, expected_frames: usize) -> bool {
     written == expected && length == expected && frames >= expected_frames
 }
 
 #[tracing::instrument(
     name = "rule:observe:spans",
-    skip(writer, output, frames, limits),
+    // The destination buffer and frame scratch hold no input value at entry, so their lengths are their observation.
+    skip(writer, output, frames),
     fields(
         execution_owner = "DOCMODEL",
         claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
-        source_item = "Publication::write_once"
+        source_item = "Publication::write_once",
+        writer_role = "callback",
+        output_len = output.len(),
+        frames_len = frames.len()
     ),
-    ret
+    ret,
+    err(Debug)
 )]
 fn write_once(
     writer: impl FnOnce(&mut [u8], &mut [Frame], pn_cbor_serde::Limits) -> Result<usize, pn_cbor_serde::Error>,
@@ -630,6 +795,17 @@ impl Publication {
     /// # Errors
     /// Returns an allocation refusal when the admitted storage cannot be reserved.
     #[doc(hidden)]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "Publication::reserve_in"
+        ),
+        ret,
+        err(Debug)
+    )]
     pub fn reserve_in(plan: PublicationPlan, ledger: &mut AllocationLedger) -> Result<Self, ResourceFailure> {
         let mut bytes = Vec::new();
         ledger.reserve(&mut bytes, plan.output)?;
@@ -654,6 +830,17 @@ impl Publication {
     ///
     /// # Errors
     /// Returns supplied resource and field refusals; reading never invokes a serializer.
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        skip(materialize),
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "Publication::retained_with",
+            materialize_role = "callback"
+        )
+    )]
     pub fn retained_with<T, E: From<ResourceFailure>>(
         bytes: &[u8],
         typed: usize,
@@ -669,6 +856,17 @@ impl Publication {
     /// # Errors
     /// Returns a typed-storage, output or allocation refusal before publication.
     #[doc(hidden)]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        skip(materialize),
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "Publication::retained_with_in",
+            materialize_role = "callback"
+        )
+    )]
     pub fn retained_with_in<T, E: From<ResourceFailure>>(
         bytes: &[u8],
         typed: usize,
@@ -714,6 +912,19 @@ impl Publication {
     ///
     /// # Panics
     /// A caller's panicking writer propagates and poisons the latch; later demands also panic.
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        skip(writer),
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "Publication::bytes",
+            writer_role = "callback"
+        ),
+        ret,
+        err(Debug)
+    )]
     pub fn bytes(
         &self,
         writer: impl FnOnce(&mut [u8], &mut [Frame], pn_cbor_serde::Limits) -> Result<usize, pn_cbor_serde::Error>,

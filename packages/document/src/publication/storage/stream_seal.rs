@@ -505,7 +505,12 @@ where
 
 #[tracing::instrument(
     name = "rule:observe:spans",
-    fields(execution_owner = "DOCMODEL", claim_owner = "PEERNETWORK", claim_label = "rule:observe:spans", source_item = "read_back_frozen", transaction = ?stage.transaction),
+    fields(
+        execution_owner = "DOCMODEL",
+        claim_owner = "PEERNETWORK",
+        claim_label = "rule:observe:spans",
+        source_item = "read_back_frozen"
+    ),
     ret,
     err(Debug)
 )]

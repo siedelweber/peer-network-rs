@@ -430,13 +430,16 @@ impl StorageReservation {
     /// or Limit when a supplied ceiling refuses before begin.
     #[tracing::instrument(
         name = "rule:observe:spans",
-        skip(store, request, limits),
+        skip(store),
         fields(
             execution_owner = "DOCMODEL",
             claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
-            source_item = "StorageReservation::prepare"
-        )
+            source_item = "StorageReservation::prepare",
+            store_role = "quote_adapter"
+        ),
+        ret,
+        err(Debug)
     )]
     pub fn prepare<S: SealStore>(store: &S, request: StorageRequest, limits: &StreamLimits) -> Result<Self, ResourceFailure> {
         if request.transfer_buffer_bytes == 0 {
@@ -490,13 +493,16 @@ impl StorageReservation {
     /// Returns a resource, cancellation or store refusal before a transaction escapes.
     #[tracing::instrument(
         name = "rule:observe:spans",
-        skip(self, store, cancel),
+        skip(store),
         fields(
             execution_owner = "DOCMODEL",
             claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
-            source_item = "StorageReservation::admit"
-        )
+            source_item = "StorageReservation::admit",
+            store_role = "transaction_adapter"
+        ),
+        ret,
+        err(Debug)
     )]
     pub fn admit<'a, S: SealStore>(
         self,
@@ -514,9 +520,11 @@ impl StorageReservation {
             execution_owner = "DOCMODEL",
             claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
-            source_item = "StorageReservation::admit_with_source"
+            source_item = "StorageReservation::admit_with_source",
+            store_role = "transaction_adapter"
         ),
-        ret
+        ret,
+        err(Debug)
     )]
     fn admit_with_source<'a, S: SealStore>(
         self,
@@ -568,25 +576,65 @@ impl StorageReservation {
 
     /// The exact request quoted before admission.
     #[must_use]
-    pub const fn request(&self) -> StorageRequest {
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StorageReservation::request"
+        ),
+        ret
+    )]
+    pub fn request(&self) -> StorageRequest {
         self.request
     }
 
     /// The admitted adapter quote for later per-call accounting.
     #[must_use]
-    pub const fn quote(&self) -> StorageQuote {
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StorageReservation::quote"
+        ),
+        ret
+    )]
+    pub fn quote(&self) -> StorageQuote {
         self.quote
     }
 
     /// Fixed quote, begin, freeze, cleanup, append and read work already reserved.
     #[must_use]
-    pub const fn fixed_storage_work(&self) -> usize {
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StorageReservation::fixed_storage_work"
+        ),
+        ret
+    )]
+    pub fn fixed_storage_work(&self) -> usize {
         self.fixed_storage_work
     }
 
     /// Emission and mandatory read-back byte ceiling already reserved.
     #[must_use]
-    pub const fn reserved_io_bytes(&self) -> usize {
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StorageReservation::reserved_io_bytes"
+        ),
+        ret
+    )]
+    pub fn reserved_io_bytes(&self) -> usize {
         self.reserved_io_bytes
     }
 }
@@ -975,13 +1023,14 @@ impl<T: SealTransaction> PrivateStage<'_, T> {
     /// Returns resource, cancellation or store failure with any cleanup failure attached.
     #[tracing::instrument(
         name = "rule:observe:spans",
-        skip(self, bytes),
         fields(
             execution_owner = "DOCMODEL",
             claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "PrivateStage::append_all"
-        )
+        ),
+        ret,
+        err(Debug)
     )]
     pub fn append_all(&mut self, bytes: &[u8]) -> Result<(), StageError<T::Error>> {
         self.append_with_hash(bytes, 0)
@@ -1024,13 +1073,14 @@ impl<T: SealTransaction> PrivateStage<'_, T> {
     /// Returns the store's cleanup refusal.
     #[tracing::instrument(
         name = "rule:observe:spans",
-        skip(self),
         fields(
             execution_owner = "DOCMODEL",
             claim_owner = "PEERNETWORK",
             claim_label = "rule:observe:spans",
             source_item = "PrivateStage::abort"
-        )
+        ),
+        ret,
+        err(Debug)
     )]
     pub fn abort(mut self) -> Result<(), T::Error> {
         if let Some(transaction) = self.transaction.take() {
