@@ -5,7 +5,7 @@ use core::fmt;
 use crate::{InstanceLimits, ResourceFailure};
 
 /// A bounded, allocation-free observation of requested cancellation.
-pub trait Cancellation {
+pub trait Cancellation: fmt::Debug {
     /// Return whether the current operation should stop before its next call.
     fn is_cancelled(&self) -> bool;
 }
@@ -73,24 +73,24 @@ pub trait SealStore {
     /// Maximum work of one allocation-free quote call, charged before that call.
     const QUOTE_WORK: usize;
     /// The store's concrete refusal.
-    type Error;
+    type Error: fmt::Debug;
     /// Private staging transaction for this store.
     type Transaction: SealTransaction<Error = Self::Error>;
 
     /// Quote an upper bound without allocation, I/O or stateful reservation.
     fn quote(&self, request: StorageRequest) -> StorageQuote;
 
-    /// Begin private staging with the transport's checked reservation.
+    /// Begin private staging with the transport's opaque admission token.
     ///
     /// # Errors
     /// Returns the store's error if private staging cannot begin.
-    fn begin(&mut self, reservation: StorageReservation) -> Result<Self::Transaction, Self::Error>;
+    fn begin(&mut self, admission: StorageAdmission) -> Result<Self::Transaction, Self::Error>;
 }
 
 /// A private append transaction whose failure cannot return a sealed product.
 pub trait SealTransaction {
     /// The store's concrete refusal.
-    type Error;
+    type Error: fmt::Debug;
     /// Immutable snapshot returned by a successful consuming freeze.
     type Snapshot: SealedStorage<Error = Self::Error> + Send + Sync + 'static;
 
@@ -119,7 +119,7 @@ pub trait SealTransaction {
 #[allow(clippy::len_without_is_empty)]
 pub trait SealedStorage: Send + Sync + 'static {
     /// The store's concrete refusal.
-    type Error;
+    type Error: fmt::Debug;
 
     /// Return the immutable logical extent without I/O.
     fn len(&self) -> u64;
@@ -133,12 +133,12 @@ pub trait SealedStorage: Send + Sync + 'static {
 
 /// Checked capacity and fixed-work claim issued before private store begin.
 ///
-/// A reservation can fund one transaction and cannot be copied for a second begin.
+/// Admission consumes a reservation and issues one move-only token for one begin.
 /// ```compile_fail,E0382
-/// use pn_document::{SealStore, StorageReservation};
-/// fn twice<S: SealStore>(store: &mut S, reservation: StorageReservation) {
-///     let _ = store.begin(reservation);
-///     let _ = store.begin(reservation);
+/// use pn_document::{Cancellation, SealStore, StorageReservation};
+/// fn twice<S: SealStore>(store: &mut S, cancel: &dyn Cancellation, reservation: StorageReservation) {
+///     let _ = reservation.admit(store, cancel);
+///     let _ = reservation.admit(store, cancel);
 /// }
 /// ```
 #[derive(Debug)]
@@ -148,6 +148,130 @@ pub struct StorageReservation {
     limits: StreamLimits,
     fixed_storage_work: usize,
     reserved_io_bytes: usize,
+}
+
+/// Move-only proof that a checked account admitted one private store begin.
+/// A prepared quote cannot become a token through a public conversion.
+/// ```compile_fail,E0277
+/// use pn_document::{StorageAdmission, StorageReservation};
+/// fn unadmitted(reservation: StorageReservation) {
+///     let _ = <StorageAdmission as From<StorageReservation>>::from(reservation);
+/// }
+/// ```
+/// The token's fields are private and it cannot be copied for another begin.
+/// ```compile_fail,E0599
+/// use pn_document::StorageAdmission;
+/// fn twice(admission: StorageAdmission) {
+///     let _ = admission.clone();
+/// }
+/// ```
+/// Safe callers cannot construct a token or recover a prepared claim from one.
+/// ```compile_fail,E0451
+/// use pn_document::StorageAdmission;
+/// let _ = StorageAdmission {
+///     request: unimplemented!(), quote: unimplemented!(), limits: unimplemented!(),
+///     fixed_storage_work: 0, reserved_io_bytes: 0,
+/// };
+/// ```
+/// ```compile_fail,E0599
+/// use pn_document::StorageAdmission;
+/// let _ = StorageAdmission::default();
+/// ```
+/// ```compile_fail,E0277
+/// use pn_document::{StorageAdmission, StorageReservation};
+/// fn recover(admission: StorageAdmission) -> StorageReservation {
+///     <StorageReservation as From<StorageAdmission>>::from(admission)
+/// }
+/// ```
+#[derive(Debug)]
+pub struct StorageAdmission {
+    request: StorageRequest,
+    quote: StorageQuote,
+    limits: StreamLimits,
+    fixed_storage_work: usize,
+    reserved_io_bytes: usize,
+}
+
+impl StorageAdmission {
+    /// The exact request quoted before admission.
+    #[must_use]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StorageAdmission::request"
+        ),
+        ret
+    )]
+    pub fn request(&self) -> StorageRequest {
+        self.request
+    }
+
+    /// The store's admitted quote.
+    #[must_use]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StorageAdmission::quote"
+        ),
+        ret
+    )]
+    pub fn quote(&self) -> StorageQuote {
+        self.quote
+    }
+
+    /// The operation's public ceilings.
+    #[must_use]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StorageAdmission::limits"
+        ),
+        ret
+    )]
+    pub fn limits(&self) -> StreamLimits {
+        self.limits
+    }
+
+    /// Fixed quote, begin, freeze, cleanup, append and read work reserved once.
+    #[must_use]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StorageAdmission::fixed_storage_work"
+        ),
+        ret
+    )]
+    pub fn fixed_storage_work(&self) -> usize {
+        self.fixed_storage_work
+    }
+
+    /// Emission and read-back byte ceiling reserved once.
+    #[must_use]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StorageAdmission::reserved_io_bytes"
+        ),
+        ret
+    )]
+    pub fn reserved_io_bytes(&self) -> usize {
+        self.reserved_io_bytes
+    }
 }
 
 impl StorageReservation {
@@ -236,9 +360,16 @@ impl StorageReservation {
         }
         let mut account = StreamAccount::new(self.limits);
         account.reserve(&self).map_err(|error| StageError::Resource(error, None))?;
-        let request = self.request;
-        let quote = self.quote;
-        let transaction = store.begin(self).map_err(|error| StageError::Store(error, None))?;
+        let admission = StorageAdmission {
+            request: self.request,
+            quote: self.quote,
+            limits: self.limits,
+            fixed_storage_work: self.fixed_storage_work,
+            reserved_io_bytes: self.reserved_io_bytes,
+        };
+        let request = admission.request;
+        let quote = admission.quote;
+        let transaction = store.begin(admission).map_err(|error| StageError::Store(error, None))?;
         Ok(PrivateStage {
             transaction: Some(transaction),
             request,
@@ -466,6 +597,7 @@ mod tests {
     use std::cell::Cell;
     use std::rc::Rc;
 
+    #[derive(Debug)]
     struct MockSnapshot;
 
     impl SealedStorage for MockSnapshot {
@@ -480,15 +612,17 @@ mod tests {
         }
     }
 
-    #[derive(Default)]
+    #[derive(Debug, Default)]
     struct StageCounters {
         appends: Cell<usize>,
         aborts: Cell<usize>,
     }
 
+    #[derive(Debug)]
     struct MockTransaction {
         counters: Rc<StageCounters>,
         fail_append: bool,
+        fail_abort: bool,
     }
 
     impl SealTransaction for MockTransaction {
@@ -506,15 +640,18 @@ mod tests {
 
         fn abort(self) -> Result<(), Self::Error> {
             self.counters.aborts.set(self.counters.aborts.get() + 1);
-            Ok(())
+            if self.fail_abort { Err(()) } else { Ok(()) }
         }
     }
 
+    #[derive(Debug)]
     struct StageStore {
         quote: StorageQuote,
         counters: Rc<StageCounters>,
         begins: Cell<usize>,
         fail_append: bool,
+        fail_begin: bool,
+        fail_abort: bool,
     }
 
     impl StageStore {
@@ -524,6 +661,8 @@ mod tests {
                 counters: Rc::new(StageCounters::default()),
                 begins: Cell::new(0),
                 fail_append,
+                fail_begin: false,
+                fail_abort: false,
             }
         }
     }
@@ -537,15 +676,20 @@ mod tests {
             self.quote
         }
 
-        fn begin(&mut self, _reservation: StorageReservation) -> Result<Self::Transaction, Self::Error> {
+        fn begin(&mut self, _admission: StorageAdmission) -> Result<Self::Transaction, Self::Error> {
             self.begins.set(self.begins.get() + 1);
+            if self.fail_begin {
+                return Err(());
+            }
             Ok(MockTransaction {
                 counters: Rc::clone(&self.counters),
                 fail_append: self.fail_append,
+                fail_abort: self.fail_abort,
             })
         }
     }
 
+    #[derive(Debug)]
     struct CancelFlag(Cell<bool>);
 
     impl Cancellation for CancelFlag {
@@ -554,6 +698,7 @@ mod tests {
         }
     }
 
+    #[derive(Debug)]
     struct MockStore {
         quote: StorageQuote,
         quote_calls: Cell<usize>,
@@ -597,7 +742,7 @@ mod tests {
             self.quote
         }
 
-        fn begin(&mut self, _reservation: StorageReservation) -> Result<Self::Transaction, Self::Error> {
+        fn begin(&mut self, _admission: StorageAdmission) -> Result<Self::Transaction, Self::Error> {
             self.begin_calls.set(self.begin_calls.get() + 1);
             Err(())
         }
@@ -790,5 +935,69 @@ mod tests {
         ));
         assert_eq!(store.counters.appends.get(), 1, "over-limit append was not delivered");
         assert_eq!(store.counters.aborts.get(), 1, "resource refusal aborts private staging");
+    }
+
+    /// ´test:unit:private-stage-begin-and-cleanup-refusals´
+    #[test]
+    fn private_stage_begin_and_cleanup_refusals() {
+        let request = StorageRequest {
+            max_extent: 10,
+            transfer_buffer_bytes: 2,
+        };
+        let cancel = CancelFlag(Cell::new(false));
+        let mut store = StageStore::new(false);
+        store.fail_begin = true;
+        let reservation = StorageReservation::prepare(&store, request, &limits()).expect("quoted claim");
+        assert!(matches!(
+            reservation.admit(&mut store, &cancel),
+            Err(StageError::Store((), None))
+        ));
+        assert_eq!(store.begins.get(), 1);
+        assert_eq!(store.counters.aborts.get(), 0, "no transaction exists to abort");
+
+        let mut store = StageStore::new(true);
+        store.fail_abort = true;
+        let mut bounded = limits();
+        bounded.storage_work = 19;
+        let reservation = StorageReservation::prepare(&store, request, &bounded).expect("quoted claim");
+        let mut stage = reservation.admit(&mut store, &cancel).expect("private begin");
+        assert!(matches!(stage.append_all(&[1]), Err(StageError::Store((), Some(())))));
+        assert_eq!(
+            store.counters.aborts.get(),
+            1,
+            "cleanup failure is retained beside delivery failure"
+        );
+    }
+
+    /// ´test:unit:private-stage-transfer-boundary-and-explicit-abort´
+    #[test]
+    fn private_stage_transfer_boundary_and_explicit_abort() {
+        let request = StorageRequest {
+            max_extent: 10,
+            transfer_buffer_bytes: 2,
+        };
+        let cancel = CancelFlag(Cell::new(false));
+        let mut bounded = limits();
+        bounded.storage_work = 19;
+        let mut store = StageStore::new(false);
+        let reservation = StorageReservation::prepare(&store, request, &bounded).expect("quoted claim");
+        let mut stage = reservation.admit(&mut store, &cancel).expect("private begin");
+        stage.append_all(&[1, 2]).expect("exact transfer capacity");
+        assert_eq!(store.counters.appends.get(), 1);
+        stage.abort().expect("explicit abort");
+        assert_eq!(store.counters.aborts.get(), 1, "explicit abort consumes the transaction once");
+
+        bounded.storage_work = 20;
+        let mut store = StageStore::new(false);
+        let reservation = StorageReservation::prepare(&store, request, &bounded).expect("quoted claim");
+        let mut stage = reservation.admit(&mut store, &cancel).expect("private begin");
+        assert!(matches!(
+            stage.append_all(&[1, 2, 3]),
+            Err(StageError::Resource(ResourceFailure::Limit, None))
+        ));
+        assert_eq!(store.counters.appends.get(), 0, "oversize transfer precedes delivery");
+        assert_eq!(store.counters.aborts.get(), 1, "oversize transfer aborts once");
+        stage.abort().expect("already poisoned abort is idempotent");
+        assert_eq!(store.counters.aborts.get(), 1, "no second abort after poisoning");
     }
 }
