@@ -27,6 +27,135 @@ pub struct StreamLimits {
     pub retained_storage_bytes: usize,
 }
 
+/// A producer's retained state, ordinary call work and initial temporary workspace quote.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SourceClaim {
+    /// Producer and backing-state retention, including allocated capacity.
+    pub retained_bytes: usize,
+    /// Work admitted before each ordinary source call, including an end probe.
+    pub call_work: usize,
+    /// Initial peak of concurrently live temporary source workspace.
+    pub peak_workspace_bytes: usize,
+}
+
+impl SourceClaim {
+    const ZERO: Self = Self {
+        retained_bytes: 0,
+        call_work: 0,
+        peak_workspace_bytes: 0,
+    };
+}
+
+/// A copied, latched resource cause from one source pull.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PermitRefused {
+    /// The first refused producer-work or temporary-workspace charge.
+    pub cause: ResourceFailure,
+}
+
+/// One synchronous pull's allowance against the operation's cumulative account.
+/// Only the driver can lend a permit; callers cannot construct or copy one.
+/// ```compile_fail,E0451
+/// use pn_document::SourcePermit;
+/// let _ = SourcePermit {
+///     account: unimplemented!(),
+///     source_workspace_bytes: unimplemented!(),
+///     first_refusal: unimplemented!(),
+/// };
+/// ```
+/// ```compile_fail,E0599
+/// use pn_document::SourcePermit;
+/// fn duplicate(permit: SourcePermit<'_>) { let _ = permit.clone(); }
+/// ```
+pub struct SourcePermit<'a> {
+    account: &'a mut StreamAccount,
+    source_workspace_bytes: &'a mut usize,
+    first_refusal: &'a mut Option<ResourceFailure>,
+}
+
+impl fmt::Debug for SourcePermit<'_> {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.debug_struct("SourcePermit")
+            .field("account", &self.account)
+            .field("source_workspace_bytes", &self.source_workspace_bytes)
+            .field("first_refusal", &self.first_refusal)
+            .finish()
+    }
+}
+
+impl SourcePermit<'_> {
+    fn latch(&mut self, cause: ResourceFailure) -> PermitRefused {
+        let first = *self.first_refusal.get_or_insert(cause);
+        PermitRefused { cause: first }
+    }
+
+    /// Charge additional producer work before performing an exceptional branch.
+    ///
+    /// # Errors
+    /// Returns the first resource refusal, including after a later zero charge.
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "SourcePermit::charge_work"
+        ),
+        ret
+    )]
+    pub fn charge_work(&mut self, additional: usize) -> Result<(), PermitRefused> {
+        if let Some(cause) = *self.first_refusal {
+            return Err(PermitRefused { cause });
+        }
+        StreamAccount::charge(&mut self.account.producer_work, additional, self.account.limits.producer_work)
+            .map_err(|cause| self.latch(cause))
+    }
+
+    /// Raise the absolute temporary source-workspace high-water before using it.
+    ///
+    /// # Errors
+    /// Returns the first resource refusal without changing the admitted high-water.
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "SourcePermit::require_workspace"
+        ),
+        ret
+    )]
+    pub fn require_workspace(&mut self, total_source_bytes: usize) -> Result<(), PermitRefused> {
+        if let Some(cause) = *self.first_refusal {
+            return Err(PermitRefused { cause });
+        }
+        if total_source_bytes <= *self.source_workspace_bytes {
+            return Ok(());
+        }
+        let delta = total_source_bytes - *self.source_workspace_bytes;
+        StreamAccount::charge(
+            &mut self.account.scratch_bytes,
+            delta,
+            self.account.limits.instance.scratch_bytes,
+        )
+        .map_err(|cause| self.latch(cause))?;
+        *self.source_workspace_bytes = total_source_bytes;
+        Ok(())
+    }
+}
+
+/// A Debug-visible typed source whose returned word is checked by its generated driver.
+pub trait SequenceSource<const N: usize>: fmt::Debug {
+    /// A concrete source refusal; no conversion from `PermitRefused` is required.
+    type Error: fmt::Debug;
+
+    /// Return the next word, or None only after the declared count is complete.
+    ///
+    /// # Errors
+    /// Returns the source's own refusal; a permit refusal is independently latched.
+    fn next(&mut self, permit: &mut SourcePermit<'_>) -> Result<Option<[u8; N]>, Self::Error>;
+}
+
 /// The maximum logical output extent and the caller's nonzero transfer buffer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StorageRequest {
@@ -148,6 +277,22 @@ pub struct StorageReservation {
     limits: StreamLimits,
     fixed_storage_work: usize,
     reserved_io_bytes: usize,
+}
+
+/// Generated driver's concurrently live memory and declared source count.
+#[derive(Clone, Copy, Debug)]
+struct DriverResourcePlan {
+    count: Option<usize>,
+    retained_bytes: usize,
+    scratch_bytes: usize,
+}
+
+impl DriverResourcePlan {
+    const STAGING_ONLY: Self = Self {
+        count: None,
+        retained_bytes: 0,
+        scratch_bytes: 0,
+    };
 }
 
 /// Move-only proof that a checked account admitted one private store begin.
@@ -355,11 +500,46 @@ impl StorageReservation {
         store: &mut S,
         cancel: &'a dyn Cancellation,
     ) -> Result<PrivateStage<'a, S::Transaction>, StageError<S::Error>> {
+        self.admit_with_source(store, cancel, SourceClaim::ZERO, DriverResourcePlan::STAGING_ONLY)
+    }
+
+    // The store is a caller-owned adapter; public admit does not require its Debug representation.
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        skip(store),
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StorageReservation::admit_with_source"
+        ),
+        ret
+    )]
+    fn admit_with_source<'a, S: SealStore>(
+        self,
+        store: &mut S,
+        cancel: &'a dyn Cancellation,
+        claim: SourceClaim,
+        driver: DriverResourcePlan,
+    ) -> Result<PrivateStage<'a, S::Transaction>, StageError<S::Error>> {
         if cancel.is_cancelled() {
             return Err(StageError::Cancelled(None));
         }
+        let pulls = driver
+            .count
+            .map_or(Ok(0), |count| count.checked_add(1).ok_or(ResourceFailure::Representation))
+            .map_err(|error| StageError::Resource(error, None))?;
+        let minimum_producer_work = pulls
+            .checked_mul(claim.call_work)
+            .ok_or(StageError::Resource(ResourceFailure::Representation, None))?;
+        if minimum_producer_work > self.limits.producer_work {
+            return Err(StageError::Resource(ResourceFailure::Limit, None));
+        }
         let mut account = StreamAccount::new(self.limits);
         account.reserve(&self).map_err(|error| StageError::Resource(error, None))?;
+        account
+            .reserve_source(claim, driver)
+            .map_err(|error| StageError::Resource(error, None))?;
         let admission = StorageAdmission {
             request: self.request,
             quote: self.quote,
@@ -376,6 +556,7 @@ impl StorageReservation {
             quote,
             account,
             cancel,
+            source_workspace_bytes: claim.peak_workspace_bytes,
         })
     }
 
@@ -428,6 +609,7 @@ struct StreamAccount {
     io_bytes: usize,
     reserved_io_bytes: usize,
     retained_storage_bytes: usize,
+    producer_work: usize,
 }
 
 impl StreamAccount {
@@ -441,6 +623,7 @@ impl StreamAccount {
             io_bytes: 0,
             reserved_io_bytes: 0,
             retained_storage_bytes: 0,
+            producer_work: 0,
         }
     }
 
@@ -482,6 +665,19 @@ impl StreamAccount {
         )
     }
 
+    fn reserve_source(&mut self, claim: SourceClaim, driver: DriverResourcePlan) -> Result<(), ResourceFailure> {
+        let retained = claim
+            .retained_bytes
+            .checked_add(driver.retained_bytes)
+            .ok_or(ResourceFailure::Representation)?;
+        let scratch = claim
+            .peak_workspace_bytes
+            .checked_add(driver.scratch_bytes)
+            .ok_or(ResourceFailure::Representation)?;
+        Self::charge(&mut self.typed_bytes, retained, self.limits.instance.typed_bytes)?;
+        Self::charge(&mut self.scratch_bytes, scratch, self.limits.instance.scratch_bytes)
+    }
+
     fn append(&mut self, bytes: usize, quote: IoCost, buffer_size: usize, max_extent: usize) -> Result<(), ResourceFailure> {
         if bytes > buffer_size {
             return Err(ResourceFailure::Limit);
@@ -511,6 +707,7 @@ pub struct PrivateStage<'a, T: SealTransaction> {
     quote: StorageQuote,
     account: StreamAccount,
     cancel: &'a dyn Cancellation,
+    source_workspace_bytes: usize,
 }
 
 impl<T: SealTransaction> fmt::Debug for PrivateStage<'_, T> {
@@ -520,6 +717,7 @@ impl<T: SealTransaction> fmt::Debug for PrivateStage<'_, T> {
             .field("quote", &self.quote)
             .field("account", &self.account)
             .field("active", &self.transaction.is_some())
+            .field("source_workspace_bytes", &self.source_workspace_bytes)
             .finish()
     }
 }
@@ -648,6 +846,7 @@ mod tests {
     struct StageStore {
         quote: StorageQuote,
         counters: Rc<StageCounters>,
+        quotes: Cell<usize>,
         begins: Cell<usize>,
         fail_append: bool,
         fail_begin: bool,
@@ -659,6 +858,7 @@ mod tests {
             Self {
                 quote: MockStore::new().quote,
                 counters: Rc::new(StageCounters::default()),
+                quotes: Cell::new(0),
                 begins: Cell::new(0),
                 fail_append,
                 fail_begin: false,
@@ -673,6 +873,7 @@ mod tests {
         type Transaction = MockTransaction;
 
         fn quote(&self, _request: StorageRequest) -> StorageQuote {
+            self.quotes.set(self.quotes.get() + 1);
             self.quote
         }
 
@@ -999,5 +1200,274 @@ mod tests {
         assert_eq!(store.counters.aborts.get(), 1, "oversize transfer aborts once");
         stage.abort().expect("already poisoned abort is idempotent");
         assert_eq!(store.counters.aborts.get(), 1, "no second abort after poisoning");
+    }
+
+    fn source_claim() -> SourceClaim {
+        SourceClaim {
+            retained_bytes: 5,
+            call_work: 2,
+            peak_workspace_bytes: 3,
+        }
+    }
+
+    fn driver_plan() -> DriverResourcePlan {
+        DriverResourcePlan {
+            count: Some(2),
+            retained_bytes: 9,
+            scratch_bytes: 4,
+        }
+    }
+
+    fn source_limits() -> StreamLimits {
+        let mut bounded = limits();
+        bounded.instance.typed_bytes = 18;
+        bounded.instance.scratch_bytes = 12;
+        bounded.producer_work = 6;
+        bounded
+    }
+
+    /// ´test:unit:source-claim-admission-exact-and-one-below´
+    #[test]
+    fn source_claim_admission_exact_and_one_below() {
+        let request = StorageRequest {
+            max_extent: 10,
+            transfer_buffer_bytes: 2,
+        };
+        let cancel = CancelFlag(Cell::new(false));
+        let mut store = StageStore::new(false);
+        let reservation = StorageReservation::prepare(&store, request, &source_limits()).expect("quoted claim");
+        let mut stage = reservation
+            .admit_with_source(&mut store, &cancel, source_claim(), driver_plan())
+            .expect("exact source and storage admission");
+        assert_eq!(stage.account.typed_bytes, 18);
+        assert_eq!(stage.account.scratch_bytes, 12);
+        assert_eq!(stage.account.storage_work, 10, "fixed work reserved only once");
+        assert_eq!(stage.source_workspace_bytes, 3);
+        assert_eq!(store.quotes.get(), 1, "one quote before begin");
+        assert_eq!(store.begins.get(), 1);
+        let mut first_refusal = None;
+        let mut permit = SourcePermit {
+            account: &mut stage.account,
+            source_workspace_bytes: &mut stage.source_workspace_bytes,
+            first_refusal: &mut first_refusal,
+        };
+        permit
+            .require_workspace(3)
+            .expect("initial source workspace remains reserved");
+        permit
+            .charge_work(2)
+            .expect("one additional source charge shares the account");
+        assert_eq!(stage.account.producer_work, 2);
+        assert_eq!(stage.account.scratch_bytes, 12);
+        stage.abort().expect("private cleanup");
+
+        for short in 0..3 {
+            let mut below = source_limits();
+            match short {
+                0 => below.instance.typed_bytes -= 1,
+                1 => below.instance.scratch_bytes -= 1,
+                2 => below.producer_work -= 1,
+                _ => unreachable!("three source ceilings"),
+            }
+            let mut store = StageStore::new(false);
+            let reservation = StorageReservation::prepare(&store, request, &below).expect("storage quote fits");
+            assert!(matches!(
+                reservation.admit_with_source(&mut store, &cancel, source_claim(), driver_plan()),
+                Err(StageError::Resource(ResourceFailure::Limit, None))
+            ));
+            assert_eq!(store.quotes.get(), 1, "source admission does not quote again");
+            assert_eq!(store.begins.get(), 0, "source ceiling refuses before begin");
+        }
+    }
+
+    /// ´test:unit:source-claim-overflow-and-cancellation´
+    #[test]
+    fn source_claim_overflow_and_cancellation() {
+        let request = StorageRequest {
+            max_extent: 10,
+            transfer_buffer_bytes: 2,
+        };
+        let cancel = CancelFlag(Cell::new(false));
+        let mut store = StageStore::new(false);
+        let overflow = DriverResourcePlan {
+            count: Some(usize::MAX),
+            ..driver_plan()
+        };
+        let reservation = StorageReservation::prepare(&store, request, &source_limits()).expect("quoted claim");
+        assert!(matches!(
+            reservation.admit_with_source(&mut store, &cancel, source_claim(), overflow),
+            Err(StageError::Resource(ResourceFailure::Representation, None))
+        ));
+        let overflow = DriverResourcePlan {
+            count: Some(usize::MAX / 2),
+            ..driver_plan()
+        };
+        let mut heavy = source_claim();
+        heavy.call_work = 3;
+        let reservation = StorageReservation::prepare(&store, request, &source_limits()).expect("quoted claim");
+        assert!(matches!(
+            reservation.admit_with_source(&mut store, &cancel, heavy, overflow),
+            Err(StageError::Resource(ResourceFailure::Representation, None))
+        ));
+        let overflow = DriverResourcePlan {
+            retained_bytes: usize::MAX,
+            ..driver_plan()
+        };
+        let reservation = StorageReservation::prepare(&store, request, &source_limits()).expect("quoted claim");
+        assert!(matches!(
+            reservation.admit_with_source(&mut store, &cancel, source_claim(), overflow),
+            Err(StageError::Resource(ResourceFailure::Representation, None))
+        ));
+        let overflow = DriverResourcePlan {
+            scratch_bytes: usize::MAX,
+            ..driver_plan()
+        };
+        let reservation = StorageReservation::prepare(&store, request, &source_limits()).expect("quoted claim");
+        assert!(matches!(
+            reservation.admit_with_source(&mut store, &cancel, source_claim(), overflow),
+            Err(StageError::Resource(ResourceFailure::Representation, None))
+        ));
+        assert_eq!(store.begins.get(), 0, "overflow precedes begin");
+        cancel.0.set(true);
+        let reservation = StorageReservation::prepare(&store, request, &source_limits()).expect("quoted claim");
+        assert!(matches!(
+            reservation.admit_with_source(&mut store, &cancel, source_claim(), driver_plan()),
+            Err(StageError::Cancelled(None))
+        ));
+        assert_eq!(store.begins.get(), 0, "cancellation precedes source admission");
+    }
+
+    /// ´test:unit:source-permit-latches-work-and-workspace´
+    #[test]
+    fn source_permit_latches_work_and_workspace() {
+        let mut account = StreamAccount::new(source_limits());
+        account.scratch_bytes = 8;
+        let mut workspace = 3;
+        for _ in 0..3 {
+            let mut first_refusal = None;
+            let mut permit = SourcePermit {
+                account: &mut account,
+                source_workspace_bytes: &mut workspace,
+                first_refusal: &mut first_refusal,
+            };
+            permit.charge_work(2).expect("additional work accumulates across pulls");
+        }
+        assert_eq!(account.producer_work, 6);
+        let mut account = StreamAccount::new(source_limits());
+        account.scratch_bytes = 8;
+        let mut workspace = 3;
+        let mut first_refusal = None;
+        {
+            let mut permit = SourcePermit {
+                account: &mut account,
+                source_workspace_bytes: &mut workspace,
+                first_refusal: &mut first_refusal,
+            };
+            permit.charge_work(2).expect("first pull work");
+            permit.charge_work(4).expect("exact producer work");
+            assert_eq!(
+                permit.charge_work(1),
+                Err(PermitRefused {
+                    cause: ResourceFailure::Limit
+                })
+            );
+            assert_eq!(
+                permit.charge_work(0),
+                Err(PermitRefused {
+                    cause: ResourceFailure::Limit
+                })
+            );
+            assert_eq!(
+                permit.require_workspace(3),
+                Err(PermitRefused {
+                    cause: ResourceFailure::Limit
+                })
+            );
+        }
+        assert_eq!(account.producer_work, 6, "refused work does not debit");
+        assert_eq!(workspace, 3, "latched refusal does not raise workspace");
+
+        let mut first_refusal = None;
+        {
+            let mut permit = SourcePermit {
+                account: &mut account,
+                source_workspace_bytes: &mut workspace,
+                first_refusal: &mut first_refusal,
+            };
+            permit.require_workspace(7).expect("exact scratch high-water");
+            permit.require_workspace(5).expect("smaller requirement is free");
+            assert_eq!(
+                permit.require_workspace(8),
+                Err(PermitRefused {
+                    cause: ResourceFailure::Limit
+                })
+            );
+            assert_eq!(
+                permit.charge_work(0),
+                Err(PermitRefused {
+                    cause: ResourceFailure::Limit
+                })
+            );
+        }
+        assert_eq!(account.scratch_bytes, 12, "only the high-water delta was charged");
+        assert_eq!(workspace, 7, "refused raise leaves high-water intact");
+
+        let mut overflow = StreamAccount::new(source_limits());
+        overflow.scratch_bytes = usize::MAX;
+        overflow.limits.instance.scratch_bytes = usize::MAX;
+        let mut workspace = 0;
+        let mut first_refusal = None;
+        let mut permit = SourcePermit {
+            account: &mut overflow,
+            source_workspace_bytes: &mut workspace,
+            first_refusal: &mut first_refusal,
+        };
+        assert_eq!(
+            permit.require_workspace(1),
+            Err(PermitRefused {
+                cause: ResourceFailure::Representation
+            })
+        );
+        assert_eq!(
+            permit.require_workspace(0),
+            Err(PermitRefused {
+                cause: ResourceFailure::Representation
+            })
+        );
+        assert_eq!(workspace, 0);
+    }
+
+    #[derive(Debug)]
+    struct IgnoringSource;
+
+    impl SequenceSource<1> for IgnoringSource {
+        type Error = ();
+
+        fn next(&mut self, permit: &mut SourcePermit<'_>) -> Result<Option<[u8; 1]>, Self::Error> {
+            let _ = permit.charge_work(usize::MAX);
+            Ok(Some([7]))
+        }
+    }
+
+    /// ´test:unit:source-permit-refusal-survives-ignored-result´
+    #[test]
+    fn source_permit_refusal_survives_ignored_result() {
+        let mut account = StreamAccount::new(source_limits());
+        let mut workspace = 0;
+        let mut first_refusal = None;
+        let mut permit = SourcePermit {
+            account: &mut account,
+            source_workspace_bytes: &mut workspace,
+            first_refusal: &mut first_refusal,
+        };
+        assert_eq!(IgnoringSource.next(&mut permit), Ok(Some([7])));
+        assert_eq!(*permit.first_refusal, Some(ResourceFailure::Limit));
+        assert_eq!(
+            permit.charge_work(0),
+            Err(PermitRefused {
+                cause: ResourceFailure::Limit
+            })
+        );
+        assert_eq!(account.producer_work, 0, "ignored refusal cannot debit or clear the latch");
     }
 }
