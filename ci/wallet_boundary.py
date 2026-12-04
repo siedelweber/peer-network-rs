@@ -144,6 +144,34 @@ def check_reviewed_archives(root, lock, rows):
             raise ValueError('wallet dependency checksum differs from reviewed pin')
 
 
+def workspace_selections(data, *, first_party_only=False):
+    """Yield the defaults and feature combinations of each workspace member."""
+    for package in data['packages']:
+        if package['id'] not in data['workspace_members']:
+            continue
+        if first_party_only and not Path(package['manifest_path']).is_relative_to(
+                Path(data['workspace_root']) / 'packages'):
+            continue
+        features = sorted(set(package['features']) - {'default'})
+        for defaults in (True, False):
+            for count in range(len(features) + 1):
+                for combination in itertools.combinations(features, count):
+                    yield package['name'], defaults, combination
+
+
+def selected_tree(root, owner, defaults, features, target, *, feature_edges=False):
+    """Acquire one Cargo-resolved normal/build selection at the reviewed target."""
+    args = [] if defaults else ['--no-default-features']
+    if features:
+        args += ['--features', ','.join(features)]
+    return subprocess.check_output([
+        'cargo', 'tree', '--offline', '--locked', '-p', owner, *args,
+        '--edges', 'normal,build', '--prefix', 'none', '--no-dedupe',
+        '--format', '{p} features={f}' if feature_edges else '{p}',
+        '--target', target,
+    ], cwd=root, text=True)
+
+
 def check_features(root=Path('.')):
     profile = tomllib.loads((root/'docs/inputs/devnet-profile.toml').read_text())['rows'][0]
     output = subprocess.check_output(['cargo', 'metadata', '--offline', '--locked', '--format-version', '1',
@@ -186,31 +214,13 @@ def check_features(root=Path('.')):
             result[key] = value
         return result
     allowed = json.loads((root/'ci/wallet-production-packages.json').read_text(), object_pairs_hook=distinct_pairs)
-    expected = []
-    for package in data['packages']:
-        if package['id'] in data['workspace_members']:
-            features = sorted(set(package['features']) - {'default'})
-            expected.extend((package['name'], defaults, combination)
-                            for defaults in (True, False)
-                            for count in range(len(features)+1)
-                            for combination in itertools.combinations(features, count))
+    expected = list(workspace_selections(data))
     validate_production_selections(allowed, expected)
-    for package in data['packages']:
-        if package['id'] not in data['workspace_members']:
-            continue
-        owner = package['name']
-        features = sorted(set(package['features']) - {'default'})
-        combinations = [list(c) for n in range(len(features)+1) for c in itertools.combinations(features,n)]
-        for defaults in [True, False]:
-            for combination in combinations:
-                args = [] if defaults else ['--no-default-features']
-                if combination:
-                    args += ['--features', ','.join(combination)]
-                tree = subprocess.check_output(['cargo','tree','--offline','--locked','-p',owner,*args,
-                    '--edges','normal,build','--prefix','none','--format','{p}', '--target',
-                    profile['wallet_evaluation_target']], cwd=root, text=True)
-                check_production_tree(owner, defaults, combination, tree, allowed,
-                                      host_wallet='development-network' in combination)
+    for owner, defaults, combination in workspace_selections(data):
+        tree = selected_tree(root, owner, defaults, combination,
+                             profile['wallet_evaluation_target'])
+        check_production_tree(owner, defaults, combination, tree, allowed,
+                              host_wallet='development-network' in combination)
     return True
 
 

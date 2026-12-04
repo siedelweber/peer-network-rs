@@ -284,7 +284,7 @@ step check-epoch-test-support cargo check -p pn-epoch --lib --no-default-feature
 step unsafe-sites python3 -B ci/discipline.py suppressions
 step protected-packages python3 -B ci/protected_packages.py --tests
 step cargo-config python3 -B ci/discipline.py cargo-config
-step feature-classification python3 -B ci/testkit_guard.py
+step feature-classification python3 -B ci/testkit_guard.py --tests
 step observation-vocabulary python3 -B ci/observe.py --check-operation-vocabulary
 step tests-no-services cargo test --workspace --exclude pn-host --exclude pn-wallet \
     --offline --locked --profile gate --no-fail-fast
