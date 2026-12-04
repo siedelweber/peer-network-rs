@@ -64,6 +64,7 @@ The table routes to statements of kind `inv` only, at their defining places. A p
 | [Observability](adr/016-observability.md) | Record (`sec:observe:record`) |
 | [Public API](adr/018-public-api.md) | Record (`sec:api:record`) |
 | [Host intranet](adr/022-host-intranet.md) | Record (`sec:intranet:record`) |
+| [Cryptographic base](adr/023-cryptographic-base.md) | Record (`sec:crypto:record`) |
 | [Budgeting concept](docs/design/budgeting.md) | Admission and consumption (`sec:budget:admission`) |
 | [Implementation design](docs/design/implementation.md) | Purpose (`sec:design:purpose`); Architecture (`sec:design:architecture`); Records (`sec:design:records`); Graph (`sec:design:graph`); Admission (`sec:design:admission`); Publication (`sec:design:publication`); Observability (`sec:design:observability`) |
 | [Act and epoch documents](docs/design/act-epoch-concept.md) | (`inv:actepoch:static-closure`); (`inv:actepoch:independent-members`); (`inv:actepoch:part-separation`); (`inv:actepoch:type-placement`); (`inv:actepoch:no-extension`); (`inv:actepoch:witness-separation`); (`inv:actepoch:host-free-authorship`); (`inv:actepoch:reference-closure`); (`inv:actepoch:removal-neutrality`); (`inv:actepoch:spent-membership`) |
