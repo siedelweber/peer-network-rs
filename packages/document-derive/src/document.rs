@@ -2484,8 +2484,75 @@ fn emit_rows_constructor(context: &EnvelopeContext) -> TokenStream {
     }
 }
 
+fn emit_stored_companion(context: &EnvelopeContext) -> Option<TokenStream> {
+    let name = &context.input.ident;
+    if let (
+        Some(role),
+        Kind::Sequence {
+            width,
+            nonempty,
+            reference,
+            ..
+        },
+    ) = (context.settings.name_role.as_ref(), &context.members[0].kind)
+    {
+        let case_type = &context.settings.case_type;
+        let case_binding = &context.case_binding;
+        let namespace_binding = &context.namespace_binding;
+        let wire = &context.wire;
+        let owner = &context.settings.owner;
+        Some(quote! {
+            impl ::pn_envelope::__private::StoredBinding for #name {
+                type Case = #case_type;
+                type Stamp = ::pn_envelope::Version;
+                type Role = #role;
+                const NAMESPACE: &'static str = #namespace_binding.as_str();
+                const VERSION: [u64; 3] = [#case_binding.stamp.major(), #case_binding.stamp.minor(), #case_binding.stamp.patch()];
+                const PROFILE: ::pn_envelope::__private::pn_cbor_serde::Profile =
+                    <#wire::Wire<'static> as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE;
+                const NONEMPTY: bool = #nonempty;
+                const REFERENCE: bool = #reference;
+                const CASE: Self::Case = #case_binding.case;
+                const STAMP: Self::Stamp = #case_binding.stamp;
+            }
+            impl #name {
+                /// Seal a declared flat sequence through private storage and complete frozen-byte verification.
+                ///
+                /// # Errors
+                /// Returns the first admission, source, codec, store, freeze or read-back refusal.
+                #[::pn_envelope::__private::tracing::instrument(name = "rule:observe:spans", fields(execution_owner = #owner, claim_owner = "PEERNETWORK", claim_label = "rule:observe:spans", source_item = ::core::concat!(::core::stringify!(#name), "::seal_to")), ret, err(Debug))]
+                pub fn seal_to<P, S>(
+                    source: &mut P,
+                    count: usize,
+                    claim: ::pn_envelope::SourceClaim,
+                    transfer_buffer_bytes: usize,
+                    store: &mut S,
+                    limits: ::pn_envelope::StreamLimits,
+                    cancel: &dyn ::pn_envelope::Cancellation,
+                ) -> ::core::result::Result<
+                    ::pn_envelope::StoredDoc<Self, <S::Transaction as ::pn_envelope::SealTransaction>::Snapshot>,
+                    ::pn_envelope::SealError<P::Error, S::Error>,
+                >
+                where
+                    P: ::pn_envelope::SequenceSource<#width>,
+                    S: ::pn_envelope::SealStore + ::core::fmt::Debug,
+                    S::Transaction: ::core::fmt::Debug,
+                    <S::Transaction as ::pn_envelope::SealTransaction>::Snapshot: ::core::fmt::Debug,
+                {
+                    ::pn_envelope::__private::seal_flat_sequence::<#width, Self, P, S>(
+                        source, count, claim, transfer_buffer_bytes, store, limits, cancel,
+                    )
+                }
+            }
+        })
+    } else {
+        None
+    }
+}
+
 fn emit_envelope_publication(context: &EnvelopeContext) -> TokenStream {
     let name = &context.input.ident;
+    let seal_companion = emit_stored_companion(context);
     let result = generated_local("__result");
     let wire_value = generated_local("__wire_value");
     let owner = &context.settings.owner;
@@ -2520,6 +2587,7 @@ fn emit_envelope_publication(context: &EnvelopeContext) -> TokenStream {
         quote!(#wire::Body { #(#fields: #wire_values,)* })
     };
     quote! {
+        #seal_companion
         impl #name {
             #name_method
             /// Return the immutable complete bytes, writing at most once.

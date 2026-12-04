@@ -719,8 +719,671 @@ struct PlainSequenceDoc {
     #[field(body, sequence(cell = bytes(width = 32), order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))]
     words: Vec<[u8; 32]>,
 }
+#[cfg(feature = "naming")]
+struct SequenceNameRole;
+#[cfg(feature = "naming")]
+impl pn_envelope::NameRole for SequenceNameRole {}
+#[cfg(feature = "naming")]
+struct NamedSequenceNamespace;
+#[cfg(feature = "naming")]
+impl Namespace for NamedSequenceNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.sequence");
+}
+#[cfg(feature = "naming")]
+#[envelope(owner = "ENVELOPE", namespace = NamedSequenceNamespace, major = 0, cases = CASES, schemas = PLAIN_SEQUENCE_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = plain_sequence_assignment, evidence = EVIDENCE, name_role = SequenceNameRole)]
+struct NamedSequenceDoc {
+    #[field(body, sequence(cell = bytes(width = 32), order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))]
+    words: Vec<[u8; 32]>,
+}
+
+#[cfg(feature = "naming")]
+mod sequence_seal_controls {
+    use super::*;
+    use pn_document::{
+        Cancellation, FieldError, IoCost, RowCause, SealCause, SealPhase, SealStore, SealTransaction, SealedStorage,
+        SequenceSource, ShapeKind, SourceClaim, SourcePermit, StorageAdmission, StorageQuote, StorageRequest, StreamLimits,
+    };
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Fault {
+        None,
+        Changed,
+        Truncated,
+        ZeroEarly,
+        OverReported,
+        CancelAfterRead,
+        FailAppend,
+        FailAppendAndAbort,
+        FailFreeze,
+        FailRead,
+    }
+
+    #[derive(Debug, Default)]
+    struct Calls {
+        begin: AtomicUsize,
+        append: AtomicUsize,
+        abort: AtomicUsize,
+        read: AtomicUsize,
+        cancelled: AtomicBool,
+        frozen_bytes: std::sync::Mutex<Vec<u8>>,
+    }
+
+    #[derive(Debug)]
+    struct Store {
+        fault: Fault,
+        calls: Arc<Calls>,
+    }
+
+    #[derive(Debug)]
+    struct Transaction {
+        bytes: Vec<u8>,
+        fault: Fault,
+        calls: Arc<Calls>,
+    }
+
+    #[derive(Debug)]
+    struct Snapshot {
+        bytes: Vec<u8>,
+        fault: Fault,
+        calls: Arc<Calls>,
+    }
+
+    #[derive(Debug)]
+    struct Cancel(Arc<Calls>);
+
+    impl Cancellation for Cancel {
+        fn is_cancelled(&self) -> bool {
+            self.0.cancelled.load(Ordering::SeqCst)
+        }
+    }
+
+    impl SealStore for Store {
+        const QUOTE_WORK: usize = 1;
+        type Error = &'static str;
+        type Transaction = Transaction;
+
+        fn quote(&self, request: StorageRequest) -> StorageQuote {
+            StorageQuote {
+                retained_handle_bytes: core::mem::size_of::<Snapshot>(),
+                peak_workspace_bytes: 0,
+                retained_capacity_bytes: request.max_extent * 2,
+                append: IoCost {
+                    fixed_work: 1,
+                    per_call_work: 1,
+                    per_byte_work: 1,
+                },
+                read: IoCost {
+                    fixed_work: 1,
+                    per_call_work: 1,
+                    per_byte_work: 1,
+                },
+                begin_work: 1,
+                freeze_work: 1,
+                abort_work: 1,
+            }
+        }
+
+        fn begin(&mut self, admission: StorageAdmission) -> Result<Self::Transaction, Self::Error> {
+            self.calls.begin.fetch_add(1, Ordering::SeqCst);
+            Ok(Transaction {
+                bytes: Vec::with_capacity(admission.request().max_extent),
+                fault: self.fault,
+                calls: Arc::clone(&self.calls),
+            })
+        }
+    }
+
+    impl SealTransaction for Transaction {
+        type Error = &'static str;
+        type Snapshot = Snapshot;
+
+        fn append_all(&mut self, bytes: &[u8]) -> Result<(), Self::Error> {
+            let call = self.calls.append.fetch_add(1, Ordering::SeqCst);
+            if matches!(self.fault, Fault::FailAppend | Fault::FailAppendAndAbort) && call > 0 {
+                if self.fault == Fault::FailAppendAndAbort {
+                    self.calls.cancelled.store(true, Ordering::SeqCst);
+                }
+                return Err("append");
+            }
+            self.bytes.extend_from_slice(bytes);
+            Ok(())
+        }
+
+        fn freeze(self) -> Result<Self::Snapshot, Self::Error> {
+            if self.fault == Fault::FailFreeze {
+                return Err("freeze");
+            }
+            let mut bytes = self.bytes;
+            if self.fault == Fault::Changed {
+                bytes[0] ^= 1;
+            }
+            self.calls.frozen_bytes.lock().expect("frozen fixture").clone_from(&bytes);
+            Ok(Snapshot {
+                bytes,
+                fault: self.fault,
+                calls: self.calls,
+            })
+        }
+
+        fn abort(self) -> Result<(), Self::Error> {
+            self.calls.abort.fetch_add(1, Ordering::SeqCst);
+            if self.fault == Fault::FailAppendAndAbort {
+                return Err("abort");
+            }
+            Ok(())
+        }
+    }
+
+    impl SealedStorage for Snapshot {
+        type Error = &'static str;
+
+        fn len(&self) -> u64 {
+            let length = self.bytes.len();
+            u64::try_from(if self.fault == Fault::Truncated { length - 1 } else { length }).expect("fixture extent")
+        }
+
+        fn read_at(&self, offset: u64, out: &mut [u8]) -> Result<usize, Self::Error> {
+            self.calls.read.fetch_add(1, Ordering::SeqCst);
+            if self.fault == Fault::FailRead {
+                return Err("read");
+            }
+            if self.fault == Fault::ZeroEarly {
+                return Ok(0);
+            }
+            if self.fault == Fault::OverReported {
+                return Ok(out.len() + 1);
+            }
+            let start = usize::try_from(offset).expect("fixture offset");
+            let count = out.len().min(self.bytes.len() - start);
+            out[..count].copy_from_slice(&self.bytes[start..start + count]);
+            if self.fault == Fault::CancelAfterRead {
+                self.calls.cancelled.store(true, Ordering::SeqCst);
+            }
+            Ok(count)
+        }
+    }
+
+    #[derive(Debug)]
+    struct Source {
+        words: Vec<[u8; 32]>,
+        position: usize,
+    }
+
+    impl SequenceSource<32> for Source {
+        type Error = &'static str;
+
+        fn next(&mut self, _permit: &mut SourcePermit<'_>) -> Result<Option<[u8; 32]>, Self::Error> {
+            let word = self.words.get(self.position).copied();
+            self.position += 1;
+            Ok(word)
+        }
+    }
+
+    fn limits() -> StreamLimits {
+        StreamLimits {
+            instance: byte_map_limits(),
+            producer_work: 1_000_000,
+            hash_work: 1_000_000,
+            storage_work: 1_000_000,
+            io_bytes: 2_000_000,
+            retained_storage_bytes: 2_000_000,
+        }
+    }
+
+    fn claim(source: &Source) -> SourceClaim {
+        SourceClaim {
+            retained_bytes: core::mem::size_of::<Source>() + source.words.capacity() * 32,
+            call_work: 1,
+            peak_workspace_bytes: 0,
+        }
+    }
+
+    type SealAttempt = (
+        Result<pn_envelope::StoredDoc<NamedSequenceDoc, Snapshot>, pn_envelope::SealError<&'static str, &'static str>>,
+        Arc<Calls>,
+    );
+    type LimitCheck = (fn(&mut StreamLimits, usize), usize);
+
+    fn attempt_limited_at_buffer(fault: Fault, limits: StreamLimits, buffer: usize) -> SealAttempt {
+        let calls = Arc::new(Calls::default());
+        let mut store = Store {
+            fault,
+            calls: Arc::clone(&calls),
+        };
+        let mut source = Source {
+            words: sequence_words(2),
+            position: 0,
+        };
+        let claim = claim(&source);
+        let result = NamedSequenceDoc::seal_to(&mut source, 2, claim, buffer, &mut store, limits, &Cancel(Arc::clone(&calls)));
+        (result, calls)
+    }
+
+    fn attempt_limited(fault: Fault, limits: StreamLimits) -> SealAttempt {
+        attempt_limited_at_buffer(fault, limits, 7)
+    }
+
+    fn attempt(fault: Fault) -> SealAttempt {
+        attempt_limited(fault, limits())
+    }
+
+    /// ´test:integration:flat-sequence-stored-seal-success´
+    #[test]
+    fn flat_sequence_stored_seal_success() {
+        let (result, calls) = attempt(Fault::None);
+        let doc = result.expect("complete frozen seal");
+        let expected = sequence_wire("com.example.sequence", &sequence_words(2));
+        assert_eq!(doc.len(), u64::try_from(expected.len()).expect("fixture length"));
+        assert_eq!(*calls.frozen_bytes.lock().expect("frozen fixture"), expected);
+        assert!(!doc.is_empty());
+        let resident =
+            NamedSequenceDoc::try_new(ExampleCase::Base, sequence_words(2), byte_map_limits()).expect("resident control");
+        assert_eq!(doc.name().as_bytes(), resident.name().as_bytes());
+        assert_eq!(doc.case(), ExampleCase::Base);
+        assert_eq!(doc.stamp(), Version::new(0, 0, 0));
+        let lease = doc.bytes();
+        drop(doc);
+        assert_eq!(lease.len(), u64::try_from(expected.len()).expect("fixture length"));
+        assert!(!lease.is_empty());
+        assert_eq!(calls.abort.load(Ordering::SeqCst), 0);
+        assert!(calls.read.load(Ordering::SeqCst) > 0);
+    }
+
+    /// ´test:integration:flat-sequence-frozen-correspondence´
+    #[test]
+    fn flat_sequence_frozen_correspondence() {
+        for fault in [
+            Fault::Changed,
+            Fault::Truncated,
+            Fault::ZeroEarly,
+            Fault::OverReported,
+            Fault::CancelAfterRead,
+            Fault::FailRead,
+        ] {
+            let (result, calls) = attempt(fault);
+            let error = result.expect_err("changed or unreadable snapshot has no name");
+            assert_eq!(error.phase, SealPhase::ReadBack);
+            assert_eq!(calls.abort.load(Ordering::SeqCst), 0, "freeze consumed staging");
+            assert!(match fault {
+                Fault::Changed => matches!(error.cause, SealCause::NameMismatch { .. }),
+                Fault::Truncated | Fault::ZeroEarly => matches!(error.cause, SealCause::Extent { .. }),
+                Fault::OverReported => matches!(error.cause, SealCause::Protocol),
+                Fault::CancelAfterRead => matches!(error.cause, SealCause::Cancelled),
+                Fault::FailRead => matches!(error.cause, SealCause::Store("read")),
+                _ => false,
+            });
+        }
+    }
+
+    /// ´test:integration:flat-sequence-stored-delivery-refusal´
+    #[test]
+    fn flat_sequence_stored_delivery_refusal() {
+        let (result, calls) = attempt(Fault::FailAppend);
+        let error = result.expect_err("failed append has no name");
+        assert_eq!(error.phase, SealPhase::Emission);
+        assert!(matches!(error.cause, SealCause::Store("append")));
+        assert_eq!(calls.abort.load(Ordering::SeqCst), 1);
+        let (result, calls) = attempt(Fault::FailAppendAndAbort);
+        let error = result.expect_err("failed append and cleanup accept no name");
+        assert_eq!(error.phase, SealPhase::Emission);
+        assert!(matches!(error.cause, SealCause::Store("append")));
+        assert_eq!(error.cleanup, Some("abort"));
+        assert!(
+            calls.cancelled.load(Ordering::SeqCst),
+            "append set cancellation before refusing"
+        );
+        assert_eq!(calls.abort.load(Ordering::SeqCst), 1);
+        let (result, calls) = attempt(Fault::FailFreeze);
+        let error = result.expect_err("failed freeze has no name");
+        assert_eq!(error.phase, SealPhase::Freeze);
+        assert!(matches!(error.cause, SealCause::Store("freeze")));
+        assert_eq!(calls.abort.load(Ordering::SeqCst), 0);
+    }
+
+    /// ´test:integration:flat-sequence-stored-admission-thresholds´
+    #[test]
+    fn flat_sequence_stored_admission_thresholds() {
+        let (baseline, calls) = attempt(Fault::None);
+        let extent = usize::try_from(baseline.expect("baseline").len()).expect("fixture extent");
+        let append_calls = calls.append.load(Ordering::SeqCst);
+        let read_calls = extent.div_ceil(7);
+        let storage_work = 6 + append_calls + extent + read_calls + extent;
+        let (small_result, small_calls) = attempt_limited_at_buffer(Fault::None, limits(), 1);
+        let small_doc = small_result.expect("two words seal with one-byte transfers");
+        assert_eq!(small_doc.len(), u64::try_from(extent).expect("fixture extent"));
+        let small_appends = small_calls.append.load(Ordering::SeqCst);
+        assert_eq!(small_appends, extent, "each encoded byte is one storage append");
+        let small_storage_work = 6 + small_appends + extent + extent + extent;
+        let mut small_exact = limits();
+        small_exact.storage_work = small_storage_work;
+        assert!(attempt_limited_at_buffer(Fault::None, small_exact, 1).0.is_ok());
+        small_exact.storage_work -= 1;
+        let (small_refusal, small_calls) = attempt_limited_at_buffer(Fault::None, small_exact, 1);
+        let small_error = small_refusal.expect_err("one below one-byte storage plan");
+        assert_eq!(small_error.phase, SealPhase::Admission);
+        assert!(matches!(small_error.cause, SealCause::Resource(ResourceFailure::Limit)));
+        assert_eq!(small_calls.begin.load(Ordering::SeqCst), 0);
+        let checks: [LimitCheck; 11] = [
+            (|limits, value| limits.instance.output_bytes = value, extent),
+            (|limits, value| limits.instance.codec.bytes = value, extent),
+            (|limits, value| limits.instance.codec.items = value, 12),
+            (|limits, value| limits.instance.depth = value, 3),
+            (|limits, value| limits.instance.codec.depth = value, 3),
+            (|limits, value| limits.instance.codec.scratch = value, 3),
+            (|limits, value| limits.instance.codec.work = value, extent + 12 + 14),
+            (|limits, value| limits.instance.validation_work = value, 99),
+            (|limits, value| limits.hash_work = value, 2 * (extent + 1)),
+            (|limits, value| limits.producer_work = value, 3),
+            (|limits, value| limits.storage_work = value, storage_work),
+        ];
+        for (set, exact) in checks {
+            let mut allowed = limits();
+            set(&mut allowed, exact);
+            assert!(attempt_limited(Fault::None, allowed).0.is_ok(), "exact threshold {exact}");
+            set(&mut allowed, exact - 1);
+            let (result, calls) = attempt_limited(Fault::None, allowed);
+            let error = result.expect_err("one below must refuse");
+            assert_eq!(error.phase, SealPhase::Admission);
+            assert!(matches!(error.cause, SealCause::Resource(ResourceFailure::Limit)));
+            assert_eq!(calls.begin.load(Ordering::SeqCst), 0, "admission precedes begin");
+        }
+        let extra: [LimitCheck; 2] = [
+            (|limits: &mut StreamLimits, value| limits.io_bytes = value, 2 * extent),
+            (
+                |limits: &mut StreamLimits, value| limits.retained_storage_bytes = value,
+                2 * extent,
+            ),
+        ];
+        for (set, exact) in extra {
+            let mut allowed = limits();
+            set(&mut allowed, exact);
+            assert!(attempt_limited(Fault::None, allowed).0.is_ok());
+            set(&mut allowed, exact - 1);
+            let (result, calls) = attempt_limited(Fault::None, allowed);
+            assert!(matches!(
+                result.expect_err("one below").cause,
+                SealCause::Resource(ResourceFailure::Limit)
+            ));
+            assert_eq!(calls.begin.load(Ordering::SeqCst), 0);
+        }
+        for set in [
+            (|limits: &mut StreamLimits, value| limits.instance.typed_bytes = value) as fn(&mut StreamLimits, usize),
+            (|limits: &mut StreamLimits, value| limits.instance.scratch_bytes = value) as fn(&mut StreamLimits, usize),
+        ] {
+            let mut low = 0;
+            let mut high = 8_388_608;
+            while low < high {
+                let middle = low + (high - low) / 2;
+                let mut candidate = limits();
+                set(&mut candidate, middle);
+                if attempt_limited(Fault::None, candidate).0.is_ok() {
+                    high = middle;
+                } else {
+                    low = middle + 1;
+                }
+            }
+            assert!(low > 0);
+            let mut exact = limits();
+            set(&mut exact, low);
+            assert!(
+                attempt_limited(Fault::None, exact).0.is_ok(),
+                "minimum retained or scratch ceiling"
+            );
+            set(&mut exact, low - 1);
+            let (result, calls) = attempt_limited(Fault::None, exact);
+            assert_eq!(result.expect_err("one below memory threshold").phase, SealPhase::Admission);
+            assert_eq!(calls.begin.load(Ordering::SeqCst), 0);
+        }
+    }
+
+    /// ´test:integration:flat-sequence-stored-empty-and-small-buffer´
+    #[test]
+    fn flat_sequence_stored_empty_and_small_buffer() {
+        for buffer in [1, 7] {
+            let calls = Arc::new(Calls::default());
+            let mut store = Store {
+                fault: Fault::None,
+                calls: Arc::clone(&calls),
+            };
+            let mut source = Source {
+                words: Vec::new(),
+                position: 0,
+            };
+            let source_claim = claim(&source);
+            let doc = NamedReferenceSequenceDoc::seal_to(
+                &mut source,
+                0,
+                source_claim,
+                buffer,
+                &mut store,
+                limits(),
+                &Cancel(Arc::clone(&calls)),
+            )
+            .expect("empty allowed sequence needs one end probe");
+            let resident =
+                NamedReferenceSequenceDoc::try_new(ExampleCase::Base, vec![], byte_map_limits()).expect("resident empty");
+            assert_eq!(doc.name().as_bytes(), resident.name().as_bytes());
+            assert_eq!(
+                doc.len(),
+                u64::try_from(resident.bytes().as_ref().len()).expect("fixture extent")
+            );
+            assert_eq!(source.position, 1);
+            assert_eq!(calls.abort.load(Ordering::SeqCst), 0);
+        }
+        let calls = Arc::new(Calls::default());
+        let mut store = Store {
+            fault: Fault::None,
+            calls: Arc::clone(&calls),
+        };
+        let mut source = Source {
+            words: sequence_words(1),
+            position: 0,
+        };
+        let source_claim = claim(&source);
+        let error = NamedSequenceDoc::seal_to(
+            &mut source,
+            0,
+            source_claim,
+            7,
+            &mut store,
+            limits(),
+            &Cancel(Arc::clone(&calls)),
+        )
+        .expect_err("nonempty zero count refuses before begin");
+        assert_eq!(error.phase, SealPhase::Admission);
+        assert!(matches!(
+            error.cause,
+            SealCause::Shape(FieldError::Rows(RowCause {
+                field: 0,
+                row: 0,
+                cell: None,
+                offset: None,
+                kind: ShapeKind::Empty,
+            }))
+        ));
+        assert_eq!(source.position, 0);
+        assert_eq!(calls.begin.load(Ordering::SeqCst), 0);
+    }
+
+    #[derive(Debug)]
+    struct CancelAfterFirst {
+        calls: Arc<Calls>,
+        pulls: usize,
+    }
+
+    impl SequenceSource<32> for CancelAfterFirst {
+        type Error = &'static str;
+
+        fn next(&mut self, _permit: &mut SourcePermit<'_>) -> Result<Option<[u8; 32]>, Self::Error> {
+            self.pulls += 1;
+            self.calls.cancelled.store(true, Ordering::SeqCst);
+            Ok(Some([1; 32]))
+        }
+    }
+
+    /// ´test:integration:flat-sequence-stored-cancellation´
+    #[test]
+    fn flat_sequence_stored_cancellation() {
+        let calls = Arc::new(Calls::default());
+        calls.cancelled.store(true, Ordering::SeqCst);
+        let mut store = Store {
+            fault: Fault::None,
+            calls: Arc::clone(&calls),
+        };
+        let mut source = CancelAfterFirst {
+            calls: Arc::clone(&calls),
+            pulls: 0,
+        };
+        let claim = SourceClaim {
+            retained_bytes: core::mem::size_of::<CancelAfterFirst>(),
+            call_work: 1,
+            peak_workspace_bytes: 0,
+        };
+        let error = NamedSequenceDoc::seal_to(&mut source, 1, claim, 7, &mut store, limits(), &Cancel(Arc::clone(&calls)))
+            .expect_err("early cancellation");
+        assert_eq!(error.phase, SealPhase::Admission);
+        assert!(matches!(error.cause, SealCause::Cancelled));
+        assert_eq!(calls.begin.load(Ordering::SeqCst), 0);
+        assert_eq!(source.pulls, 0);
+        calls.cancelled.store(false, Ordering::SeqCst);
+        let error = NamedSequenceDoc::seal_to(&mut source, 1, claim, 7, &mut store, limits(), &Cancel(Arc::clone(&calls)))
+            .expect_err("cancel during source call");
+        assert_eq!(error.phase, SealPhase::Pull { index: 0 });
+        assert!(matches!(error.cause, SealCause::Cancelled));
+        assert_eq!(calls.abort.load(Ordering::SeqCst), 1);
+        assert_eq!(source.pulls, 1);
+    }
+
+    #[cfg(debug_assertions)]
+    struct SpanCapture(Arc<std::sync::Mutex<Vec<String>>>);
+
+    #[cfg(debug_assertions)]
+    struct SpanFields(Vec<String>);
+
+    #[cfg(debug_assertions)]
+    impl tracing::field::Visit for SpanFields {
+        fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+            self.0.push(format!("{}={value:?}", field.name()));
+        }
+
+        fn record_str(&mut self, field: &tracing::field::Field, value: &str) {
+            self.0.push(format!("{}={value}", field.name()));
+        }
+    }
+
+    #[cfg(debug_assertions)]
+    impl tracing::Subscriber for SpanCapture {
+        fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
+            true
+        }
+
+        fn register_callsite(&self, _: &'static tracing::Metadata<'static>) -> tracing::subscriber::Interest {
+            tracing::subscriber::Interest::always()
+        }
+
+        fn new_span(&self, attrs: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+            let mut fields = SpanFields(Vec::new());
+            attrs.record(&mut fields);
+            self.0
+                .lock()
+                .expect("span capture")
+                .push(format!("span {}", fields.0.join(" ")));
+            tracing::span::Id::from_u64(1)
+        }
+
+        fn record(&self, _: &tracing::span::Id, values: &tracing::span::Record<'_>) {
+            let mut fields = SpanFields(Vec::new());
+            values.record(&mut fields);
+            self.0
+                .lock()
+                .expect("record capture")
+                .push(format!("record {}", fields.0.join(" ")));
+        }
+        fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+        fn enter(&self, _: &tracing::span::Id) {}
+        fn exit(&self, _: &tracing::span::Id) {}
+
+        fn event(&self, event: &tracing::Event<'_>) {
+            let mut fields = SpanFields(Vec::new());
+            event.record(&mut fields);
+            self.0
+                .lock()
+                .expect("event capture")
+                .push(format!("event {}", fields.0.join(" ")));
+        }
+    }
+
+    /// ´test:integration:flat-sequence-stored-observation´
+    #[cfg(debug_assertions)]
+    #[test]
+    fn flat_sequence_stored_observation() {
+        if std::env::var_os("PN_SEQUENCE_SEAL_OBSERVATION_CHILD").is_none() {
+            let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
+                .args([
+                    "--exact",
+                    "sequence_seal_controls::flat_sequence_stored_observation",
+                    "--nocapture",
+                ])
+                .env("PN_SEQUENCE_SEAL_OBSERVATION_CHILD", "1")
+                .output()
+                .expect("isolated seal observation child");
+            assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+            assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+            return;
+        }
+        let captured = Arc::new(std::sync::Mutex::new(Vec::new()));
+        tracing::subscriber::with_default(SpanCapture(Arc::clone(&captured)), || {
+            let (result, calls) = attempt(Fault::None);
+            let doc = result.expect("observed seal");
+            let reads = calls.read.load(Ordering::SeqCst);
+            let _ = doc.name();
+            let _ = doc.case();
+            let _ = doc.stamp();
+            let lease = doc.bytes();
+            let _ = lease.len();
+            let _ = lease.is_empty();
+            assert_eq!(
+                calls.read.load(Ordering::SeqCst),
+                reads,
+                "observation and metadata do no storage I/O"
+            );
+            let _ = attempt(Fault::FailAppend).0.expect_err("observed store refusal");
+        });
+        let records = captured.lock().expect("captured records").join("\n");
+        assert!(records.contains("source=Source"), "source receiver recorded");
+        assert!(records.contains("claim=SourceClaim"), "public claim recorded");
+        assert!(
+            records.contains("store=Store"),
+            "store representation recorded by generated seal"
+        );
+        assert!(records.contains("cancel=Cancel"), "cancellation observer recorded");
+        assert!(
+            records.contains("error=SealError") && records.contains("append"),
+            "concrete store refusal recorded: {records}"
+        );
+    }
+}
 #[envelope(owner = "ENVELOPE", namespace = ReferenceSequenceNamespace, major = 0, cases = CASES, schemas = REFERENCE_SEQUENCE_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = reference_sequence_assignment, evidence = EVIDENCE)]
 struct ReferenceSequenceDoc {
+    #[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = false, rule = "rule:xchg:document-sequences"))]
+    words: Vec<[u8; 32]>,
+}
+#[cfg(feature = "naming")]
+struct NamedReferenceSequenceNamespace;
+#[cfg(feature = "naming")]
+impl Namespace for NamedReferenceSequenceNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> =
+        NamespaceLiteral::checked("com.example.reference-sequence");
+}
+#[cfg(feature = "naming")]
+struct ReferenceSequenceNameRole;
+#[cfg(feature = "naming")]
+impl pn_envelope::NameRole for ReferenceSequenceNameRole {}
+#[cfg(feature = "naming")]
+#[envelope(owner = "ENVELOPE", namespace = NamedReferenceSequenceNamespace, major = 0, cases = CASES, schemas = REFERENCE_SEQUENCE_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = reference_sequence_assignment, evidence = EVIDENCE, name_role = ReferenceSequenceNameRole)]
+struct NamedReferenceSequenceDoc {
     #[field(body, sequence(cell = reference, order = ascending_bytes, distinct = true, nonempty = false, rule = "rule:xchg:document-sequences"))]
     words: Vec<[u8; 32]>,
 }

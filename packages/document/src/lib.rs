@@ -172,9 +172,11 @@ pub use publication::ByteLease;
 pub use publication::NativeBytes;
 pub use publication::{
     Cancellation, IoCost, PermitRefused, PrivateStage, SealCause, SealError, SealPhase, SealStore, SealTransaction,
-    SealedStorage, SequencePullResult, SequenceSource, SourceClaim, SourcePermit, StageError, StorageAdmission, StorageQuote,
-    StorageRequest, StorageReservation, StreamLimits,
+    SealedStorage, SequenceSource, SourceClaim, SourcePermit, StageError, StorageAdmission, StorageQuote, StorageRequest,
+    StorageReservation, StoredLease, StreamLimits,
 };
+#[cfg(feature = "naming")]
+pub use publication::{StoredBinding, StoredDoc, seal_flat_sequence};
 pub use rows::Rows;
 pub use rows::{Sequence, SequenceWords};
 

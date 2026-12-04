@@ -1,8 +1,11 @@
 //! Storage quotes, cumulative admission and private staging for a streamed seal.
 
 use core::fmt;
+use std::sync::Arc;
 
-use crate::{FieldError, InstanceLimits, ResourceFailure, RowCause, ShapeCause, ShapeKind};
+use crate::{FieldError, InstanceLimits, ResourceFailure};
+#[cfg(any(feature = "naming", test))]
+use crate::{RowCause, ShapeCause, ShapeKind};
 
 /// A bounded, allocation-free observation of requested cancellation.
 pub trait Cancellation: fmt::Debug {
@@ -669,10 +672,11 @@ pub struct SealError<SourceError, StoreError> {
 }
 
 /// A checked source word or end probe under one declared seal.
-#[doc(hidden)]
-pub type SequencePullResult<const N: usize, SourceError, StoreError> =
+#[cfg(any(feature = "naming", test))]
+pub(crate) type SequencePullResult<const N: usize, SourceError, StoreError> =
     Result<Option<[u8; N]>, SealError<SourceError, StoreError>>;
 
+#[cfg(any(feature = "naming", test))]
 #[tracing::instrument(
     name = "rule:observe:spans",
     fields(
@@ -703,7 +707,9 @@ struct StreamAccount {
     reserved_io_bytes: usize,
     retained_storage_bytes: usize,
     producer_work: usize,
+    #[cfg(any(feature = "naming", test))]
     validation_work: usize,
+    hash_work: usize,
 }
 
 impl StreamAccount {
@@ -718,7 +724,9 @@ impl StreamAccount {
             reserved_io_bytes: 0,
             retained_storage_bytes: 0,
             producer_work: 0,
+            #[cfg(any(feature = "naming", test))]
             validation_work: 0,
+            hash_work: 0,
         }
     }
 
@@ -828,6 +836,7 @@ impl<T: SealTransaction> PrivateStage<'_, T> {
         self.transaction.take().and_then(|transaction| transaction.abort().err())
     }
 
+    #[cfg(any(feature = "naming", test))]
     fn pull_failure<SourceError>(
         &mut self,
         index: usize,
@@ -856,8 +865,8 @@ impl<T: SealTransaction> PrivateStage<'_, T> {
         ),
         ret
     )]
-    #[doc(hidden)]
-    pub fn pull_sequence<const N: usize, P: SequenceSource<N>>(
+    #[cfg(any(feature = "naming", test))]
+    pub(crate) fn pull_sequence<const N: usize, P: SequenceSource<N>>(
         &mut self,
         source: &mut P,
         index: usize,
@@ -975,6 +984,10 @@ impl<T: SealTransaction> PrivateStage<'_, T> {
         )
     )]
     pub fn append_all(&mut self, bytes: &[u8]) -> Result<(), StageError<T::Error>> {
+        self.append_with_hash(bytes, 0)
+    }
+
+    fn append_with_hash(&mut self, bytes: &[u8], hash_work: usize) -> Result<(), StageError<T::Error>> {
         if self.transaction.is_none() {
             return Err(StageError::Poisoned);
         }
@@ -990,11 +1003,17 @@ impl<T: SealTransaction> PrivateStage<'_, T> {
         if let Err(error) = admitted {
             return Err(StageError::Resource(error, self.cleanup()));
         }
+        if let Err(error) = StreamAccount::charge(&mut self.account.hash_work, hash_work, self.account.limits.hash_work) {
+            return Err(StageError::Resource(error, self.cleanup()));
+        }
         let Some(transaction) = self.transaction.as_mut() else {
             return Err(StageError::Poisoned);
         };
         if let Err(error) = transaction.append_all(bytes) {
             return Err(StageError::Store(error, self.cleanup()));
+        }
+        if hash_work != 0 && self.cancel.is_cancelled() {
+            return Err(StageError::Cancelled(self.cleanup()));
         }
         Ok(())
     }
@@ -1021,6 +1040,69 @@ impl<T: SealTransaction> PrivateStage<'_, T> {
         }
     }
 }
+
+/// A shared capability retaining the exact immutable object verified at seal time.
+pub struct StoredLease<S: SealedStorage> {
+    snapshot: Arc<S>,
+    extent: u64,
+}
+
+impl<S: SealedStorage> Clone for StoredLease<S> {
+    fn clone(&self) -> Self {
+        Self {
+            snapshot: Arc::clone(&self.snapshot),
+            extent: self.extent,
+        }
+    }
+}
+
+impl<S: SealedStorage + fmt::Debug> fmt::Debug for StoredLease<S> {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.debug_struct("StoredLease")
+            .field("snapshot", &self.snapshot)
+            .field("extent", &self.extent)
+            .finish()
+    }
+}
+
+impl<S: SealedStorage + fmt::Debug> StoredLease<S> {
+    /// Return the verified extent without storage I/O.
+    #[must_use]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StoredLease::len"
+        ),
+        ret
+    )]
+    pub fn len(&self) -> u64 {
+        self.extent
+    }
+
+    /// Whether the verified extent is zero.
+    #[must_use]
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StoredLease::is_empty"
+        ),
+        ret
+    )]
+    pub fn is_empty(&self) -> bool {
+        self.extent == 0
+    }
+}
+
+#[cfg(feature = "naming")]
+mod stream_seal;
+#[cfg(feature = "naming")]
+pub use stream_seal::{StoredBinding, StoredDoc, seal_flat_sequence};
 
 #[cfg(test)]
 mod tests {

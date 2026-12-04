@@ -3,9 +3,11 @@
 mod storage;
 pub use storage::{
     Cancellation, IoCost, PermitRefused, PrivateStage, SealCause, SealError, SealPhase, SealStore, SealTransaction,
-    SealedStorage, SequencePullResult, SequenceSource, SourceClaim, SourcePermit, StageError, StorageAdmission, StorageQuote,
-    StorageRequest, StorageReservation, StreamLimits,
+    SealedStorage, SequenceSource, SourceClaim, SourcePermit, StageError, StorageAdmission, StorageQuote, StorageRequest,
+    StorageReservation, StoredLease, StreamLimits,
 };
+#[cfg(feature = "naming")]
+pub use storage::{StoredBinding, StoredDoc, seal_flat_sequence};
 
 use crate::ResourceFailure;
 use crate::binding::InstanceLimits;

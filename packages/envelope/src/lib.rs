@@ -40,6 +40,10 @@ pub use label::NamespaceLabel;
 pub use namespace_literal::{DeclaredDocument, Namespace, NamespaceLiteral};
 #[doc(hidden)]
 pub use pn_cbor_serde::value::{Map, Text, Value};
+#[cfg(feature = "naming")]
+pub use pn_document::{
+    Cancellation, SealError, SealStore, SealTransaction, SequenceSource, SourceClaim, StoredDoc, StreamLimits,
+};
 pub use pn_document::{Name, NameRole};
 #[cfg(feature = "derive")]
 pub use pn_document_derive::envelope;
@@ -82,5 +86,7 @@ pub mod __private {
         ByteLease, FieldError, FieldValue, InstanceLimits, PredicateFailure, PredicateWork, ResourceFailure, RuleCause,
         ShapeCause, ShapeKind,
     };
+    #[cfg(feature = "naming")]
+    pub use pn_document::{StoredBinding, seal_flat_sequence};
     pub use tracing;
 }
