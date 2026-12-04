@@ -239,7 +239,7 @@ mod tests {
     fn witness(act: &ActDoc) -> WitnessedActDoc {
         WitnessedActDoc::try_new(
             *act.name(),
-            word("bc8da0198ba22317e5ab779d27d501f4819a071bd6f233134a23973a5161925b"),
+            word("49565d9bcd57c26ef115652123ebd07e65bbe54c1cc322b8473a570e4997b0d3"),
             [0; 32],
             [0; 32],
             limits().document,

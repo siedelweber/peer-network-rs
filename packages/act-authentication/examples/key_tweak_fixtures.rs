@@ -9,7 +9,7 @@ use std::io::Write as _;
 const PATH: &str = "packages/act-authentication/tests/key-tweak-vectors.json";
 const DOMAIN_PATH: &str = "packages/domain-types/tests/common-documents.json";
 const MESSAGE: &str = "f99526883d385d85e9ded7a1b1cba2f216b7b8c7d05f2a89ce3f30b4ac54b395";
-const PREFIX: &[u8] = b"org.peer-network.key-document-tweak/v1";
+const PREFIX: &[u8] = b"org.peer-network.key-document-tweak/v0";
 const DOCUMENT_PREFIX: &[u8] = b"\xa3\x00\x78\x19org.peer-network.test.key\x01\x83\x00\x00\x00\x02\x82";
 
 struct Case {
@@ -32,11 +32,11 @@ const CASES: [Case; 4] = [
         blinder: 0,
         base: "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
         name: "0041edcc2eac46016dacb19aa3c204cfb24d1a8aace6d49fd0cf0319531664f4",
-        tweak: "cff29bcee58f11585e99c407d865a6ddf18d96b4267119ef9fc34d4c496ffb73",
-        key: "bc8da0198ba22317e5ab779d27d501f4819a071bd6f233134a23973a5161925b",
-        signature: "377ea965e0a7ba5a5e350f117f9952f7d599cfa9b98c0b780f270bac64d30110c8ec1e47ebf967a0d7d4eefadbb19db4a1f1c7d9a63276f09dadc7896633184f",
+        tweak: "0e84b7d5da190490615e99c723b4aaba307e114dd2cc611ac9cc79a338c17292",
+        key: "49565d9bcd57c26ef115652123ebd07e65bbe54c1cc322b8473a570e4997b0d3",
+        signature: "6448a2508a8c68e384ac6986e40cb189660f4ec5e47753d36363b02830860b0ac2d172049599caecaf54685c968d98e21350a8c2a62861dc68fe371cee3171cb",
         base_parity: "even",
-        output_parity: "odd",
+        output_parity: "even",
     },
     Case {
         label: "B",
@@ -44,11 +44,11 @@ const CASES: [Case; 4] = [
         blinder: 1,
         base: "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
         name: "5ec712d52d961055b18ee875307aaa58e354b3ecbd4c58535b907cdef603f20f",
-        tweak: "bf00a0cf152485acaaabee8252347ee76aeb158fb889d86f8b96ae6d1cbb147c",
-        key: "7cf965c89e8d5b6b72c854f82f970fc096abdcba5218bfc4cf61b932592cfed3",
-        signature: "58e6b74bcbc63ccdfe9d8807a4b019f6a9bdc5ed1c83fde3a126f6f64c03eb78ac6f0fa68e069757b2f6ba8c1a035febfcc6198c2ce4488ebed94db6e4d0d87a",
+        tweak: "e5ae43a6e859436ebea5cad45183e4d74f9b44ce78ca1d8e4da95b2a820edc87",
+        key: "2418545925f2c082648dbd583c3f46a9368845777c76fe84ece220e1be54e090",
+        signature: "9ceb93a31e8b6a5ca78a23ce3a082ee4fc8c4523c7c96b48f89d3fcd3ca8b756e5b612167a0d7b39cf2c97d89b209301f54a087c790a0f2a84f2b7f7e86954ff",
         base_parity: "even",
-        output_parity: "even",
+        output_parity: "odd",
     },
     Case {
         label: "C",
@@ -56,11 +56,11 @@ const CASES: [Case; 4] = [
         blinder: 0,
         base: "fff97bd5755eeea420453a14355235d382f6472f8568a18b2f057a1460297556",
         name: "419d4b4bf97d68c0cd1255d21c190a38cca7478c254cc004bffefd8ffc023f59",
-        tweak: "9f439dddb4822b412205c055aaade9b11b9d36a8114c8a21a3e3940ff5f958b7",
-        key: "ee9e85b1499238fd86d92a277d246be558932377e60d246de3d3d7847ceebb08",
-        signature: "12342149cbb0b81ce4862f1549b4e5a663a91fa73ddf5d3cc9e4695c9f11b989ce6ce884a0b746c3f1c958265b6ecb6d5ed81c9e4dbfa48d4d78abd1a9e276a9",
+        tweak: "49338343f0ea99b5449aad098ca1c09dc6d3a53537ed4acbabb93e7695389f3c",
+        key: "ea8090c17cd2f65c468a157e40404361f36652f4c78fd1db789f93759c0afb2b",
+        signature: "26a3e6245f7539af3c8ecb74d2b30221f5e075a262d0882597ea8dfde2b3eb5492e978d0ceae85f4108d7c5e0b9446b3146d432055b32ee416808d00cda3923e",
         base_parity: "odd",
-        output_parity: "even",
+        output_parity: "odd",
     },
     Case {
         label: "D",
@@ -68,11 +68,11 @@ const CASES: [Case; 4] = [
         blinder: 5,
         base: "fff97bd5755eeea420453a14355235d382f6472f8568a18b2f057a1460297556",
         name: "5fbc06deb9c5d5436a73e145be3cf0384adbac6e06e104c5eba3231e456b248b",
-        tweak: "22716fa8b0df6389968cae8236aec9090d0461616653a116819882c67ea45ffd",
-        key: "0b6f4048f7c924eeceee2c03833643fbd7dfef785c3e0998e0b506b67fd44ea1",
-        signature: "bd950f80164d3b62e443fccb900f1df9144fd67bca2d85e5d90e763312c728d750ae07aaaca7f198a8105f1199da0446e6cc088afb670ac7775604ed9a2abd72",
+        tweak: "81748a22745ea4e3cc299560326d02c8261c2c5ce3e9ee3b9ddcca4a90c9a7a7",
+        key: "221c59c12db5f7f5815e3051ecd8a789aa6733439d8be18139c7026c13c7f315",
+        signature: "f05aea064af754eb43fc4631afdb0c744b057f6f8630a86ff3cf42b195f4a67139f056b70db70be7ae29e5432d3f6e4116433679bcdc19ffe29298fc73142e13",
         base_parity: "odd",
-        output_parity: "odd",
+        output_parity: "even",
     },
 ];
 

@@ -164,20 +164,20 @@ def check_key_tweaks(root=Path('.')):
         '5fbc06deb9c5d5436a73e145be3cf0384adbac6e06e104c5eba3231e456b248b',
     ]
     tweaks = [
-        'cff29bcee58f11585e99c407d865a6ddf18d96b4267119ef9fc34d4c496ffb73',
-        'bf00a0cf152485acaaabee8252347ee76aeb158fb889d86f8b96ae6d1cbb147c',
-        '9f439dddb4822b412205c055aaade9b11b9d36a8114c8a21a3e3940ff5f958b7',
-        '22716fa8b0df6389968cae8236aec9090d0461616653a116819882c67ea45ffd',
+        '0e84b7d5da190490615e99c723b4aaba307e114dd2cc611ac9cc79a338c17292',
+        'e5ae43a6e859436ebea5cad45183e4d74f9b44ce78ca1d8e4da95b2a820edc87',
+        '49338343f0ea99b5449aad098ca1c09dc6d3a53537ed4acbabb93e7695389f3c',
+        '81748a22745ea4e3cc299560326d02c8261c2c5ce3e9ee3b9ddcca4a90c9a7a7',
     ]
     keys = [
-        'bc8da0198ba22317e5ab779d27d501f4819a071bd6f233134a23973a5161925b',
-        '7cf965c89e8d5b6b72c854f82f970fc096abdcba5218bfc4cf61b932592cfed3',
-        'ee9e85b1499238fd86d92a277d246be558932377e60d246de3d3d7847ceebb08',
-        '0b6f4048f7c924eeceee2c03833643fbd7dfef785c3e0998e0b506b67fd44ea1',
+        '49565d9bcd57c26ef115652123ebd07e65bbe54c1cc322b8473a570e4997b0d3',
+        '2418545925f2c082648dbd583c3f46a9368845777c76fe84ece220e1be54e090',
+        'ea8090c17cd2f65c468a157e40404361f36652f4c78fd1db789f93759c0afb2b',
+        '221c59c12db5f7f5815e3051ecd8a789aa6733439d8be18139c7026c13c7f315',
     ]
     scalars = [3, 3, 6, 6]
     blinders = [0, 1, 0, 5]
-    expected_parities = [('even', 'odd'), ('even', 'even'), ('odd', 'even'), ('odd', 'odd')]
+    expected_parities = [('even', 'even'), ('even', 'odd'), ('odd', 'odd'), ('odd', 'even')]
     if set(artifact) != {'recipe', 'cases'} or artifact['recipe'] != 'pn-domain-types/key-document/v0':
         raise ValueError('key tweak artifact shape differs')
     if len(artifact['cases']) != 4:

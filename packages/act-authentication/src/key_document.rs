@@ -4,7 +4,7 @@ use crate::verification::backend::{self, TweakError};
 use pn_domain_types::{KeyDoc, KeyDocumentName, WitnessedAct};
 use pn_hash::{Blake3Hasher, Hasher};
 
-const PREFIX: &[u8] = b"org.peer-network.key-document-tweak/v1";
+const PREFIX: &[u8] = b"org.peer-network.key-document-tweak/v0";
 
 /// Closed causes of public derivation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
