@@ -446,7 +446,9 @@ pub struct Limits {
     /// Maximum caller-provided frame slots used at once.
     pub scratch: usize,
     /// Maximum deterministic inspection and emission work units, including
-    /// declaration validation, member and variant searches in each pass.
+    /// declaration validation, member and variant searches in each pass; the
+    /// sink's entry walk charges one per visited layout and each map key
+    /// charges its encoded length plus one for canonical comparison.
     pub work: usize,
 }
 

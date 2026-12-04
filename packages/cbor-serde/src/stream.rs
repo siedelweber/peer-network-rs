@@ -1,13 +1,49 @@
-//! Bounded canonical events sent to a caller-owned sink.
+//! Bounded canonical events sent to a caller-owned sink through `StreamFrame`; the slice bridge uses `Frame`.
 
 use core::convert::Infallible;
 use core::fmt;
+use core::ops::{Deref, DerefMut};
 
 use crate::frame::{Account, Frame};
 use crate::grammar::write_head_with;
 use crate::profile::{Error, ErrorKind, EventKind, Key, Layout, Limits, Mode, NonePolicy, Profile, Repr};
 
 static SCALAR: Layout = Layout::Scalar;
+
+/// One sink frame with the slice bridge's structural slot and the selected stream metadata.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug)]
+pub struct StreamFrame {
+    base: Frame,
+    stream_profile: Option<Profile>,
+    stream_map: bool,
+}
+
+impl StreamFrame {
+    /// An unused sink scratch slot.
+    #[must_use]
+    pub const fn empty() -> Self {
+        Self {
+            base: Frame::empty(),
+            stream_profile: None,
+            stream_map: false,
+        }
+    }
+}
+
+impl Deref for StreamFrame {
+    type Target = Frame;
+
+    fn deref(&self) -> &Self::Target {
+        &self.base
+    }
+}
+
+impl DerefMut for StreamFrame {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.base
+    }
+}
 
 /// An append-only destination for one encoded byte chunk.
 #[doc(hidden)]
@@ -58,7 +94,7 @@ impl StreamCompletion {
 pub struct StreamEncoder<'a, S: ByteSink> {
     sink: &'a mut S,
     profile: Profile,
-    frames: &'a mut [Frame],
+    frames: &'a mut [StreamFrame],
     keys: &'a mut [u8],
     account: Account,
     written: usize,
@@ -75,29 +111,54 @@ impl<S: ByteSink> fmt::Debug for StreamEncoder<'_, S> {
     }
 }
 
-fn finite_profile(profile: Profile, depth: usize, maximum: usize) -> bool {
-    if depth > maximum || profile.mode() != Mode::Canonical || profile.none_policy() != NonePolicy::Explicit {
-        return false;
+fn finite_child(parent: Profile, next: Profile, depth: usize, maximum: usize, account: &mut Account) -> Result<bool, Error> {
+    match parent.descend(next) {
+        Ok(selected) => finite_profile(selected, depth + 1, maximum, account),
+        Err(_) => Ok(false),
     }
-    let child = |next: Profile| {
-        profile
-            .descend(next)
-            .is_ok_and(|selected| finite_profile(selected, depth + 1, maximum))
-    };
+}
+
+fn finite_profile(profile: Profile, depth: usize, maximum: usize, account: &mut Account) -> Result<bool, Error> {
+    account.count(1, None)?;
+    if depth > maximum || profile.mode() != Mode::Canonical || profile.none_policy() != NonePolicy::Explicit {
+        return Ok(false);
+    }
     match profile.layout() {
-        Layout::Scalar => true,
-        Layout::Sequence(next) => child(next()),
-        Layout::Tuple(next) => next.iter().all(|element| child(element())),
-        Layout::Struct(next) => next.iter().all(|member| child(member.child()())),
-        Layout::Map { key, value } => matches!(key().layout(), Layout::Scalar) && child(key()) && child(value()),
-        _ => false,
+        Layout::Scalar => Ok(true),
+        Layout::Sequence(next) => finite_child(profile, next(), depth, maximum, account),
+        Layout::Tuple(next) => {
+            for element in *next {
+                if !finite_child(profile, element(), depth, maximum, account)? {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        }
+        Layout::Struct(next) => {
+            for member in *next {
+                if !finite_child(profile, member.child()(), depth, maximum, account)? {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        }
+        Layout::Map { key, value } => {
+            let key_profile = key();
+            if !finite_child(profile, key_profile, depth, maximum, account)? || !matches!(key_profile.layout(), Layout::Scalar) {
+                return Ok(false);
+            }
+            finite_child(profile, value(), depth, maximum, account)
+        }
+        _ => Ok(false),
     }
 }
 
 /// Start one canonical generated event traversal without writing bytes.
 ///
 /// Unsupported or recursive metadata is refused before a sink call. The caller owns
-/// frame slots and two encoded-key slots per possible map depth.
+/// sink frame slots and two encoded-key slots per possible map depth. The entry
+/// profile walk charges one work unit per visited layout; each map key later
+/// charges its encoded length plus one for canonical comparison.
 ///
 /// # Errors
 /// Returns a codec refusal for unsupported metadata or insufficient key scratch.
@@ -105,15 +166,19 @@ fn finite_profile(profile: Profile, depth: usize, maximum: usize) -> bool {
 pub fn begin_profiled_stream<'a, S: ByteSink>(
     sink: &'a mut S,
     profile: &'a Profile,
-    frames: &'a mut [Frame],
+    frames: &'a mut [StreamFrame],
     keys: &'a mut [u8],
     limits: Limits,
 ) -> Result<StreamEncoder<'a, S>, StreamError<S::Error>> {
+    let mut account = Account::new(limits);
     if !finite_profile(
         *profile,
         1,
         limits.depth.min(frames.len().min(limits.scratch).saturating_add(1)),
-    ) {
+        &mut account,
+    )
+    .map_err(StreamError::Codec)?
+    {
         return Err(StreamError::Codec(Error::new(ErrorKind::Unsupported, None)));
     }
     let Some(slots) = frames.len().checked_mul(2) else {
@@ -127,7 +192,7 @@ pub fn begin_profiled_stream<'a, S: ByteSink>(
         profile: *profile,
         frames,
         keys,
-        account: Account::new(limits),
+        account,
         written: 0,
         failed: false,
     })
@@ -369,11 +434,13 @@ impl<S: ByteSink> StreamEncoder<'_, S> {
         self.complete_child()?;
         let result = self.account.reserve(1, self.frames.len());
         let index = self.admit(result)?;
-        self.frames[index] = Frame {
-            expected: Some(count),
+        self.frames[index] = StreamFrame {
+            base: Frame {
+                expected: Some(count),
+                ..Frame::empty()
+            },
             stream_profile: Some(selected),
             stream_map: map,
-            ..Frame::empty()
         };
         let result = self.account.enter();
         self.admit(result)?;
@@ -487,6 +554,8 @@ mod tests {
         key: sequence_profile,
         value: scalar_profile,
     };
+    static DEEP_MAP_SEQUENCE: Layout = Layout::Sequence(compound_key_map_profile);
+    static DEEP_OUTER_SEQUENCE: Layout = Layout::Sequence(deep_map_sequence_profile);
     static STRUCT_MEMBERS: [Member; 2] = [
         Member::new("first", Key::Unsigned(0), scalar_profile),
         Member::new("second", Key::Text("b"), scalar_profile),
@@ -507,6 +576,16 @@ mod tests {
 
     fn compound_key_map_profile() -> Profile {
         Profile::declared(Mode::Canonical, Repr::Map, NonePolicy::Explicit, &COMPOUND_KEY_MAP).expect("compound-key map metadata")
+    }
+
+    fn deep_map_sequence_profile() -> Profile {
+        Profile::declared(Mode::Canonical, Repr::Array, NonePolicy::Explicit, &DEEP_MAP_SEQUENCE)
+            .expect("inner sequence metadata")
+    }
+
+    fn deep_outer_sequence_profile() -> Profile {
+        Profile::declared(Mode::Canonical, Repr::Array, NonePolicy::Explicit, &DEEP_OUTER_SEQUENCE)
+            .expect("outer sequence metadata")
     }
 
     fn nested_sequence_profile() -> Profile {
@@ -550,7 +629,7 @@ mod tests {
 
     fn compound_map_key_refusal(second: u64) {
         let mut sink = TestSink::default();
-        let mut frames = [Frame::empty(); 3];
+        let mut frames = [StreamFrame::empty(); 3];
         let mut keys = [0; 96];
         let profile = compound_key_map_profile();
         match begin_profiled_stream(&mut sink, &profile, &mut frames, &mut keys, limits()) {
@@ -585,6 +664,43 @@ mod tests {
         compound_map_key_refusal(0);
     }
 
+    /// ´test:unit:profiled-sink-deep-compound-key-refused´
+    #[test]
+    fn profiled_sink_deep_compound_key_refused() {
+        let mut sink = TestSink::default();
+        let mut frames = [StreamFrame::empty(); 4];
+        let mut keys = [0; 128];
+        let mut admitted = limits();
+        admitted.depth = 5;
+        admitted.scratch = 4;
+        assert!(matches!(
+            begin_profiled_stream(&mut sink, &deep_outer_sequence_profile(), &mut frames, &mut keys, admitted),
+            Err(StreamError::Codec(error)) if error.kind() == ErrorKind::Unsupported
+        ));
+        assert_eq!(sink.calls, 0, "deep compound keys are refused before delivery");
+        assert!(sink.bytes.is_empty(), "deep compound keys leave no prefix");
+    }
+
+    /// ´test:unit:profiled-sink-walk-work-before-delivery´
+    #[test]
+    fn profiled_sink_walk_work_before_delivery() {
+        let mut sink = TestSink::default();
+        let mut frames = [StreamFrame::empty(); 3];
+        let mut keys = [0; 96];
+        let profile = map_profile();
+        let mut short = limits();
+        short.work = 2;
+        assert!(matches!(
+            begin_profiled_stream(&mut sink, &profile, &mut frames, &mut keys, short),
+            Err(StreamError::Codec(error)) if error.kind() == ErrorKind::Limit
+        ));
+        assert_eq!(sink.calls, 0, "walk limit is checked before sink delivery");
+        short.work = 3;
+        let encoder = begin_profiled_stream(&mut sink, &profile, &mut frames, &mut keys, short).expect("exact walk work");
+        assert_eq!(encoder.account.work, 3, "root, key and value layouts were charged");
+        assert_eq!(sink.calls, 0, "admission has not delivered bytes");
+    }
+
     /// ´test:unit:profiled-sink-unsupported-before-delivery´
     #[test]
     fn profiled_sink_unsupported_before_delivery() {
@@ -593,7 +709,7 @@ mod tests {
             nested_sequence_profile(),
         ] {
             let mut sink = TestSink::default();
-            let mut frames = [Frame::empty(); 3];
+            let mut frames = [StreamFrame::empty(); 3];
             let mut keys = [0; 96];
             let mut tight = limits();
             tight.scratch = 1;
@@ -610,7 +726,7 @@ mod tests {
     #[test]
     fn profiled_sink_struct_map_root() {
         let mut sink = TestSink::default();
-        let mut frames = [Frame::empty(); 3];
+        let mut frames = [StreamFrame::empty(); 3];
         let mut keys = [0; 96];
         let profile = struct_map_profile();
         let mut encoder = begin_profiled_stream(&mut sink, &profile, &mut frames, &mut keys, limits()).expect("entry");
@@ -634,7 +750,7 @@ mod tests {
     #[test]
     fn profiled_sink_canonical_keys() {
         let mut sink = TestSink::default();
-        let mut frames = [Frame::empty(); 3];
+        let mut frames = [StreamFrame::empty(); 3];
         let mut keys = [0; 96];
         let profile = map_profile();
         let mut encoder = begin_profiled_stream(&mut sink, &profile, &mut frames, &mut keys, limits()).expect("entry");
@@ -672,7 +788,7 @@ mod tests {
             fail_at: Some(2),
             ..TestSink::default()
         };
-        let mut frames = [Frame::empty(); 3];
+        let mut frames = [StreamFrame::empty(); 3];
         let mut keys = [0; 96];
         let profile = map_profile();
         let mut encoder = begin_profiled_stream(&mut sink, &profile, &mut frames, &mut keys, limits()).expect("entry");
@@ -687,7 +803,7 @@ mod tests {
     #[test]
     fn profiled_sink_count_and_scratch_refusals() {
         let mut sink = TestSink::default();
-        let mut frames = [Frame::empty(); 3];
+        let mut frames = [StreamFrame::empty(); 3];
         let mut keys = [0; 96];
         let profile = map_profile();
         let mut encoder = begin_profiled_stream(&mut sink, &profile, &mut frames, &mut keys, limits()).expect("entry");
@@ -710,7 +826,7 @@ mod tests {
     #[test]
     fn profiled_sink_extra_count_and_open_compound() {
         let profile = sequence_profile();
-        let mut frames = [Frame::empty(); 3];
+        let mut frames = [StreamFrame::empty(); 3];
         let mut keys = [0; 96];
         let mut sink = TestSink::default();
         let mut encoder = begin_profiled_stream(&mut sink, &profile, &mut frames, &mut keys, limits()).expect("entry");
@@ -731,7 +847,7 @@ mod tests {
     #[test]
     fn profiled_sink_sequence_and_bounds() {
         let profile = sequence_profile();
-        let mut frames = [Frame::empty(); 1];
+        let mut frames = [StreamFrame::empty(); 1];
         let mut keys = [0; 32];
         let mut sink = TestSink::default();
         let mut encoder = begin_profiled_stream(&mut sink, &profile, &mut frames, &mut keys, limits()).expect("entry");
@@ -770,7 +886,7 @@ mod tests {
         assert!(sink.bytes.is_empty(), "the refused profile is not dispatched");
 
         let mut tight = limits();
-        tight.work = 1;
+        tight.work = 2;
         let mut sink = TestSink::default();
         let mut encoder = begin_profiled_stream(&mut sink, &profile, &mut frames, &mut keys, tight).expect("entry");
         assert!(matches!(encoder.begin_array(1), Err(StreamError::Codec(error)) if error.kind() == ErrorKind::Limit));

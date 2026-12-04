@@ -51,7 +51,7 @@ pub use ser::to_vec;
 pub use ser::{encoded_profiled_len, to_profiled_slice, to_slice};
 #[cfg(feature = "serde")]
 #[doc(hidden)]
-pub use stream::{ByteSink, StreamCompletion, StreamEncoder, StreamError, begin_profiled_stream};
+pub use stream::{ByteSink, StreamCompletion, StreamEncoder, StreamError, StreamFrame, begin_profiled_stream};
 
 #[cfg(feature = "derive")]
 /// Generate immutable profile metadata beside serde's Serialize and Deserialize derives.
