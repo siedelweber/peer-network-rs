@@ -739,13 +739,16 @@ struct NamedSequenceDoc {
 #[cfg(feature = "naming")]
 mod sequence_seal_controls {
     use super::*;
+    #[cfg(debug_assertions)]
+    use pn_document::StorageReservation;
     use pn_document::{
         Cancellation, FieldError, IoCost, RowCause, SealCause, SealPhase, SealStore, SealTransaction, SealedStorage,
-        SequenceSource, ShapeKind, SourceClaim, SourcePermit, StorageAdmission, StorageQuote, StorageRequest, StorageReservation,
-        StreamLimits,
+        SequenceSource, ShapeKind, SourceClaim, SourcePermit, StorageAdmission, StorageQuote, StorageRequest, StreamLimits,
     };
     use std::sync::Arc;
-    use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+    #[cfg(debug_assertions)]
+    use std::sync::atomic::AtomicU64;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     enum Fault {
@@ -1054,6 +1057,13 @@ mod sequence_seal_controls {
         let (small_result, small_calls) = attempt_limited_at_buffer(Fault::None, limits(), 1);
         let small_doc = small_result.expect("two words seal with one-byte transfers");
         assert_eq!(small_doc.len(), u64::try_from(extent).expect("fixture extent"));
+        assert_eq!(
+            *small_calls.frozen_bytes.lock().expect("frozen fixture"),
+            sequence_wire("com.example.sequence", &sequence_words(2))
+        );
+        let resident = NamedSequenceDoc::try_new(ExampleCase::Base, sequence_words(2), byte_map_limits())
+            .expect("resident one-byte transfer control");
+        assert_eq!(small_doc.name().as_bytes(), resident.name().as_bytes());
         let small_appends = small_calls.append.load(Ordering::SeqCst);
         assert_eq!(small_appends, extent, "each encoded byte is one storage append");
         let small_storage_work = 6 + small_appends + extent + extent + extent;

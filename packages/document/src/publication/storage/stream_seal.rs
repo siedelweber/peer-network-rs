@@ -243,7 +243,9 @@ fn plan<const N: usize, B: StoredBinding>(count: usize, buffer: usize, limits: &
     let namespace_head = super::super::head_width(namespace_word);
     let body_head = super::super::head_width(count_word);
     let word_head = super::super::head_width(width_word);
-    let version_heads = B::VERSION.iter().map(|value| super::super::head_width(*value)).sum::<usize>();
+    let version_heads = B::VERSION
+        .iter()
+        .try_fold(0usize, |total, value| checked_add(total, super::super::head_width(*value)))?;
     let per_word = checked_add(word_head, N)?;
     let fixed = checked_add(checked_add(checked_add(5, namespace_head)?, namespace_len)?, version_heads)?;
     let fixed = checked_add(fixed, body_head)?;
@@ -423,21 +425,25 @@ where
     transfer
         .try_reserve_exact(buffer)
         .map_err(|_| resource(phase, ResourceFailure::Allocation))?;
-    let transfer_spare = transfer.capacity() - buffer;
+    let transfer_spare = transfer
+        .capacity()
+        .checked_sub(buffer)
+        .ok_or_else(|| resource(phase, ResourceFailure::Representation))?;
     transfer.resize(buffer, 0);
     let retained = owner_bytes::<<S::Transaction as SealTransaction>::Snapshot, B>().map_err(|error| resource(phase, error))?;
     let words = checked_mul(N, 2).map_err(|error| resource(phase, error))?;
+    let resident_scratch = [
+        checked_mul(core::mem::size_of::<Blake3Hasher>(), 2).map_err(|error| resource(phase, error))?,
+        core::mem::size_of::<RefCell<EmissionCell<'_, S::Transaction>>>(),
+        core::mem::size_of::<StageSink<'_, '_, S::Transaction, P::Error>>(),
+        core::mem::size_of::<Vec<u8>>(),
+    ]
+    .into_iter()
+    .try_fold(0usize, checked_add)
+    .map_err(|error| resource(phase, error))?;
     let scratch = checked_add(core::mem::size_of::<[StreamFrame; 3]>(), core::mem::size_of::<[u8; 6]>())
         .and_then(|amount| checked_add(amount, words))
-        .and_then(|amount| {
-            checked_add(
-                amount,
-                core::mem::size_of::<Blake3Hasher>() * 2
-                    + core::mem::size_of::<RefCell<EmissionCell<'_, S::Transaction>>>()
-                    + core::mem::size_of::<StageSink<'_, '_, S::Transaction, P::Error>>()
-                    + core::mem::size_of::<Vec<u8>>(),
-            )
-        })
+        .and_then(|amount| checked_add(amount, resident_scratch))
         .and_then(|amount| checked_add(amount, transfer_spare))
         .map_err(|error| resource(phase, error))?;
     Ok(Prepared {
@@ -541,6 +547,7 @@ where
         if cancel.is_cancelled() {
             return Err(refusal(phase, SealCause::Cancelled));
         }
+        // The loop guard has offset < extent, so this subtraction stays within the admitted extent.
         let requested = (extent - offset).min(transfer.len());
         let work = checked_add(
             stage.quote.read.per_call_work,
@@ -579,6 +586,7 @@ where
         StreamAccount::charge(&mut stage.account.hash_work, received, limits.hash_work)
             .map_err(|error| resource(phase, error))?;
         fresh.write(&transfer[..received]);
+        // The read contract has received <= requested <= extent - offset, so the new offset is at most extent.
         offset += received;
     }
     if cancel.is_cancelled() {

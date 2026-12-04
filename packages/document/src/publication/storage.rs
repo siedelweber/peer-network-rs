@@ -135,6 +135,7 @@ impl SourcePermit<'_> {
         if total_source_bytes <= *self.source_workspace_bytes {
             return Ok(());
         }
+        // The preceding return leaves total_source_bytes above the charged workspace, so subtraction cannot underflow.
         let delta = total_source_bytes - *self.source_workspace_bytes;
         StreamAccount::charge(
             &mut self.account.scratch_bytes,
