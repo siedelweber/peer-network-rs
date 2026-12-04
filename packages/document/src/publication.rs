@@ -2,8 +2,9 @@
 
 mod storage;
 pub use storage::{
-    Cancellation, IoCost, PermitRefused, PrivateStage, SealStore, SealTransaction, SealedStorage, SequenceSource, SourceClaim,
-    SourcePermit, StageError, StorageAdmission, StorageQuote, StorageRequest, StorageReservation, StreamLimits,
+    Cancellation, IoCost, PermitRefused, PrivateStage, SealCause, SealError, SealPhase, SealStore, SealTransaction,
+    SealedStorage, SequencePullResult, SequenceSource, SourceClaim, SourcePermit, StageError, StorageAdmission, StorageQuote,
+    StorageRequest, StorageReservation, StreamLimits,
 };
 
 use crate::ResourceFailure;

@@ -2,7 +2,7 @@
 
 use core::fmt;
 
-use crate::{InstanceLimits, ResourceFailure};
+use crate::{FieldError, InstanceLimits, ResourceFailure, RowCause, ShapeCause, ShapeKind};
 
 /// A bounded, allocation-free observation of requested cancellation.
 pub trait Cancellation: fmt::Debug {
@@ -557,6 +557,9 @@ impl StorageReservation {
             account,
             cancel,
             source_workspace_bytes: claim.peak_workspace_bytes,
+            source_workspace_floor: claim.peak_workspace_bytes,
+            source_call_work: claim.call_work,
+            source_count: driver.count,
         })
     }
 
@@ -599,6 +602,96 @@ pub enum StageError<E> {
     Poisoned,
 }
 
+/// Boundary at which a declared seal refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SealPhase {
+    /// Before private storage began.
+    Admission,
+    /// During the zero-based source call, including the final end probe.
+    Pull {
+        /// Zero-based source call index; count denotes the end probe.
+        index: usize,
+    },
+    /// During encoded delivery.
+    Emission,
+    /// While consuming private staging.
+    Freeze,
+    /// While checking the frozen snapshot.
+    ReadBack,
+}
+
+/// The first cause of a declared seal's refusal.
+#[derive(Debug)]
+pub enum SealCause<SourceError, StoreError> {
+    /// A checked counter or representation refused.
+    Resource(ResourceFailure),
+    /// The source refused without a latched resource cause.
+    Source(SourceError),
+    /// Cancellation was observed at a boundary.
+    Cancelled,
+    /// A store operation refused.
+    Store(StoreError),
+    /// A declared shape refused.
+    Shape(FieldError),
+    /// The codec refused a generated event or its profile.
+    Codec(pn_cbor_serde::Error),
+    /// The frozen or delivered extent disagreed.
+    Extent {
+        /// Emitted complete extent.
+        expected: u64,
+        /// Frozen or delivered extent.
+        observed: u64,
+    },
+    /// The frozen-byte recipe disagreed with the emission candidate.
+    NameMismatch {
+        /// Candidate computed during emission.
+        emitted: [u8; 32],
+        /// Independent frozen-byte result.
+        read_back: [u8; 32],
+    },
+    /// A reachable adapter violated its positional read contract.
+    Protocol,
+    /// A driver-owned state was unexpectedly unavailable.
+    Internal,
+}
+
+/// One terminal seal refusal, retaining a simultaneous source and cleanup error.
+#[derive(Debug)]
+pub struct SealError<SourceError, StoreError> {
+    /// The phase in which the first cause was selected.
+    pub phase: SealPhase,
+    /// The selected primary cause.
+    pub cause: SealCause<SourceError, StoreError>,
+    /// A source error returned alongside a latched resource refusal.
+    pub secondary_source: Option<SourceError>,
+    /// An abort refusal retained without replacing the primary cause.
+    pub cleanup: Option<StoreError>,
+}
+
+/// A checked source word or end probe under one declared seal.
+#[doc(hidden)]
+pub type SequencePullResult<const N: usize, SourceError, StoreError> =
+    Result<Option<[u8; N]>, SealError<SourceError, StoreError>>;
+
+#[tracing::instrument(
+    name = "rule:observe:spans",
+    fields(
+        execution_owner = "DOCMODEL",
+        claim_owner = "PEERNETWORK",
+        claim_label = "rule:observe:spans",
+        source_item = "sequence_source_next"
+    ),
+    ret
+)]
+fn sequence_source_next<const N: usize, P: SequenceSource<N>>(
+    source: &mut P,
+    permit: &mut SourcePermit<'_>,
+    index: usize,
+) -> Result<Option<[u8; N]>, P::Error> {
+    let _ = index;
+    source.next(permit)
+}
+
 #[derive(Debug)]
 struct StreamAccount {
     limits: StreamLimits,
@@ -610,6 +703,7 @@ struct StreamAccount {
     reserved_io_bytes: usize,
     retained_storage_bytes: usize,
     producer_work: usize,
+    validation_work: usize,
 }
 
 impl StreamAccount {
@@ -624,6 +718,7 @@ impl StreamAccount {
             reserved_io_bytes: 0,
             retained_storage_bytes: 0,
             producer_work: 0,
+            validation_work: 0,
         }
     }
 
@@ -708,6 +803,9 @@ pub struct PrivateStage<'a, T: SealTransaction> {
     account: StreamAccount,
     cancel: &'a dyn Cancellation,
     source_workspace_bytes: usize,
+    source_workspace_floor: usize,
+    source_call_work: usize,
+    source_count: Option<usize>,
 }
 
 impl<T: SealTransaction> fmt::Debug for PrivateStage<'_, T> {
@@ -718,6 +816,9 @@ impl<T: SealTransaction> fmt::Debug for PrivateStage<'_, T> {
             .field("account", &self.account)
             .field("active", &self.transaction.is_some())
             .field("source_workspace_bytes", &self.source_workspace_bytes)
+            .field("source_workspace_floor", &self.source_workspace_floor)
+            .field("source_call_work", &self.source_call_work)
+            .field("source_count", &self.source_count)
             .finish()
     }
 }
@@ -725,6 +826,138 @@ impl<T: SealTransaction> fmt::Debug for PrivateStage<'_, T> {
 impl<T: SealTransaction> PrivateStage<'_, T> {
     fn cleanup(&mut self) -> Option<T::Error> {
         self.transaction.take().and_then(|transaction| transaction.abort().err())
+    }
+
+    fn pull_failure<SourceError>(
+        &mut self,
+        index: usize,
+        cause: SealCause<SourceError, T::Error>,
+        secondary_source: Option<SourceError>,
+    ) -> SealError<SourceError, T::Error> {
+        SealError {
+            phase: SealPhase::Pull { index },
+            cause,
+            secondary_source,
+            cleanup: self.cleanup(),
+        }
+    }
+
+    /// Pull one typed word or the final end probe under the admitted source account.
+    ///
+    /// # Errors
+    /// Returns the first cancellation, resource, source or declared-shape refusal, with cleanup retained.
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "PrivateStage::pull_sequence"
+        ),
+        ret
+    )]
+    #[doc(hidden)]
+    pub fn pull_sequence<const N: usize, P: SequenceSource<N>>(
+        &mut self,
+        source: &mut P,
+        index: usize,
+        field: usize,
+        previous: &mut Option<[u8; N]>,
+    ) -> SequencePullResult<N, P::Error, T::Error> {
+        // A count exists only after source admission; callbacks receive neither the stage nor its account.
+        let Some(count) = self.source_count else {
+            return Err(self.pull_failure(index, SealCause::Internal, None));
+        };
+        if self.transaction.is_none() || index > count || self.source_workspace_bytes < self.source_workspace_floor {
+            return Err(self.pull_failure(index, SealCause::Internal, None));
+        }
+        if self.cancel.is_cancelled() {
+            return Err(self.pull_failure(index, SealCause::Cancelled, None));
+        }
+        if let Err(cause) = StreamAccount::charge(
+            &mut self.account.producer_work,
+            self.source_call_work,
+            self.account.limits.producer_work,
+        ) {
+            return Err(self.pull_failure(index, SealCause::Resource(cause), None));
+        }
+        let mut first_refusal = None;
+        let result = {
+            let mut permit = SourcePermit {
+                account: &mut self.account,
+                source_workspace_bytes: &mut self.source_workspace_bytes,
+                first_refusal: &mut first_refusal,
+            };
+            sequence_source_next(source, &mut permit, index)
+        };
+        if let Some(cause) = first_refusal {
+            return Err(self.pull_failure(index, SealCause::Resource(cause), result.err()));
+        }
+        let word = match result {
+            Ok(word) => word,
+            Err(error) => return Err(self.pull_failure(index, SealCause::Source(error), None)),
+        };
+        if self.cancel.is_cancelled() {
+            return Err(self.pull_failure(index, SealCause::Cancelled, None));
+        }
+        if index == count {
+            return match word {
+                None => Ok(None),
+                Some(_) => Err(self.pull_failure(
+                    index,
+                    SealCause::Shape(FieldError::Shape(ShapeCause {
+                        field: Some(field),
+                        offset: None,
+                        kind: ShapeKind::Count,
+                    })),
+                    None,
+                )),
+            };
+        }
+        let Some(word) = word else {
+            return Err(self.pull_failure(
+                index,
+                SealCause::Shape(FieldError::Shape(ShapeCause {
+                    field: Some(field),
+                    offset: None,
+                    kind: ShapeKind::Count,
+                })),
+                None,
+            ));
+        };
+        let comparison = if previous.is_some() {
+            match N.checked_add(1) {
+                Some(amount) => amount,
+                None => return Err(self.pull_failure(index, SealCause::Resource(ResourceFailure::Representation), None)),
+            }
+        } else {
+            0
+        };
+        let Some(validation) = N.checked_add(1).and_then(|amount| amount.checked_add(comparison)) else {
+            return Err(self.pull_failure(index, SealCause::Resource(ResourceFailure::Representation), None));
+        };
+        if let Err(cause) = StreamAccount::charge(
+            &mut self.account.validation_work,
+            validation,
+            self.account.limits.instance.validation_work,
+        ) {
+            return Err(self.pull_failure(index, SealCause::Resource(cause), None));
+        }
+        if previous.as_ref().is_some_and(|prior| prior >= &word) {
+            return Err(self.pull_failure(
+                index,
+                SealCause::Shape(FieldError::Rows(RowCause {
+                    field,
+                    row: index,
+                    cell: Some(0),
+                    offset: None,
+                    kind: ShapeKind::Order,
+                })),
+                None,
+            ));
+        }
+        *previous = Some(word);
+        Ok(Some(word))
     }
 
     /// Append one bounded chunk; any refusal aborts this private transaction.
@@ -1469,5 +1702,286 @@ mod tests {
             })
         );
         assert_eq!(account.producer_work, 0, "ignored refusal cannot debit or clear the latch");
+    }
+
+    #[derive(Debug)]
+    struct PullSource<'a> {
+        result: Result<Option<[u8; 1]>, &'static str>,
+        extra_work: Option<usize>,
+        cancel_on_return: Option<&'a Cell<bool>>,
+        calls: Cell<usize>,
+    }
+
+    impl SequenceSource<1> for PullSource<'_> {
+        type Error = &'static str;
+
+        fn next(&mut self, permit: &mut SourcePermit<'_>) -> Result<Option<[u8; 1]>, Self::Error> {
+            self.calls.set(self.calls.get() + 1);
+            if let Some(extra) = self.extra_work {
+                let _ = permit.charge_work(extra);
+            }
+            if let Some(cancel) = self.cancel_on_return {
+                cancel.set(true);
+            }
+            self.result
+        }
+    }
+
+    fn pull_source<'a>(result: Result<Option<[u8; 1]>, &'static str>) -> PullSource<'a> {
+        PullSource {
+            result,
+            extra_work: None,
+            cancel_on_return: None,
+            calls: Cell::new(0),
+        }
+    }
+
+    fn pull_limits() -> StreamLimits {
+        let mut bounded = limits();
+        bounded.instance.typed_bytes = 128;
+        bounded.instance.validation_work = 12;
+        bounded.producer_work = 12;
+        bounded
+    }
+
+    fn pull_stage<'a>(
+        store: &mut StageStore,
+        cancel: &'a CancelFlag,
+        bounded: &StreamLimits,
+        count: usize,
+    ) -> PrivateStage<'a, MockTransaction> {
+        let request = StorageRequest {
+            max_extent: 10,
+            transfer_buffer_bytes: 2,
+        };
+        let claim = SourceClaim {
+            retained_bytes: std::mem::size_of::<PullSource<'_>>(),
+            call_work: 2,
+            peak_workspace_bytes: 0,
+        };
+        let driver = DriverResourcePlan {
+            count: Some(count),
+            retained_bytes: 2,
+            scratch_bytes: 0,
+        };
+        StorageReservation::prepare(store, request, bounded)
+            .expect("quoted claim")
+            .admit_with_source(store, cancel, claim, driver)
+            .expect("source admission")
+    }
+
+    /// ´test:unit:sequence-pull-checked-work-and-order´
+    #[test]
+    fn sequence_pull_checked_work_and_order() {
+        let cancel = CancelFlag(Cell::new(false));
+        let mut store = StageStore::new(false);
+        let mut stage = pull_stage(&mut store, &cancel, &pull_limits(), 2);
+        let mut previous = None;
+        assert!(matches!(
+            stage.pull_sequence(&mut pull_source(Ok(Some([1]))), 0, 0, &mut previous),
+            Ok(Some([1]))
+        ));
+        assert!(matches!(
+            stage.pull_sequence(&mut pull_source(Ok(Some([2]))), 1, 0, &mut previous),
+            Ok(Some([2]))
+        ));
+        assert!(matches!(
+            stage.pull_sequence(&mut pull_source(Ok(None)), 2, 0, &mut previous),
+            Ok(None)
+        ));
+        assert_eq!(
+            stage.account.producer_work, 6,
+            "two values and the end probe each pay ordinary work"
+        );
+        assert_eq!(
+            stage.account.validation_work, 6,
+            "field, comparison and owned prior-word copy are charged"
+        );
+        assert_eq!(previous, Some([2]));
+        stage.abort().expect("private cleanup");
+
+        for bad in [[1], [0]] {
+            let mut store = StageStore::new(false);
+            let mut stage = pull_stage(&mut store, &cancel, &pull_limits(), 2);
+            let mut previous = Some([1]);
+            let error = stage
+                .pull_sequence(&mut pull_source(Ok(Some(bad))), 1, 3, &mut previous)
+                .expect_err("equal or descending word");
+            assert!(matches!(
+                error,
+                SealError {
+                    phase: SealPhase::Pull { index: 1 },
+                    cause: SealCause::Shape(FieldError::Rows(RowCause {
+                        field: 3,
+                        row: 1,
+                        cell: Some(0),
+                        kind: ShapeKind::Order,
+                        ..
+                    })),
+                    ..
+                }
+            ));
+            assert_eq!(store.counters.aborts.get(), 1, "shape refusal aborts private staging once");
+            assert_eq!(previous, Some([1]), "refused word cannot replace the prior word");
+        }
+        let mut store = StageStore::new(false);
+        let mut stage = pull_stage(&mut store, &cancel, &pull_limits(), 3);
+        let mut previous = Some([3]);
+        let error = stage
+            .pull_sequence(&mut pull_source(Ok(Some([2]))), 2, 3, &mut previous)
+            .expect_err("third word descends");
+        assert!(matches!(
+            error.cause,
+            SealCause::Shape(FieldError::Rows(RowCause {
+                field: 3,
+                row: 2,
+                cell: Some(0),
+                kind: ShapeKind::Order,
+                ..
+            }))
+        ));
+    }
+
+    /// ´test:unit:sequence-pull-first-refusal-and-cancellation´
+    #[test]
+    fn sequence_pull_first_refusal_and_cancellation() {
+        let cancel = CancelFlag(Cell::new(false));
+        let mut store = StageStore::new(false);
+        let mut stage = pull_stage(&mut store, &cancel, &pull_limits(), 1);
+        let mut source = pull_source(Err("source failed"));
+        source.extra_work = Some(11);
+        source.cancel_on_return = Some(&cancel.0);
+        let mut previous = None;
+        let error = stage
+            .pull_sequence(&mut source, 0, 0, &mut previous)
+            .expect_err("latched refusal wins");
+        assert!(matches!(error.cause, SealCause::Resource(ResourceFailure::Limit)));
+        assert_eq!(error.secondary_source, Some("source failed"));
+        assert_eq!(source.calls.get(), 1);
+        assert_eq!(store.counters.aborts.get(), 1);
+
+        cancel.0.set(false);
+        for result in [Ok(Some([7])), Ok(None)] {
+            let mut store = StageStore::new(false);
+            let mut stage = pull_stage(&mut store, &cancel, &pull_limits(), 1);
+            let mut source = pull_source(result);
+            source.extra_work = Some(11);
+            let error = stage
+                .pull_sequence(&mut source, 0, 0, &mut previous)
+                .expect_err("ignored refusal discards the returned value or end marker");
+            assert!(matches!(error.cause, SealCause::Resource(ResourceFailure::Limit)));
+            assert_eq!(previous, None);
+            assert_eq!(store.counters.aborts.get(), 1);
+        }
+
+        let mut store = StageStore::new(false);
+        let mut stage = pull_stage(&mut store, &cancel, &pull_limits(), 1);
+        let mut source = pull_source(Err("source failed"));
+        source.cancel_on_return = Some(&cancel.0);
+        let error = stage
+            .pull_sequence(&mut source, 0, 0, &mut previous)
+            .expect_err("source error precedes simultaneous cancellation");
+        assert!(matches!(error.cause, SealCause::Source("source failed")));
+        assert_eq!(error.cleanup, None);
+        cancel.0.set(false);
+
+        let mut store = StageStore::new(false);
+        store.fail_abort = true;
+        let mut stage = pull_stage(&mut store, &cancel, &pull_limits(), 1);
+        let error = stage
+            .pull_sequence(&mut pull_source(Err("source failed")), 0, 0, &mut previous)
+            .expect_err("failed abort is retained beside source refusal");
+        assert!(matches!(error.cause, SealCause::Source("source failed")));
+        assert_eq!(error.cleanup, Some(()));
+        assert_eq!(store.counters.aborts.get(), 1);
+
+        let mut store = StageStore::new(false);
+        let mut stage = pull_stage(&mut store, &cancel, &pull_limits(), 1);
+        let mut source = pull_source(Ok(Some([1])));
+        source.cancel_on_return = Some(&cancel.0);
+        let error = stage
+            .pull_sequence(&mut source, 0, 0, &mut previous)
+            .expect_err("observed cancellation");
+        assert!(matches!(error.cause, SealCause::Cancelled));
+        assert_eq!(previous, None);
+
+        cancel.0.set(false);
+        let mut store = StageStore::new(false);
+        let mut stage = pull_stage(&mut store, &cancel, &pull_limits(), 1);
+        cancel.0.set(true);
+        let mut source = pull_source(Ok(Some([1])));
+        let error = stage
+            .pull_sequence(&mut source, 0, 0, &mut previous)
+            .expect_err("pre-pull cancellation");
+        assert!(matches!(error.cause, SealCause::Cancelled));
+        assert_eq!(source.calls.get(), 0, "cancellation precedes the source call");
+    }
+
+    /// ´test:unit:sequence-pull-work-and-count-boundaries´
+    #[test]
+    fn sequence_pull_work_and_count_boundaries() {
+        let cancel = CancelFlag(Cell::new(false));
+        let mut store = StageStore::new(false);
+        let request = StorageRequest {
+            max_extent: 10,
+            transfer_buffer_bytes: 2,
+        };
+        let mut stage = StorageReservation::prepare(&store, request, &pull_limits())
+            .expect("staging quote")
+            .admit(&mut store, &cancel)
+            .expect("staging-only admission");
+        let mut source = pull_source(Ok(Some([1])));
+        let error = stage
+            .pull_sequence(&mut source, 0, 0, &mut None)
+            .expect_err("staging-only admission cannot fund a source pull");
+        assert!(matches!(error.cause, SealCause::Internal));
+        assert_eq!(source.calls.get(), 0);
+        assert_eq!(store.counters.aborts.get(), 1);
+
+        let mut exact = pull_limits();
+        exact.producer_work = 4;
+        let mut store = StageStore::new(false);
+        let mut stage = pull_stage(&mut store, &cancel, &exact, 1);
+        let mut source = pull_source(Ok(Some([1])));
+        source.extra_work = Some(2);
+        let mut previous = None;
+        assert!(stage.pull_sequence(&mut source, 0, 0, &mut previous).is_ok());
+        let mut end = pull_source(Ok(None));
+        let error = stage
+            .pull_sequence(&mut end, 1, 0, &mut previous)
+            .expect_err("EOF precharge is refused");
+        assert!(matches!(error.cause, SealCause::Resource(ResourceFailure::Limit)));
+        assert_eq!(end.calls.get(), 0, "precharge precedes the source call");
+
+        let mut below = pull_limits();
+        below.instance.validation_work = 1;
+        let mut store = StageStore::new(false);
+        let mut stage = pull_stage(&mut store, &cancel, &below, 1);
+        let error = stage
+            .pull_sequence(&mut pull_source(Ok(Some([1]))), 0, 0, &mut None)
+            .expect_err("one below field and copy work");
+        assert!(matches!(error.cause, SealCause::Resource(ResourceFailure::Limit)));
+        assert_eq!(stage.account.validation_work, 0, "refused validation does not debit");
+        let mut exact = pull_limits();
+        exact.instance.validation_work = 2;
+        let mut store = StageStore::new(false);
+        let mut stage = pull_stage(&mut store, &cancel, &exact, 1);
+        assert!(stage.pull_sequence(&mut pull_source(Ok(Some([1]))), 0, 0, &mut None).is_ok());
+
+        for (index, count, value) in [(0, 1, None), (1, 1, Some([2]))] {
+            let mut store = StageStore::new(false);
+            let mut stage = pull_stage(&mut store, &cancel, &pull_limits(), count);
+            let error = stage
+                .pull_sequence(&mut pull_source(Ok(value)), index, 3, &mut None)
+                .expect_err("declared count disagrees");
+            assert!(matches!(
+                error.cause,
+                SealCause::Shape(FieldError::Shape(ShapeCause {
+                    field: Some(3),
+                    kind: ShapeKind::Count,
+                    ..
+                }))
+            ));
+        }
     }
 }

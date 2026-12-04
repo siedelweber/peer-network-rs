@@ -171,8 +171,9 @@ pub use publication::ByteLease;
 #[cfg(feature = "hash-protocol")]
 pub use publication::NativeBytes;
 pub use publication::{
-    Cancellation, IoCost, PermitRefused, PrivateStage, SealStore, SealTransaction, SealedStorage, SequenceSource, SourceClaim,
-    SourcePermit, StageError, StorageAdmission, StorageQuote, StorageRequest, StorageReservation, StreamLimits,
+    Cancellation, IoCost, PermitRefused, PrivateStage, SealCause, SealError, SealPhase, SealStore, SealTransaction,
+    SealedStorage, SequencePullResult, SequenceSource, SourceClaim, SourcePermit, StageError, StorageAdmission, StorageQuote,
+    StorageRequest, StorageReservation, StreamLimits,
 };
 pub use rows::Rows;
 pub use rows::{Sequence, SequenceWords};
