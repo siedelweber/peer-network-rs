@@ -1,20 +1,21 @@
 //! Bounded canonical events sent to a caller-owned sink through `StreamFrame`; the slice bridge uses `Frame`.
 
-use core::convert::Infallible;
-use core::fmt;
-use core::ops::{Deref, DerefMut};
-
-use crate::frame::{Account, Frame};
+use crate::frame::Account;
 use crate::grammar::write_head_with;
 use crate::profile::{Error, ErrorKind, EventKind, Key, Layout, Limits, Mode, NonePolicy, Profile, Repr};
+use core::convert::Infallible;
+use core::fmt;
 
 static SCALAR: Layout = Layout::Scalar;
 
-/// One sink frame with the slice bridge's structural slot and the selected stream metadata.
+/// One sink frame with only its structural and selected profile state.
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug)]
 pub struct StreamFrame {
-    base: Frame,
+    expected: Option<usize>,
+    seen: usize,
+    pending: bool,
+    prior: Option<(usize, usize)>,
     stream_profile: Option<Profile>,
     stream_map: bool,
 }
@@ -24,24 +25,13 @@ impl StreamFrame {
     #[must_use]
     pub const fn empty() -> Self {
         Self {
-            base: Frame::empty(),
+            expected: None,
+            seen: 0,
+            pending: false,
+            prior: None,
             stream_profile: None,
             stream_map: false,
         }
-    }
-}
-
-impl Deref for StreamFrame {
-    type Target = Frame;
-
-    fn deref(&self) -> &Self::Target {
-        &self.base
-    }
-}
-
-impl DerefMut for StreamFrame {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.base
     }
 }
 
@@ -161,7 +151,8 @@ fn finite_profile(profile: Profile, depth: usize, maximum: usize, account: &mut 
 /// charges its encoded length plus one for canonical comparison.
 ///
 /// # Errors
-/// Returns a codec refusal for unsupported metadata or insufficient key scratch.
+/// Returns a codec refusal for unsupported metadata, a profile walk that reaches
+/// `ErrorKind::Limit`, or insufficient key scratch.
 #[doc(hidden)]
 pub fn begin_profiled_stream<'a, S: ByteSink>(
     sink: &'a mut S,
@@ -435,12 +426,10 @@ impl<S: ByteSink> StreamEncoder<'_, S> {
         let result = self.account.reserve(1, self.frames.len());
         let index = self.admit(result)?;
         self.frames[index] = StreamFrame {
-            base: Frame {
-                expected: Some(count),
-                ..Frame::empty()
-            },
+            expected: Some(count),
             stream_profile: Some(selected),
             stream_map: map,
+            ..StreamFrame::empty()
         };
         let result = self.account.enter();
         self.admit(result)?;

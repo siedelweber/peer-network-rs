@@ -1,6 +1,14 @@
-//! Storage quotes and bounded admission for a future private streamed seal.
+//! Storage quotes, cumulative admission and private staging for a streamed seal.
+
+use core::fmt;
 
 use crate::{InstanceLimits, ResourceFailure};
+
+/// A bounded, allocation-free observation of requested cancellation.
+pub trait Cancellation {
+    /// Return whether the current operation should stop before its next call.
+    fn is_cancelled(&self) -> bool;
+}
 
 /// All ceilings for one streamed operation, with no implicit defaults.
 #[derive(Clone, Copy, Debug)]
@@ -124,21 +132,41 @@ pub trait SealedStorage: Send + Sync + 'static {
 }
 
 /// Checked capacity and fixed-work claim issued before private store begin.
+///
+/// A reservation can fund one transaction and cannot be copied for a second begin.
+/// ```compile_fail,E0382
+/// use pn_document::{SealStore, StorageReservation};
+/// fn twice<S: SealStore>(store: &mut S, reservation: StorageReservation) {
+///     let _ = store.begin(reservation);
+///     let _ = store.begin(reservation);
+/// }
+/// ```
 #[derive(Debug)]
 pub struct StorageReservation {
     request: StorageRequest,
     quote: StorageQuote,
+    limits: StreamLimits,
     fixed_storage_work: usize,
     reserved_io_bytes: usize,
 }
 
 impl StorageReservation {
-    /// Obtain the store's quote only after admitting its declared quote cost.
+    /// Obtain the store's quote only after checking its declared quote cost and each individual ceiling.
     ///
     /// # Errors
     /// Returns Representation for invalid or overflowing requests and quote arithmetic,
     /// or Limit when a supplied ceiling refuses before begin.
-    pub fn admit<S: SealStore>(store: &S, request: StorageRequest, limits: &StreamLimits) -> Result<Self, ResourceFailure> {
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        skip(store, request, limits),
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StorageReservation::prepare"
+        )
+    )]
+    pub fn prepare<S: SealStore>(store: &S, request: StorageRequest, limits: &StreamLimits) -> Result<Self, ResourceFailure> {
         if request.transfer_buffer_bytes == 0 {
             return Err(ResourceFailure::Representation);
         }
@@ -178,8 +206,45 @@ impl StorageReservation {
         Ok(Self {
             request,
             quote,
+            limits: *limits,
             fixed_storage_work,
             reserved_io_bytes,
+        })
+    }
+
+    /// Consume this claim into one cumulatively charged private transaction.
+    ///
+    /// # Errors
+    /// Returns a resource, cancellation or store refusal before a transaction escapes.
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        skip(self, store, cancel),
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "StorageReservation::admit"
+        )
+    )]
+    pub fn admit<'a, S: SealStore>(
+        self,
+        store: &mut S,
+        cancel: &'a dyn Cancellation,
+    ) -> Result<PrivateStage<'a, S::Transaction>, StageError<S::Error>> {
+        if cancel.is_cancelled() {
+            return Err(StageError::Cancelled(None));
+        }
+        let mut account = StreamAccount::new(self.limits);
+        account.reserve(&self).map_err(|error| StageError::Resource(error, None))?;
+        let request = self.request;
+        let quote = self.quote;
+        let transaction = store.begin(self).map_err(|error| StageError::Store(error, None))?;
+        Ok(PrivateStage {
+            transaction: Some(transaction),
+            request,
+            quote,
+            account,
+            cancel,
         })
     }
 
@@ -208,10 +273,198 @@ impl StorageReservation {
     }
 }
 
+/// A private transaction refusal, retaining any cleanup refusal after the primary cause.
+#[doc(hidden)]
+#[derive(Debug)]
+pub enum StageError<E> {
+    /// A ceiling or checked representation refused; the optional store error came from abort.
+    Resource(ResourceFailure, Option<E>),
+    /// Cancellation was observed; the optional store error came from abort.
+    Cancelled(Option<E>),
+    /// The store refused begin or append; the optional store error came from abort.
+    Store(E, Option<E>),
+    /// The transaction already failed and cannot be used again.
+    Poisoned,
+}
+
+#[derive(Debug)]
+struct StreamAccount {
+    limits: StreamLimits,
+    output_bytes: usize,
+    typed_bytes: usize,
+    scratch_bytes: usize,
+    storage_work: usize,
+    io_bytes: usize,
+    reserved_io_bytes: usize,
+    retained_storage_bytes: usize,
+}
+
+impl StreamAccount {
+    const fn new(limits: StreamLimits) -> Self {
+        Self {
+            limits,
+            output_bytes: 0,
+            typed_bytes: 0,
+            scratch_bytes: 0,
+            storage_work: 0,
+            io_bytes: 0,
+            reserved_io_bytes: 0,
+            retained_storage_bytes: 0,
+        }
+    }
+
+    fn charge(current: &mut usize, amount: usize, maximum: usize) -> Result<(), ResourceFailure> {
+        let next = current.checked_add(amount).ok_or(ResourceFailure::Representation)?;
+        if next > maximum {
+            return Err(ResourceFailure::Limit);
+        }
+        *current = next;
+        Ok(())
+    }
+
+    fn reserve(&mut self, reservation: &StorageReservation) -> Result<(), ResourceFailure> {
+        let scratch = reservation
+            .quote
+            .peak_workspace_bytes
+            .checked_add(reservation.request.transfer_buffer_bytes)
+            .ok_or(ResourceFailure::Representation)?;
+        Self::charge(
+            &mut self.storage_work,
+            reservation.fixed_storage_work,
+            self.limits.storage_work,
+        )?;
+        Self::charge(
+            &mut self.typed_bytes,
+            reservation.quote.retained_handle_bytes,
+            self.limits.instance.typed_bytes,
+        )?;
+        Self::charge(&mut self.scratch_bytes, scratch, self.limits.instance.scratch_bytes)?;
+        Self::charge(
+            &mut self.retained_storage_bytes,
+            reservation.quote.retained_capacity_bytes,
+            self.limits.retained_storage_bytes,
+        )?;
+        Self::charge(
+            &mut self.reserved_io_bytes,
+            reservation.reserved_io_bytes,
+            self.limits.io_bytes,
+        )
+    }
+
+    fn append(&mut self, bytes: usize, quote: IoCost, buffer_size: usize, max_extent: usize) -> Result<(), ResourceFailure> {
+        if bytes > buffer_size {
+            return Err(ResourceFailure::Limit);
+        }
+        let per_byte = bytes
+            .checked_mul(quote.per_byte_work)
+            .ok_or(ResourceFailure::Representation)?;
+        let work = quote
+            .per_call_work
+            .checked_add(per_byte)
+            .ok_or(ResourceFailure::Representation)?;
+        Self::charge(
+            &mut self.output_bytes,
+            bytes,
+            self.limits.instance.output_bytes.min(max_extent),
+        )?;
+        Self::charge(&mut self.io_bytes, bytes, self.reserved_io_bytes)?;
+        Self::charge(&mut self.storage_work, work, self.limits.storage_work)
+    }
+}
+
+/// One private, unassociated staging transaction under a single cumulative account.
+#[doc(hidden)]
+pub struct PrivateStage<'a, T: SealTransaction> {
+    transaction: Option<T>,
+    request: StorageRequest,
+    quote: StorageQuote,
+    account: StreamAccount,
+    cancel: &'a dyn Cancellation,
+}
+
+impl<T: SealTransaction> fmt::Debug for PrivateStage<'_, T> {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.debug_struct("PrivateStage")
+            .field("request", &self.request)
+            .field("quote", &self.quote)
+            .field("account", &self.account)
+            .field("active", &self.transaction.is_some())
+            .finish()
+    }
+}
+
+impl<T: SealTransaction> PrivateStage<'_, T> {
+    fn cleanup(&mut self) -> Option<T::Error> {
+        self.transaction.take().and_then(|transaction| transaction.abort().err())
+    }
+
+    /// Append one bounded chunk; any refusal aborts this private transaction.
+    ///
+    /// # Errors
+    /// Returns resource, cancellation or store failure with any cleanup failure attached.
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        skip(self, bytes),
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "PrivateStage::append_all"
+        )
+    )]
+    pub fn append_all(&mut self, bytes: &[u8]) -> Result<(), StageError<T::Error>> {
+        if self.transaction.is_none() {
+            return Err(StageError::Poisoned);
+        }
+        if self.cancel.is_cancelled() {
+            return Err(StageError::Cancelled(self.cleanup()));
+        }
+        let admitted = self.account.append(
+            bytes.len(),
+            self.quote.append,
+            self.request.transfer_buffer_bytes,
+            self.request.max_extent,
+        );
+        if let Err(error) = admitted {
+            return Err(StageError::Resource(error, self.cleanup()));
+        }
+        let Some(transaction) = self.transaction.as_mut() else {
+            return Err(StageError::Poisoned);
+        };
+        if let Err(error) = transaction.append_all(bytes) {
+            return Err(StageError::Store(error, self.cleanup()));
+        }
+        Ok(())
+    }
+
+    /// Abort a still private transaction after a producer or codec failure.
+    ///
+    /// # Errors
+    /// Returns the store's cleanup refusal.
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        skip(self),
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "PrivateStage::abort"
+        )
+    )]
+    pub fn abort(mut self) -> Result<(), T::Error> {
+        if let Some(transaction) = self.transaction.take() {
+            transaction.abort()
+        } else {
+            Ok(())
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::cell::Cell;
+    use std::rc::Rc;
 
     struct MockSnapshot;
 
@@ -227,14 +480,24 @@ mod tests {
         }
     }
 
-    struct MockTransaction;
+    #[derive(Default)]
+    struct StageCounters {
+        appends: Cell<usize>,
+        aborts: Cell<usize>,
+    }
+
+    struct MockTransaction {
+        counters: Rc<StageCounters>,
+        fail_append: bool,
+    }
 
     impl SealTransaction for MockTransaction {
         type Error = ();
         type Snapshot = MockSnapshot;
 
         fn append_all(&mut self, _bytes: &[u8]) -> Result<(), Self::Error> {
-            Err(())
+            self.counters.appends.set(self.counters.appends.get() + 1);
+            if self.fail_append { Err(()) } else { Ok(()) }
         }
 
         fn freeze(self) -> Result<Self::Snapshot, Self::Error> {
@@ -242,7 +505,52 @@ mod tests {
         }
 
         fn abort(self) -> Result<(), Self::Error> {
-            Err(())
+            self.counters.aborts.set(self.counters.aborts.get() + 1);
+            Ok(())
+        }
+    }
+
+    struct StageStore {
+        quote: StorageQuote,
+        counters: Rc<StageCounters>,
+        begins: Cell<usize>,
+        fail_append: bool,
+    }
+
+    impl StageStore {
+        fn new(fail_append: bool) -> Self {
+            Self {
+                quote: MockStore::new().quote,
+                counters: Rc::new(StageCounters::default()),
+                begins: Cell::new(0),
+                fail_append,
+            }
+        }
+    }
+
+    impl SealStore for StageStore {
+        const QUOTE_WORK: usize = 2;
+        type Error = ();
+        type Transaction = MockTransaction;
+
+        fn quote(&self, _request: StorageRequest) -> StorageQuote {
+            self.quote
+        }
+
+        fn begin(&mut self, _reservation: StorageReservation) -> Result<Self::Transaction, Self::Error> {
+            self.begins.set(self.begins.get() + 1);
+            Ok(MockTransaction {
+                counters: Rc::clone(&self.counters),
+                fail_append: self.fail_append,
+            })
+        }
+    }
+
+    struct CancelFlag(Cell<bool>);
+
+    impl Cancellation for CancelFlag {
+        fn is_cancelled(&self) -> bool {
+            self.0.get()
         }
     }
 
@@ -329,7 +637,7 @@ mod tests {
             max_extent: 10,
             transfer_buffer_bytes: 2,
         };
-        let exact = StorageReservation::admit(&store, request, &limits()).expect("exact quote admission");
+        let exact = StorageReservation::prepare(&store, request, &limits()).expect("exact quote admission");
         assert_eq!(exact.request(), request);
         assert_eq!(exact.quote(), store.quote);
         assert_eq!(exact.fixed_storage_work(), 10);
@@ -351,7 +659,7 @@ mod tests {
             }
             store.quote_calls.set(0);
             assert!(matches!(
-                StorageReservation::admit(&store, request, &below),
+                StorageReservation::prepare(&store, request, &below),
                 Err(ResourceFailure::Limit)
             ));
             assert_eq!(store.begin_calls.get(), 0, "refusal precedes store begin");
@@ -374,12 +682,12 @@ mod tests {
         let mut short = limits();
         short.storage_work = 1;
         assert!(matches!(
-            StorageReservation::admit(&store, request, &short),
+            StorageReservation::prepare(&store, request, &short),
             Err(ResourceFailure::Limit)
         ));
         assert_eq!(store.quote_calls.get(), 0, "quote work is admitted before quote");
         assert!(matches!(
-            StorageReservation::admit(
+            StorageReservation::prepare(
                 &store,
                 StorageRequest {
                     transfer_buffer_bytes: 0,
@@ -390,7 +698,7 @@ mod tests {
             Err(ResourceFailure::Representation)
         ));
         assert!(matches!(
-            StorageReservation::admit(
+            StorageReservation::prepare(
                 &store,
                 StorageRequest {
                     max_extent: usize::MAX,
@@ -405,15 +713,82 @@ mod tests {
 
         store.quote.peak_workspace_bytes = usize::MAX;
         assert!(matches!(
-            StorageReservation::admit(&store, request, &limits()),
+            StorageReservation::prepare(&store, request, &limits()),
             Err(ResourceFailure::Representation)
         ));
         store.quote.peak_workspace_bytes = 3;
         store.quote.begin_work = usize::MAX;
         assert!(matches!(
-            StorageReservation::admit(&store, request, &limits()),
+            StorageReservation::prepare(&store, request, &limits()),
             Err(ResourceFailure::Representation)
         ));
         assert_eq!(store.begin_calls.get(), 0, "overflow precedes begin");
+    }
+
+    /// ´test:unit:private-stage-delivery-failure-aborts´
+    #[test]
+    fn private_stage_delivery_failure_aborts() {
+        let mut store = StageStore::new(true);
+        let mut limits = limits();
+        limits.storage_work = 19;
+        let request = StorageRequest {
+            max_extent: 10,
+            transfer_buffer_bytes: 2,
+        };
+        let reservation = StorageReservation::prepare(&store, request, &limits).expect("quoted claim");
+        let cancel = CancelFlag(Cell::new(false));
+        let mut stage = reservation.admit(&mut store, &cancel).expect("private begin");
+        assert!(matches!(stage.append_all(&[1, 2]), Err(StageError::Store((), None))));
+        assert!(matches!(stage.append_all(&[3]), Err(StageError::Poisoned)));
+        assert_eq!(store.counters.appends.get(), 1);
+        assert_eq!(store.counters.aborts.get(), 1, "failed delivery aborts private staging");
+    }
+
+    /// ´test:unit:private-stage-cancellation-before-and-after-begin´
+    #[test]
+    fn private_stage_cancellation_before_and_after_begin() {
+        let mut store = StageStore::new(false);
+        let request = StorageRequest {
+            max_extent: 10,
+            transfer_buffer_bytes: 2,
+        };
+        let cancel = CancelFlag(Cell::new(true));
+        let reservation = StorageReservation::prepare(&store, request, &limits()).expect("quoted claim");
+        assert!(matches!(
+            reservation.admit(&mut store, &cancel),
+            Err(StageError::Cancelled(None))
+        ));
+        assert_eq!(store.begins.get(), 0, "cancellation precedes begin");
+        cancel.0.set(false);
+        let reservation = StorageReservation::prepare(&store, request, &limits()).expect("quoted claim");
+        let mut stage = reservation.admit(&mut store, &cancel).expect("private begin");
+        cancel.0.set(true);
+        assert!(matches!(stage.append_all(&[1]), Err(StageError::Cancelled(None))));
+        assert_eq!(store.counters.appends.get(), 0, "cancellation precedes append");
+        assert_eq!(store.counters.aborts.get(), 1, "cancelled staging is aborted");
+    }
+
+    /// ´test:unit:private-stage-cumulative-work-before-append´
+    #[test]
+    fn private_stage_cumulative_work_before_append() {
+        let mut store = StageStore::new(false);
+        let mut limits = limits();
+        limits.storage_work = 19;
+        let request = StorageRequest {
+            max_extent: 10,
+            transfer_buffer_bytes: 2,
+        };
+        let cancel = CancelFlag(Cell::new(false));
+        let reservation = StorageReservation::prepare(&store, request, &limits).expect("quoted claim");
+        let mut stage = reservation.admit(&mut store, &cancel).expect("fixed work admission");
+        stage.append_all(&[1, 2]).expect("exact fixed plus one append work");
+        assert_eq!(stage.account.storage_work, 19);
+        assert_eq!(stage.account.io_bytes, 2);
+        assert!(matches!(
+            stage.append_all(&[3]),
+            Err(StageError::Resource(ResourceFailure::Limit, None))
+        ));
+        assert_eq!(store.counters.appends.get(), 1, "over-limit append was not delivered");
+        assert_eq!(store.counters.aborts.get(), 1, "resource refusal aborts private staging");
     }
 }
