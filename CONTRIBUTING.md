@@ -28,6 +28,8 @@ Edit prose in `docs/templates` and repeated facts in `docs/inputs`, then generat
 
 Run the repository’s verification entry (`gate:foundation:verification`) after regeneration; it checks the retained code and tests, label declarations and document fixed point. A new tracked file needs its owner and resolving labels under (`rec:labels:decision`), but no build-graph registration or prepared-checker binding is required, because those mechanisms are no longer the adopted entry.
 
+**Rule (Linter release)** · `rule:foundation:linter-release` The caller runs the verification entry with the latest published release of the deployed label linter through `LINTER_BIN`; the entry checks only that the supplied linter is executable and does not identify or verify its release. When a release is published, run the entry with it and correct any tree refusal before taking it up; retaining an older release is not a workaround. This keeps the entry’s label calculus aligned with the release a contributor can use.
+
 The [README’s verification entry](README.md) (`gate:foundation:verification`) owns the command, environment and success criterion.
 
 ## Labels and citations · `sec:foundation:contributing-labels`
