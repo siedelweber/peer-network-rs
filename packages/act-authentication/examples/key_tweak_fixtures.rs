@@ -181,7 +181,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             "key": case.key, "message": MESSAGE, "auxiliary": hex(&[0; 32]), "signature": case.signature,
         }));
     }
-    let artifact = json!({"recipe": "pn-domain-types/key-document/v1", "cases": rows});
+    let artifact = json!({"recipe": "pn-domain-types/key-document/v0", "cases": rows});
     let mut encoded = serde_json::to_vec_pretty(&artifact)?;
     encoded.push(b'\n');
     if write {

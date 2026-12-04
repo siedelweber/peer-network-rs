@@ -103,7 +103,7 @@ def check_common_approvals(root=Path('.')):
     artifact = json.loads((directory/'common-approvals.json').read_text())
     if set(artifact) != {'source', 'recipe', 'cases', 'cross_roles'} or artifact['source'] != (
         'Independent literal common corpus and v3 row 0 messages; public BIP-340 scalar 3'
-    ) or artifact['recipe'] != 'pn-act-authentication/complete-act-approval/v2':
+    ) or artifact['recipe'] != 'pn-act-authentication/complete-act-approval/v0':
         raise ValueError('common approval artifact declaration differs')
     if not isinstance(artifact['cases'], list) or not isinstance(artifact['cross_roles'], list):
         raise ValueError('common approval artifact inventory differs')
@@ -137,7 +137,7 @@ def check_common_approvals(root=Path('.')):
             raise ValueError('common approval case shape or order differs')
         source = names[input_case]
         if (row['act_recipe'] != source['recipe'] or
-                row['witness_recipe'] != 'pn-act-authentication/witnessed-act/v2'):
+                row['witness_recipe'] != 'pn-act-authentication/witnessed-act/v0'):
             raise ValueError('common approval case recipe differs')
         equation(row, source['name'])
 
@@ -178,7 +178,7 @@ def check_key_tweaks(root=Path('.')):
     scalars = [3, 3, 6, 6]
     blinders = [0, 1, 0, 5]
     expected_parities = [('even', 'odd'), ('even', 'even'), ('odd', 'even'), ('odd', 'odd')]
-    if set(artifact) != {'recipe', 'cases'} or artifact['recipe'] != 'pn-domain-types/key-document/v1':
+    if set(artifact) != {'recipe', 'cases'} or artifact['recipe'] != 'pn-domain-types/key-document/v0':
         raise ValueError('key tweak artifact shape differs')
     if len(artifact['cases']) != 4:
         raise ValueError('key tweak case count differs')

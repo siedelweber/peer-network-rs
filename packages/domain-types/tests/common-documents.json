@@ -14,7 +14,7 @@
         "0707070707070707070707070707070707070707070707070707070707070707"
       ],
       "name": "f99526883d385d85e9ded7a1b1cba2f216b7b8c7d05f2a89ce3f30b4ac54b395",
-      "recipe": "pn-act-authentication/common-act/v2",
+      "recipe": "pn-act-authentication/common-act/v0",
       "role": "act"
     },
     {
@@ -31,7 +31,7 @@
         "0808080808080808080808080808080808080808080808080808080808080808"
       ],
       "name": "15e06ff4c60cce3e6522828aa1d37633890547ca4181695410b853820271251b",
-      "recipe": "pn-act-authentication/common-act/v2",
+      "recipe": "pn-act-authentication/common-act/v0",
       "role": "act"
     },
     {
@@ -45,7 +45,7 @@
         "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
       ],
       "name": "27f8010131ec053cdc6bf94720dc8f9d402c973e5d2fe4f35f9ed4bb96e70441",
-      "recipe": "pn-act-authentication/witnessed-act/v2",
+      "recipe": "pn-act-authentication/witnessed-act/v0",
       "role": "witness"
     },
     {
@@ -59,7 +59,7 @@
         "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
       ],
       "name": "1ce445d29d5b5675da95842ffcd5fe274cdb998f9790a7e8471d350e999b9132",
-      "recipe": "pn-act-authentication/witnessed-act/v2",
+      "recipe": "pn-act-authentication/witnessed-act/v0",
       "role": "witness"
     },
     {
@@ -68,7 +68,7 @@
       "length": 43,
       "members": [],
       "name": "944cea06a0010efe3d8aedba89872d44746111e36c29860f2bc0c723c41a8d43",
-      "recipe": "pn-epoch/acts-document/v2",
+      "recipe": "pn-epoch/acts-document/v0",
       "role": "acts"
     },
     {
@@ -82,7 +82,7 @@
         ]
       ],
       "name": "4bedf3c10a85e6bab95838c6f68366cb197c515ec1b28373de520c41690bdea5",
-      "recipe": "pn-epoch/acts-document/v2",
+      "recipe": "pn-epoch/acts-document/v0",
       "role": "acts"
     },
     {
@@ -100,7 +100,7 @@
         ]
       ],
       "name": "65339397d9af68c8fe0dcf264a704f0e08367d65743c2d502b5bd94d0df534e3",
-      "recipe": "pn-epoch/acts-document/v2",
+      "recipe": "pn-epoch/acts-document/v0",
       "role": "acts"
     },
     {
@@ -118,7 +118,7 @@
         ]
       ],
       "name": "afb72b9f77f1ebb556c0ddf00ed34070d402e1584cd106e339e6566231b592b3",
-      "recipe": "pn-epoch/acts-document/v2",
+      "recipe": "pn-epoch/acts-document/v0",
       "role": "acts"
     },
     {
@@ -127,7 +127,7 @@
       "length": 44,
       "members": [],
       "name": "d4a3de4b174414245890ef15902b01a914512cb13b3c54d79a052903303623c9",
-      "recipe": "pn-epoch/frame-document/v2",
+      "recipe": "pn-epoch/frame-document/v0",
       "role": "frame"
     },
     {
@@ -141,7 +141,7 @@
         ]
       ],
       "name": "b2430d9a2e7469c6504fe102621918cfd161ad5dabd615ec3ecd811f248f2efd",
-      "recipe": "pn-epoch/frame-document/v2",
+      "recipe": "pn-epoch/frame-document/v0",
       "role": "frame"
     },
     {
@@ -155,7 +155,7 @@
         ]
       ],
       "name": "3decb3aa5c07cc04adab5843dbcbfab7e581973116df5520478b47c37a07396a",
-      "recipe": "pn-epoch/frame-document/v2",
+      "recipe": "pn-epoch/frame-document/v0",
       "role": "frame"
     },
     {
@@ -173,7 +173,7 @@
         ]
       ],
       "name": "c47b3705d02848e5345314ac9e8cb678dcb8b7c7419bc0c37716919207fc5e18",
-      "recipe": "pn-epoch/frame-document/v2",
+      "recipe": "pn-epoch/frame-document/v0",
       "role": "frame"
     },
     {

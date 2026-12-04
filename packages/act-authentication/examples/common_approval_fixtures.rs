@@ -12,8 +12,8 @@ use sha2::{Digest, Sha256};
 const ACT_A: &str = "f99526883d385d85e9ded7a1b1cba2f216b7b8c7d05f2a89ce3f30b4ac54b395";
 const ACT_B: &str = "15e06ff4c60cce3e6522828aa1d37633890547ca4181695410b853820271251b";
 const KEY: &str = "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9";
-const ACT_RECIPE: &str = "pn-act-authentication/common-act/v2";
-const WITNESS_RECIPE: &str = "pn-act-authentication/witnessed-act/v2";
+const ACT_RECIPE: &str = "pn-act-authentication/common-act/v0";
+const WITNESS_RECIPE: &str = "pn-act-authentication/witnessed-act/v0";
 const PUBLICATION_DIGEST: [u8; 32] = [
     0x34, 0xc9, 0xd1, 0xd9, 0xc3, 0xa8, 0x8d, 0x52, 0x4b, 0xc8, 0x07, 0x78, 0x54, 0x0d, 0xc4, 0x3f, 0x83, 0x06, 0xec, 0x24, 0x9a,
     0x74, 0x85, 0x29, 0x30, 0x63, 0xc3, 0x76, 0xdb, 0x85, 0x1c, 0x2d,
@@ -234,7 +234,7 @@ fn run() -> Result<(), FixtureError> {
 
     let artifact = json!({
         "source": "Independent literal common corpus and v3 row 0 messages; public BIP-340 scalar 3",
-        "recipe": "pn-act-authentication/complete-act-approval/v2",
+        "recipe": "pn-act-authentication/complete-act-approval/v0",
         "cases": signed,
         "cross_roles": cross_roles,
     });

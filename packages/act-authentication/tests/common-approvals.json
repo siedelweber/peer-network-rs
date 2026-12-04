@@ -1,24 +1,24 @@
 {
   "cases": [
     {
-      "act_recipe": "pn-act-authentication/common-act/v2",
+      "act_recipe": "pn-act-authentication/common-act/v0",
       "input_case": "act-a",
       "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
       "label": "signed-witness-a",
       "message": "f99526883d385d85e9ded7a1b1cba2f216b7b8c7d05f2a89ce3f30b4ac54b395",
       "signature_first": "cd257db58cee711cd0935aee0c176d515f2454c29e0f24e1ac5264c38690f8be",
       "signature_second": "2471d725dde2af477e1c03bed5fcd18517704fd29f090e99bd51f6f42e1cd1a4",
-      "witness_recipe": "pn-act-authentication/witnessed-act/v2"
+      "witness_recipe": "pn-act-authentication/witnessed-act/v0"
     },
     {
-      "act_recipe": "pn-act-authentication/common-act/v2",
+      "act_recipe": "pn-act-authentication/common-act/v0",
       "input_case": "act-b",
       "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
       "label": "signed-witness-b",
       "message": "15e06ff4c60cce3e6522828aa1d37633890547ca4181695410b853820271251b",
       "signature_first": "dddba21cdb8e21ae0ecdcf7e25a014052671cf251a48d5a89e4e496605bde047",
       "signature_second": "3cd76f2eb583f504a7e6b4e9f2e4285596211067d3427d0ceab64ceae7b39cc3",
-      "witness_recipe": "pn-act-authentication/witnessed-act/v2"
+      "witness_recipe": "pn-act-authentication/witnessed-act/v0"
     }
   ],
   "cross_roles": [
@@ -41,6 +41,6 @@
       "source_case": 3
     }
   ],
-  "recipe": "pn-act-authentication/complete-act-approval/v2",
+  "recipe": "pn-act-authentication/complete-act-approval/v0",
   "source": "Independent literal common corpus and v3 row 0 messages; public BIP-340 scalar 3"
 }

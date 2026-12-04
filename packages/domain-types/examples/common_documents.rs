@@ -47,7 +47,7 @@ fn row(label: &str, role: &str, words: &[[u8; 32]], prefix: &[u8]) -> serde_json
         "canonical": hex(&canonical),
         "name": hex(&name(&canonical)),
         "length": canonical.len(),
-        "recipe": if role == "act" { "pn-act-authentication/common-act/v2" } else { "pn-act-authentication/witnessed-act/v2" },
+        "recipe": if role == "act" { "pn-act-authentication/common-act/v0" } else { "pn-act-authentication/witnessed-act/v0" },
     })
 }
 
@@ -123,14 +123,14 @@ fn artifact() -> String {
             row("act-b", "act", &b, ACT_PREFIX),
             row("witness-a", "witness", &witness_a, WITNESS_PREFIX),
             row("witness-b", "witness", &witness_b, WITNESS_PREFIX),
-            pair_row("acts-empty", "acts", &[], ACTS_PREFIX, 0x80, "pn-epoch/acts-document/v2"),
-            pair_row("acts-one", "acts", &[first], ACTS_PREFIX, 0x80, "pn-epoch/acts-document/v2"),
-            pair_row("acts-two", "acts", &[first, second], ACTS_PREFIX, 0x80, "pn-epoch/acts-document/v2"),
-            pair_row("acts-reverse", "acts", &[second, first], ACTS_PREFIX, 0x80, "pn-epoch/acts-document/v2"),
-            pair_row("frame-empty", "frame", &[], FRAME_PREFIX, 0xa0, "pn-epoch/frame-document/v2"),
-            pair_row("frame-zero", "frame", &[([0; 32], [0; 32])], FRAME_PREFIX, 0xa0, "pn-epoch/frame-document/v2"),
-            pair_row("frame-max", "frame", &[([255; 32], [255; 32])], FRAME_PREFIX, 0xa0, "pn-epoch/frame-document/v2"),
-            pair_row("frame-two", "frame", &two_frame, FRAME_PREFIX, 0xa0, "pn-epoch/frame-document/v2"),
+            pair_row("acts-empty", "acts", &[], ACTS_PREFIX, 0x80, "pn-epoch/acts-document/v0"),
+            pair_row("acts-one", "acts", &[first], ACTS_PREFIX, 0x80, "pn-epoch/acts-document/v0"),
+            pair_row("acts-two", "acts", &[first, second], ACTS_PREFIX, 0x80, "pn-epoch/acts-document/v0"),
+            pair_row("acts-reverse", "acts", &[second, first], ACTS_PREFIX, 0x80, "pn-epoch/acts-document/v0"),
+            pair_row("frame-empty", "frame", &[], FRAME_PREFIX, 0xa0, "pn-epoch/frame-document/v0"),
+            pair_row("frame-zero", "frame", &[([0; 32], [0; 32])], FRAME_PREFIX, 0xa0, "pn-epoch/frame-document/v0"),
+            pair_row("frame-max", "frame", &[([255; 32], [255; 32])], FRAME_PREFIX, 0xa0, "pn-epoch/frame-document/v0"),
+            pair_row("frame-two", "frame", &two_frame, FRAME_PREFIX, 0xa0, "pn-epoch/frame-document/v0"),
             epoch_row("epoch-a", name(&acts_two), name(&frame_two)),
             epoch_row("epoch-wrong-acts", wrong_acts, name(&frame_two)),
             epoch_row("epoch-wrong-frame", name(&acts_two), wrong_frame),
@@ -150,7 +150,7 @@ fn key_artifact() -> String {
     let canonical = complete(KEY_PREFIX, &words);
     let value = serde_json::json!({
         "source": "Literal CBOR prefix and public scalar-three base; direct ordinary BLAKE3 name.",
-        "recipe": "pn-domain-types/key-document/v1",
+        "recipe": "pn-domain-types/key-document/v0",
         "case": "scalar-three",
         "base_key": hex(&base),
         "blinder": hex(&words[1]),

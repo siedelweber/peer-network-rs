@@ -61,5 +61,5 @@
       "tweak": "22716fa8b0df6389968cae8236aec9090d0461616653a116819882c67ea45ffd"
     }
   ],
-  "recipe": "pn-domain-types/key-document/v1"
+  "recipe": "pn-domain-types/key-document/v0"
 }

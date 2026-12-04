@@ -68,7 +68,7 @@
       "name": "key-document-name",
       "owner": "pn-domain-types",
       "producer": "complete canonical KeyDoc bytes at selected 0.0.0",
-      "recipe": "pn-domain-types/key-document/v1",
+      "recipe": "pn-domain-types/key-document/v0",
       "role": "KeyRole",
       "status": "pure producer and comparison implemented; foreign declaration and authority integration held"
     },
@@ -102,7 +102,7 @@
       "name": "epoch-acts",
       "namespace": "org.peer-network.test.epoch.acts",
       "owner": "domain-types",
-      "status": "generated theory, v2 name and ordered association implemented in pn-domain-types with the epoch reference consumer; external enablement held",
+      "status": "generated theory, v0 name and ordered association implemented in pn-domain-types with the epoch reference consumer; external enablement held",
       "theory": "acts-list"
     },
     {
@@ -113,7 +113,7 @@
       "name": "epoch-frame",
       "namespace": "org.peer-network.test.epoch.frame",
       "owner": "domain-types",
-      "status": "generated exact-amount map theory and v2 name implemented in pn-domain-types with the epoch reference consumer under def:identity:frame-document-replacement; required-domain and oracle checking held",
+      "status": "generated exact-amount map theory and v0 name implemented in pn-domain-types with the epoch reference consumer under def:identity:frame-document-replacement; required-domain and oracle checking held",
       "theory": "frame"
     },
     {

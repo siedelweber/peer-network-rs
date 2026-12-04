@@ -59,7 +59,7 @@ owner = "domain-types"
 [[rows]]
 name = "key-document-name"
 category = "identity"
-recipe = "pn-domain-types/key-document/v1"
+recipe = "pn-domain-types/key-document/v0"
 role = "KeyRole"
 owner = "pn-domain-types"
 producer = "complete canonical KeyDoc bytes at selected 0.0.0"
@@ -97,7 +97,7 @@ major = 0
 minor = 0
 allocator = "repository maintainers for the centralized test deployment"
 theory = "acts-list"
-status = "generated theory, v2 name and ordered association implemented in pn-domain-types with the epoch reference consumer; external enablement held"
+status = "generated theory, v0 name and ordered association implemented in pn-domain-types with the epoch reference consumer; external enablement held"
 owner = "domain-types"
 
 [[rows]]
@@ -108,7 +108,7 @@ major = 0
 minor = 0
 allocator = "repository maintainers for the centralized test deployment"
 theory = "frame"
-status = "generated exact-amount map theory and v2 name implemented in pn-domain-types with the epoch reference consumer under def:identity:frame-document-replacement; required-domain and oracle checking held"
+status = "generated exact-amount map theory and v0 name implemented in pn-domain-types with the epoch reference consumer under def:identity:frame-document-replacement; required-domain and oracle checking held"
 owner = "domain-types"
 
 [[rows]]
