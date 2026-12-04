@@ -113,12 +113,22 @@ seconds() {
 add_decimal() {
     awk -v a="$1" -v b="$2" 'BEGIN { printf "%.3f", a + b }'
 }
+record_cpu_field() {
+    local value=$1 field_var=$2 total_var=$3
+    if [[ $value =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+        printf -v "$total_var" '%s' "$(add_decimal "${!total_var}" "$value")"
+    else
+        printf -v "$field_var" '%s' unavailable
+        own_time_missing_fields=$((own_time_missing_fields + 1))
+    fi
+}
 
 run_start=$(date -u +%s%N)
 run_load_start=$(load_sample)
 sample_resources run_before
 total_own_user=0
 total_own_sys=0
+own_time_missing_fields=0
 failed=0
 environment_failed=0
 
@@ -132,6 +142,7 @@ step() {
     printf 'STEP-COMMAND=%s ARGV=%s\n' "$name" "${*@Q}"
     time_file=$(mktemp "${TMPDIR:-/tmp}/pn-check-time.XXXXXX") || {
         failed=1
+        own_time_missing_fields=$((own_time_missing_fields + 2))
         ended=$(date -u +%s%N)
         load_end=$(load_sample)
         sample_resources after
@@ -147,8 +158,8 @@ step() {
     ended=$(date -u +%s%N)
     load_end=$(load_sample)
     sample_resources after
-    total_own_user=$(add_decimal "$total_own_user" "${own_user:-0}")
-    total_own_sys=$(add_decimal "$total_own_sys" "${own_sys:-0}")
+    record_cpu_field "${own_user:-}" own_user total_own_user
+    record_cpu_field "${own_sys:-}" own_sys total_own_sys
     if ((status != 0)); then failed=1; fi
     printf 'STEP=%s STATUS=%s WALL=%s LOAD_START=%s LOAD_END=%s' "$name" "$status" "$(seconds "$((ended - started))")" "$load_start" "$load_end"
     print_resources before after
@@ -306,5 +317,6 @@ if ((failed)); then gate_exit=1; elif ((environment_failed)); then gate_exit=3; 
 printf 'ENVIRONMENT-EXIT=%s\n' "$environment_failed"
 printf 'GATE-EXIT=%s WALL=%s LOAD_START=%s LOAD_END=%s' "$gate_exit" "$(seconds "$((run_end - run_start))")" "$run_load_start" "$run_load_end"
 print_resources run_before run_after
-printf ' OWN_USER_S=%s OWN_SYS_S=%s\n' "$total_own_user" "$total_own_sys"
+printf ' OWN_USER_S=%s OWN_SYS_S=%s OWN_TIME_PARTIAL=%s OWN_TIME_MISSING_FIELDS=%s\n' \
+    "$total_own_user" "$total_own_sys" "$((own_time_missing_fields > 0))" "$own_time_missing_fields"
 exit "$gate_exit"
