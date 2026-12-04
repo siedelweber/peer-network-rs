@@ -3,13 +3,15 @@
 from pathlib import Path
 import subprocess
 import tempfile
+import tomllib
 import unittest
 import re
 
 from devperf import StructuralError
 from testkit_guard import (EXTERNAL_SUPPORT_FEATURES, PN_COMMON_SOURCE,
+                           REGISTRY_DEVELOPMENT,
                            check_resolved_selections, check_selection,
-                           selection_role, validate)
+                           registry_development_packages, selection_role, validate)
 from wallet_boundary import selected_tree
 
 
@@ -193,7 +195,8 @@ build_mock = { package = "pn-testkit", path = "../mock", optional = true }
                 "^pn: minimal refusing selection defaults=False features=\\('direct',\\): "
                 'pn: development-only package reached: pn-testkit$'):
             check_resolved_selections(data, self.root, tree_reader=tree_reader,
-                                      feature_classes=classes, package_classes=roles)
+                                      feature_classes=classes, package_classes=roles,
+                                      registry_classes={})
         self.assertEqual(calls, [
             ('pn', True, ('direct',), 'all', True),
             ('pn', False, (), 'all', True),
@@ -234,3 +237,68 @@ build_mock = { package = "pn-testkit", path = "../mock", optional = true }
         with self.assertRaisesRegex(StructuralError, 'absent classified feature'):
             validate(data, {'pn': {'fixture': 'production', 'foreign': 'production'}},
                      {'pn': 'production'})
+
+    def test_registry_development_source_and_reachability(self):
+        root = Path(__file__).resolve().parent.parent
+        locked = tomllib.loads((root / 'Cargo.lock').read_text())['package']
+        expected = {('criterion', '0.8.2'), ('criterion-plot', '0.8.2'),
+                    ('proptest', '1.12.0'), ('rusty-fork', '0.3.1'),
+                    ('dhat', '0.3.3')}
+        rows = [package for package in locked
+                if (package['name'], package['version']) in expected]
+        self.assertEqual(len(rows), len(expected))
+        data = {'packages': [dict(package) for package in rows]}
+        classes = registry_development_packages(root, data)
+        self.assertEqual(set(REGISTRY_DEVELOPMENT), expected)
+        for package in rows:
+            name = package['name']
+            tree = (f'pn v0.1.0 ({self.sources["pn"]}) features=\n'
+                    f'{name} v{package["version"]} ({package["source"]}) features=\n')
+            with self.assertRaisesRegex(StructuralError,
+                                        f'^pn: development-only package reached: {name}$'):
+                check_selection('pn', False, (), tree, package_sources=self.sources,
+                                feature_classes=FEATURES, package_classes=PACKAGES,
+                                registry_classes=classes)
+        criterion = next(package for package in rows if package['name'] == 'criterion')
+        tree = (f'pn v0.1.0 ({self.sources["pn"]}) features=\n'
+                f'criterion v{criterion["version"]} ({criterion["source"]}) features=\n')
+        with self.assertRaisesRegex(StructuralError,
+                                    '^pn: classified registry source unmatched: criterion$'):
+            check_selection('pn', False, (), tree.replace(criterion['source'],
+                            'registry+https://foreign.invalid/index'),
+                            package_sources=self.sources, feature_classes=FEATURES,
+                            package_classes=PACKAGES, registry_classes=classes)
+        with self.assertRaisesRegex(StructuralError, 'classified registry source unmatched'):
+            registry_development_packages(root, {'packages': data['packages'][1:]})
+
+    def test_direct_fuzz_manifest_classifies_locked_tool(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / 'packages/pn/fuzz/Cargo.toml'
+            manifest.parent.mkdir(parents=True)
+            (root / 'Cargo.toml').write_text('[workspace]\nexclude=["packages/pn/fuzz"]\n')
+            (root / 'packages/pn/Cargo.toml').write_text('[package]\nname="pn"\nversion="0.1.0"\n')
+            manifest.write_text('[package]\nname="pn-fuzz"\n'
+                                '[package.metadata]\ncargo-fuzz=true\n'
+                                '[workspace]\n[dependencies]\n'
+                                'fuzz-tool="1"\npn={path=".."}\n')
+            source = 'registry+https://github.com/rust-lang/crates.io-index'
+            (root / 'Cargo.lock').write_text(
+                'version = 3\n[[package]]\nname = "fuzz-tool"\n'
+                f'version = "1.0.0"\nsource = "{source}"\n')
+            data = {'packages': [{'name': 'fuzz-tool', 'version': '1.0.0',
+                                  'source': source}]}
+            classes = registry_development_packages(root, data, test_packages=set())
+            tree = (f'pn v0.1.0 ({self.sources["pn"]}) features=\n'
+                    f'fuzz-tool v1.0.0 ({source}) features=\n')
+            with self.assertRaisesRegex(StructuralError,
+                                        '^pn: development-only package reached: fuzz-tool$'):
+                check_selection('pn', False, (), tree, package_sources=self.sources,
+                                feature_classes=FEATURES, package_classes=PACKAGES,
+                                registry_classes=classes)
+            (root / 'Cargo.lock').write_text(
+                (root / 'Cargo.lock').read_text() +
+                '[[package]]\nname = "fuzz-tool"\nversion = "2.0.0"\n'
+                f'source = "{source}"\n')
+            with self.assertRaisesRegex(StructuralError, 'ambiguous locked fuzz package'):
+                registry_development_packages(root, data, test_packages=set())

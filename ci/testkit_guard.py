@@ -53,6 +53,10 @@ PACKAGE_CLASSES = {
     'pn-verification': 'development-only', 'pn-wallet': 'production',
 }
 EXTERNAL_SUPPORT_CLASSES = {'pn-testkit': 'development-only'}
+REGISTRY_DEVELOPMENT = {
+    ('criterion', '0.8.2'), ('criterion-plot', '0.8.2'),
+    ('proptest', '1.12.0'), ('rusty-fork', '0.3.1'), ('dhat', '0.3.3'),
+}
 TREE_PACKAGE = re.compile(r'^([^\s]+) v([^\s]+)(?: \(([^)]*)\))?(?: \(([^)]*)\))? features=(.*)$')
 
 
@@ -89,6 +93,65 @@ def source_matches(location, expected):
     return location == expected
 
 
+def registry_development_packages(root, metadata, *, test_packages=REGISTRY_DEVELOPMENT):
+    """Resolve reviewed test tools and direct fuzz tools to unique locked sources."""
+    lock = tomllib.loads((root / 'Cargo.lock').read_text())['package']
+    by_name = {}
+    registry_by_name = {}
+    for package in lock:
+        by_name.setdefault(package['name'], []).append(package)
+        if package.get('source', '').startswith('registry+'):
+            registry_by_name.setdefault(package['name'], []).append(package)
+
+    workspace = tomllib.loads((root / 'Cargo.toml').read_text())['workspace']
+    excluded = {root / path / 'Cargo.toml' for path in workspace.get('exclude', [])
+                if Path(path).name == 'fuzz'}
+    found = set((root / 'packages').rglob('fuzz/Cargo.toml'))
+    if found != excluded:
+        raise StructuralError('detached fuzz manifest inventory differs')
+
+    classified = set()
+    for name, version in test_packages:
+        matches = [package for package in registry_by_name.get(name, [])
+                   if package['version'] == version]
+        if len(matches) != 1:
+            raise StructuralError('classified registry package missing or ambiguous: ' + name)
+        classified.add((name, version, matches[0]['source']))
+    for manifest in sorted(excluded):
+        declared = tomllib.loads(manifest.read_text())
+        if declared.get('package', {}).get('metadata', {}).get('cargo-fuzz') is not True or 'workspace' not in declared:
+            raise StructuralError('unrecognized detached fuzz manifest: ' + str(manifest))
+        dependencies = [declared.get(kind, {}) for kind in
+                        ('dependencies', 'build-dependencies', 'dev-dependencies')]
+        dependencies.extend(table.get(kind, {})
+                            for table in declared.get('target', {}).values()
+                            for kind in ('dependencies', 'build-dependencies', 'dev-dependencies'))
+        for table in dependencies:
+            for alias, specification in table.items():
+                if isinstance(specification, dict) and 'path' in specification:
+                    path = (manifest.parent / specification['path']).resolve()
+                    if not path.is_relative_to((root / 'packages').resolve()) or not (path / 'Cargo.toml').is_file():
+                        raise StructuralError('fuzz path dependency is not first-party: ' + alias)
+                    continue
+                name = specification.get('package', alias) if isinstance(specification, dict) else alias
+                matches = by_name.get(name, [])
+                if len(matches) > 1:
+                    raise StructuralError('ambiguous locked fuzz package: ' + name)
+                if matches:
+                    if not matches[0].get('source'):
+                        raise StructuralError('fuzz package has no external source: ' + name)
+                    classified.add((name, matches[0]['version'], matches[0]['source']))
+
+    result = {}
+    for name, version, source in sorted(classified):
+        rows = [package for package in metadata['packages']
+                if package['name'] == name and package['version'] == version]
+        if len(rows) != 1 or rows[0].get('source') != source:
+            raise StructuralError('classified registry source unmatched: ' + name)
+        result[(name, version, source)] = 'development-only'
+    return result
+
+
 def validate(metadata, feature_classes=FEATURE_CLASSES, package_classes=PACKAGE_CLASSES,
              external_feature_classes=EXTERNAL_SUPPORT_FEATURES,
              external_package_classes=EXTERNAL_SUPPORT_CLASSES):
@@ -123,7 +186,8 @@ def validate(metadata, feature_classes=FEATURE_CLASSES, package_classes=PACKAGE_
 def check_selection(owner, defaults, requested, tree, *, package_sources,
                     feature_classes=FEATURE_CLASSES, package_classes=PACKAGE_CLASSES,
                     external_feature_classes=EXTERNAL_SUPPORT_FEATURES,
-                    external_package_classes=EXTERNAL_SUPPORT_CLASSES):
+                    external_package_classes=EXTERNAL_SUPPORT_CLASSES,
+                    registry_classes=None):
     """Check one resolved normal/build closure against its root's role."""
     if selection_role(owner, requested, feature_classes, package_classes,
                       defaults=defaults) == 'development-only':
@@ -135,7 +199,7 @@ def check_selection(owner, defaults, requested, tree, *, package_sources,
         match = TREE_PACKAGE.fullmatch(line)
         if match is None:
             raise StructuralError('unreadable resolved selection: '+line)
-        name, _, first_location, second_location, enabled = match.groups()
+        name, version, first_location, second_location, enabled = match.groups()
         location = second_location or first_location
         if index == 0 and (name != owner or not source_matches(
                 location, package_sources.get(owner, ''))):
@@ -143,6 +207,10 @@ def check_selection(owner, defaults, requested, tree, *, package_sources,
         if (name in external_feature_classes and
                 not source_matches(location, package_sources.get(name, ''))):
             raise StructuralError(f'{owner}: pinned support source unmatched: {name}')
+        if registry_classes and name in {key[0] for key in registry_classes}:
+            if (name, version, location) not in registry_classes:
+                raise StructuralError(f'{owner}: classified registry source unmatched: {name}')
+            raise StructuralError(f'{owner}: development-only package reached: {name}')
         if not source_matches(location, package_sources.get(name, '')):
             continue
         if (package_classes.get(name) == 'development-only' or
@@ -155,7 +223,8 @@ def check_selection(owner, defaults, requested, tree, *, package_sources,
 
 
 def check_resolved_selections(metadata, root=Path('.'), *, tree_reader=None,
-                              feature_classes=FEATURE_CLASSES, package_classes=PACKAGE_CLASSES):
+                              feature_classes=FEATURE_CLASSES, package_classes=PACKAGE_CLASSES,
+                              registry_classes=None):
     """Check the maximal production closure; enumerate a root only on refusal."""
     from wallet_boundary import selected_tree, workspace_selections
     if tree_reader is None:
@@ -166,6 +235,8 @@ def check_resolved_selections(metadata, root=Path('.'), *, tree_reader=None,
     sources.update({package['name']: package['source']
                     for package in metadata['packages']
                     if package['name'] in EXTERNAL_SUPPORT_FEATURES})
+    if registry_classes is None:
+        registry_classes = registry_development_packages(root, metadata)
     checked = 0
     for owner in sorted(first_party):
         if package_classes[owner] == 'development-only':
@@ -180,7 +251,8 @@ def check_resolved_selections(metadata, root=Path('.'), *, tree_reader=None,
         tree = tree_reader(root, owner, defaults, requested, 'all', feature_edges=True)
         try:
             check_selection(owner, defaults, requested, tree, package_sources=sources,
-                            feature_classes=feature_classes, package_classes=package_classes)
+                            feature_classes=feature_classes, package_classes=package_classes,
+                            registry_classes=registry_classes)
         except StructuralError as refusal:
             if 'development-only' not in str(refusal):
                 raise
@@ -196,7 +268,8 @@ def check_resolved_selections(metadata, root=Path('.'), *, tree_reader=None,
                 try:
                     check_selection(owner, enabled, options, candidate,
                                     package_sources=sources, feature_classes=feature_classes,
-                                    package_classes=package_classes)
+                                    package_classes=package_classes,
+                                    registry_classes=registry_classes)
                 except StructuralError as specific:
                     raise StructuralError(
                         f'{owner}: minimal refusing selection defaults={enabled} '

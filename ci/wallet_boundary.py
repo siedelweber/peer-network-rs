@@ -1,12 +1,9 @@
 """Cargo-identity and source confinement for the public Elements codec."""
 from pathlib import Path
 import re
-import json
 import subprocess
-import tomllib
 import itertools
-from discipline import item_end, vendor_packages
-from wallet_crypto import check_vendor_contents
+from discipline import item_end
 from dependency_identity import metadata, spellings
 from source_sites import rust_mask
 
@@ -70,80 +67,6 @@ def public_struct_types(body):
     return ' '.join(exposed)
 
 
-def check_build_scripts(rows, packages):
-    for row in rows:
-        matches = [p for p in packages if (p['name'], p['version']) == (row['name'], row['version'])]
-        if len(matches) != 1:
-            raise ValueError('wallet build-script package missing: '+row['name'])
-        package = matches[0]
-        targets = [Path(t['src_path']).relative_to(Path(package['manifest_path']).parent).as_posix()
-                   for t in package['targets'] if 'custom-build' in t['kind']]
-        if targets != ([] if row['build'] == 'none' else [row['build']]):
-            raise ValueError('wallet build-script field differs: '+row['name'])
-
-
-def production_allowance(carrier, owner, defaults, features):
-    """Read the reviewed normal/build allowance for one exact Cargo selection."""
-    key = (owner, defaults, tuple(features))
-    matches = [row for row in carrier['selections']
-               if (row['package'], row['default_features'], tuple(row['features'])) == key]
-    if len(matches) != 1:
-        raise ValueError('production selection missing or duplicated: '+repr(key))
-    reference = matches[0]['list']
-    if reference not in carrier['lists']:
-        raise ValueError('production selection has foreign list: '+repr(reference))
-    return carrier['lists'][reference]
-
-
-def validate_production_selections(carrier, expected):
-    """Refuse a missing, duplicate or foreign mapping before checking any tree."""
-    if carrier.get('schema') != 2 or not isinstance(carrier.get('lists'), dict) or not isinstance(carrier.get('selections'), list):
-        raise ValueError('production selection carrier has wrong shape')
-    actual = []
-    references = set()
-    for row in carrier['selections']:
-        if set(row) != {'package', 'default_features', 'features', 'list'} or type(row['default_features']) is not bool or not isinstance(row['features'], list) or row['features'] != sorted(set(row['features'])):
-            raise ValueError('production selection has wrong shape')
-        actual.append((row['package'], row['default_features'], tuple(row['features'])))
-        references.add(row['list'])
-    if len(actual) != len(set(actual)):
-        raise ValueError('production selection duplicated')
-    if set(actual) != set(expected):
-        raise ValueError('production selection missing or foreign: '+repr(sorted(set(expected) ^ set(actual))))
-    if references != set(carrier['lists']):
-        raise ValueError('production selection has foreign or unused list')
-    for reference, rows in carrier['lists'].items():
-        if not isinstance(reference, str) or not isinstance(rows, list) or rows != sorted(set(rows)) or any(not re.fullmatch(r'\S+ \S+', row) for row in rows):
-            raise ValueError('production allowance has wrong shape: '+repr(reference))
-
-
-def check_production_tree(owner, defaults, features, tree, carrier, host_wallet=False):
-    actual = set(re.findall(r'^([^\s]+) v([^\s]+)', tree, re.M))
-    names = {name for name, _ in actual}
-    unknown = {name+' '+version for name, version in actual} - set(production_allowance(carrier, owner, defaults, features))
-    if unknown or (owner == 'pn-host' and not host_wallet and 'pn-wallet' in names):
-        raise ValueError('development dependency reached production graph: '+owner+' '+repr(sorted(unknown)))
-
-
-def check_reviewed_archives(root, lock, rows):
-    """Registry checksums or fully content-bound path patches satisfy each reviewed row."""
-    declared = {(row['name'], row['version']): row for row in vendor_packages(root) if row['mode'] == 'patch'}
-    locked = {(p['name'], p['version']): p for p in lock}
-    reviewed = {(row['name'], row['version']): row['checksum'] for row in rows}
-    if len(reviewed) != len(rows):
-        raise ValueError('wallet archive review is duplicated')
-    for key, checksum in reviewed.items():
-        package = locked.get(key)
-        if package is None:
-            raise ValueError('wallet reviewed package missing from lock')
-        if package.get('checksum') == checksum:
-            continue
-        if not package.get('source') and not package.get('checksum') and key in declared:
-            check_vendor_contents(root, declared[key], reviewed)
-        else:
-            raise ValueError('wallet dependency checksum differs from reviewed pin')
-
-
 def workspace_selections(data, *, first_party_only=False):
     """Yield the defaults and feature combinations of each workspace member."""
     for package in data['packages']:
@@ -170,58 +93,6 @@ def selected_tree(root, owner, defaults, features, target, *, feature_edges=Fals
         '--format', '{p} features={f}' if feature_edges else '{p}',
         '--target', target,
     ], cwd=root, text=True)
-
-
-def check_features(root=Path('.')):
-    profile = tomllib.loads((root/'docs/inputs/devnet-profile.toml').read_text())['rows'][0]
-    output = subprocess.check_output(['cargo', 'metadata', '--offline', '--locked', '--format-version', '1',
-                                      '--filter-platform', profile['wallet_evaluation_target']], cwd=root, text=True)
-    data = json.loads(output)
-    packages = {p['id']: p for p in data['packages']}
-    nodes = {n['id']: n for n in data['resolve']['nodes']}
-    evaluated = next(row for row in profile['wallet_candidates'] if row['name'] == 'elements')
-    # The evaluation includes resolved optional packages. Check the actual normal
-    # build subtree: metadata's workspace graph also joins unrelated test features.
-    tree = subprocess.check_output(['cargo', 'tree', '--offline', '--locked', '-p',
-        'pn-wallet', '--no-default-features', '--edges', 'normal,build', '--prefix',
-        'depth', '--format', '{p}', '--no-dedupe', '--target',
-        profile['wallet_evaluation_target']], cwd=root, text=True)
-    resolved = set()
-    inside = False
-    for line in tree.splitlines():
-        match = re.match(r'(\d+)(\S+) v(\S+)', line)
-        if not match:
-            continue
-        depth, name, version = match.groups()
-        if int(depth) == 1:
-            inside = name == 'elements'
-        if inside:
-            resolved.add(name+' '+version)
-    if 'elements 0.27.0' not in resolved or not resolved <= set(evaluated['packages']):
-        raise ValueError('wallet decoder build exceeds evaluated packages: '+repr(sorted(resolved - set(evaluated['packages']))))
-    lock = tomllib.loads((root/'Cargo.lock').read_text())['package']
-    check_reviewed_archives(root, lock, tomllib.loads((root/'docs/inputs/wallet-dependencies.toml').read_text())['rows'])
-    check_build_scripts(tomllib.loads((root/'docs/inputs/wallet-dependencies.toml').read_text())['rows'], packages.values())
-    for row in profile['wallet_unified_features']:
-        matches = [p for p in packages.values() if (p['name'], p['version']) == (row['name'], row['version'])]
-        if len(matches) != 1 or sorted(nodes[matches[0]['id']]['features']) != sorted(row['features']):
-            raise ValueError('wallet unified binding features differ: '+row['name'])
-    def distinct_pairs(pairs):
-        result = {}
-        for key, value in pairs:
-            if key in result:
-                raise ValueError('production selection JSON key duplicated: '+key)
-            result[key] = value
-        return result
-    allowed = json.loads((root/'ci/wallet-production-packages.json').read_text(), object_pairs_hook=distinct_pairs)
-    expected = list(workspace_selections(data))
-    validate_production_selections(allowed, expected)
-    for owner, defaults, combination in workspace_selections(data):
-        tree = selected_tree(root, owner, defaults, combination,
-                             profile['wallet_evaluation_target'])
-        check_production_tree(owner, defaults, combination, tree, allowed,
-                              host_wallet='development-network' in combination)
-    return True
 
 
 def check_fixture_inclusion(path, source, root):
