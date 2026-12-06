@@ -28,7 +28,7 @@ def value(v):
 
 
 def vectors(root):
-    source = (root / 'packages/interchange/schema/control.graphql').read_bytes().decode('utf-8')
+    source = (root / 'packages/node/schema/control.graphql').read_bytes().decode('utf-8')
     role = 'org.peer-network.test.api-control-schema'
     rows = []
 
@@ -75,7 +75,7 @@ def encoded(root):
 if __name__ == '__main__':
     import sys
     root = Path(sys.argv[1])
-    target = root / 'packages/interchange/tests/corpus/control-schema.json'
+    target = root / 'packages/node/tests/corpus/control-schema.json'
     if sys.argv[2] == 'write':
         target.write_bytes(encoded(root))
     elif target.read_bytes() != encoded(root):

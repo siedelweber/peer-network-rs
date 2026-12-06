@@ -271,7 +271,7 @@ impl ExecutionContext {
     #[cfg(test)]
     fn unserved(limits: Limits, start: StartInputs) -> Result<Self, EntryError> {
         if !limits.positive()
-            || limits.schema_source < include_str!("../../interchange/schema/control.graphql").len()
+            || limits.schema_source < include_str!("../schema/control.graphql").len()
             || limits.register_source < include_str!("../schema/control-register-draft.toml").len()
         {
             return Err(EntryError::Configuration);
@@ -1742,7 +1742,7 @@ pub(crate) mod tests {
     fn served_scaffold_query_refuses() {
         use async_graphql_parser::types::{TypeKind, TypeSystemDefinition};
 
-        let source = include_str!("../../interchange/schema/control.graphql");
+        let source = include_str!("../schema/control.graphql");
         let parsed = async_graphql_parser::parse_schema(source).expect("committed SDL parses");
         let scaffold = parsed.definitions.into_iter().any(|definition| match definition {
             TypeSystemDefinition::Type(definition) if definition.node.name.node == "ControlQuery" => {

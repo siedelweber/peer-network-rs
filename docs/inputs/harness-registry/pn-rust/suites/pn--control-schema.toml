@@ -1,0 +1,9 @@
+kind = "suite"
+name = "pn::control_schema"
+status = "active"
+runner = "nextest"
+level = "integration"
+implementation = "pn-rust"
+tier = "fast"
+budget = "pure-suite"
+cases = ["pn::control_schema::source_record_agreement", "pn::control_schema::artifact_fixed_point", "pn::control_schema::envelope_refusals", "pn::control_schema::source_retention"]

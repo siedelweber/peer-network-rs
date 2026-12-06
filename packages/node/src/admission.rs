@@ -12,13 +12,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use toml::Value;
 
 #[cfg(any(test, debug_assertions))]
-const ARTIFACT: &[u8] = include_bytes!("../../interchange/schema/control.cbor");
+const ARTIFACT: &[u8] = include_bytes!("../schema/control.cbor");
 #[cfg(any(test, debug_assertions))]
-const SOURCE: &str = include_str!("../../interchange/schema/control.graphql");
+const SOURCE: &str = include_str!("../schema/control.graphql");
 #[cfg(any(test, debug_assertions))]
 const REGISTER_SOURCE: &str = include_str!("../schema/control-register.toml");
 #[cfg(any(test, debug_assertions))]
-const REGISTER_ARTIFACT: &[u8] = include_bytes!("../../interchange/schema/control-register.cbor");
+const REGISTER_ARTIFACT: &[u8] = include_bytes!("../schema/control-register.cbor");
 #[cfg(test)]
 const DRAFT: &str = include_str!("../schema/control-register-draft.toml");
 
@@ -472,13 +472,13 @@ fn compiled_agreement(
     register_coordinate: &str,
     sources: AgreementSources<'_>,
 ) -> bool {
-    let Ok(schema) = pn_interchange::control_schema::decode(sources.schema_artifact) else {
+    let Ok(schema) = crate::control_schema::decode(sources.schema_artifact) else {
         return false;
     };
-    let Ok(source) = pn_interchange::control_register::decode(sources.register_artifact) else {
+    let Ok(source) = crate::control_register::decode(sources.register_artifact) else {
         return false;
     };
-    let Ok(reencoded) = pn_interchange::control_register::encode(&source) else {
+    let Ok(reencoded) = crate::control_register::encode(&source) else {
         return false;
     };
     let Ok(admitted) = capacities(&source) else {
@@ -552,7 +552,7 @@ pub(super) fn embedded_edition() -> String {
 
 #[cfg(test)]
 fn embedding(bytes: &[u8], draft: &str) -> Result<bool, Refusal> {
-    let source = pn_interchange::control_schema::decode(bytes).map_err(|_| Refusal::Envelope)?;
+    let source = crate::control_schema::decode(bytes).map_err(|_| Refusal::Envelope)?;
     if bytes != ARTIFACT || draft.as_bytes() != DRAFT.as_bytes() {
         return Err(Refusal::Embedding);
     }
@@ -736,7 +736,7 @@ fn pending_refusal() {
 #[test]
 fn embedding_owned() {
     assert_eq!(
-        pn_interchange::control_schema::encode(SOURCE).expect("source encode"),
+        crate::control_schema::encode(SOURCE).expect("source encode"),
         ARTIFACT,
         "embedded source bytes"
     );
@@ -764,7 +764,7 @@ fn embedding_owned() {
         .expect("version tuple");
     alternate[offset + 3] = 1;
     assert!(
-        pn_interchange::control_schema::decode(&alternate).is_ok(),
+        crate::control_schema::decode(&alternate).is_ok(),
         "alternate patch reaches embedding check"
     );
     assert_eq!(
@@ -875,11 +875,11 @@ fn register_generation_requires_complete_source() {
     assert!(capacities(&synthetic).is_err(), "positive statuses alone cannot agree");
     assert!(embedded_limits().is_ok(), "only the completed embedded source selects limits");
     assert_eq!(
-        pn_interchange::control_register::decode(REGISTER_ARTIFACT).expect("closed theory"),
+        crate::control_register::decode(REGISTER_ARTIFACT).expect("closed theory"),
         REGISTER_SOURCE
     );
     assert_eq!(
-        pn_interchange::control_register::encode(REGISTER_SOURCE).expect("canonical carriage"),
+        crate::control_register::encode(REGISTER_SOURCE).expect("canonical carriage"),
         REGISTER_ARTIFACT
     );
     assert_ne!(synthetic.as_bytes(), REGISTER_SOURCE.as_bytes());
@@ -947,7 +947,7 @@ fn changed_weight_reaches_first_use() {
             "resolver_work = { status = \"admitted\", value = 2",
             1,
         );
-    let artifact = pn_interchange::control_register::encode(&source).unwrap();
+    let artifact = crate::control_register::encode(&source).unwrap();
     let sources = AgreementSources {
         register_source: &source,
         register_artifact: &artifact,

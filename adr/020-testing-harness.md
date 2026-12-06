@@ -174,7 +174,6 @@
 | pn-interchange-doctests | active | doctest | pn-interchange-rust | fast | 174 |
 | pn-interchange::benchmark_correctness | active | integration | pn-interchange-rust | fast | 3 |
 | pn-interchange::companion | active | integration | pn-interchange-rust | fast | 11 |
-| pn-interchange::control_schema | active | integration | pn-interchange-rust | fast | 4 |
 | pn-interchange::deterministic_encoding | active | integration | pn-interchange-rust | fast | 14 |
 | pn-interchange::documents | active | integration | pn-interchange-rust | fast | 11 |
 | pn-interchange::inclusion | active | integration | pn-interchange-rust | fast | 27 |
@@ -214,6 +213,7 @@
 | pn-wallet::layout | active | integration | pn-wallet-rust | fast | 5 |
 | pn-wallet::rpc | active | integration | pn-wallet-elements | service | 11 |
 | pn-wallet::wire | active | integration | pn-wallet-rust | extended | 1 |
+| pn::control_schema | active | integration | pn-rust | fast | 4 |
 | pn::unit | active | unit | pn-rust | fast | 53 |
 | records-records | active | integration | pn-records-rust | fast | 20 |
 | records-verification | active | integration | pn-records-rust | fast | 20 |

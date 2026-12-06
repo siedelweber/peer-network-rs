@@ -7,10 +7,6 @@ license.workspace = true
 [lints]
 workspace = true
 
-[[example]]
-name = "control_register"
-test = true
-
 [[bench]]
 name = "workload-transport"
 harness = false
@@ -24,17 +20,14 @@ thiserror = { workspace = true }
 
 [dev-dependencies]
 pn-cbor-serde = { workspace = true, features = ["value", "test-support"] }
-cli-common = { workspace = true, features = ["observation-test-hook"] }
 pn-testkit.workspace = true
 criterion.workspace = true
 # Property obligations of the design's metatheorem table: shrinking and
 # prop_recursive over the recursive Value model (adr/010-interchange-design.md, dependency
 # justifications).
 proptest.workspace = true
-# Test, bench and example JSON: independent vectors, evidence records and receipts; the document bridge carries no JSON codec.
+# Test and bench JSON: independent vectors, evidence records and receipts; the document bridge carries no JSON codec.
 serde_json = { workspace = true }
-# The control-register publisher reads the authored TOML when generating its checked Rust projection.
-toml.workspace = true
 
 [[bench]]
 name = "foundation"

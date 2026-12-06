@@ -21,8 +21,8 @@ def operation_source(registry):
 def check_consumer_catalogues(root):
     """Keep retained Rust routes on this repository's generated vocabulary."""
     empty_examples = {
-        Path('packages/interchange/examples/control_schema.rs'),
-        Path('packages/interchange/examples/control_register.rs'),
+        Path('packages/node/examples/control_schema.rs'),
+        Path('packages/node/examples/control_register.rs'),
     }
     for path in (root/'packages').rglob('*.rs'):
         source = path.read_text()
@@ -39,9 +39,9 @@ def check_consumer_catalogues(root):
                 and not shared_source):
             raise StructuralError('consumer catalogue has no generated source: '+str(relative))
         if 'OperationCatalogue::new(&[])' in source and relative not in empty_examples:
-            raise StructuralError('empty catalogue outside declared interchange examples: '+str(relative))
+            raise StructuralError('empty catalogue outside declared node examples: '+str(relative))
     if any('OperationCatalogue::new(&[])' not in (root/path).read_text() for path in empty_examples):
-        raise StructuralError('declared interchange example lacks its empty catalogue')
+        raise StructuralError('declared node example lacks its empty catalogue')
 
 
 def main():

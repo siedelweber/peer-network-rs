@@ -1,9 +1,8 @@
 //! Closed control schema envelope and exact text carriage.
 //! (´[PEERNETWORK-dec:api:schema]´)
 
-use pn_interchange::{
-    Content, ContentKey, Document, Envelope, NamespaceLabel, Theory, Value, Version, control_register, control_schema, satisfies,
-};
+use pn::{control_register, control_schema};
+use pn_interchange::{Content, ContentKey, Document, Envelope, NamespaceLabel, Theory, Value, Version, satisfies};
 
 #[path = "../examples/control_schema.rs"]
 mod generator;
@@ -58,7 +57,7 @@ fn artifact_fixed_point() {
         .as_nanos();
     let root = std::env::temp_dir().join(format!("pn-control-schema-{}-{nonce}", std::process::id()));
     std::fs::create_dir(&root).expect("fresh runtime directory");
-    let directory = root.join("packages/interchange/schema");
+    let directory = root.join("packages/node/schema");
     std::fs::create_dir_all(&directory).expect("schema directory");
     std::fs::write(directory.join("control.graphql"), SOURCE).expect("source fixture");
     let artifact = directory.join("control.cbor");
@@ -218,7 +217,7 @@ fn assert_register_refusals() {
         Err(control_register::Refusal::Document(_))
     ));
     let admitted = include_bytes!("../schema/control-register.cbor");
-    let source = include_str!("../../node/schema/control-register.toml");
+    let source = include_str!("../schema/control-register.toml");
     assert_eq!(control_register::decode(admitted).expect("committed register"), source);
     let accepted = Document::from_canonical_bytes(admitted).expect("canonical register");
     assert!(satisfies(&accepted, &register_theory).holds());

@@ -76,8 +76,6 @@
 
 #![warn(missing_docs, missing_debug_implementations)]
 
-pub mod control_register;
-pub mod control_schema;
 mod decode {
     pub use pn_cbor_serde::decode::*;
 }

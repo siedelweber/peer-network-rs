@@ -1,5 +1,5 @@
 // @generated from packages/node/schema/control-register.toml by control_register.
-// Check with: cargo run -p pn-interchange --example control_register --offline --locked --profile gate -- . check
+// Check with: cargo run -p pn --example control_register --offline --locked --profile gate -- . check
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Admitted {
     pub(crate) schema_source: usize,

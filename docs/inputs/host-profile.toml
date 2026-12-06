@@ -446,9 +446,9 @@ theory = "GraphQL SDL text"
 status = "control schema envelope and exact source carriage implemented; executable conformance not implemented"
 allocator = "repository maintainers for the centralized test deployment"
 owner = "API implementer and repository reviewer"
-source = "packages/interchange/schema/control.graphql"
-artifact = "packages/interchange/schema/control.cbor"
-generator = "cargo run --locked --profile gate -p pn-interchange --example control_schema -- . write"
+source = "packages/node/schema/control.graphql"
+artifact = "packages/node/schema/control.cbor"
+generator = "cargo run --locked --profile gate -p pn --example control_schema -- . write"
 
 [[rows]]
 name = "api-control-register"
@@ -461,8 +461,8 @@ status = "control register envelope and exact source carriage implemented; execu
 allocator = "repository maintainers for the centralized test deployment"
 owner = "API implementer and repository reviewer"
 source = "packages/node/schema/control-register.toml"
-artifact = "packages/interchange/schema/control-register.cbor"
-generator = "cargo run --locked --profile gate -p pn-interchange --example control_register -- . write"
+artifact = "packages/node/schema/control-register.cbor"
+generator = "cargo run --locked --profile gate -p pn --example control_register -- . write"
 
 [[rows]]
 name = "api-node-schema"

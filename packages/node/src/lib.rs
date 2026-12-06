@@ -11,6 +11,8 @@ use toml as _;
 use tracing as _;
 
 mod admission;
+pub mod control_register;
+pub mod control_schema;
 mod executor;
 pub mod lifecycle;
 

@@ -1,40 +1,43 @@
-//! Exact source carriage for the admitted control register envelope.
+//! Exact source carriage for the admitted control schema envelope.
 //! (´[PEERNETWORK-dec:api:schema]´)
 
-use crate::{Content, ContentKey, Document, Envelope, EnvelopeError, NamespaceLabel, Value, Version};
+use pn_interchange::{Content, ContentKey, Document, Envelope, EnvelopeError, NamespaceLabel, Value, Version};
 
-/// The admitted control-register role.
-pub const NAMESPACE: &str = "org.peer-network.test.api-control-register";
+/// The admitted control-schema role; the other three artifact roles stay reserved.
+/// (´[PEERNETWORK-dec:api:schema]´)
+pub const NAMESPACE: &str = "org.peer-network.test.api-control-schema";
 
-/// Refusal of canonical document membership or the closed register theory.
+/// Refusal of canonical document membership or the closed control-schema theory.
+/// (´[PEERNETWORK-dec:api:schema]´)
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Refusal {
     /// The complete original bytes are not a canonical document.
-    #[error("control register document: {0}")]
+    #[error("control schema document: {0}")]
     Document(#[from] EnvelopeError),
-    /// Another role cannot supply this register.
-    #[error("expected the control register namespace")]
+    /// Another role cannot supply this schema.
+    #[error("expected the control schema namespace")]
     Role,
     /// Only the assigned major/minor is implemented; patch is unconstrained.
-    #[error("expected control register major one and minor zero")]
+    #[error("expected control schema major one and minor zero")]
     Edition,
     /// Exactly key two with text is required.
     #[error("expected exactly one text content field at key two")]
     Content,
 }
 
-/// Encode the initial control-register envelope without changing its source.
+/// Encode the initial control-schema envelope without interpreting or changing its source.
+/// (´[PEERNETWORK-dec:api:schema]´)
 ///
 /// # Errors
-/// Returns an envelope refusal if the assigned label or content key is invalid.
+/// Returns an envelope refusal if the fixed admitted label or content key is invalid.
 #[tracing::instrument(
     name = "rule:observe:spans",
     fields(
-        execution_owner = "INTERCHANGE",
+        execution_owner = "NODE",
         claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
-        source_item = "control_register::encode"
+        source_item = "control_schema::encode"
     ),
     ret
 )]
@@ -45,17 +48,20 @@ pub fn encode(source: &str) -> Result<Vec<u8>, EnvelopeError> {
     Ok(Document::new(Envelope::new(label, Version::new(1, 0, 0)), content).to_canonical_bytes())
 }
 
-/// Validate the canonical envelope and return its source unchanged.
+/// Validate the complete canonical envelope and return its source unchanged.
+/// (´[PEERNETWORK-dec:api:schema]´)
+/// This establishes text carriage only, not SDL validity or a served edition.
 ///
 /// # Errors
-/// Refuses malformed bytes, another role or edition, missing/extra fields, and non-text content.
+/// Refuses malformed original bytes, another role or edition, missing/extra fields,
+/// and non-text content. It never repairs input or accepts only an envelope prefix.
 #[tracing::instrument(
     name = "rule:observe:spans",
     fields(
-        execution_owner = "INTERCHANGE",
+        execution_owner = "NODE",
         claim_owner = "PEERNETWORK",
         claim_label = "rule:observe:spans",
-        source_item = "control_register::decode"
+        source_item = "control_schema::decode"
     ),
     ret
 )]

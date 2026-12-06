@@ -54,9 +54,7 @@ fn projection(source: &str, bytes: &[u8], schema_bytes: &[u8]) -> Result<Vec<u8>
         .and_then(toml::Value::as_table)
         .ok_or("missing operation")?;
     let mut output = String::from("// @generated from packages/node/schema/control-register.toml by control_register.\n");
-    output.push_str(
-        "// Check with: cargo run -p pn-interchange --example control_register --offline --locked --profile gate -- . check\n",
-    );
+    output.push_str("// Check with: cargo run -p pn --example control_register --offline --locked --profile gate -- . check\n");
     output.push_str("#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n");
     output.push_str("pub(crate) struct Admitted {\n");
     for (name, unit) in CAPACITIES {
@@ -116,7 +114,7 @@ fn projection(source: &str, bytes: &[u8], schema_bytes: &[u8]) -> Result<Vec<u8>
     let schema_coordinate = coordinate(schema_bytes)?;
     let register_coordinate = coordinate(bytes)?;
     if schema_coordinate != format!("{schema}@{version}")
-        || register_coordinate != format!("{}@{version}", pn_interchange::control_register::NAMESPACE)
+        || register_coordinate != format!("{}@{version}", pn::control_register::NAMESPACE)
     {
         return Err("artifact coordinate differs from source".into());
     }
@@ -154,9 +152,9 @@ pub(crate) fn run(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<
         return Err("expected workspace root and write or check".into());
     }
     let source = std::fs::read_to_string(root.join("packages/node/schema/control-register.toml"))?;
-    let bytes = pn_interchange::control_register::encode(&source)?;
-    let path = root.join("packages/interchange/schema/control-register.cbor");
-    let schema_bytes = std::fs::read(root.join("packages/interchange/schema/control.cbor"))?;
+    let bytes = pn::control_register::encode(&source)?;
+    let path = root.join("packages/node/schema/control-register.cbor");
+    let schema_bytes = std::fs::read(root.join("packages/node/schema/control.cbor"))?;
     let rust = projection(&source, &bytes, &schema_bytes)?;
     let rust_path = root.join("packages/node/src/admission/generated_control.rs");
     if mode == "write" {
@@ -197,7 +195,7 @@ mod tests {
     #[test]
     fn projection_rejects_pending_and_non_positive_rows() {
         assert!(super::run(Vec::<std::ffi::OsString>::new().into_iter()).is_err());
-        let source = include_str!("../../node/schema/control-register.toml");
+        let source = include_str!("../schema/control-register.toml");
         let bytes = include_bytes!("../schema/control-register.cbor");
         let schema = include_bytes!("../schema/control.cbor");
         assert!(projection(source, bytes, schema).is_ok());

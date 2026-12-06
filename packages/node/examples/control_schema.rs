@@ -15,9 +15,9 @@ pub(crate) fn run(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<
     if args.next().is_some() || (mode != "write" && mode != "check") {
         return Err("expected workspace root and write or check".into());
     }
-    let source = std::fs::read_to_string(root.join("packages/interchange/schema/control.graphql"))?;
-    let bytes = pn_interchange::control_schema::encode(&source)?;
-    let path = root.join("packages/interchange/schema/control.cbor");
+    let source = std::fs::read_to_string(root.join("packages/node/schema/control.graphql"))?;
+    let bytes = pn::control_schema::encode(&source)?;
+    let path = root.join("packages/node/schema/control.cbor");
     if mode == "write" {
         cli_common::publish_batch(&[cli_common::PublicationAsset {
             role: "control schema",
