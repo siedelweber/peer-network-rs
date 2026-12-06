@@ -45816,6 +45816,118 @@
     },
     {
       "source": "path",
+      "identity": "pn-oracle-consumer@0.1.0",
+      "path": "packages/oracle-consumer",
+      "review": {
+        "source_identity": {
+          "name": "pn-oracle-consumer",
+          "version": "0.1.0",
+          "origin": "path",
+          "package_path": "packages/oracle-consumer"
+        },
+        "declarations": [
+          {
+            "path": "Cargo.toml",
+            "member": "license",
+            "license": "AGPL-3.0-only",
+            "license_file": null
+          }
+        ],
+        "selected_evidence": [
+          {
+            "kind": "notice-file",
+            "path": "LICENSE-CODE",
+            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          }
+        ],
+        "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
+        "absence": false,
+        "scope": "first-party-notice",
+        "declaration_projection": {
+          "manifest": "packages/oracle-consumer/Cargo.toml",
+          "name": "pn-oracle-consumer",
+          "version": "0.1.0",
+          "member": "license",
+          "raw": {
+            "workspace": true
+          },
+          "workspace_member": "workspace.package.license",
+          "workspace_value": "AGPL-3.0-only",
+          "resolved": "AGPL-3.0-only",
+          "license_file": null,
+          "license_files": [],
+          "notice_paths": []
+        },
+        "declaration_projection_sha256": "29608ac3c68120f01ac3f867cddfa2c2e5ebd37cecfd7f59b07d8c314105474f",
+        "required_owners": []
+      },
+      "evidence": [
+        {
+          "kind": "notice-file",
+          "path": "LICENSE-CODE",
+          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+        }
+      ],
+      "owners": []
+    },
+    {
+      "source": "path",
+      "identity": "pn-oracle-mock@0.1.0",
+      "path": "packages/oracle-mock",
+      "review": {
+        "source_identity": {
+          "name": "pn-oracle-mock",
+          "version": "0.1.0",
+          "origin": "path",
+          "package_path": "packages/oracle-mock"
+        },
+        "declarations": [
+          {
+            "path": "Cargo.toml",
+            "member": "license",
+            "license": "AGPL-3.0-only",
+            "license_file": null
+          }
+        ],
+        "selected_evidence": [
+          {
+            "kind": "notice-file",
+            "path": "LICENSE-CODE",
+            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          }
+        ],
+        "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
+        "absence": false,
+        "scope": "first-party-notice",
+        "declaration_projection": {
+          "manifest": "packages/oracle-mock/Cargo.toml",
+          "name": "pn-oracle-mock",
+          "version": "0.1.0",
+          "member": "license",
+          "raw": {
+            "workspace": true
+          },
+          "workspace_member": "workspace.package.license",
+          "workspace_value": "AGPL-3.0-only",
+          "resolved": "AGPL-3.0-only",
+          "license_file": null,
+          "license_files": [],
+          "notice_paths": []
+        },
+        "declaration_projection_sha256": "7e6e157560e06b8d926b60a2586d5eb941928c53d925e62d2a3abf4578b88355",
+        "required_owners": []
+      },
+      "evidence": [
+        {
+          "kind": "notice-file",
+          "path": "LICENSE-CODE",
+          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+        }
+      ],
+      "owners": []
+    },
+    {
+      "source": "path",
       "identity": "pn-records@0.1.0",
       "path": "packages/records",
       "review": {
