@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Preserve Cargo's registry lint treatment for declared excluded vendor sources."""
+import errno
 import fnmatch
 import os
 from pathlib import Path
@@ -46,8 +47,18 @@ def main():
     compiler, *arguments = sys.argv[1:]
     if capped(Path(__file__).resolve().parent.parent, arguments, os.environ, Path.cwd()):
         arguments += ['--cap-lints', 'allow']
-    os.execv(compiler, [compiler, *arguments])
+    try:
+        if os.path.dirname(compiler):
+            os.execv(compiler, [compiler, *arguments])
+        else:
+            os.execvp(compiler, [compiler, *arguments])
+    except OSError as error:
+        if error.errno in (errno.ENOENT, errno.ENOTDIR):
+            print(f'vendor-rustc: compiler not found: {compiler}', file=sys.stderr)
+            return 127
+        print(f'vendor-rustc: compiler not executable: {compiler}: {error.strerror}', file=sys.stderr)
+        return 126
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
