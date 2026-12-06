@@ -7,9 +7,7 @@ duration excess and missing measurements always exit 0. No execution is retried.
 """
 
 import argparse
-import ast
 import datetime
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -161,186 +159,6 @@ def calibration_defaults(declared, registry):
             raise StructuralError(name+': calibrated allowance fits default '+default+' for '+case)
 
 
-def identity_functions(text, path):
-    """Collect exact functions and conservative same-file reference edges."""
-    functions = {}
-    if path.endswith('.py'):
-        tree = ast.parse(text)
-        parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
-        nodes = [node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
-        def scope(node):
-            names = []
-            while node in parents:
-                node = parents[node]
-                if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-                    names.append(node.name)
-            return tuple(reversed(names))
-        keys = {node: scope(node)+(node.name,) for node in nodes}
-        known = set(keys.values())
-        if len(known) != len(keys):
-            raise StructuralError('ambiguous Python identity source: '+path)
-        assignments = {}
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)): continue
-            ancestor = parents.get(node)
-            while ancestor is not None and not isinstance(ancestor, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                ancestor = parents.get(ancestor)
-            if ancestor is not None: continue
-            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-            for target in targets:
-                for name in ast.walk(target):
-                    if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Store):
-                        assignments.setdefault(scope(node)+(name.id,), []).append(node)
-        known.update(assignments)
-        lines = text.splitlines(keepends=True)
-        entries = {key: [node] for node, key in keys.items()}
-        for key, members in assignments.items():
-            entries.setdefault(key, []).extend(members)
-        for key, members in entries.items():
-            bodies, refs = [], set()
-            for node in sorted(members, key=lambda value: value.lineno):
-                decorators = getattr(node, 'decorator_list', [])
-                first = min([node.lineno]+[decorator.lineno for decorator in decorators])
-                bodies.append(''.join(lines[first-1:node.end_lineno]))
-                receiver = node
-                while receiver in parents and not isinstance(receiver, ast.ClassDef):
-                    receiver = parents[receiver]
-                receiver_scope = scope(receiver)+(receiver.name,) if isinstance(receiver, ast.ClassDef) else ()
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    hooks = ('setUp', 'tearDown', 'setUpClass', 'tearDownClass', 'asyncSetUp', 'asyncTearDown', '__init__')
-                    refs.update(receiver_scope+(hook,) for hook in hooks if receiver_scope and receiver_scope+(hook,) in known)
-                    refs.update((hook,) for hook in ('setUpModule', 'tearDownModule') if (hook,) in known)
-                for use in ast.walk(node):
-                    if isinstance(use, ast.Name) and isinstance(use.ctx, ast.Load):
-                        for size in range(len(key), -1, -1):
-                            target = key[:size]+(use.id,)
-                            if target in known:
-                                refs.add(target)
-                                break
-                    elif isinstance(use, ast.Attribute) and isinstance(use.value, ast.Name):
-                        if use.value.id in {'self', 'cls'}:
-                            target = receiver_scope+(use.attr,)
-                            if target in known: refs.add(target)
-                        elif (use.value.id, use.attr) in known:
-                            refs.add((use.value.id, use.attr))
-            functions[key] = (''.join(bodies), refs)
-    else:
-        from source_sites import rust_mask
-        masked = rust_mask(text)
-        pairs = {}
-        stack = []
-        for match in re.finditer(r'[{}\[\]]', masked):
-            char = match[0]
-            if char in '{[': stack.append((char, match.start()))
-            elif not stack or stack[-1][0] != {'}':'{', ']':'['}[char]:
-                raise StructuralError('unbalanced Rust identity source: '+path)
-            else:
-                _, start = stack.pop()
-                pairs[start] = match.start()
-        if stack: raise StructuralError('unclosed Rust identity source: '+path)
-        definitions = []
-        for match in re.finditer(r'\bfn\s+(\w+)\s*(?:<|\()', masked):
-            depth = 0
-            opening = None
-            for position in range(match.start(), len(masked)):
-                char = masked[position]
-                if char in '([': depth += 1
-                elif char in ')]': depth -= 1
-                elif depth == 0 and char in '{;':
-                    if char == '{': opening = position
-                    break
-            if opening is None: continue
-            end = pairs[opening]+1
-            start = match.start()
-            # Include declaration modifiers and every attached outer attribute.
-            prefix = re.search(r'(?:(?:pub(?:\([^)]*\))?|async|const|unsafe|extern)\s+)*$', masked[:start])
-            start = prefix.start()
-            while True:
-                previous = start-1
-                while previous >= 0 and masked[previous].isspace(): previous -= 1
-                if previous < 0 or masked[previous] != ']': break
-                openings = [left for left, right in pairs.items() if right == previous]
-                if not openings or openings[0] == 0 or masked[openings[0]-1] != '#': break
-                start = openings[0]-1
-            definitions.append((match[1], start, end, opening))
-        for match in re.finditer(r'\b(?:const|static)\s+(?:mut\s+)?(\w+)\s*:', masked):
-            depth = 0
-            end = None
-            for position in range(match.end(), len(masked)):
-                char = masked[position]
-                if char in '([{': depth += 1
-                elif char in ')]}': depth -= 1
-                elif depth == 0 and char == ';':
-                    end = position+1
-                    break
-            if end is None: raise StructuralError('unclosed Rust constant: '+path)
-            start = match.start()
-            prefix = re.search(r'(?:pub(?:\([^)]*\))?\s+)?$', masked[:start])
-            start = prefix.start()
-            while True:
-                previous = start-1
-                while previous >= 0 and masked[previous].isspace(): previous -= 1
-                openings = [left for left, right in pairs.items() if right == previous]
-                if not openings or openings[0] == 0 or masked[openings[0]-1] != '#': break
-                start = openings[0]-1
-            definitions.append((match[1], start, end, start))
-        counts = {}
-        for name, start, end, opening in definitions:
-            ordinal = counts.get(name, 0); counts[name] = ordinal+1
-            key = (name, str(ordinal))
-            references = set(re.findall(r'\b[A-Za-z_]\w*\b', masked[start:end]))
-            functions[key] = (text[start:end], references)
-        # Method receivers and function values need not use direct call syntax.
-        # Include every same-file candidate for a referenced name rather than
-        # guessing a receiver type and silently omitting a possible callee.
-        for key, (body, refs) in list(functions.items()):
-            functions[key] = (body, {other for other in functions if other[0] in refs})
-    return functions
-
-
-def case_identity(text, path, function):
-    """Hash same-file callees, own fixtures and referenced values, excluding other files."""
-    functions = identity_functions(text, path)
-    roots = [key for key in functions if (key[-1] if path.endswith('.py') else key[0]) == function]
-    if len(roots) != 1:
-        raise StructuralError('case identity is missing or ambiguous: '+path+'::'+function)
-    pending = roots[:]
-    reached = set()
-    while pending:
-        key = pending.pop()
-        if key in reached: continue
-        reached.add(key)
-        pending.extend(functions[key][1]-reached)
-    payload = [(key, functions[key][0]) for key in sorted(reached)]
-    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
-
-
-def calibration_identities(declared, root):
-    """Changed bodies retain their allowance but lose calibrated standing."""
-    from gate_resources import node_identity
-    current_node = node_identity()
-    campaigns = {row['label']:row for row in declared.get('gate', {}).get('calibration_campaigns', [])}
-    result = []
-    for name, row in declared.items():
-        if 'calibration_pending_owner' in row:
-            result.append(dict(budget=name, status='pending', owner=row['calibration_pending_owner'], reason='declared-pending'))
-        elif 'calibration_campaign' in row:
-            identity = row['calibration_source']
-            path = root/identity['path']
-            try:
-                actual = case_identity(path.read_text(), identity['path'], identity['function'])
-            except (OSError, StructuralError):
-                actual = None
-            measured_node = campaigns.get(row['calibration_campaign'], {}).get('node')
-            reason = ('changed-case-closure' if actual != identity['digest'] else
-                      'node-identity-unavailable' if not measured_node else
-                      'different-node-identity' if measured_node != current_node else 'same-case-closure')
-            result.append(dict(budget=name, status='exact' if reason == 'same-case-closure' else 'pending',
-                               owner=identity['owner'], measured=identity['digest'], current=actual,
-                               measured_node=measured_node, current_node=current_node, reason=reason))
-    return result
-
-
 def utc(value):
     if not isinstance(value, str) or not value.endswith('Z'):
         raise StructuralError('instant must be explicit UTC ending Z; naive and offset input refused')
@@ -456,40 +274,6 @@ def report_loss(record, output, warnings=sys.stderr):
     return 0
 
 
-def excess_ledger(paths, source, declared):
-    """Retain distinct current-run excesses; repeated reporting is not new work."""
-    entries = {}
-    for path in paths:
-        if not path.exists(): continue
-        for line in path.read_text().splitlines():
-            record = json.loads(line)
-            if record.get('source') != source or record.get('kind') != 'budget-excess': continue
-            key = (record['configuration'], record['operation'], record['budget'], record['tier'])
-            if key not in entries or entries[key]['duration_ms'] < record['duration_ms']:
-                entries[key] = record
-    rows = [entries[key] for key in sorted(entries)]
-    cases = [row for row in rows if declared[row['budget']]['category'] == 'case']
-    def counts(field):
-        return {value: sum(row[field] == value for row in cases) for value in sorted({row[field] for row in cases})}
-    return dict(source=source, distinct_cases=len(cases), by_budget=counts('budget'),
-                by_tier=counts('tier'), distinct_excesses=len(rows), entries=rows,
-                identity='configuration,operation,budget,tier', verdict_effect='none')
-
-
-def print_ledger(source, declared, root):
-    paths = [root/name for name in ('performance-findings.jsonl', 'wallet-conformance-findings.jsonl',
-                                   'host-observation-runtime-findings.jsonl')]
-    paths += sorted(root.glob('ci-test_*-findings.jsonl'))
-    ledger = excess_ledger(paths, source, declared)
-    identities = calibration_identities(declared, root.parent)
-    ledger['calibration_identities'] = identities
-    ledger['calibration_pending'] = [row for row in identities if row['status'] == 'pending']
-    ledger['case_assessment'] = 'informational; judge case budgets in the separate calibration invocation'
-    output = root/'over-budget-ledger.json'
-    output.write_text(json.dumps(ledger, sort_keys=True, indent=2)+'\n')
-    print('BUDGET-LEDGER '+json.dumps({key:value for key,value in ledger.items() if key not in ('entries', 'calibration_identities')} | {'artifact':str(output)}, sort_keys=True))
-    return 0
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--budgets', default='docs/inputs/devperf-budgets.toml')
@@ -502,12 +286,9 @@ def main():
     parser.add_argument('--budget', default='ordinary-check')
     parser.add_argument('--overrun-class', choices=['within-budget', 'unclassified', 'high-stall', 'load-unresolved', 'cold-cache', 'rebuild', 'plain', 'growth'])
     parser.add_argument('--findings')
-    parser.add_argument('--ledger', type=Path)
     parser.add_argument('--registry', default='docs/inputs/devperf-registry.toml')
     args = parser.parse_args()
     try:
-        if args.ledger:
-            return print_ledger(args.source, budgets(args.budgets), args.ledger)
         if not args.findings: raise StructuralError('findings output is required')
         if bool(args.input) == bool(args.operation):
             raise StructuralError('choose one input file or operation')
