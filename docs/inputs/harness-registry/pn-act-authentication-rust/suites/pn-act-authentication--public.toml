@@ -6,4 +6,4 @@ level = "public-surface"
 implementation = "pn-act-authentication-rust"
 tier = "fast"
 budget = "pure-suite"
-cases = ["pn-act-authentication::public::asset_identifiers", "pn-act-authentication::public::key_declarations", "pn-act-authentication::public::qualification", "pn-act-authentication::public::complete_act_signed_cases", "pn-act-authentication::public::complete_act_refusal_order", "pn-act-authentication::public::complete_act_cross_role"]
+cases = ["pn-act-authentication::public::asset_identifiers", "pn-act-authentication::public::key_declarations", "pn-act-authentication::public::qualification"]

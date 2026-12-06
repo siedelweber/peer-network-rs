@@ -1,0 +1,9 @@
+kind = "suite"
+name = "pn-act-authentication::common_approval"
+status = "active"
+runner = "nextest"
+level = "integration"
+implementation = "pn-act-authentication-rust"
+tier = "fast"
+budget = "pure-suite"
+cases = ["pn-act-authentication::common_approval::complete_act_signed_cases", "pn-act-authentication::common_approval::complete_act_refusal_order", "pn-act-authentication::common_approval::complete_act_cross_role"]
