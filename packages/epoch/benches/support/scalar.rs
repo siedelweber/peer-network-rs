@@ -64,7 +64,7 @@ pub fn rational(
         },
     };
     let r = pn_graph::numeric::controller::evaluate(p, &input, None)?;
-    Ok((input, r))
+    Ok((input, r.record))
 }
 pub fn check(p: &Procedure) {
     let (p, i, r) = ridge(p, 1).unwrap();

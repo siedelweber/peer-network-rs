@@ -301,7 +301,7 @@ pub(super) fn prepare(engine: &mut Engine<'_>, input: &VerificationInput) -> Res
         cumulative_tilt: cumulative.exact_string(&mut arithmetic.budget)?,
     };
     let query = activation::fence::query(engine.policy, &fence_input)?;
-    let fence = engine.query(query)?;
+    let fence = engine.query(query.query)?;
     let arithmetic = &mut engine.arithmetic;
     if fence.upper().compare(one.upper(), &mut arithmetic.budget)?.is_gt() {
         return Err(Error::Declaration);

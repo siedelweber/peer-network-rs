@@ -97,7 +97,7 @@ impl Accepted for pn_records::controller::Record {
         self.verdict == pn_records::controller::Verdict::Delivered
     }
 }
-impl Accepted for (pn_records::controller::Record, u64) {
+impl Accepted for (pn_graph::numeric::controller::PreparedController, u64) {
     fn accepted(&self) -> bool {
         self.0.verdict == pn_records::controller::Verdict::Delivered
     }

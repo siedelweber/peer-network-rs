@@ -1,6 +1,7 @@
 //! The evaluated width fence retains the deployed wall gain, not the clean screen.
 //! (´def:numerics:width-fence´)
 
+use super::cap::Admission;
 use super::{Error, Quantity, Request};
 use nrz_cas::{Rational, limits::Budget};
 use pn_records::{
@@ -19,6 +20,54 @@ pub struct Inputs {
     pub margin: String,
 }
 
+/// A fence question retained with the original inputs and checked cap admission.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PreparedFence {
+    pub input: Inputs,
+    pub query: Query,
+    admission: Admission,
+    preparation_work: u64,
+}
+
+impl PreparedFence {
+    #[must_use]
+    pub fn admission_work(&self) -> u64 {
+        self.preparation_work
+    }
+
+    #[must_use]
+    pub fn admission_records(&self) -> &[pn_records::primitive::PrimitiveRecord] {
+        self.admission.records()
+    }
+
+    #[must_use]
+    pub fn admission_report(&self) -> &super::super::CapReport {
+        self.admission.report()
+    }
+
+    /// Rebuild the declaration, cap evidence and question from the original inputs.
+    /// # Errors
+    /// Refuses a changed declaration, question or admission evidence.
+    pub fn replay(&self, procedure: &Procedure, input: &Inputs) -> Result<(), Error> {
+        if &self.input != input {
+            return Err(Error::Declaration);
+        }
+        let rebuilt = query(procedure, input)?;
+        if rebuilt.query != self.query || rebuilt.admission != self.admission {
+            return Err(Error::Declaration);
+        }
+        Ok(())
+    }
+}
+
+impl std::ops::Deref for PreparedFence {
+    type Target = Inputs;
+
+    fn deref(&self) -> &Self::Target {
+        &self.input
+    }
+}
+
 /// Build the original question `mu * 2 * G_wall * S_deep * W <= 1`.
 /// (´[PEERNETWORK-alg:design:fence]´)
 /// # Errors
@@ -33,7 +82,7 @@ pub struct Inputs {
     ),
     ret
 )]
-pub fn query(procedure: &Procedure, input: &Inputs) -> Result<Query, Error> {
+pub fn query(procedure: &Procedure, input: &Inputs) -> Result<PreparedFence, Error> {
     super::super::preflight(procedure)?;
     let policy = procedure.enclosure.as_ref().ok_or(Error::Unsupported)?;
     let mut budget = Budget::new(policy.operation.clone())?;
@@ -43,12 +92,20 @@ pub fn query(procedure: &Procedure, input: &Inputs) -> Result<Query, Error> {
     if !margin.compare(&Rational::parse("1", &mut budget)?, &mut budget)?.is_gt() {
         return Err(Error::Declaration);
     }
+    let remaining = policy.operation.work.saturating_sub(budget.usage().work);
+    let admission = super::cap::check(procedure, &input.bleed_squared, &input.wall, remaining)?;
     if width.is_zero() || tilt.is_zero() {
-        return Ok(Query {
-            coordinates: Vec::new(),
-            nodes: vec![Node::Rational("0".into())],
-            target: 0,
-            goal: Goal::AtMost("1".into()),
+        let preparation_work = budget.usage().work.checked_add(admission.work()).ok_or(Error::Declaration)?;
+        return Ok(PreparedFence {
+            input: input.clone(),
+            admission,
+            preparation_work,
+            query: Query {
+                coordinates: Vec::new(),
+                nodes: vec![Node::Rational("0".into())],
+                target: 0,
+                goal: Goal::AtMost("1".into()),
+            },
         });
     }
     let request = Request {
@@ -61,11 +118,28 @@ pub fn query(procedure: &Procedure, input: &Inputs) -> Result<Query, Error> {
         wall_enclosure: None,
         quantity: Quantity::ResponsiveLogGain,
     };
-    let mut result = super::query(&request, &mut budget)?;
+    let mut query_limits = policy.operation.clone();
+    query_limits.work = query_limits
+        .work
+        .saturating_sub(budget.usage().work)
+        .saturating_sub(admission.work());
+    let mut query_budget = Budget::new(query_limits)?;
+    let mut result = super::query(&request, &mut query_budget)?;
     for factor in ["2", &input.margin, &input.width, &input.cumulative_tilt] {
         let scalar = super::push(&mut result.nodes, Node::Rational(factor.into()));
         result.target = super::push(&mut result.nodes, Node::Multiply(result.target, scalar));
     }
     result.goal = Goal::AtMost("1".into());
-    Ok(result)
+    let preparation_work = budget
+        .usage()
+        .work
+        .checked_add(admission.work())
+        .and_then(|work| work.checked_add(query_budget.usage().work))
+        .ok_or(Error::Declaration)?;
+    Ok(PreparedFence {
+        input: input.clone(),
+        query: result,
+        admission,
+        preparation_work,
+    })
 }

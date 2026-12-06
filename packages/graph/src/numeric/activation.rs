@@ -2,6 +2,7 @@
 //! (´def:numerics:activation´)
 
 pub mod bounded;
+pub(crate) mod cap;
 pub mod fence;
 pub mod monotone;
 pub mod sharing;

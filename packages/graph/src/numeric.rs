@@ -32,6 +32,23 @@ pub const SCHEMAS: [&str; 9] = [
     "enclosure.clamp-generalized",
 ];
 
+/// The way a cap premise was established without changing the original profile.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CapMethod {
+    RationalImplication,
+    CheckedComparison,
+}
+
+/// Original operands and finite work remain visible with a cap admission or refusal.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CapReport {
+    pub bleed_squared: String,
+    pub wall: String,
+    pub method: CapMethod,
+    pub records: Vec<pn_records::primitive::PrimitiveRecord>,
+    pub work: u64,
+}
+
 /// Refusals provide no mathematical verdict, including invalid certificate evidence.
 /// (´def:numerics:primitive-adapter´)
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -44,6 +61,16 @@ pub enum Error {
     Composition,
     #[error("invalid numerical declaration or ordered query")]
     Declaration,
+    #[error("wall-gain cap condition is certified false")]
+    OutsideGainCap { report: Box<CapReport> },
+    #[error("wall-gain cap comparison did not establish the condition")]
+    GainCapUnestablished { report: Box<CapReport> },
+    #[error("wall-gain cap comparison stopped: {outcome:?}; resource fault: {resource_fault:?}")]
+    GainCapOperational {
+        outcome: Outcome,
+        resource_fault: Option<pn_records::primitive::FaultAssertion>,
+        report: Box<CapReport>,
+    },
     #[error("unknown schema, version or mismatched certificate inventory")]
     Schema,
     #[error("numerical resource refusal: {0:?}")]

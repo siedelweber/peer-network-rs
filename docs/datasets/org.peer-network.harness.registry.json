@@ -2117,7 +2117,8 @@
       "cases": [
         "pn-graph::tests::publication_guard",
         "pn-graph::formation::closure::tests::removal_independence",
-        "pn-graph::formation::closure::tests::closure_only_consumer"
+        "pn-graph::formation::closure::tests::closure_only_consumer",
+        "pn-graph::numeric::activation::cap::tests::cap_interval_decision"
       ],
       "implementation": "pn-graph-rust",
       "kind": "suite",
@@ -2268,7 +2269,13 @@
         "pn-graph::numeric::activation_endpoints",
         "pn-graph::numeric::activation_oracles",
         "pn-graph::numeric::activation_walls",
+        "pn-graph::numeric::cap_admission_domain",
+        "pn-graph::numeric::cap_admission_comparison",
+        "pn-graph::numeric::cap_admission_replay",
+        "pn-graph::numeric::cap_admission_limits",
+        "pn-graph::numeric::width_fence_zero_combination",
         "pn-graph::numeric::controller::controller_branches",
+        "pn-graph::numeric::controller::controller_cap_admission",
         "pn-graph::numeric::controller::controller_ridge",
         "pn-graph::numeric::enclosed_wall_clamp",
         "pn-graph::numeric::evaluation_costs",

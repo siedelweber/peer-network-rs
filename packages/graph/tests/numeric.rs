@@ -1260,6 +1260,127 @@ fn activation_policy() -> Procedure {
     p
 }
 
+fn cap_fence_input() -> pn_graph::numeric::activation::fence::Inputs {
+    pn_graph::numeric::activation::fence::Inputs {
+        wall: "1/2".into(),
+        bleed_squared: "1/400".into(),
+        width: "1".into(),
+        cumulative_tilt: "1".into(),
+        margin: "5/4".into(),
+    }
+}
+
+/// Claim: Cap-dependent fence admission checks exact domains before either zero shortcut.
+/// ´test:integration:cap-admission-domain´
+#[test]
+fn cap_admission_domain() {
+    use pn_graph::numeric::activation::fence;
+    let p = activation_policy();
+    let mut input = cap_fence_input();
+    input.width = "0".into();
+    for bleed in ["0", "1/400", "1/2"] {
+        input.bleed_squared = bleed.into();
+        assert!(fence::query(&p, &input).is_ok());
+    }
+    for bleed in ["-1", "1", "not-a-rational"] {
+        input.bleed_squared = bleed.into();
+        assert!(fence::query(&p, &input).is_err());
+    }
+    input.bleed_squared = "1/400".into();
+    input.wall = "0".into();
+    assert!(matches!(fence::query(&p, &input), Err(Error::Declaration)));
+}
+
+/// Claim: The original checked cap comparison admits a separated in-range profile and refuses a separated excess.
+/// ´test:integration:cap-admission-comparison´
+#[test]
+fn cap_admission_comparison() {
+    use pn_graph::numeric::activation::fence;
+    let mut p = activation_policy();
+    p.precision = Precision::AbsoluteWidthBits(vec![8, 16, 24]);
+    p.enclosure.as_mut().unwrap().refinement.precision = 8;
+    let mut input = cap_fence_input();
+    input.bleed_squared = "5/8".into();
+    let admitted = fence::query(&p, &input).unwrap();
+    assert_ne!(admitted.admission_records(), []);
+    assert!(admitted.admission_work() > 0);
+    input.bleed_squared = "3/4".into();
+    assert!(matches!(fence::query(&p, &input), Err(Error::OutsideGainCap { .. })));
+}
+
+/// Claim: Replaying a checked fence rejects substituted original parameters and query shape.
+/// ´test:integration:cap-admission-replay´
+#[test]
+fn cap_admission_replay() {
+    use pn_graph::numeric::activation::fence;
+    let mut p = activation_policy();
+    p.precision = Precision::AbsoluteWidthBits(vec![8, 16, 24]);
+    p.enclosure.as_mut().unwrap().refinement.precision = 8;
+    let mut input = cap_fence_input();
+    input.bleed_squared = "5/8".into();
+    let mut checked = fence::query(&p, &input).unwrap();
+    checked.replay(&p, &input).unwrap();
+    let mut changed = input.clone();
+    changed.bleed_squared = "3/4".into();
+    assert!(matches!(checked.replay(&p, &changed), Err(Error::Declaration)));
+    checked.query.goal = Goal::AtMost("2".into());
+    assert!(matches!(checked.replay(&p, &input), Err(Error::Declaration)));
+}
+
+/// Claim: A Work-limited cap preparation refuses operationally, and an unresolved finite comparison remains unavailable without a fence verdict.
+/// ´test:integration:cap-admission-limits´
+#[test]
+fn cap_admission_limits() {
+    use pn_graph::numeric::activation::fence;
+    let mut input = cap_fence_input();
+    let mut limited = activation_policy();
+    limited.maximum_work = 100;
+    let policy = limited.enclosure.as_mut().unwrap();
+    policy.operation.work = 100;
+    policy.store.work = 100;
+    input.bleed_squared = "5/8".into();
+    let exhausted = fence::query(&limited, &input);
+    assert!(
+        matches!(&exhausted, Err(Error::Backend(fault)) if matches!(&fault.kind, nrz_cas::FaultKind::Exhausted { .. }))
+            || matches!(
+                &exhausted,
+                Err(Error::GainCapOperational {
+                    outcome: Outcome::Exhausted,
+                    ..
+                })
+            ),
+        "{exhausted:?}"
+    );
+    let mut unresolved = activation_policy();
+    unresolved.precision = Precision::AbsoluteWidthBits(vec![8]);
+    unresolved.enclosure.as_mut().unwrap().refinement.precision = 8;
+    input.bleed_squared = "6565176427496656/10000000000000000".into();
+    let result = fence::query(&unresolved, &input);
+    assert!(matches!(result, Err(Error::GainCapUnestablished { .. })), "{result:?}");
+}
+
+/// Claim: A zero fence retains its exact result only after its complete cap declaration admits.
+/// ´test:integration:width-fence-zero-combination´
+#[test]
+fn width_fence_zero_combination() {
+    use pn_graph::numeric::activation::fence;
+    let mut p = activation_policy();
+    p.precision = Precision::AbsoluteWidthBits(vec![8, 16, 24]);
+    p.enclosure.as_mut().unwrap().refinement.precision = 8;
+    let mut input = cap_fence_input();
+    for (width, tilt) in [("0", "1"), ("1", "0")] {
+        input.width = width.into();
+        input.cumulative_tilt = tilt.into();
+        let checked = fence::query(&p, &input).unwrap();
+        assert_eq!(checked.query.nodes, vec![Node::Rational("0".into())]);
+        input.wall = "0".into();
+        assert!(matches!(fence::query(&p, &input), Err(Error::Declaration)));
+        input.wall = "1/2".into();
+    }
+    input.bleed_squared = "3/4".into();
+    assert!(matches!(fence::query(&p, &input), Err(Error::OutsideGainCap { .. })));
+}
+
 fn activation_checked(input: &pn_graph::numeric::activation::Request) -> (Q, Q) {
     use pn_graph::numeric::activation;
     let p = activation_policy();

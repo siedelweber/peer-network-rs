@@ -14,7 +14,9 @@ use std::collections::BTreeMap;
 
 use super::{Error, Search};
 
-pub(crate) fn prepare(bound: &BoundProcedure<'_>) -> Result<(Inputs, BTreeMap<String, Bounds>), Error> {
+pub(crate) fn prepare(
+    bound: &BoundProcedure<'_>,
+) -> Result<(pn_graph::numeric::activation::fence::PreparedFence, BTreeMap<String, Bounds>), Error> {
     let (state, procedure) = bound.inputs();
     let profile = procedure.fence.as_ref().ok_or(Error::Profile)?;
     let declared = state.package().input().inputs.last().ok_or(Error::Profile)?;
@@ -63,27 +65,26 @@ pub(crate) fn prepare(bound: &BoundProcedure<'_>) -> Result<(Inputs, BTreeMap<St
             },
         );
     }
-    Ok((
-        Inputs {
-            wall: bound.enclosed_wall().map_or_else(
-                || {
-                    state
-                        .package()
-                        .input()
-                        .prices
-                        .last()
-                        .ok_or(Error::Profile)
-                        .map(|price| price.wall().exact().into())
-                },
-                |wall| Ok(wall.lower.clone()),
-            )?,
-            bleed_squared: bleed.exact_string(&mut budget)?,
-            width: width.exact_string(&mut budget)?,
-            cumulative_tilt: cumulative.exact_string(&mut budget)?,
-            margin: procedure.margin.clone(),
-        },
-        hull,
-    ))
+    let inputs = Inputs {
+        wall: bound.enclosed_wall().map_or_else(
+            || {
+                state
+                    .package()
+                    .input()
+                    .prices
+                    .last()
+                    .ok_or(Error::Profile)
+                    .map(|price| price.wall().exact().into())
+            },
+            |wall| Ok(wall.lower.clone()),
+        )?,
+        bleed_squared: bleed.exact_string(&mut budget)?,
+        width: width.exact_string(&mut budget)?,
+        cumulative_tilt: cumulative.exact_string(&mut budget)?,
+        margin: procedure.margin.clone(),
+    };
+    let checked = pn_graph::numeric::activation::fence::query(procedure, &inputs)?;
+    Ok((checked, hull))
 }
 
 fn question(procedure: &pn_records::solve::Procedure, prepared: &Inputs, rung: &str) -> Result<Query, Error> {
@@ -93,7 +94,7 @@ fn question(procedure: &pn_records::solve::Procedure, prepared: &Inputs, rung: &
     input.cumulative_tilt = Rational::parse(rung, &mut budget)?
         .mul(&Rational::parse(&prepared.cumulative_tilt, &mut budget)?, &mut budget)?
         .exact_string(&mut budget)?;
-    Ok(pn_graph::numeric::activation::fence::query(procedure, &input)?)
+    Ok(pn_graph::numeric::activation::fence::query(procedure, &input)?.query)
 }
 
 /// Rebuild a rung's question from the frozen package before replaying its supplied attachment.

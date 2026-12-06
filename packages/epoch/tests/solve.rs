@@ -1648,7 +1648,7 @@ fn enclosed_fence(bound: &pn_epoch::solve::BoundProcedure<'_>, fence: &pn_epoch:
                 margin: "5/4".into(),
                 cumulative_tilt: if attempt.rung == "1" { "15/8" } else { "15/16" }.into(),
             };
-            let query = pn_graph::numeric::activation::fence::query(p, &input).unwrap();
+            let query = pn_graph::numeric::activation::fence::query(p, &input).unwrap().query;
             assert_eq!(record.query, query);
             let mut policy = p.clone();
             policy.enclosure.as_mut().unwrap().refinement.precision = record.precision;

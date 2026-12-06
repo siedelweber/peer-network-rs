@@ -104,11 +104,11 @@ fn inputs(
         .refinement
         .precision = *d.refinement.precision_bits.first().ok_or(AdmissionRefusal::Evidence)?;
     let input = Inputs {
-        width: prepared.width,
+        width: prepared.input.width,
         empty_live_domain: hull.is_empty(),
         accepted_rung: accepted.clone(),
         cumulative_tilt: cumulative,
-        bleed_squared: prepared.bleed_squared,
+        bleed_squared: prepared.input.bleed_squared,
         previous: price.wall().exact().into(),
         floor,
         absolute_cap: parameters.absolute_cap.clone(),
@@ -169,7 +169,7 @@ pub fn evaluate(
         declaration: d.input().clone(),
         search: search.clone(),
         fence,
-        controller,
+        controller: controller.record,
         burn_image,
     })
 }

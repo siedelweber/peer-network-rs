@@ -50,7 +50,7 @@ fn range(record: &PrimitiveRecord, budget: &mut Budget) -> Result<Option<Bounds>
 pub(super) fn run(
     procedure: &Procedure,
     sequence: &[u32],
-    prepared: &fence::Inputs,
+    prepared: &fence::PreparedFence,
     rung: &str,
     interrupt_at: Option<u64>,
     evidence: &mut Evidence,
@@ -66,7 +66,7 @@ pub(super) fn run(
     if procedure.fence.as_ref().is_some_and(|profile| profile.inverse_wall) && !enclosed_wall {
         return Err(Error::ReferenceWall);
     }
-    let query = super::question(procedure, prepared, rung)?;
+    let query = super::question(procedure, &prepared.input, rung)?;
     let mut attempt = Attempt {
         rung: rung.into(),
         margined_fence: Bounds {

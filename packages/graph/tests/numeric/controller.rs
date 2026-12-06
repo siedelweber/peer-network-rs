@@ -67,7 +67,7 @@ fn policy(precision: u32) -> Procedure {
 fn checked(p: &Procedure, i: &Inputs) -> pn_records::controller::Record {
     let r = kernel::evaluate(p, i, None).unwrap();
     assert_eq!(kernel::replay(p, i, None, &r).unwrap(), r);
-    r
+    r.record
 }
 fn rational(x: &str, b: &mut nrz_cas::limits::Budget) -> nrz_cas::Rational {
     nrz_cas::Rational::parse(x, b).unwrap()
@@ -140,6 +140,29 @@ fn controller_branches() {
         let empty = checked(&procedure, &scenario);
         assert_eq!(empty.attempts, record.attempts);
     }
+}
+
+/// Claim: Generic controller admission separates an outside cap before zero-width floor selection.
+/// ´test:integration:controller-cap-admission´
+#[test]
+fn controller_cap_admission() {
+    let mut procedure = policy(bits(NumberId::NumbersControllerTestScopePrecision));
+    procedure.precision = Precision::AbsoluteWidthBits(vec![8, 16, 24]);
+    let numerical = procedure.enclosure.as_mut().unwrap();
+    numerical.refinement.precision = 8;
+    numerical.refinement.reduction_ceiling = 4;
+    numerical.refinement.checking_work = 30_000_000;
+    let mut inputs = input();
+    inputs.width = "0".into();
+    inputs.delivery = Delivery::ExactRational;
+    inputs.bleed_squared = "3/4".into();
+    let result = kernel::evaluate(&procedure, &inputs, None);
+    assert!(
+        matches!(result, Err(kernel::Error::Numeric(Error::OutsideGainCap { .. }))),
+        "{result:?}"
+    );
+    inputs.bleed_squared = "1/400".into();
+    assert!(kernel::evaluate(&procedure, &inputs, None).is_ok());
 }
 
 /// Claim: The finite positive-width controller fixture encloses the tagged inverse target, certifies upward and downward caps and grid delivery, retains unresolved inverse and representation refusals, and independently rejects substituted inputs and evidence; finite controls establish no universal precision improvement.

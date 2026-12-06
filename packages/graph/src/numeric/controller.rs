@@ -1,6 +1,7 @@
 //! Certified canonical controller composition over the admitted scalar fragment.
 //! (´[PEERNETWORK-alg:design:production-wall-controller]´)
 
+use super::CapReport;
 use super::ridge::CheckedRidge;
 use nrz_cas::{Rational, limits::Budget};
 use pn_records::{
@@ -29,6 +30,27 @@ pub enum Error {
     Ridge(#[from] super::ridge::Error),
     #[error("controller primitive declaration: {0}")]
     Numeric(#[from] super::Error),
+}
+
+/// A controller result with the checked premise used by its inverse and branch decisions.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PreparedController {
+    pub record: Record,
+    pub admission: CapReport,
+}
+
+impl std::ops::Deref for PreparedController {
+    type Target = Record;
+
+    fn deref(&self) -> &Self::Target {
+        &self.record
+    }
+}
+
+impl PartialEq<Record> for PreparedController {
+    fn eq(&self, other: &Record) -> bool {
+        self.record == *other
+    }
 }
 
 type Pair = (Rational, Rational);
@@ -80,6 +102,7 @@ struct Run<'a> {
     b: Budget,
     spent: u64,
     ceiling: u64,
+    admission: Option<super::activation::cap::Admission>,
 }
 impl Run<'_> {
     fn floor_check(&mut self, x: &Rational, a: &mut Attempt) -> Result<Relation, Error> {
@@ -161,6 +184,17 @@ impl Run<'_> {
                 return Err(Error::Declaration);
             }
         }
+        let admission = super::activation::cap::check(
+            self.p,
+            &self.input.bleed_squared,
+            &self.input.bracket.lower,
+            self.ceiling.saturating_sub(self.spent).saturating_sub(self.b.usage().work),
+        )?;
+        self.spent = self.spent.checked_add(admission.work()).ok_or(Error::Work)?;
+        if self.spent > self.ceiling {
+            return Err(Error::Work);
+        }
+        self.admission = Some(admission);
         Ok(())
     }
     fn attempt(&mut self, bits: u32, index: usize, supplied: Option<&Attempt>) -> Result<Attempt, Error> {
@@ -221,6 +255,7 @@ impl Run<'_> {
                 &p,
                 &input,
                 &self.input.bleed_squared,
+                self.admission.as_ref().ok_or(Error::Declaration)?,
                 supplied.and_then(|s| s.inverse.as_ref()),
             )?;
             self.spent = self.spent.checked_add(inverse.work).ok_or(Error::Work)?;
@@ -435,7 +470,12 @@ impl Run<'_> {
     }
 }
 
-fn run(p: &Procedure, input: &Inputs, ridge: Option<&CheckedRidge>, supplied: Option<&Record>) -> Result<(Record, u64), Error> {
+fn run(
+    p: &Procedure,
+    input: &Inputs,
+    ridge: Option<&CheckedRidge>,
+    supplied: Option<&Record>,
+) -> Result<(PreparedController, u64), Error> {
     if supplied.is_some_and(|r| r.inputs != *input || r.procedure != *p) {
         return Err(Error::Evidence);
     }
@@ -453,6 +493,7 @@ fn run(p: &Procedure, input: &Inputs, ridge: Option<&CheckedRidge>, supplied: Op
         b: Budget::new(limits)?,
         spent: 0,
         ceiling,
+        admission: None,
     };
     run.validate()?;
     let Precision::AbsoluteWidthBits(sequence) = &p.precision else {
@@ -493,7 +534,14 @@ fn run(p: &Procedure, input: &Inputs, ridge: Option<&CheckedRidge>, supplied: Op
         return Err(Error::Evidence);
     }
     let work = run.spent.checked_add(run.b.usage().work).ok_or(Error::Work)?;
-    Ok((result, work))
+    let admission = run.admission.as_ref().ok_or(Error::Declaration)?.report().clone();
+    Ok((
+        PreparedController {
+            record: result,
+            admission,
+        },
+        work,
+    ))
 }
 
 /// Retain the mathematical proposal and certify the independently deliverable rational wall.
@@ -510,8 +558,8 @@ fn run(p: &Procedure, input: &Inputs, ridge: Option<&CheckedRidge>, supplied: Op
     ),
     ret
 )]
-pub fn evaluate(p: &Procedure, input: &Inputs, ridge: Option<&CheckedRidge>) -> Result<Record, Error> {
-    run(p, input, ridge, None).map(|(record, _)| record)
+pub fn evaluate(p: &Procedure, input: &Inputs, ridge: Option<&CheckedRidge>) -> Result<PreparedController, Error> {
+    run(p, input, ridge, None).map(|(result, _)| result)
 }
 
 /// Independently reconstruct every inverse query, branch and grid selection from the inputs.
@@ -528,8 +576,8 @@ pub fn evaluate(p: &Procedure, input: &Inputs, ridge: Option<&CheckedRidge>) -> 
     ),
     ret
 )]
-pub fn replay(p: &Procedure, input: &Inputs, ridge: Option<&CheckedRidge>, record: &Record) -> Result<Record, Error> {
-    run(p, input, ridge, Some(record)).map(|(record, _)| record)
+pub fn replay(p: &Procedure, input: &Inputs, ridge: Option<&CheckedRidge>, record: &Record) -> Result<PreparedController, Error> {
+    run(p, input, ridge, Some(record)).map(|(result, _)| result)
 }
 
 /// Independently replay while retaining the fresh execution's total arithmetic Work.
@@ -551,6 +599,6 @@ pub fn replay_with_work(
     input: &Inputs,
     ridge: Option<&CheckedRidge>,
     record: &Record,
-) -> Result<(Record, u64), Error> {
+) -> Result<(PreparedController, u64), Error> {
     run(p, input, ridge, Some(record))
 }

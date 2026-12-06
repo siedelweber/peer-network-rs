@@ -333,6 +333,7 @@ pub(super) fn inverse(
     procedure: &Procedure,
     input: &Inputs,
     bleed_squared: &str,
+    admission: &super::activation::cap::Admission,
     supplied: Option<&Record>,
 ) -> Result<Record, Error> {
     let policy = procedure.enclosure.as_ref().ok_or(Error::Declaration)?;
@@ -360,6 +361,9 @@ pub(super) fn inverse(
     };
     validate(procedure, input, &mut run.budget)?;
     positive(bleed_squared, &mut run.budget)?;
+    if admission.bleed_squared() != bleed_squared {
+        return Err(Error::Declaration);
+    }
     run.result.target = run.invert(input)?;
     run.result.work = run.budget.usage().work;
     if let Some(record) = supplied {

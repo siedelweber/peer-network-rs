@@ -85,7 +85,7 @@ pub fn verification_declaration(bound: &BoundProcedure<'_>, rung: &str, endpoint
         edges,
         wall: bound.enclosed_wall().cloned().unwrap_or(Range {
             lower: fence.wall.clone(),
-            upper: fence.wall,
+            upper: fence.input.wall,
         }),
         shape,
         depth_mass,
