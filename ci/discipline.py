@@ -660,7 +660,7 @@ def run_clippy(root, advisory=False):
     command = ["cargo", "clippy", "--workspace"]
     if "gate" in tomllib.loads((root / "Cargo.toml").read_text()).get("profile", {}):
         command.extend(["--profile", "gate"])
-    # The vendored engine keeps its upstream Clippy policy.
+    # Declared vendor members keep their upstream Clippy policies.
     for _, package in vendor_members(root):
         command.extend(["--exclude", package])
     command.extend(["--all-targets", "--no-deps", "--locked", "--message-format=json"])
@@ -880,7 +880,6 @@ def main():
         command = ["cargo", "fmt"]
         vendors = {name for _, name in vendor_members(pathlib.Path.cwd())}
         for package in workspace_packages():
-            # regexml preserves the reviewed upstream engine layout.
             if package["name"] not in vendors:
                 command.extend(["-p", package["name"]])
         return subprocess.run([*command, "--check"]).returncode
@@ -889,7 +888,6 @@ def main():
         vendors = {name for _, name in vendor_members(pathlib.Path.cwd())}
         packages = workspace_packages()
         for package in packages:
-            # regexml retains its upstream feature and documentation policy.
             if package["name"] not in vendors:
                 command.extend(["-p", package["name"]])
         command.extend(["--no-default-features" if mode == "minimal" else "--no-deps", "--locked"])

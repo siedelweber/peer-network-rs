@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 exclude = ["packages/interchange/fuzz", "packages/wallet/fuzz", "vendor/bitcoin", "vendor/elements", "vendor/secp256k1", "vendor/secp256k1-sys", "vendor/secp256k1-zkp", "vendor/secp256k1-zkp-sys"]
-members = ["packages/node", "packages/credential-generator", "packages/interchange", "vendor/regexml", "packages/documents", "packages/execwrap", "packages/records", "packages/verification", "packages/host", "packages/wallet", "packages/graph", "packages/epoch", "packages/act-profile", "packages/secret-home", "packages/act-authentication", "packages/credential-derivation", "packages/fixtures", "packages/hash", "packages/cbor-serde", "packages/cddl-serde", "packages/document", "packages/envelope", "packages/document-derive", "packages/domain-types", "packages/oracle-consumer", "packages/oracle-mock"]
+members = ["packages/node", "packages/credential-generator", "packages/interchange", "packages/documents", "packages/execwrap", "packages/records", "packages/verification", "packages/host", "packages/wallet", "packages/graph", "packages/epoch", "packages/act-profile", "packages/secret-home", "packages/act-authentication", "packages/credential-derivation", "packages/fixtures", "packages/hash", "packages/cbor-serde", "packages/cddl-serde", "packages/document", "packages/envelope", "packages/document-derive", "packages/domain-types", "packages/oracle-consumer", "packages/oracle-mock"]
 
 [workspace.package]
 authors = ["Peer Network contributors"]
@@ -25,9 +25,8 @@ petgraph = { version = "0.8", features = ["serde-1"] }
 nrz-scalar = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum", rev = "2628abd36f8b700c60a35e5a9134b7f7c8ed2367" }
 nrz-accuracy = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum", rev = "2628abd36f8b700c60a35e5a9134b7f7c8ed2367" }
 nrz-cas = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum", rev = "2628abd36f8b700c60a35e5a9134b7f7c8ed2367" }
-# Public anchored-plus-budget fork (Paligo/regexml#15), scalar aliases and local XSD count-preserving endpoint search; see README.
-# Retire when upstream releases the anchored matcher, budget and count-preserving endpoint search.
-regexml = { path = "vendor/regexml" }
+# Exact patched fork of the examined upstream main, retaining anchored, budgeted and XSD count-preserving matching; see README.
+regexml = { git = "https://github.com/siedelweber/regexml", rev = "3f9fe69c2d6364087409caac7aacee6d56b17f92", version = "0.2.2" }
 # Property obligations require shrinking and prop_recursive over the recursive Value model.
 proptest = "1"
 pn-testkit = { git = "https://github.com/siedelweber/pn-common", rev = "887b5d9d01ed853dc193c90a5214309453603b68", version = "0.1.0" }

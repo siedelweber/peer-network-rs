@@ -1,10 +1,4 @@
 [[packages]]
-name = "regexml"
-version = "0.2.2"
-path = "vendor/regexml"
-mode = "member"
-
-[[packages]]
 name = "bitcoin"
 version = "0.32.102"
 path = "vendor/bitcoin"

@@ -175,10 +175,10 @@ trap 'rm -f "$PN_TEST_WORKSPACE_METADATA"' EXIT
 guard_members() {
     local members expected
     cargo metadata --no-deps --format-version 1 --offline --locked > "$PN_TEST_WORKSPACE_METADATA" || return 2
-    members=$(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); ids=set(d["workspace_members"]); ps=[p for p in d["packages"] if p["id"] in ids]; print("\n".join(sorted(p["name"] for p in ps if p["name"] != "regexml"))); print("pn-features=" + ",".join(sorted(f for p in ps if p["name"] == "pn" for f in p["features"])))' "$PN_TEST_WORKSPACE_METADATA") || return 2
+    members=$(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); ids=set(d["workspace_members"]); ps=[p for p in d["packages"] if p["id"] in ids]; print("\n".join(sorted(p["name"] for p in ps))); print("pn-features=" + ",".join(sorted(f for p in ps if p["name"] == "pn" for f in p["features"])))' "$PN_TEST_WORKSPACE_METADATA") || return 2
     expected=$(printf '%s\n' "${first_party[@]}" | LC_ALL=C sort; printf 'pn-features=debug-observation,fixture\n')
     if [[ $members != "$expected" ]]; then printf 'MEMBERS-DECLARED refusal=members-or-node-features-differ\n' >&2; return 1; fi
-    printf 'MEMBERS-DECLARED count=%s vendor=regexml\n' "${#first_party[@]}"
+    printf 'MEMBERS-DECLARED count=%s\n' "${#first_party[@]}"
 }
 check_approval_fixtures() {
     local test_name
@@ -220,7 +220,7 @@ environment_failed=$failed
 failed=$tree_failed
 step members-declared guard_members
 step format cargo fmt "${package_args[@]}" -- --check
-step lint-workspace cargo clippy --workspace --exclude regexml --all-targets \
+step lint-workspace cargo clippy --workspace --all-targets \
     --no-deps --offline --locked --profile gate -- -D warnings
 step lint-oracle-consumer cargo clippy -p pn-oracle-consumer --all-targets --no-deps \
     --offline --locked --profile gate -- -D warnings

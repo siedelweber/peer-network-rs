@@ -23,8 +23,8 @@ pn-document-derive = { workspace = true, optional = true }
 pn-cbor-serde = { workspace = true, features = ["serde", "value", "alloc"] }
 pn-cddl-serde.workspace = true
 pn-hash = { workspace = true, optional = true }
-# Public anchored-plus-budget fork (Paligo/regexml#15), scalar aliases and local XSD count-preserving endpoint search; see README.
-# Retire when upstream releases the anchored matcher, budget and count-preserving endpoint search.
+# Reviewed public fork with anchored, budgeted and XSD count-preserving matching; see README.
+# Renew this exact revision through the examined upstream development-head admission; see README.
 regexml.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

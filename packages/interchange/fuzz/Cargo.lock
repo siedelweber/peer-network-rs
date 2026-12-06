@@ -341,6 +341,7 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 [[package]]
 name = "regexml"
 version = "0.2.2"
+source = "git+https://github.com/siedelweber/regexml?rev=3f9fe69c2d6364087409caac7aacee6d56b17f92#3f9fe69c2d6364087409caac7aacee6d56b17f92"
 dependencies = [
  "ahash",
  "enum_dispatch",

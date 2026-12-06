@@ -1,5 +1,5 @@
 SPDX-License-Identifier: CC0-1.0
-First-party repository documentation is dedicated to the public domain under the Creative Commons CC0 1.0 Universal dedication (CC0-1.0) whose legal code follows. The vendored engine at vendor/regexml is excluded and keeps its own licence files and notices; it is taken under MPL-2.0, as stated in the README's engine provenance rule. The origin MIT notice at packages/execwrap/LICENSE-MIT remains here; the cli-common origin notice is in the pinned pn-common source.
+First-party repository documentation is dedicated to the public domain under the Creative Commons CC0 1.0 Universal dedication (CC0-1.0) whose legal code follows. The origin MIT notice at packages/execwrap/LICENSE-MIT remains here; the cli-common origin notice is in the pinned pn-common source.
 
 Creative Commons Legal Code
 

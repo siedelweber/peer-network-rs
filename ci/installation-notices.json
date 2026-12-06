@@ -44146,7 +44146,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -44174,7 +44174,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -44869,7 +44869,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           },
           {
             "kind": "notice-file",
@@ -44904,7 +44904,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         },
         {
           "kind": "notice-file",
@@ -44937,7 +44937,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -44965,7 +44965,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -44993,7 +44993,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -45021,7 +45021,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45049,7 +45049,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
@@ -45077,7 +45077,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45105,7 +45105,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
@@ -45133,7 +45133,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45161,7 +45161,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -45189,7 +45189,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45217,7 +45217,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -45245,7 +45245,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45273,7 +45273,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
@@ -45301,7 +45301,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45329,7 +45329,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
@@ -45357,7 +45357,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45385,7 +45385,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
@@ -45413,7 +45413,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45441,7 +45441,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
@@ -45469,7 +45469,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45497,7 +45497,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -45525,7 +45525,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45553,7 +45553,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -45581,7 +45581,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45609,7 +45609,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -45639,7 +45639,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45667,7 +45667,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
@@ -45695,7 +45695,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45723,7 +45723,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -45753,7 +45753,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45781,7 +45781,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -45809,7 +45809,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45837,7 +45837,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
@@ -45865,7 +45865,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45893,7 +45893,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Compared the committed package manifest and workspace licence declaration with the repository licence text through the first-party inventory projection.",
@@ -45921,7 +45921,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -45949,7 +45949,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -45979,7 +45979,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -46007,7 +46007,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -46035,7 +46035,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -46063,7 +46063,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -46091,7 +46091,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -46119,7 +46119,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -46150,7 +46150,7 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
@@ -46178,7 +46178,7 @@
           {
             "kind": "notice-file",
             "path": "LICENSE-CODE",
-            "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+            "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
           }
         ],
         "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
@@ -46206,29 +46206,44 @@
         {
           "kind": "notice-file",
           "path": "LICENSE-CODE",
-          "sha256": "6f230b51a17a2e05ea7d3e0d9ce1f37662a72cae31c3f1bfa486926fbdf644c7"
+          "sha256": "77a97697ab299972fad17fae87fff30673845c038988058c1e7fa933f6092e69"
         }
       ],
       "owners": []
     },
     {
-      "source": "path",
-      "identity": "regexml@0.2.2",
-      "path": "vendor/regexml",
+      "source": "git",
+      "identity": "regexml@0.2.2#3f9fe69c2d6364087409caac7aacee6d56b17f92",
       "review": {
         "source_identity": {
           "name": "regexml",
           "version": "0.2.2",
-          "origin": "path",
-          "tracked_tree": "cafbda7e4840e0f41dfe577e8b8f2763451c5da4",
-          "package_path": "vendor/regexml"
+          "origin": "git",
+          "revision": "3f9fe69c2d6364087409caac7aacee6d56b17f92",
+          "tree": "0efb6ddd8355ac9f6a2da203591c0017fac3be98",
+          "repository": "https://github.com/siedelweber/regexml",
+          "package_path": "regexml"
         },
         "member_map": [
           {
-            "path": "CHANGELOG.md",
+            "path": ".github/workflows/ci.yml",
             "kind": "file",
             "mode": "100644",
-            "sha256": "7584da3edb36638dd1b5ad39490e4dfee23566b7df8db8151796fe8507142c8a",
+            "sha256": "523bd40112b85c5053f925a970c3014d82e076ae04ab0141a86c835f2028e50f",
+            "target": null
+          },
+          {
+            "path": ".github/workflows/release-plz.yml",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "e98d541d0156420034498b9f806ed8c81404eeba8a56486537ff0a2518640532",
+            "target": null
+          },
+          {
+            "path": ".gitignore",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "f64186929f3cb2bfc64603f7cc9658d82dd953990518b000a490525418b7a75e",
             "target": null
           },
           {
@@ -46249,7 +46264,7 @@
             "path": "Cargo.toml",
             "kind": "file",
             "mode": "100644",
-            "sha256": "9e5d38b1935b50e425c6acdaa86d47af4132211bd222f5847e3d640f37b71cd8",
+            "sha256": "5a674a92d62bb36a9f89882027d7905390ad9e7caf11dbe76e363b3fb45e1896",
             "target": null
           },
           {
@@ -46270,280 +46285,378 @@
             "path": "README.md",
             "kind": "file",
             "mode": "100644",
+            "sha256": "71ff837b43b1d349b9cfc8bdaccf35b6eb25d1ebcfb88f1ffad5d14bff136766",
+            "target": null
+          },
+          {
+            "path": "regexml-convert-perl-tests/CHANGELOG.md",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "fcebec98dffa8ba7b8e81aa17a15f9685da0e160d2c192538877fcded6eb4b9f",
+            "target": null
+          },
+          {
+            "path": "regexml-convert-perl-tests/Cargo.toml",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "5faa3b2bfc80d08c4a0df262cb1c33693a8d1cf905989c5ffb6637d8e74b0959",
+            "target": null
+          },
+          {
+            "path": "regexml-convert-perl-tests/README.md",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "7ac2fa91d3df9e831f2b964ac3deec11b75f8add8efcacdb782a717eda84d9ad",
+            "target": null
+          },
+          {
+            "path": "regexml-convert-perl-tests/src/main.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "95d4225a7f5d6a9d808a21e421314cd1e3ca7efca059a12e7160c29f2b51da95",
+            "target": null
+          },
+          {
+            "path": "regexml-convert-perl-tests/src/perl-tests.xml",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "9ce980315293a8d8644e0b23fa3fd4ce2e09ef826d3aef48fe9b690aed7a4a58",
+            "target": null
+          },
+          {
+            "path": "regexml-ucd-blocks/CHANGELOG.md",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "810dc68ee3ec1181480085ab062f5f86afaff92c37bc86ec7fbc30fab9f6d087",
+            "target": null
+          },
+          {
+            "path": "regexml-ucd-blocks/Cargo.toml",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "695b418ec0d2feda3c634d6a09a8a7bdd466209e50525ec520d82efcee5aa4f6",
+            "target": null
+          },
+          {
+            "path": "regexml-ucd-blocks/README.md",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "97b8239e4351180565c949a4d8123ba58d8d0a19cedf26d5f5d89306d56b244d",
+            "target": null
+          },
+          {
+            "path": "regexml-ucd-blocks/src/Blocks.txt",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "443ee0524a775bf021777c296f5b591b5611c8aef6bc922887d27b0bc13892b5",
+            "target": null
+          },
+          {
+            "path": "regexml-ucd-blocks/src/CompatBlocks.txt",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "de3a5c503e2cf6209ed49fa4221d57e10d02bff619298ab1a62b6318654e0d34",
+            "target": null
+          },
+          {
+            "path": "regexml-ucd-blocks/src/main.rs",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "d4a867ff30bf06b0e7a15e615fe2ab311992336cb923066bce9e2978b549d751",
+            "target": null
+          },
+          {
+            "path": "regexml/CHANGELOG.md",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "7584da3edb36638dd1b5ad39490e4dfee23566b7df8db8151796fe8507142c8a",
+            "target": null
+          },
+          {
+            "path": "regexml/Cargo.toml",
+            "kind": "file",
+            "mode": "100644",
+            "sha256": "9e5d38b1935b50e425c6acdaa86d47af4132211bd222f5847e3d640f37b71cd8",
+            "target": null
+          },
+          {
+            "path": "regexml/README.md",
+            "kind": "file",
+            "mode": "100644",
             "sha256": "41c2bd983f81afc51e6ebc6608ca6f865b71bf06a0a7c539a766d120644dbfaf",
             "target": null
           },
           {
-            "path": "src/analyze_string.rs",
+            "path": "regexml/src/analyze_string.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "8249f2cece6027e5dff4c3b775609bbb692f2a54373ca27acc0b1289b730c0cf",
             "target": null
           },
           {
-            "path": "src/block.rs",
+            "path": "regexml/src/block.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "64d787d4082fcc0a7defc46aba320a9f96724506926de4adc10330071e3d9064",
             "target": null
           },
           {
-            "path": "src/category.rs",
+            "path": "regexml/src/category.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "ed573c885832ff38a20122b3bb80f721cf9ea3fdc4c9da711fb59b984b273cec",
             "target": null
           },
           {
-            "path": "src/character_class.rs",
+            "path": "regexml/src/character_class.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "89c8fc3d5a73dd40ff4a6843771b76f25452bc4a6c17fb93548a17fb7501576b",
             "target": null
           },
           {
-            "path": "src/history.rs",
+            "path": "regexml/src/history.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "6bf0c92ad51faa3d915fa343dc897278b595cadede31d31ac55704815693e212",
             "target": null
           },
           {
-            "path": "src/lib.rs",
+            "path": "regexml/src/lib.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "d4991a13997f1c9441ec5b0863ab1a1d79157cc84130aca982c043115a13b61f",
             "target": null
           },
           {
-            "path": "src/op_atom.rs",
+            "path": "regexml/src/op_atom.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "9d5c2884f39ad8fa66c8407acaafa27dddb82707a36603eaac766c49b58790ee",
             "target": null
           },
           {
-            "path": "src/op_back_reference.rs",
+            "path": "regexml/src/op_back_reference.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "e7a9b7c183c97673b51ecedaa63f98fe0720b6aefc2985b45c2c920d9a5d8d54",
             "target": null
           },
           {
-            "path": "src/op_bol.rs",
+            "path": "regexml/src/op_bol.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "7639b3c6461d30a1ef7aa925262915ed885380d2bae32d7f185a2cfc3d101a38",
             "target": null
           },
           {
-            "path": "src/op_capture.rs",
+            "path": "regexml/src/op_capture.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "dbcab73d47f29e3a85b19086baf75df21ed6f4ba048aa906cc9900bfe727e1c1",
             "target": null
           },
           {
-            "path": "src/op_character_class.rs",
+            "path": "regexml/src/op_character_class.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "2f647b90ba5561afefa5606f968d33a64cc5a6e0328f18f001c6ff206704ffca",
             "target": null
           },
           {
-            "path": "src/op_choice.rs",
+            "path": "regexml/src/op_choice.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "22abbf30a645f20b1c579d0cc62aee47c33cc3279d9ab2efa063bb80f5bec244",
             "target": null
           },
           {
-            "path": "src/op_end_program.rs",
+            "path": "regexml/src/op_end_program.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "24917fbc33c264cdd50a3c85095ee58e052381d616032d96fdb16fd0708af0a4",
             "target": null
           },
           {
-            "path": "src/op_eol.rs",
+            "path": "regexml/src/op_eol.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "d5e7b5e1a0e79e0a1715f0439cae3c8978e242a72148459749ec2f59cf310fde",
             "target": null
           },
           {
-            "path": "src/op_greedy_fixed.rs",
+            "path": "regexml/src/op_greedy_fixed.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "f24ae24bc79d59fdba7d6a16c8d2e13198d38ffb507f9bd02fe7d6a7b951682e",
             "target": null
           },
           {
-            "path": "src/op_nothing.rs",
+            "path": "regexml/src/op_nothing.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "b1eb2eba021cd10fbbc9298c7d597cc9bd8a23d6ab943d306118042d1c0d893e",
             "target": null
           },
           {
-            "path": "src/op_reluctant_fixed.rs",
+            "path": "regexml/src/op_reluctant_fixed.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "14fd1321b9bd27af3e6b138ab36f00658810e276681efa6f882908a8bb569aa8",
             "target": null
           },
           {
-            "path": "src/op_repeat.rs",
+            "path": "regexml/src/op_repeat.rs",
             "kind": "file",
             "mode": "100644",
-            "sha256": "17c5d1d027476dfccd97702e0c82f6738a99fd4c97ad37b65d970e06212b2796",
+            "sha256": "164836152469b4e47d40f33c2beaf3dc1ae120970e5143e270b9b6229c52f978",
             "target": null
           },
           {
-            "path": "src/op_sequence.rs",
+            "path": "regexml/src/op_sequence.rs",
             "kind": "file",
             "mode": "100644",
-            "sha256": "d1028afb601b785d44f8904096e36e820bc13be8f608274f2ba553c7e4d61fd5",
+            "sha256": "d5537cf2f46945143dc1a0483bcc3920e5d603ee7e8ae51fdfca1858c8fece5d",
             "target": null
           },
           {
-            "path": "src/op_unambiguous_repeat.rs",
+            "path": "regexml/src/op_unambiguous_repeat.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "ed223fbcde84b0c40e34387db35ce43e14cdfb67dfa59879015e8cd9e6a618a0",
             "target": null
           },
           {
-            "path": "src/operation.rs",
+            "path": "regexml/src/operation.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "0fe400bc78d8e4d67548dc689ab5112d526ee6e41af776e3375f59a5dfe40a9b",
             "target": null
           },
           {
-            "path": "src/re_compiler.rs",
+            "path": "regexml/src/re_compiler.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "8e3f04f1b873dc4afefd13c9979238517a796c076018090ae06c609406800e49",
             "target": null
           },
           {
-            "path": "src/re_flags.rs",
+            "path": "regexml/src/re_flags.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "a0835dcf2fe6633d4c558da5ab76fb072720b481057a0f0d16c2214bf89fb874",
             "target": null
           },
           {
-            "path": "src/re_matcher.rs",
+            "path": "regexml/src/re_matcher.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "62da9441f7ba89827a362583c2dd74b0a47f1ca90c2b7e5d26f2a07a0aefe576",
             "target": null
           },
           {
-            "path": "src/re_program.rs",
+            "path": "regexml/src/re_program.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "00adebcc5fcc7684e1c3f75a073f175cd74c45b3ba7b2aabbd278b6e37600e6a",
             "target": null
           },
           {
-            "path": "src/regex.rs",
+            "path": "regexml/src/regex.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "d90a4d000350cfd1e9b72ae331cc38816653a81b572aec15c60bdd70c549b5ea",
             "target": null
           },
           {
-            "path": "src/snapshots/regexml__re_compiler__tests__compile_a_star.snap",
+            "path": "regexml/src/snapshots/regexml__re_compiler__tests__compile_a_star.snap",
             "kind": "file",
             "mode": "100644",
             "sha256": "bf4b578a68402247d9faff9278da4962c10b7544c791a4affbe2b14683693e07",
             "target": null
           },
           {
-            "path": "src/snapshots/regexml__re_compiler__tests__compile_combined.snap",
+            "path": "regexml/src/snapshots/regexml__re_compiler__tests__compile_combined.snap",
             "kind": "file",
             "mode": "100644",
             "sha256": "5b63c5216a37e7353dc8b3aba4ef2d8b5b67c61fe88a1664c73b65b4f87756b3",
             "target": null
           },
           {
-            "path": "src/snapshots/regexml__re_compiler__tests__simple_compile.snap",
+            "path": "regexml/src/snapshots/regexml__re_compiler__tests__simple_compile.snap",
             "kind": "file",
             "mode": "100644",
             "sha256": "1fdc7cc55b01d064b63010c196da47ba2587b8ebc1caf78f7bc0cc0c4a1d648a",
             "target": null
           },
           {
-            "path": "tests/test_backtrack.rs",
+            "path": "regexml/tests/test_backtrack.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "6ea444e57cf0c89543dd4488a30fecc8b1fbd531fc9df4dab9c57da89a8757cb",
             "target": null
           },
           {
-            "path": "tests/test_problems.rs",
+            "path": "regexml/tests/test_problems.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "a0b2925e47d77f692cbaa1efcf013c10857451e53fb2bd010c82a007050bf465",
             "target": null
           },
           {
-            "path": "tests/test_qt_analyze_string.rs",
+            "path": "regexml/tests/test_qt_analyze_string.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "693660814ae53edd1ff072238db10891efaa9ba81ed567bbbd3df3f1c39408e9",
             "target": null
           },
           {
-            "path": "tests/test_qt_matches.rs",
+            "path": "regexml/tests/test_qt_matches.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "53631fba3b812b14a3839491bdaf4a3ee25b19967954ac7f93c7e6a3689c324a",
             "target": null
           },
           {
-            "path": "tests/test_qt_matches_re.rs",
+            "path": "regexml/tests/test_qt_matches_re.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "e937796cb4895d68beeb27f191111a6ec851c281a9c359ddb2e024219aafef58",
             "target": null
           },
           {
-            "path": "tests/test_qt_perl_matches.rs",
+            "path": "regexml/tests/test_qt_perl_matches.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "3cef252ad41ed523fe0bf71337737f1bb0dd198ad99cb810aabdef1a396d2e32",
             "target": null
           },
           {
-            "path": "tests/test_qt_replace.rs",
+            "path": "regexml/tests/test_qt_replace.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "eb9bbc214f79967d66a4dd9a052305f74b432cd866db8ef5fce3975906e3fbfd",
             "target": null
           },
           {
-            "path": "tests/test_qt_tokenize.rs",
+            "path": "regexml/tests/test_qt_tokenize.rs",
             "kind": "file",
             "mode": "100644",
             "sha256": "835fda3dedc48ea52f3d94dec4d8d7a262ce434fc99526f1369dfd9db0398765",
             "target": null
           },
           {
-            "path": "tests/test_regexml.rs",
+            "path": "regexml/tests/test_regexml.rs",
             "kind": "file",
             "mode": "100644",
-            "sha256": "86e8e658fb9bd5767a92b2c8f85a48c5ada3f0b91412bae1d2a95bb34ffffeec",
+            "sha256": "2bdbd48e206cf5b43cb846d839b449d439cc39ddcc401db24880116523306568",
             "target": null
           }
         ],
-        "member_map_sha256": "3e5166fe1721e89252b0be9da43a250c3e4cf3cd83484de391090f4a64ec92ef",
+        "member_map_sha256": "8ee98e05823c2be96cffc32c391628fbb99b14192966541be301e1b3335dd2a4",
         "declarations": [
           {
-            "path": "Cargo.toml",
+            "path": "regexml/Cargo.toml",
             "member": "license",
             "license": "Apache-2.0 OR MPL-2.0",
             "license_file": null
@@ -46561,7 +46674,7 @@
             "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
           }
         ],
-        "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
+        "inspection": "Examined the complete verified regexml fork source member map, package manifest declarations and applicable licence notices at the pinned revision.",
         "absence": false,
         "required_owners": []
       },
@@ -46577,7 +46690,8 @@
           "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
         }
       ],
-      "owners": []
+      "owners": [],
+      "repository": "https://github.com/siedelweber/regexml"
     },
     {
       "source": "path",
@@ -66227,537 +66341,6 @@
     },
     {
       "source": "registry",
-      "identity": "bstr@1.13.1",
-      "review": {
-        "source_identity": {
-          "name": "bstr",
-          "version": "1.13.1",
-          "origin": "registry",
-          "archive_sha256": "6bb31b46c14244e20ee9984b11bf5c992b91fb6939fea616e3512c8baecdbe5f",
-          "package_path": ""
-        },
-        "member_map": [
-          {
-            "path": ".cargo_vcs_info.json",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "134f30bc30e4e13457c4b6ef36031dba8c2e5690ec3b4d778546e4f15676812e",
-            "target": null
-          },
-          {
-            "path": ".gitignore",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "17b6df7a4684ecf433f8d0140d29bc4a79cb137fcbb69bb0ca550c36b9525ed9",
-            "target": null
-          },
-          {
-            "path": "AI_POLICY.md",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b9ff6c7a33185f2331e1e333db35d594edc2f142521d8e2c9c40b0405104a12c",
-            "target": null
-          },
-          {
-            "path": "COPYING",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "68653aaa727a2bfa31b7a751e31701ce33c49d695c12dd291a07d1c54da4c14b",
-            "target": null
-          },
-          {
-            "path": "Cargo.lock",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "46a0a422ef9a64abef0b04558cb04a2f62b9140acef6a338b7a76d4ed3e44499",
-            "target": null
-          },
-          {
-            "path": "Cargo.toml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "8c734b1f4d7737949ce694c7aeedf4b37cb9e0815e7bf3bfef0a5e182e6f3641",
-            "target": null
-          },
-          {
-            "path": "Cargo.toml.orig",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9f5434fb67b6423a86af1a22b2b47f5237e6c50422f6168ead8b895c9f4887a2",
-            "target": null
-          },
-          {
-            "path": "LICENSE-APACHE",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-            "target": null
-          },
-          {
-            "path": "LICENSE-MIT",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "6b7374c39a57e57fc2c38eb529c4c88340152b10f51dd5ae2d819dfa67f61715",
-            "target": null
-          },
-          {
-            "path": "README.md",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "e3833d78fffa45662201f1d5bc563859ee434d2a77d9959f393c46674866a5ee",
-            "target": null
-          },
-          {
-            "path": "examples/graphemes-std.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "100264f623ff973be76831fb1d4519e6f371b21972d6577bb49bf7bbff4d0d5e",
-            "target": null
-          },
-          {
-            "path": "examples/graphemes.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "401c5fac813f78e4029ece9c98bccb3128637c507d8667b73e069bfbc9d7f2f4",
-            "target": null
-          },
-          {
-            "path": "examples/lines-std.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "094a48bfd483ec01f80f9c937ddfe6f0bdbf09f960ba822215ec8ed9862624df",
-            "target": null
-          },
-          {
-            "path": "examples/lines.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "65ae4edbdb0ccff8ff40cdc70b4e7a70824f5028daff2e1b2a3247f884589db8",
-            "target": null
-          },
-          {
-            "path": "examples/uppercase-std.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "33aed88e38483aa303625757304a974594476a3a659d8bdd4877aceb90ff8be3",
-            "target": null
-          },
-          {
-            "path": "examples/uppercase.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2cdf7f173cb6a5d4c16a967e3f733bc40331f5167da519c5194ceee187ff814f",
-            "target": null
-          },
-          {
-            "path": "examples/words-std.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "ffde2fccd361890fab0e0b051915a749d5d51e95b9be700b76fada231d002f00",
-            "target": null
-          },
-          {
-            "path": "examples/words.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "aa805faa5012714428ef895596947c333417c2b16a7e0155d4a128be7428fc17",
-            "target": null
-          },
-          {
-            "path": "rustfmt.toml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "1ca600239a27401c4a43f363cf3f38183a212affc1f31bff3ae93234bbaec228",
-            "target": null
-          },
-          {
-            "path": "src/ascii.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "5017f012c9f923a69c41582b0a890f11406619c07d5fe65cd2ecae9c49a49ba6",
-            "target": null
-          },
-          {
-            "path": "src/bstr.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "cb1f9cca3ee5daab8c76f1750d77cfc0cfa6801c733d68194f0ab32dff45ecd4",
-            "target": null
-          },
-          {
-            "path": "src/bstring.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "25003a62bc5e5478f35a09a3fcc030bffff870736f3fc40149b60ed7c2a668ec",
-            "target": null
-          },
-          {
-            "path": "src/byteset/mod.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "da15159403d2dba74b0248f624a63039d0ed318c5948b323970e4e126dda3088",
-            "target": null
-          },
-          {
-            "path": "src/byteset/scalar.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9c2983636e1dc97e13d9402528783ae7e822789ce3f34a167c796ede77afc302",
-            "target": null
-          },
-          {
-            "path": "src/escape_bytes.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "a10c8e2afe56a8aa79c2722ace874dd6e1b675355ad3ca4590decb2a4763040b",
-            "target": null
-          },
-          {
-            "path": "src/ext_slice.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "6175fc6a686a5737a51a5bdbc22354a149648a42058e2c54dddae82609612534",
-            "target": null
-          },
-          {
-            "path": "src/ext_vec.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "be7a6ce88524690d4ac68288200a558c8e8e9966d0a97406cf1bdcaf2ec48c9a",
-            "target": null
-          },
-          {
-            "path": "src/impls.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "eacabe264ab591e0dd31413ea36722fc0c5441d243eda02a46202487f239ef8e",
-            "target": null
-          },
-          {
-            "path": "src/io.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f378b203347e1ffaae255322f9e2a705128547dc30512912ef8e3b56f7d78351",
-            "target": null
-          },
-          {
-            "path": "src/lib.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "173da2aa56616e3d1dd46493b2d8fdda0f1ce51601d8a240893e240c50d19460",
-            "target": null
-          },
-          {
-            "path": "src/tests.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "8adfd1a4a9da91b2a4dff25ffafcf99d914be3f5b7d67d66cdcb40a2d72abd04",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/grapheme_break_fwd.bigendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "ed5aa2efd017d8815d58ffc1dc65525948f8ed003d81ac891f78ee04181dca81",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/grapheme_break_fwd.littleendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "31c832b147705f1d144e43d117fdde35092fe569bbe7dcc97e5961fe6860791e",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/grapheme_break_fwd.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2b35935d19226ccd10f26633f3c6b6c3fc61bf00fdefd314fe350d3dbb333ee4",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/grapheme_break_rev.bigendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "ab3b82ed1bbfdbb7d7da178d7ed7f4fd5f66d20dc4688f5643abd89b9b4fe0ea",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/grapheme_break_rev.littleendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "e30d2863ffa26181d736c3a3e8df9bcad104360bd2eed5bab23473f4ec9287ae",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/grapheme_break_rev.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "1da158d1f12c6313e227357d00ad56c8718792cd4d2b54ce3fed9446cd4b370e",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/mod.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "50b8baa692e83f909a0fe62eced9666b712a68b6c7bf42976c8cc37e49dd9b64",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/regional_indicator_rev.bigendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "97b61dc64bfbf612d5ff5a17b126b9e3afd303fb36f5aa2f4a199b6f3b7cced5",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/regional_indicator_rev.littleendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "5b0e114dc14d7dc46a8398f98018a630df33ccff8b909ddcd44a0da8d2ad20d1",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/regional_indicator_rev.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "c973a021197982282dfb12cd918185836795e44914daea19df4b4e4a156ae680",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/sentence_break_fwd.bigendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "0dd4dfa025a932862e6d04a9fdc0aa25c26ac1d9d1a0baa05651d851c1fa4718",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/sentence_break_fwd.littleendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "cb37cd218f2714928916640154a0803d257e114271ff0ea90055bc0f4e8a2d41",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/sentence_break_fwd.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "3e3708f16992e3b157b29304e5dce47fcadbf5db1d0b85828f852fbbb7a9da09",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/simple_word_fwd.bigendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "27fefb1ab8f0cd6d4d3b877832122c2e35d7921eaf29c0e6de96ff51611b20f8",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/simple_word_fwd.littleendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "a9340c695ed76aa37353ce8f337e84e08714754b9ccbba64fcfaddb9a32c4e87",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/simple_word_fwd.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "59b818f24363d622d8a4bf40872e3648b582779861d4ce7a7a0b8a2f2d04d721",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/whitespace_anchored_fwd.bigendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9a8886693ceb7616d8838e370e1fe5a2a9aafed50891278f70dd443a5d72e4d4",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/whitespace_anchored_fwd.littleendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "661745fc2ca838e2ebb10dba01c8dd5cd72b264ef71b2b343196a0bcf5daaac7",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/whitespace_anchored_fwd.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "77183ab0bc353aa688ca0c829dbef011eeab8b9eff07ef861c92ac905f9d64ba",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/whitespace_anchored_rev.bigendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "cf5f2fb71f3ea6eb2f6349c039f00d9cc72b9fa949910594c1453c5fa8b2f4da",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/whitespace_anchored_rev.littleendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "791825312415cbd24aca8b8262ded3e1fabc785e3eba3660f65019296f8e5f58",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/whitespace_anchored_rev.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "0e98166e69ba84eb7f5e7ce504e4aa8cb9aa3043f7f95629b1432daeb9e55678",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/word_break_fwd.bigendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "54908d18964ef017b909594af6ce976af9a22698845a858234724e747240462d",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/word_break_fwd.littleendian.dfa",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "c7977465637868e286fcb818b4cab7349a9c1612f4b0a1d06b0ba5f2d8281018",
-            "target": null
-          },
-          {
-            "path": "src/unicode/fsm/word_break_fwd.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "ce643936af3b8a8a91b8ee8252f08a080a2041ef6784e7c46ab9b4d5acee463c",
-            "target": null
-          },
-          {
-            "path": "src/unicode/grapheme.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9de354e450e4e43e16dd6286b76fafc67bfb25540962d507a1fab029b8eab810",
-            "target": null
-          },
-          {
-            "path": "src/unicode/mod.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "fc67b0d64e9395398235c8663706b246edc0742e6cfe87057eeabdb1b19ad28d",
-            "target": null
-          },
-          {
-            "path": "src/unicode/sentence.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b94baac981f7e44cdecc08b6d441ce9be964216b17e3d6062fde0db7135c3435",
-            "target": null
-          },
-          {
-            "path": "src/unicode/whitespace.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f4961ea2020edb6bb382a56e7ad91ee9b221670842669c5e070f19995840abaa",
-            "target": null
-          },
-          {
-            "path": "src/unicode/word.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "8f3ad31c8e8a009dfff1b2fc17c3870ece613d784d3b6149c61da79b4326bbfc",
-            "target": null
-          },
-          {
-            "path": "src/utf8.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2b40260ce316c466b223616fa27210e93d01b18bcb2f7838b88f5e2b759afef5",
-            "target": null
-          }
-        ],
-        "member_map_sha256": "95120606c792fc15f3a93cb106724983d2f8a8d2c21101ddaad3662d1b830e5d",
-        "declarations": [
-          {
-            "path": "Cargo.toml",
-            "member": "license",
-            "license": "MIT OR Apache-2.0",
-            "license_file": null
-          },
-          {
-            "path": "Cargo.toml.orig",
-            "member": "license",
-            "license": "MIT OR Apache-2.0",
-            "license_file": null
-          }
-        ],
-        "selected_evidence": [
-          {
-            "kind": "notice-file",
-            "path": "COPYING",
-            "sha256": "68653aaa727a2bfa31b7a751e31701ce33c49d695c12dd291a07d1c54da4c14b"
-          },
-          {
-            "kind": "notice-file",
-            "path": "LICENSE-APACHE",
-            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-          },
-          {
-            "kind": "notice-file",
-            "path": "LICENSE-MIT",
-            "sha256": "6b7374c39a57e57fc2c38eb529c4c88340152b10f51dd5ae2d819dfa67f61715"
-          }
-        ],
-        "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
-        "absence": false,
-        "required_owners": [
-          {
-            "path": "docs/inputs/host-dependencies.toml",
-            "first_line": 342,
-            "last_line": 353
-          }
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "notice-file",
-          "path": "COPYING",
-          "sha256": "68653aaa727a2bfa31b7a751e31701ce33c49d695c12dd291a07d1c54da4c14b"
-        },
-        {
-          "kind": "notice-file",
-          "path": "LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "kind": "notice-file",
-          "path": "LICENSE-MIT",
-          "sha256": "6b7374c39a57e57fc2c38eb529c4c88340152b10f51dd5ae2d819dfa67f61715"
-        }
-      ],
-      "owners": [
-        {
-          "path": "docs/inputs/host-dependencies.toml",
-          "sha256": "d181cef628aacf3d30c5914fe2ef86a7e7d627c07ee729d5e9381ef93c022e6b",
-          "covered_identity": "bstr@1.13.1",
-          "first_line": 342,
-          "last_line": 353,
-          "asserted": {
-            "identity": "bstr 1.13.1",
-            "source_digest": "6bb31b46c14244e20ee9984b11bf5c992b91fb6939fea616e3512c8baecdbe5f",
-            "expression": "MIT OR Apache-2.0"
-          },
-          "correspondence": {
-            "source_expression": "MIT OR Apache-2.0",
-            "note": null
-          },
-          "parent": {
-            "path": "packages/host/NOTICE-DEPENDENCIES",
-            "sha256": "4c5d139f61edce5bc0bc9e41cac31e658e49133b1c046760b40b7e201a509979",
-            "first_line": 7,
-            "last_line": 7
-          }
-        }
-      ]
-    },
-    {
-      "source": "registry",
       "identity": "bumpalo@3.20.3",
       "review": {
         "source_identity": {
@@ -71821,209 +71404,6 @@
           "correspondence": {
             "source_expression": "Apache-2.0 OR MIT",
             "note": null
-          }
-        }
-      ]
-    },
-    {
-      "source": "registry",
-      "identity": "console@0.16.6",
-      "review": {
-        "source_identity": {
-          "name": "console",
-          "version": "0.16.6",
-          "origin": "registry",
-          "archive_sha256": "e96a4956774c13c126a8b5af4daa79384f4d826534c95a02d76afb39e2ab64e3",
-          "package_path": ""
-        },
-        "member_map": [
-          {
-            "path": ".cargo_vcs_info.json",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "0367555a6cfd6bab2f5bd1b2d52e0768f8bc2e5808a071cf10823e21537d7d26",
-            "target": null
-          },
-          {
-            "path": "CHANGELOG.md",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "38259591ad24ff6f6d37edd7ea27cfb53a38b8920ad62cd48a20ff79386ccf02",
-            "target": null
-          },
-          {
-            "path": "Cargo.lock",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "0e4a23e4bdc45de1f7601a8fd3356d6541ed0cc2035088b520b82d1d1451af03",
-            "target": null
-          },
-          {
-            "path": "Cargo.toml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "daf76fb09c4d1fecb0eb845b7b37ed8919f013789440fb5ee5e9f6d45b3f72b9",
-            "target": null
-          },
-          {
-            "path": "Cargo.toml.orig",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f92943258e64c8467ececfff0fa079dc19a4e4296db125398b4e2f93709970ae",
-            "target": null
-          },
-          {
-            "path": "LICENSE",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2022c11b24fc1e50fa06a5959e40198a3464f560729ad3d00139abb8a328362d",
-            "target": null
-          },
-          {
-            "path": "README.md",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "1e63da96ef7031371c4eeddabed863a657f15e03543c5c4186c918e254c3f64c",
-            "target": null
-          },
-          {
-            "path": "src/ansi.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9113a4c66a599b1ceae64faf11a00dcf709a5f541e3f560ba7f6f7117ca77183",
-            "target": null
-          },
-          {
-            "path": "src/common_term.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "3c55f5c811713543517b06da945440d84543a2ddbadc33fedf41b2bdfbf28d7b",
-            "target": null
-          },
-          {
-            "path": "src/kb.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "41d9022d2b0afed2663c3c4023b97fe1915edc29ba961ee09697dd4bf2e9e1af",
-            "target": null
-          },
-          {
-            "path": "src/lib.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "27026ce00683a42221a9ec0cb5d7fef14d7f149c37ce87d7cc1d59b0fb3ac3d7",
-            "target": null
-          },
-          {
-            "path": "src/term.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "89e816e71ccb60ac70ba234e44658bbafc22a3758291ca91ff0171f313b0dacc",
-            "target": null
-          },
-          {
-            "path": "src/unix_term.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2e93cc22a0bcd5b9334c04394597a5ec071cb1a41c4f61f6696027feba37c018",
-            "target": null
-          },
-          {
-            "path": "src/utils.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "40e0ec608e38d91c3b3302784f47d959d210454bc21d3f4bb8c09bc6d2725eb0",
-            "target": null
-          },
-          {
-            "path": "src/wasm_term.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b4c32538077c8616829739d1ab7c2fd3f220f556d83fccda477397fedbecb7dd",
-            "target": null
-          },
-          {
-            "path": "src/windows_term/colors.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9f3c8bc7ae4b83fcff9dd947ba87b11539414e804f2b9cd6ea251ca29ed89193",
-            "target": null
-          },
-          {
-            "path": "src/windows_term/mod.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "396b33d3744ce8661e04d43de99aa440a1e732a7e6c8d276779b6ab0c3dbddd8",
-            "target": null
-          },
-          {
-            "path": "tests/data/sample_zellij_session.log",
-            "kind": "file",
-            "mode": "100755",
-            "sha256": "341286d8721451c0a7dc647e7b98438191651199b2d5f03d132e3e971aeddadb",
-            "target": null
-          }
-        ],
-        "member_map_sha256": "d6b62c5e122c0f38ecd4f0af8b229c79763541819336daadd34e9c8de1cb8b7b",
-        "declarations": [
-          {
-            "path": "Cargo.toml",
-            "member": "license",
-            "license": "MIT",
-            "license_file": null
-          },
-          {
-            "path": "Cargo.toml.orig",
-            "member": "license",
-            "license": "MIT",
-            "license_file": null
-          }
-        ],
-        "selected_evidence": [
-          {
-            "kind": "notice-file",
-            "path": "LICENSE",
-            "sha256": "2022c11b24fc1e50fa06a5959e40198a3464f560729ad3d00139abb8a328362d"
-          }
-        ],
-        "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
-        "absence": false,
-        "required_owners": [
-          {
-            "path": "docs/inputs/host-dependencies.toml",
-            "first_line": 563,
-            "last_line": 574
-          }
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "notice-file",
-          "path": "LICENSE",
-          "sha256": "2022c11b24fc1e50fa06a5959e40198a3464f560729ad3d00139abb8a328362d"
-        }
-      ],
-      "owners": [
-        {
-          "path": "docs/inputs/host-dependencies.toml",
-          "sha256": "d181cef628aacf3d30c5914fe2ef86a7e7d627c07ee729d5e9381ef93c022e6b",
-          "covered_identity": "console@0.16.6",
-          "first_line": 563,
-          "last_line": 574,
-          "asserted": {
-            "identity": "console 0.16.6",
-            "source_digest": "e96a4956774c13c126a8b5af4daa79384f4d826534c95a02d76afb39e2ab64e3",
-            "expression": "MIT"
-          },
-          "correspondence": {
-            "source_expression": "MIT",
-            "note": null
-          },
-          "parent": {
-            "path": "packages/host/NOTICE-DEPENDENCIES",
-            "sha256": "4c5d139f61edce5bc0bc9e41cac31e658e49133b1c046760b40b7e201a509979",
-            "first_line": 7,
-            "last_line": 7
           }
         }
       ]
@@ -77118,292 +76498,6 @@
           },
           "correspondence": {
             "source_expression": "MIT OR Apache-2.0",
-            "note": null
-          },
-          "parent": {
-            "path": "packages/host/NOTICE-DEPENDENCIES",
-            "sha256": "4c5d139f61edce5bc0bc9e41cac31e658e49133b1c046760b40b7e201a509979",
-            "first_line": 7,
-            "last_line": 7
-          }
-        }
-      ]
-    },
-    {
-      "source": "registry",
-      "identity": "encode_unicode@1.0.0",
-      "review": {
-        "source_identity": {
-          "name": "encode_unicode",
-          "version": "1.0.0",
-          "origin": "registry",
-          "archive_sha256": "34aa73646ffb006b8f5147f3dc182bd4bcb190227ce861fc4a4844bf8e3cb2c0",
-          "package_path": ""
-        },
-        "member_map": [
-          {
-            "path": ".cargo_vcs_info.json",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "af46ddb44f387baf3e14a4e0f2d025ea7da570f030d16f8c728319f194ea47be",
-            "target": null
-          },
-          {
-            "path": ".cirrus.yml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "7971c090d58cdc63ffa3db104772a221b443313a3588c7e6e1b8fbfc5dc9dcf5",
-            "target": null
-          },
-          {
-            "path": ".gitignore",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "fae60e3f8be45b07b97cd54b6b10b6a2a479dc6049b055faf719776daf3f468f",
-            "target": null
-          },
-          {
-            "path": "AUTHORS.md",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f2cf336738ad935a482a799be004083ddd07c904513caf80f9e48011888fe1b6",
-            "target": null
-          },
-          {
-            "path": "Cargo.lock",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "0456988b6573b06b7ebfbcad4457400a51b0fc5b6be72aa22440ff7f54af8314",
-            "target": null
-          },
-          {
-            "path": "Cargo.toml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9954655fa5288b59d81cc2f66c2d20e415b808179c6434de1d9273a67150f3cc",
-            "target": null
-          },
-          {
-            "path": "Cargo.toml.orig",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "38de48b85fa16a4ee9239e96ffc0447edd851b15a9b12b5aa923261a6f8fb565",
-            "target": null
-          },
-          {
-            "path": "LICENSE-APACHE",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-            "target": null
-          },
-          {
-            "path": "LICENSE-MIT",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "da23be69ad3ccf7a5823d62152efcd2b15de9482a5014fcb1b02844662d86abd",
-            "target": null
-          },
-          {
-            "path": "README.md",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "71c99222cb1e62b8f2c2e084caf6405150b57c8bf496c59b1636d63aa2e097d4",
-            "target": null
-          },
-          {
-            "path": "RELEASES.md",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2fde9ac9a45170936dcf66085fe7aa362d8536b1390a5f07f59e4f744fbf0d3d",
-            "target": null
-          },
-          {
-            "path": "benches/length.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "fb509f67ef24377f31c77d0e96ea560c5139307702dfe8cff4d2369176d9ff94",
-            "target": null
-          },
-          {
-            "path": "benches/multiiterators.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "6589943a33a75d6a56aacf2cc75ef2bb23328a509a57c99589ec078ef77ac7c7",
-            "target": null
-          },
-          {
-            "path": "do.sh",
-            "kind": "file",
-            "mode": "100755",
-            "sha256": "028ba8c5c8e5b4cdc5459fceb025a66c6ad67c1e93c7a41a84bb76c5019716c8",
-            "target": null
-          },
-          {
-            "path": "examples/length_distribution.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "325ffa59c712d20c257a320a2aa5cd5624a6eb3d67ddc81d6012440e511865ec",
-            "target": null
-          },
-          {
-            "path": "src/decoding_iterators.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "c36b508273325b8dc589fd28dbd8931ee7de58412e2d0eb8d2da6fcf80803260",
-            "target": null
-          },
-          {
-            "path": "src/errors.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "d4a71b225c5f8da8bef6673ae5a77064a45c74f57b52a2b1f67685eb0e67b716",
-            "target": null
-          },
-          {
-            "path": "src/lib.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "e0cf77b9324d619c500d78f406f3be6b7fd10a06fd183397361e3e2381c57c5d",
-            "target": null
-          },
-          {
-            "path": "src/traits.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b0b4e6b02834e13d9e1b062f1df540571f25fd290b4bbcd09ec778d7582e5f8f",
-            "target": null
-          },
-          {
-            "path": "src/utf16_char.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f1e21f9ba8785441c5afe5e7b78a480c3f6e9b7f5208d56f10ce1421e9309ef1",
-            "target": null
-          },
-          {
-            "path": "src/utf16_iterators.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "c9967e945d68c5381404451432b889124b431c3eeb7ef72ec64821dfc988094a",
-            "target": null
-          },
-          {
-            "path": "src/utf8_char.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2e35014e790d0cabda4e1926724d8ebb83c88215e6a98ed3cb3d7c5ae74454ee",
-            "target": null
-          },
-          {
-            "path": "src/utf8_iterators.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "114e2fe000a0366251442ece23d842f82828d0b9df0c6f7caed17a51e1a92c25",
-            "target": null
-          },
-          {
-            "path": "tests/errs.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f68f76f0b23e51c227db382cfbce38cc401be562079dca73da52fe12dda299a7",
-            "target": null
-          },
-          {
-            "path": "tests/exhaustive.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "166e397c5d4d636266f33d9fd0fbe4ca9595783a44691ca51e48f54c6a751b76",
-            "target": null
-          },
-          {
-            "path": "tests/iterators.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "25b75d0cbc086e8605840f66a42b9a2178ee060fdca2b8692616bdfc9e3425b4",
-            "target": null
-          },
-          {
-            "path": "tests/oks.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "0e3aabfe3cba6105d28b26d7bf3205caa2a345203e424a7c192d53327d7857ac",
-            "target": null
-          }
-        ],
-        "member_map_sha256": "39cce72efbbf84780d3707bd4b250c74b6d9127d6234dd4eaf0d59cc034cc845",
-        "declarations": [
-          {
-            "path": "Cargo.toml",
-            "member": "license",
-            "license": "Apache-2.0 OR MIT",
-            "license_file": null
-          },
-          {
-            "path": "Cargo.toml.orig",
-            "member": "license",
-            "license": "Apache-2.0 OR MIT",
-            "license_file": null
-          }
-        ],
-        "selected_evidence": [
-          {
-            "kind": "notice-file",
-            "path": "AUTHORS.md",
-            "sha256": "f2cf336738ad935a482a799be004083ddd07c904513caf80f9e48011888fe1b6"
-          },
-          {
-            "kind": "notice-file",
-            "path": "LICENSE-APACHE",
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-          },
-          {
-            "kind": "notice-file",
-            "path": "LICENSE-MIT",
-            "sha256": "da23be69ad3ccf7a5823d62152efcd2b15de9482a5014fcb1b02844662d86abd"
-          }
-        ],
-        "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
-        "absence": false,
-        "required_owners": [
-          {
-            "path": "docs/inputs/host-dependencies.toml",
-            "first_line": 732,
-            "last_line": 743
-          }
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "notice-file",
-          "path": "AUTHORS.md",
-          "sha256": "f2cf336738ad935a482a799be004083ddd07c904513caf80f9e48011888fe1b6"
-        },
-        {
-          "kind": "notice-file",
-          "path": "LICENSE-APACHE",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        },
-        {
-          "kind": "notice-file",
-          "path": "LICENSE-MIT",
-          "sha256": "da23be69ad3ccf7a5823d62152efcd2b15de9482a5014fcb1b02844662d86abd"
-        }
-      ],
-      "owners": [
-        {
-          "path": "docs/inputs/host-dependencies.toml",
-          "sha256": "d181cef628aacf3d30c5914fe2ef86a7e7d627c07ee729d5e9381ef93c022e6b",
-          "covered_identity": "encode_unicode@1.0.0",
-          "first_line": 732,
-          "last_line": 743,
-          "asserted": {
-            "identity": "encode_unicode 1.0.0",
-            "source_digest": "34aa73646ffb006b8f5147f3dc182bd4bcb190227ce861fc4a4844bf8e3cb2c0",
-            "expression": "Apache-2.0 OR MIT"
-          },
-          "correspondence": {
-            "source_expression": "Apache-2.0 OR MIT",
             "note": null
           },
           "parent": {
@@ -84287,191 +83381,6 @@
           "correspondence": {
             "source_expression": "MIT OR Apache-2.0",
             "note": null
-          }
-        }
-      ]
-    },
-    {
-      "source": "registry",
-      "identity": "globset@0.4.20",
-      "review": {
-        "source_identity": {
-          "name": "globset",
-          "version": "0.4.20",
-          "origin": "registry",
-          "archive_sha256": "07c34a9410465b45bd9787443bc7370f37735bad04b0f0cd57ff1a3186c98988",
-          "package_path": ""
-        },
-        "member_map": [
-          {
-            "path": ".cargo_vcs_info.json",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b220d3bd9709b98bc6a1119bee442260a256b8ce81adac24a7e896bbbc74a2e8",
-            "target": null
-          },
-          {
-            "path": "COPYING",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
-            "target": null
-          },
-          {
-            "path": "Cargo.lock",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "d4bec80dfacad14d0b260de5ccb652752665ba718b8eb599ad94caa46b9e2c43",
-            "target": null
-          },
-          {
-            "path": "Cargo.toml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2ed45abbde59afee08d1800d076eec9385ecf7ce95b7e155c32bc29aa4f40158",
-            "target": null
-          },
-          {
-            "path": "Cargo.toml.orig",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "e9d97b23c1c00117b5a86602b1f864f4ea3f9e6bd45244811df0b082e82f58a4",
-            "target": null
-          },
-          {
-            "path": "LICENSE-MIT",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
-            "target": null
-          },
-          {
-            "path": "README.md",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f521ea13d4b8622f86998487e6a00ec12663dbe0a59a6c9e13ef44ece0284332",
-            "target": null
-          },
-          {
-            "path": "UNLICENSE",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
-            "target": null
-          },
-          {
-            "path": "benches/bench.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "05a00ec1b35dbd7a202e280e862a784b3a972574b19201ef66ac7980521ce4ac",
-            "target": null
-          },
-          {
-            "path": "src/fnv.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "bf67b20b542db2a159f91da8b980fca27d93253a8fafaee7173d6493de985bd8",
-            "target": null
-          },
-          {
-            "path": "src/glob.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "d230e938384da768864b4aff78836271c1e923ee9f1ffae2d9319fed8bb2ccb4",
-            "target": null
-          },
-          {
-            "path": "src/lib.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "7e34c24673ee164d779de7d0efdaf97f19176f9e0bfc71e0842345ef76f0a38a",
-            "target": null
-          },
-          {
-            "path": "src/pathutil.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "5780ad5ec2bc89a42201a1532295e06a90f493929583c453f135759b39a70fa5",
-            "target": null
-          },
-          {
-            "path": "src/serde_impl.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "4fdc2b4a456fd9ffbe4555d27c760861adaec2ed2524a5f4149ebe827d4779f1",
-            "target": null
-          }
-        ],
-        "member_map_sha256": "53b9d6831e31bb4cee709d2e8e20983a942f2c6835f0ea99ed01fe09a43906d5",
-        "declarations": [
-          {
-            "path": "Cargo.toml",
-            "member": "license",
-            "license": "Unlicense OR MIT",
-            "license_file": null
-          },
-          {
-            "path": "Cargo.toml.orig",
-            "member": "license",
-            "license": "Unlicense OR MIT",
-            "license_file": null
-          }
-        ],
-        "selected_evidence": [
-          {
-            "kind": "notice-file",
-            "path": "COPYING",
-            "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-          },
-          {
-            "kind": "notice-file",
-            "path": "LICENSE-MIT",
-            "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-          }
-        ],
-        "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
-        "absence": false,
-        "required_owners": [
-          {
-            "path": "docs/inputs/host-dependencies.toml",
-            "first_line": 992,
-            "last_line": 1003
-          }
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "notice-file",
-          "path": "COPYING",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "kind": "notice-file",
-          "path": "LICENSE-MIT",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        }
-      ],
-      "owners": [
-        {
-          "path": "docs/inputs/host-dependencies.toml",
-          "sha256": "d181cef628aacf3d30c5914fe2ef86a7e7d627c07ee729d5e9381ef93c022e6b",
-          "covered_identity": "globset@0.4.20",
-          "first_line": 992,
-          "last_line": 1003,
-          "asserted": {
-            "identity": "globset 0.4.20",
-            "source_digest": "07c34a9410465b45bd9787443bc7370f37735bad04b0f0cd57ff1a3186c98988",
-            "expression": "Unlicense OR MIT"
-          },
-          "correspondence": {
-            "source_expression": "Unlicense OR MIT",
-            "note": null
-          },
-          "parent": {
-            "path": "packages/host/NOTICE-DEPENDENCIES",
-            "sha256": "4c5d139f61edce5bc0bc9e41cac31e658e49133b1c046760b40b7e201a509979",
-            "first_line": 7,
-            "last_line": 7
           }
         }
       ]
@@ -95745,1042 +94654,6 @@
           },
           "correspondence": {
             "source_expression": "Apache-2.0 OR MIT",
-            "note": null
-          },
-          "parent": {
-            "path": "packages/host/NOTICE-DEPENDENCIES",
-            "sha256": "4c5d139f61edce5bc0bc9e41cac31e658e49133b1c046760b40b7e201a509979",
-            "first_line": 7,
-            "last_line": 7
-          }
-        }
-      ]
-    },
-    {
-      "source": "registry",
-      "identity": "insta@1.49.0",
-      "review": {
-        "source_identity": {
-          "name": "insta",
-          "version": "1.49.0",
-          "origin": "registry",
-          "archive_sha256": "b67d3d2e287e4b86c10b3f3b641033d1f89b74bdb39d05f34952e2b9a6fe21cd",
-          "package_path": ""
-        },
-        "member_map": [
-          {
-            "path": ".cargo_vcs_info.json",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "39b480b76b5efe96bad2db6adc5d8d1a8e5a2fef2acad9387eee85e89a1d5b1a",
-            "target": null
-          },
-          {
-            "path": "Cargo.lock",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "1332d4d832af33a69c745fac4d251b4421bf587e3f69d8ea6f40b49dbf749363",
-            "target": null
-          },
-          {
-            "path": "Cargo.toml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "3a49db24b3a0945052e8a6b9386e12c73304d2d54f6fac9d649fee125062a531",
-            "target": null
-          },
-          {
-            "path": "Cargo.toml.orig",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "91f5600e7dcfca3e5374a65a44addf2200678bcc51c7ec310f22f7fcc1cc2cab",
-            "target": null
-          },
-          {
-            "path": "LICENSE",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-            "target": null
-          },
-          {
-            "path": "README.md",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "ae34d39345bac0d90dfcfb7fc8708d75cea5ef0632a4960ca7454a4560bd5433",
-            "target": null
-          },
-          {
-            "path": "src/comparator.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "a6b49dbffa2dbb5c3d9ece0d54d4eaba5cb63c28d0b1dac6f84e88eb1a1e425d",
-            "target": null
-          },
-          {
-            "path": "src/content/json.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9d5e917d799d7d817d77e45d644518ae10c083aa6fc633b09d4ff3d632649aaa",
-            "target": null
-          },
-          {
-            "path": "src/content/mod.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "e3cc6a61e6da5d58a3fe390c2c88de96d618795c84483979b2884acfff74a9d3",
-            "target": null
-          },
-          {
-            "path": "src/content/serialization.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "4fd39c5f531116c2b327982a066830260498fd20a077fd9f1f985171f81d30b8",
-            "target": null
-          },
-          {
-            "path": "src/content/yaml/mod.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "74b389d2170377acb0b871cad065b8185382fb9431bdd76a2963c043c0044bf6",
-            "target": null
-          },
-          {
-            "path": "src/content/yaml/vendored/emitter.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "bcb0c63528c7267619b6ab96f2dc0d087f51c6ba5e6867e7b27a281c057730b5",
-            "target": null
-          },
-          {
-            "path": "src/content/yaml/vendored/mod.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f52cc0536b386be847ccb780928c049379103d4445c84df862cd1a926be9aa67",
-            "target": null
-          },
-          {
-            "path": "src/content/yaml/vendored/parser.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "3683ee681882ad77ac5e531b2e29b27804e1fae1787496ab27b21ee1ea211f3b",
-            "target": null
-          },
-          {
-            "path": "src/content/yaml/vendored/scanner.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "89ef1bbc4c1539c3332b1f058f75a37a15381a76f8818fc521154216a5df39e7",
-            "target": null
-          },
-          {
-            "path": "src/content/yaml/vendored/yaml.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2058bca4ff630da395b6fb35c406e25ef6331d46e5cd649aa6940e0d97f32dca",
-            "target": null
-          },
-          {
-            "path": "src/env.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "44629d57b68bf1a8963396d1d773ca02f69bd6cbd7cfc24b4aef8070e382d9ee",
-            "target": null
-          },
-          {
-            "path": "src/filters.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2abed739ffecf64b868f093867e6fc55c381184be12228bc10b6810331cd3534",
-            "target": null
-          },
-          {
-            "path": "src/glob.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "a04f6b3d2b6090f495da6400f0d462b919de3f0faae7c3f36307202a8c50cf80",
-            "target": null
-          },
-          {
-            "path": "src/lib.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "6bc4c1b85ae9317cdc6113633044700d2c2d4c8213bbad28276ee298ee65762a",
-            "target": null
-          },
-          {
-            "path": "src/macros.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f6f0ec31fd8359a23d4719a86b0acf42062d2e6ca05bfcbd757c2d042bdb37b8",
-            "target": null
-          },
-          {
-            "path": "src/output.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "7a957eb6a4e18cff5f47400f1564d82b0ea0a3bea883b420d776452037bf0fad",
-            "target": null
-          },
-          {
-            "path": "src/redaction.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "8c27938fe1a8403601b7b29689807c8e483441c73194a44830b886e67767c6da",
-            "target": null
-          },
-          {
-            "path": "src/runtime.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "bb559195c0de7cc8ab5abbfa85fff7589998ff7d6d2641bb7d13d3f2ba53fce1",
-            "target": null
-          },
-          {
-            "path": "src/select_grammar.pest",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "6c457794dad5bf22a39625abbce7a6db0dd6db16e6bc2701b92957c59722b5d9",
-            "target": null
-          },
-          {
-            "path": "src/serialization.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "85947d653a1f7c58ffe205acd0200203bd0c98bfaaee818eb4c96390802b4331",
-            "target": null
-          },
-          {
-            "path": "src/settings.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "7fd86ea9b21ad0f1f80cb80052bb2a285c2db4e4a2675dc2c6bdce073dc2362e",
-            "target": null
-          },
-          {
-            "path": "src/snapshot.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "c262806db4bb10ea0c61f2c79e8e304174242a9f2f6ef3ca3abe06ac46c13843",
-            "target": null
-          },
-          {
-            "path": "src/snapshots/doctest_runtime_rs__named.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "bd2b98a016dffdc6324bb93b49d0b51ac1f93b0fcbd09717d8d6590f3ddb2f52",
-            "target": null
-          },
-          {
-            "path": "src/snapshots/insta__test__embedded.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "ba5d0d778e230e7472d76d7d52e458db2db9e6d9727b0610b91d18bf2bab1f8b",
-            "target": null
-          },
-          {
-            "path": "src/test.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "4ec438fe22f5ffdc5328fb9bfec3c390e9dee90c17036615333d869358b31a52",
-            "target": null
-          },
-          {
-            "path": "src/utils.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "8f2e9c3883a5a975101a061fe1c698f31f5527e45bd864779482f814364b8f90",
-            "target": null
-          },
-          {
-            "path": "tests/glob_submodule/mod.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "a952be5545750b550368270f22a64d566719c9a18a7bc4060777feac50417b55",
-            "target": null
-          },
-          {
-            "path": "tests/glob_submodule/snapshots/test_glob__glob_submodule__basic_globbing_absolute_dir@goodbye.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "76a98f40b9c11ec6a79d69fbf429ae4782adecf13fc9954236d66302d10915f4",
-            "target": null
-          },
-          {
-            "path": "tests/glob_submodule/snapshots/test_glob__glob_submodule__basic_globbing_absolute_dir@hello.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "59468010c3841240943e93c071824b7544f2725e38f99587ad25bb6f0a5be2f9",
-            "target": null
-          },
-          {
-            "path": "tests/glob_submodule/snapshots/test_glob__glob_submodule__basic_globbing_nested_parent_dir_base_path@a__file.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9d16a7b569afc4a4085d4f3671ae15a0d0e59bb98c7e9343ab64837cadb41686",
-            "target": null
-          },
-          {
-            "path": "tests/glob_submodule/snapshots/test_glob__glob_submodule__basic_globbing_nested_parent_dir_base_path@b__file.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "7af9a3babfe7b518bf282e8d34bb28aebf2bfb027a73d9f473a7869e7141f0c9",
-            "target": null
-          },
-          {
-            "path": "tests/glob_submodule/snapshots/test_glob__glob_submodule__basic_globbing_nested_parent_glob@a__file.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9d16a7b569afc4a4085d4f3671ae15a0d0e59bb98c7e9343ab64837cadb41686",
-            "target": null
-          },
-          {
-            "path": "tests/glob_submodule/snapshots/test_glob__glob_submodule__basic_globbing_nested_parent_glob@b__file.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "7af9a3babfe7b518bf282e8d34bb28aebf2bfb027a73d9f473a7869e7141f0c9",
-            "target": null
-          },
-          {
-            "path": "tests/glob_submodule/snapshots/test_glob__glob_submodule__basic_globbing_parent_dir@goodbye.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "76a98f40b9c11ec6a79d69fbf429ae4782adecf13fc9954236d66302d10915f4",
-            "target": null
-          },
-          {
-            "path": "tests/glob_submodule/snapshots/test_glob__glob_submodule__basic_globbing_parent_dir@hello.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "59468010c3841240943e93c071824b7544f2725e38f99587ad25bb6f0a5be2f9",
-            "target": null
-          },
-          {
-            "path": "tests/glob_submodule/snapshots/test_glob__glob_submodule__globs_follow_links_parent_dir_base_path@goodbye.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "76a98f40b9c11ec6a79d69fbf429ae4782adecf13fc9954236d66302d10915f4",
-            "target": null
-          },
-          {
-            "path": "tests/glob_submodule/snapshots/test_glob__glob_submodule__globs_follow_links_parent_dir_base_path@hello.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "59468010c3841240943e93c071824b7544f2725e38f99587ad25bb6f0a5be2f9",
-            "target": null
-          },
-          {
-            "path": "tests/glob_submodule/snapshots/test_glob__glob_submodule__globs_follow_links_parent_dir_glob@goodbye.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "76a98f40b9c11ec6a79d69fbf429ae4782adecf13fc9954236d66302d10915f4",
-            "target": null
-          },
-          {
-            "path": "tests/glob_submodule/snapshots/test_glob__glob_submodule__globs_follow_links_parent_dir_glob@hello.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "59468010c3841240943e93c071824b7544f2725e38f99587ad25bb6f0a5be2f9",
-            "target": null
-          },
-          {
-            "path": "tests/inputs-nested/a/file.txt",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b38c3d654424d360520e841d3797a21693bbbfeed9cf6b586ebcecf7eb3fbd25",
-            "target": null
-          },
-          {
-            "path": "tests/inputs-nested/b/file.txt",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "a3e2a2126b979cd53ae92e643a1fadeeb4aed6977bc0d09c9d3098e789e0040c",
-            "target": null
-          },
-          {
-            "path": "tests/inputs/goodbye.txt",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f998df7f6d8c0f0ca4fe7c8393ce1c1de898aef4fe2424f30af9772055f1f617",
-            "target": null
-          },
-          {
-            "path": "tests/inputs/hello.txt",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "aed76e21630553a91c48a69e625ddaf9706697e855c921f217136033be3ab5c6",
-            "target": null
-          },
-          {
-            "path": "tests/link-to-inputs/goodbye.txt",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f998df7f6d8c0f0ca4fe7c8393ce1c1de898aef4fe2424f30af9772055f1f617",
-            "target": null
-          },
-          {
-            "path": "tests/link-to-inputs/hello.txt",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "aed76e21630553a91c48a69e625ddaf9706697e855c921f217136033be3ab5c6",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/snapshot_no_module_prepending.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "6c6b7516c1e3624d2da58c4fff1bdf88c4fd51e399b1aa00eaff4114d6df34a4",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_advanced__basic_suffixes@1.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "df8aff38851cc8506f13b4817102d3bba9bdf591d415be0cbc311017ac6dfca9",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_advanced__basic_suffixes@2.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b1920352f22b6d92deb01ecc2bfc655212ef437e14b729a1bce81ddcec70dad2",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_advanced__basic_suffixes@3.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "444eea1c635eb78d1db91d21dc89fec1be434cbbaba9991b5c656f8f0610e7de",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__Testing.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "8c66ce3ca60afa27286ecfd3172128a7268fdbcd6c7a2c261a30a638f960bc22",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__crlf.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f4bef1c2c7daa8d8797e8adfd7a717e6bf37d4d37fae8fc60aea9a9597a3c49c",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__debug_vector.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "4061947795d61c7131368121d14344a7c960e0b220defa13ed84c822c99bd58d",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__display.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b66cfa05e89121509db768f06b3ed94bd944634369b96678c53daea7e8b8af65",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__insta_sort_order.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "1670ec0c18b43048feed62aa46c94835d22d2180c0d9444defa7f5a314dc37f2",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__json_vector.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f65bb724dd0b2674a510cd807fabe30b6230914d4b836ebe56bd465f81e9a9cc",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__nested__nested_module.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f8486206a230dbe044adb3a4abfe56f4751cc686caf75c4fe8c7a0ce6d1d9fa2",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__trailing_commas-2.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "dcc6f5e80c84d7aa6d2cfc96ad070d0f7e46fca2b4fe51c34d90c864c38df406",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__trailing_commas.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "0d8b1421ed96993864aeb25794e354b86b565c6a2cacb9a3f3e60f88e206ab35",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__trailing_crlf.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "94adcb127d741ba79df724e8344aab4505671460bca53d5bc721c79850119fe4",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__unnamed_debug_vector-2.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "99d2aca21afbdeee84b36b9a70bb9f3feb4a28bb85b68e6da56da4905b76bc2c",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__unnamed_debug_vector-3.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "5af79981337c5e13dd1c9be6c56156ad9e4ab12b9f4cab9ca9af6379eb396346",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__unnamed_debug_vector.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "4061947795d61c7131368121d14344a7c960e0b220defa13ed84c822c99bd58d",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__unnamed_display-2.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "e13fde0f1f4243f6c843824041eed4be8bec54ad16f008b58371dfe85822754f",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__unnamed_display.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b66cfa05e89121509db768f06b3ed94bd944634369b96678c53daea7e8b8af65",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__unnamed_json_vector-2.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f688ec46e573b480ae4e84077af5c6000a1a11f82bb9cc78b696e863709004c6",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__unnamed_json_vector-3.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "75bf3184c98d59279fe58a1cc42ed8195c73e8ca6c7a20f53bea646e7c6f678b",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__unnamed_json_vector.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f65bb724dd0b2674a510cd807fabe30b6230914d4b836ebe56bd465f81e9a9cc",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__unnamed_nested_closure.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "4061947795d61c7131368121d14344a7c960e0b220defa13ed84c822c99bd58d",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__unnamed_yaml_vector-2.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "d51765b7f37b64dd73dc4fff95f0ffe6a82ed019a04fb1eab7a09f98f181b0db",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__unnamed_yaml_vector-3.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "dcc6f5e80c84d7aa6d2cfc96ad070d0f7e46fca2b4fe51c34d90c864c38df406",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__unnamed_yaml_vector.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "8ef1c4377f15777e7c8a957780fead7207f4aba13e36464e3fb4e1e4fc17ee7a",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_basic__yaml_vector.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "8ef1c4377f15777e7c8a957780fead7207f4aba13e36464e3fb4e1e4fc17ee7a",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_binary__binary_snapshot.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "dbd36b61841456cf324cce863f1b1d754d1c0b8adecceb3012ed3a84a7b9cc01",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_binary__binary_snapshot.snap.txt",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_binary__multipart_extension.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "c5a1c95bc533eba9ca3b2ea28ce274013c80369a5ccdd130f97bdc6ad1b3f948",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_binary__multipart_extension.snap.tar.gz",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_binary__name.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "05a2dc9e58610f0481161ca4e0076f231602586aee195cd1b10a17e6bbc20bf5",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_binary__name.snap.json",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_glob__basic_globbing@goodbye.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "89294fb40b65c1a46e22371fbeba41a3354f790437ec279497339ec5d3db6cba",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_glob__basic_globbing@hello.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "75dc7f9b42fd6cc668575b347662b14d644e12d0fb00009cd1c49985b484be23",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_glob__basic_globbing_nested@a__file.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "4e80a7b8817ee14e3ed68b1526aed87c046daa90a5b1083447ee07a714236efc",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_glob__basic_globbing_nested@b__file.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "5f3fbb5a5e0a8a854dea28495e33161dfbafd104943bd7aee16adde174ac48bb",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_glob__globs_follow_links@goodbye.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "89294fb40b65c1a46e22371fbeba41a3354f790437ec279497339ec5d3db6cba",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_glob__globs_follow_links@hello.txt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "75dc7f9b42fd6cc668575b347662b14d644e12d0fb00009cd1c49985b484be23",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_inline__unnamed_thread_single_line-2.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "cf7c3afd0c7b58f7e232f0146c85ddfdc98847ee166644700acd7660cbc713c8",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_inline__unnamed_thread_single_line.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "57e93f45f23289429ed8ac2e17c3cd6b37ab120f15f45175de8218d132f8ac09",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__foo_bar.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "529c30cf529ac565740bd91eabd6009228217bb47ecdfac6f55ad5d703fba615",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__foo_bar_alt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "6d8baaaef6624ef0575c3d08fc87ff77136c558c27a40de8988cc3350629da03",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__foo_bar_deep.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "24225b43104c53728bd735f0a4486d6b699ba655824292faf237c0f948dee04a",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__foo_bar_full_range.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "c3862edb357ebdec8d3cf828914ad1e8d48d1b8a029d56f871020067021e5996",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__foo_bar_range.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "18a8c6a650a2ffff5bd16e40f1472467c85635e953a64ffb9d86d508d53e22c0",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__foo_bar_range_from.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "85c86efff605cac1062b83451225a56c6f753365ab07b5f1d6621981f4ee9355",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__foo_bar_range_to.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2d791e3dc2fc9f612a88d70b29ba372f9440ad6e26394c20175628392cb1d324",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__map_key_redaction.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "d6d72fb4c29d7a73a8fd25a4c7cd79086b73b199c939315d6dfcbb1cbfd078dc",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__metadata_raw_info_no_redaction.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2dd824e0c0949e0af1054c30652508aa431955558b684530bad9fe2edab294f2",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__metadata_redaction_test.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "6d5bc3cf6b254f90d1edec2ecda38477b9ab70519d7fbcd906a86bb24983c0b9",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__named_redacted_debug_expr.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "c3a9559aec90536641ae50353a11c0433c769e7f1699fe35417fe280ba4a8d93",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__named_redacted_supported.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "1ed80354163f9217d5dc31b5a26a3d1b08e9981e3c61ef5e0e609364cbde96d6",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__rounded_redaction.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "365b665b3d2d2080b4c6daeb71e9684f5b8760065e54b3de1a8a4081bf471f0f",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__struct_array_redaction.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "12fae643518f3bd97dad1f122fffa623a7891e2a0fd05d94fc1ea196c2b0978b",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__user_csv.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "968d371374d083c77bdf9252189754a678671c41f68259183eead6ced13befe1",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__user_json.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "28440ed02c32d38a513b452be7fc7b471a83f1258a4b994c41595d38aa810306",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__user_json_flags.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2dea28657284d8cb13213e96db46a31d8efaeaabf0939cb1dfef5ec81813d9fa",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__user_json_flags_alt.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "03ac71124325541ee37a78041e90fb4fe274a9622d093cf55c46701c0047f8c4",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__user_json_settings.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "90089869491eb77f0c2b6b05f1b385d72566b9a8adfe4756cc22fffd5e59c64a",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__user_json_settings_callback.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f1862f00f81284954f1844cfd5e41940eb8b23659be19c2565a84537f61a80e4",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__user_ron.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "02e0c6d814b42b1b0ed4cf8b9f7cf83ee22f1703ec36e8360e2754a989fba66f",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__user_toml.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "c4408f0f3582a8b8f13cb93992f6c7633b4a65f9984a38ca2ff208ac0c797177",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__with_random_value.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "821dac33fb34043f75220563b9b05bc2e27ad8092e20129cb2550818e00e13c3",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__with_random_value_and_match_comma-2.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "65d836934438a9b32134a44812ac3ffb886862bd0cc92d8376e94ad33a1c946b",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__with_random_value_and_match_comma.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "65d836934438a9b32134a44812ac3ffb886862bd0cc92d8376e94ad33a1c946b",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__with_random_value_and_trailing_comma.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "65d836934438a9b32134a44812ac3ffb886862bd0cc92d8376e94ad33a1c946b",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__with_random_value_csv_match.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "968d371374d083c77bdf9252189754a678671c41f68259183eead6ced13befe1",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__with_random_value_inline_callback.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "e72e5543fff352461dbccc2bce4e4f7161815ded207587f6863eafbc5accc4ed",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__with_random_value_json_match.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "28440ed02c32d38a513b452be7fc7b471a83f1258a4b994c41595d38aa810306",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__with_random_value_json_settings2.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "6ce3c1dcc5a750c1111305ac434f73c346b27d517766cca31816bbfad2ef74a5",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__with_random_value_ron_match.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "02e0c6d814b42b1b0ed4cf8b9f7cf83ee22f1703ec36e8360e2754a989fba66f",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_redaction__with_random_value_toml_match.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "c4408f0f3582a8b8f13cb93992f6c7633b4a65f9984a38ca2ff208ac0c797177",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_settings__snapshot_with_description.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "72c9d4f5c0ea2b03bcfc984d1fee552abf8d5268c3a7d60e3c202f851118f89b",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_settings__snapshot_with_description_and_info.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "3eeadf8e1e46b8cca72ee5535f11dd70c613df2a1fa0dddde2049dd2ca5970a4",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots/test_settings__snapshot_with_description_and_raw_info.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "1a7d802d42dc5b198bd523a9df17643b9cf19fbe62f7eaf359c5c528a5af0c66",
-            "target": null
-          },
-          {
-            "path": "tests/snapshots2/test_settings__snapshot_path.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "6c6b7516c1e3624d2da58c4fff1bdf88c4fd51e399b1aa00eaff4114d6df34a4",
-            "target": null
-          },
-          {
-            "path": "tests/test_advanced.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "74a263c1aa9a95aad81596dae9f6e56599ad5d1dfa0595e72f7667ca5da07ff9",
-            "target": null
-          },
-          {
-            "path": "tests/test_basic.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "ce5993a358984a54f8304876ccc9a2c1ccdcdc475e39e9f12b3f25cd88d3c0cd",
-            "target": null
-          },
-          {
-            "path": "tests/test_binary.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "1c4196fdc6da1eed327971749123445ce7c84c666dfe5a78ea3b17a4109df4c3",
-            "target": null
-          },
-          {
-            "path": "tests/test_comparator.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b5754de7c85dddecce3aeb7dcf076920453a1ca450eb71730f7ae86419e1e168",
-            "target": null
-          },
-          {
-            "path": "tests/test_glob.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f6b833abc2611144b2dde7fd941480cc8b247bfb0731f4edd5963e5f835794c4",
-            "target": null
-          },
-          {
-            "path": "tests/test_inline.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "64ed86bf1bc66635e97fb440ceb719c021421a8b9718b0089e52576f4403641f",
-            "target": null
-          },
-          {
-            "path": "tests/test_redaction.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "df4520771969e72ffd2d812b75dbed42d1b43bf35e18c03513fc72eda0605b98",
-            "target": null
-          },
-          {
-            "path": "tests/test_settings.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "66b742c6684e37223f618719bf23ec94a6121bb233a32d4803b1070a4fb86f8e",
-            "target": null
-          },
-          {
-            "path": "tests/test_toml.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "fa3ff987d2af8a9caa22d478055afbece9c086d7c4120b6f71d9296dc6e5d5e2",
-            "target": null
-          }
-        ],
-        "member_map_sha256": "598bef0a888874b90cea8a6a5f3c97f8d2a2270ab45c08cf4090ba3e25231eab",
-        "declarations": [
-          {
-            "path": "Cargo.toml",
-            "member": "license",
-            "license": "Apache-2.0",
-            "license_file": null
-          },
-          {
-            "path": "Cargo.toml.orig",
-            "member": "license",
-            "license": "Apache-2.0",
-            "license_file": null
-          }
-        ],
-        "selected_evidence": [
-          {
-            "kind": "notice-file",
-            "path": "LICENSE",
-            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-          }
-        ],
-        "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
-        "absence": false,
-        "required_owners": [
-          {
-            "path": "docs/inputs/host-dependencies.toml",
-            "first_line": 1278,
-            "last_line": 1289
-          }
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "notice-file",
-          "path": "LICENSE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        }
-      ],
-      "owners": [
-        {
-          "path": "docs/inputs/host-dependencies.toml",
-          "sha256": "d181cef628aacf3d30c5914fe2ef86a7e7d627c07ee729d5e9381ef93c022e6b",
-          "covered_identity": "insta@1.49.0",
-          "first_line": 1278,
-          "last_line": 1289,
-          "asserted": {
-            "identity": "insta 1.49.0",
-            "source_digest": "b67d3d2e287e4b86c10b3f3b641033d1f89b74bdb39d05f34952e2b9a6fe21cd",
-            "expression": "Apache-2.0"
-          },
-          "correspondence": {
-            "source_expression": "Apache-2.0",
             "note": null
           },
           "parent": {
@@ -137899,594 +135772,6 @@
           "correspondence": {
             "source_expression": "MIT OR Apache-2.0",
             "note": null
-          }
-        }
-      ]
-    },
-    {
-      "source": "registry",
-      "identity": "similar@2.7.0",
-      "review": {
-        "source_identity": {
-          "name": "similar",
-          "version": "2.7.0",
-          "origin": "registry",
-          "archive_sha256": "bbbb5d9659141646ae647b42fe094daf6c6192d1620870b449d9557f748b2daa",
-          "package_path": ""
-        },
-        "member_map": [
-          {
-            "path": ".cargo/config.toml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "c6d4e0a672089d2814b9d5efa9f76c23d93c6ccda82a5a1554c60835ca6964e3",
-            "target": null
-          },
-          {
-            "path": ".cargo_vcs_info.json",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9e85b352e3afb3496a76e5f5840e8e2d25d6c1495f6fde504fc251608eea43b5",
-            "target": null
-          },
-          {
-            "path": ".github/FUNDING.yml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "73c9566ed57dc7c3a71f1a97fd0e81f85512f7954d0ac3228de83678bf170bc8",
-            "target": null
-          },
-          {
-            "path": ".github/workflows/clippy.yml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "12564ec32b05830fbbc8f521cee9fd55528520a734bd3443efe695c5a21914cd",
-            "target": null
-          },
-          {
-            "path": ".github/workflows/rustfmt.yml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "5d774e46d7100debdcff08cd20fa86d124671b049b740f083da6a2f1172f0c00",
-            "target": null
-          },
-          {
-            "path": ".github/workflows/tests.yml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b976c8a14e9cb6d2eb33c34ef6fd3af5bf097ea1f7e9d67c7c97320faba7fc59",
-            "target": null
-          },
-          {
-            "path": ".gitignore",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2ebe6cb6f5289849dce5a8a6cdd77e06b1385302c862982f8e181c4782d19214",
-            "target": null
-          },
-          {
-            "path": ".vscode/settings.json",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "cf47398c47ec6632b0d3a2e841aee7e842718e0a6b3d82196118a21041688fbb",
-            "target": null
-          },
-          {
-            "path": "CHANGELOG.md",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "ff18c581bbbc07177b6431edb44917fa956b19f56b98eda468e52bd17badfe87",
-            "target": null
-          },
-          {
-            "path": "Cargo.lock",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "00743250861566b2500bead9cea368e091ac881b4e995614b72352d7ed02eb84",
-            "target": null
-          },
-          {
-            "path": "Cargo.lock.msrv",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9e5ffd505c055442f7a8163ac4c802de72302365f2fad8ba01b017f50eb14903",
-            "target": null
-          },
-          {
-            "path": "Cargo.toml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "18b0354dc4d0819d996beb4f3dc85abff37b095f41c86dfd0e2c5f6827dbefe4",
-            "target": null
-          },
-          {
-            "path": "Cargo.toml.orig",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "4d2bdff04cfde6217f3033e105dbb9d15ef49fe497cebfe018b9de88cd128804",
-            "target": null
-          },
-          {
-            "path": "LICENSE",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-            "target": null
-          },
-          {
-            "path": "Makefile",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "be0b8112c890553c07ba571b2ae0481703034bee4e768008d583c006f118ebfe",
-            "target": null
-          },
-          {
-            "path": "README.md",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "ed4e7f5f1d3fe7b5ebf08377aa8ae385a1073b05687741d9691956d2726284d5",
-            "target": null
-          },
-          {
-            "path": "clippy.toml",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "e1e95839ba8e8bbf07f99ff49e2f151b9048c7981301a5480571842bbaf78ca2",
-            "target": null
-          },
-          {
-            "path": "examples/close-matches.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9c168c894453f7de5877955ea55362ed4e6ef637dd6c4b176645614258a29998",
-            "target": null
-          },
-          {
-            "path": "examples/large.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "6f46e6fb7aac8e043702a921c0615c17aceb2b0ea6d943210ab1d8e747c23da7",
-            "target": null
-          },
-          {
-            "path": "examples/nonstring.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "4c5765d66cafd6e81d4e678fc202faf1e220352e29d0715097ad3cb19d2d95c2",
-            "target": null
-          },
-          {
-            "path": "examples/original-slices.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "d2d0e3c04e04236b5d186622d3f587706c660d236fba00a38f06587823a01878",
-            "target": null
-          },
-          {
-            "path": "examples/patience.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "8ba9ed249e2ab531d6140e1b48314e392ab67387661d9c6268b1471c97edc1fb",
-            "target": null
-          },
-          {
-            "path": "examples/serde.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "d6f180d960c0ff2df0a1facec71310d4d8f8ba37d1b17639ad12d3b2f484415a",
-            "target": null
-          },
-          {
-            "path": "examples/terminal-inline.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "ebbd9b2194390dd6c4ced7693c7521ca64aa4e008a2ad98dbec8b35208a75ece",
-            "target": null
-          },
-          {
-            "path": "examples/terminal.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "bfffd6d1e930158e14732eec4fd0f62bce982c0dada7b62763057cef77fd4219",
-            "target": null
-          },
-          {
-            "path": "examples/udiff.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "8da4fd68e210358ae3fbe6a16731aa155c634096843c4a98b91a4b1284e5b7f1",
-            "target": null
-          },
-          {
-            "path": "scripts/wasmtime-wrapper.sh",
-            "kind": "file",
-            "mode": "100755",
-            "sha256": "d5f13588eb2fe5432343b099eb52e647b02e7cafc4164cb1384ff22af4069330",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/capture.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "6c1358baed6c927f86b20600aab9cccbce5b3b6ec92d7b9e6149f346ebab4794",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/compact.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "086fe409130564fab3b0f809166255e2508326095b0c3d6c7b72c08fa5829b62",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/hook.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "51459faf43c606d9b308723ca31d7118777e24b9afe1e9a98bc2ba90d6990799",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/lcs.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b2517e68922bb756f4e99cdfe30c50c631fdf5857234d3145141d6d4ad58d682",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/mod.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "1a134d38c26c2a614fc83bc9fa53ff6e6b1372ba4e0e9d91ba8bfba4db47923d",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/myers.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f48c39fd2f5092c97677607b2ea48241a774b30b951df01ca1e6d8d440dad25c",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/patience.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f609f2f38105a1db308247a96c7353c3495cb6b476337a81ade5260d49d15a69",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/replace.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "88c3a4ca67c722d9886d6d21f6b174b5ce2b76b3a302f25c36c4dcdeda31f4e9",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/snapshots/similar__algorithms__capture__capture_hook_grouping-2.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "accbd58fc63fd972c30a1060501ea3d1e51f0bb17d35b71cff98eab1358c8d81",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/snapshots/similar__algorithms__capture__capture_hook_grouping.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "16fe0debab61a2be05aeee7081b3f1ce54b055560fc641672374ba23d316c9a1",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/snapshots/similar__algorithms__lcs__contiguous.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "81f60b2b1939c503aaa2861b1e2fa62ff6a29202d110e48324a62d13dac7b68c",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/snapshots/similar__algorithms__lcs__diff.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "5f34e634b931b5b9af25328e0780b5e01c8b26c66424774eb951b7a9f13728b6",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/snapshots/similar__algorithms__lcs__pat.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "791647906f36a1effdeb5bde5625b5188447439ba234d93b64e75b1d87f13ab3",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/snapshots/similar__algorithms__lcs__same.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "99d00e41fa28c62340b0d5492d7708a605accb4cc1ddeab040d0fc5653ed37c1",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/snapshots/similar__algorithms__myers__contiguous.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "a65c392c570d732b3a26e1b06022de9fa17127ce5b341ce9b1d91f9e3c435438",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/snapshots/similar__algorithms__myers__deadline_reached.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "fa7d71f326a1650e10604227358a303f4ecc7989e46b8b9a4d1ae345044183ce",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/snapshots/similar__algorithms__myers__diff.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "28549b646e1395d57b9c9d9c359b890bd68be4f4df83800ac9680398c5cc5181",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/snapshots/similar__algorithms__myers__pat.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "90585b8385a3aa073faecf90cac30360389a51d28030b99e819483f016be7f34",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/snapshots/similar__algorithms__patience__patience.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "1ff007b11ebd3f7781781145b37eba9d38e4e2d87e337dd9c669c7e806b414e3",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/snapshots/similar__algorithms__patience__patience_out_of_bounds_bug.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "21252d8b50186f226cadab72a1bd023ca40170889267474c6bc23f979d20aa3b",
-            "target": null
-          },
-          {
-            "path": "src/algorithms/utils.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "cd92370612672c32d77f6470bf900b89ab34dad464157e7abc47c183b5b3c506",
-            "target": null
-          },
-          {
-            "path": "src/common.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "97cdadc3f0473f9ad482c3a598c3f4073a2960a88b486fe51c256de96b898c00",
-            "target": null
-          },
-          {
-            "path": "src/deadline_support.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "44402d6410930d290f8d306ec8d2c07bc9f41a1aa095ab8f45ad1ac3accd832a",
-            "target": null
-          },
-          {
-            "path": "src/iter.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "f79fdc7193d2f80139d51eb4bc4703d69065dc63fbb9d9f1edee714cc370fa5f",
-            "target": null
-          },
-          {
-            "path": "src/lib.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "49701d3305f29b3aeba88b361dd3e40497c4db90a02dfe61b8eaaafee955e75a",
-            "target": null
-          },
-          {
-            "path": "src/snapshots/similar__udiff__unified_diff.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "228b01fd9d21522459f420fe4f7e663cf187903456e050dda6ab2c60dce5828c",
-            "target": null
-          },
-          {
-            "path": "src/snapshots/similar__udiff__unified_diff_newline_hint-2.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "0b699a1e6488df68eae42e682656f39f74f120245134829f7536aa0f2b84c4f9",
-            "target": null
-          },
-          {
-            "path": "src/snapshots/similar__udiff__unified_diff_newline_hint.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "97c2e42a6d1b7184f0d97dff02807f6b78c159de1df6bc616b0842db13eb945c",
-            "target": null
-          },
-          {
-            "path": "src/text/abstraction.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "683aa28bd70f622d260a8eef347a66ecfad0497ffabd55c78a9c3fe2dd64554d",
-            "target": null
-          },
-          {
-            "path": "src/text/inline.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "12623843252812052687648a7754e2cd2d592251c2d3060cb10be32fac7ecc27",
-            "target": null
-          },
-          {
-            "path": "src/text/mod.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "135fb3ee9f8f97fcb3fb695d6941fa004b419d0ce59737e636dd7f0aee9017af",
-            "target": null
-          },
-          {
-            "path": "src/text/snapshots/similar__text__captured_ops.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "e998dccc8d267f1aa20a202c01417945147dbf6f76f80f58a7cd73affcfa0328",
-            "target": null
-          },
-          {
-            "path": "src/text/snapshots/similar__text__captured_word_ops.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "369f37aa2e5fa62427fccdc5c06214ed45872645c6234388872d0697c39a17e6",
-            "target": null
-          },
-          {
-            "path": "src/text/snapshots/similar__text__char_diff.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b0f22a6348287309bab42e0bcdb1006506bac12bf5d40beed927844f7d13ad2d",
-            "target": null
-          },
-          {
-            "path": "src/text/snapshots/similar__text__inline__line_ops_inline.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "a753d6c8e82819eb82974c3ab0b86ef952258a987ae40a52e9d7ea105c3c4c0c",
-            "target": null
-          },
-          {
-            "path": "src/text/snapshots/similar__text__inline__serde.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "b16f70957514ba6bbbcd16c8276bade62be896792f4cf410ca4170ade8e49c53",
-            "target": null
-          },
-          {
-            "path": "src/text/snapshots/similar__text__lifetimes_on_iter.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "8e61bf92359657a3e8473bffb2e0d15f0236fd2060b240b97ada7d06315a51d1",
-            "target": null
-          },
-          {
-            "path": "src/text/snapshots/similar__text__line_ops.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "40a2ee5e1eb901cb9409179975f71ba7dc99484ad5b955948d3bd80b6e2e77d3",
-            "target": null
-          },
-          {
-            "path": "src/text/snapshots/similar__text__serde.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "1b3f1c45f8efa5d598d362c5a34338f7434d1fa412d51398bd933e7d9b7157d3",
-            "target": null
-          },
-          {
-            "path": "src/text/snapshots/similar__text__serde_ops.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "07f94abf19f845a31a2ffc4635a9e8c12d767cb8a708636f317c3d354753fb22",
-            "target": null
-          },
-          {
-            "path": "src/text/snapshots/similar__text__unified_diff.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "1d7f48735fc21145425f5c975dfbbe3700db731847dad7c5d5bc17422fc3f424",
-            "target": null
-          },
-          {
-            "path": "src/text/snapshots/similar__text__virtual_newlines.snap",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "5902123c4c4ec6250bdef56b1108ee0e8be1720d3f6dd9e4141a260cb0428b3e",
-            "target": null
-          },
-          {
-            "path": "src/text/utils.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "14310f63fff6679a4bcb323caba8da2806d1eb519613d1cfaf2eff564978f398",
-            "target": null
-          },
-          {
-            "path": "src/types.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "227a9d2a67cd6c5fb2daf824b4d264f312d6b296d43741ae4ef6760c96d7229f",
-            "target": null
-          },
-          {
-            "path": "src/udiff.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "9434f20154660ba520169c30ac2bd6ef03e83101cea24afd73af6a844950c88f",
-            "target": null
-          },
-          {
-            "path": "src/utils.rs",
-            "kind": "file",
-            "mode": "100644",
-            "sha256": "2e8353660ce83ff07810109b95b7ff3f137e518dbbf8f94e1e309ae40d62c224",
-            "target": null
-          }
-        ],
-        "member_map_sha256": "7d1ac6c2b4182eb7c4c0cddb8f6130c310a42e958d8efac654764aca264dd64c",
-        "declarations": [
-          {
-            "path": "Cargo.toml",
-            "member": "license",
-            "license": "Apache-2.0",
-            "license_file": null
-          },
-          {
-            "path": "Cargo.toml.orig",
-            "member": "license",
-            "license": "Apache-2.0",
-            "license_file": null
-          }
-        ],
-        "selected_evidence": [
-          {
-            "kind": "notice-file",
-            "path": "LICENSE",
-            "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-          }
-        ],
-        "inspection": "Examined the complete verified source member map, manifest declarations and licence-file references; selected all applicable upstream evidence.",
-        "absence": false,
-        "required_owners": [
-          {
-            "path": "docs/inputs/host-dependencies.toml",
-            "first_line": 2331,
-            "last_line": 2342
-          }
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "notice-file",
-          "path": "LICENSE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        }
-      ],
-      "owners": [
-        {
-          "path": "docs/inputs/host-dependencies.toml",
-          "sha256": "d181cef628aacf3d30c5914fe2ef86a7e7d627c07ee729d5e9381ef93c022e6b",
-          "covered_identity": "similar@2.7.0",
-          "first_line": 2331,
-          "last_line": 2342,
-          "asserted": {
-            "identity": "similar 2.7.0",
-            "source_digest": "bbbb5d9659141646ae647b42fe094daf6c6192d1620870b449d9557f748b2daa",
-            "expression": "Apache-2.0"
-          },
-          "correspondence": {
-            "source_expression": "Apache-2.0",
-            "note": null
-          },
-          "parent": {
-            "path": "packages/host/NOTICE-DEPENDENCIES",
-            "sha256": "4c5d139f61edce5bc0bc9e41cac31e658e49133b1c046760b40b7e201a509979",
-            "first_line": 7,
-            "last_line": 7
           }
         }
       ]

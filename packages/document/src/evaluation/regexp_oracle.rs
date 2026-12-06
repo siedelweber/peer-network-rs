@@ -190,7 +190,7 @@ impl Automaton {
     }
 }
 
-/// Decide whole-string membership without consulting the vendored engine.
+/// Decide whole-string membership without consulting the external engine.
 ///
 /// # Panics
 /// Panics only for non-ASCII input or syntax outside the declared fixture subset.

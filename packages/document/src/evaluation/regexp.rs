@@ -53,7 +53,7 @@
 //! discipline. The anchored discipline this seam requires is
 //! `Regex::is_full_match_bounded`, exposed by the pinned fork this crate
 //! depends on (the anchored exposure is filed upstream as
-//! Paligo/regexml#15; retirement also requires the local nullable-counted
+//! Paligo/regexml#15; the pinned source also retains the nullable-counted
 //! repetition correction (´[PEERNETWORK-amend:xchg:nullable-counted-repetition]´)).
 //! [`XsdPattern::is_match`] goes through it and through nothing else, so a
 //! pattern matches exactly when it accounts for the whole subject, within
