@@ -2,6 +2,8 @@
 
 use pn_document::{InstanceLimits, PredicateFailure, PredicateWork, Rows};
 use pn_envelope::{CaseSpec, Namespace, NamespaceLiteral, Version, envelope};
+#[cfg(feature = "naming")]
+use pn_hash::{Blake3Hasher, Hasher};
 
 struct ReleaseNamespace;
 impl Namespace for ReleaseNamespace {
@@ -405,6 +407,36 @@ fn sequence_release_needs_no_evidence() {
 struct ReleaseByteMapNameRole;
 #[cfg(feature = "naming")]
 impl pn_envelope::NameRole for ReleaseByteMapNameRole {}
+#[cfg(feature = "naming")]
+impl pn_envelope::DeclaredNameRole for ReleaseByteMapNameRole {
+    type Recipe = ReleaseByteMapRecipe;
+}
+#[cfg(feature = "naming")]
+struct ReleaseByteMapState(Blake3Hasher);
+#[cfg(feature = "naming")]
+impl Hasher for ReleaseByteMapState {
+    fn write(&mut self, bytes: &[u8]) {
+        for slice in bytes.chunks(64) {
+            self.0.write(slice);
+        }
+    }
+    fn finish(&self) -> [u8; 32] {
+        self.0.finish()
+    }
+}
+#[cfg(feature = "naming")]
+struct ReleaseByteMapRecipe;
+#[cfg(feature = "naming")]
+impl pn_document::NameRecipe for ReleaseByteMapRecipe {
+    type State = ReleaseByteMapState;
+    const ID: &'static str = "test:envelope:release-byte-map/v0";
+    const WORK_PER_BYTE: usize = 2;
+    const FIXED_WORK: usize = 1;
+    const AUXILIARY_BYTES: usize = 4096;
+    fn start() -> Self::State {
+        ReleaseByteMapState(Blake3Hasher::new())
+    }
+}
 #[cfg(feature = "naming")]
 struct ReleaseNamedByteMapNamespace;
 #[cfg(feature = "naming")]

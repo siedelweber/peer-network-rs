@@ -341,11 +341,19 @@ impl NameRole for DualBoundRole {}
 impl NativeNameRole for DualBoundRole {
     type Recipe = ToyRecipe;
 }
+#[cfg(feature = "naming")]
+impl pn_document::DeclaredNameRole for DualBoundRole {
+    type Recipe = OffsetRecipe;
+}
 fn dual_bound_specimen(_: pn_document::Name<DualBoundRole>, _: NativeBytes<DualBoundRole>) {}
+#[cfg(feature = "naming")]
+fn dual_declared_specimen<R: pn_document::DeclaredNameRole>() {}
 
 /// ´test:integration:dual-bound-compiles-but-needs-review´
 #[test]
 fn dual_bound_compiles_but_needs_review() {
     let carrier = NativeBytes::<DualBoundRole>::retain(&[1], &limits(1)).expect("admitted bytes");
     dual_bound_specimen(pn_document::Name::from_bytes([1; 32]), carrier);
+    #[cfg(feature = "naming")]
+    dual_declared_specimen::<DualBoundRole>();
 }

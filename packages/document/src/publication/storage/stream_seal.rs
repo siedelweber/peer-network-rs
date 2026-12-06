@@ -5,20 +5,19 @@ use super::{
     SealedStorage, SequenceSource, SourceClaim, StageError, StorageRequest, StorageReservation, StoredLease, StreamAccount,
     StreamLimits,
 };
-use crate::name::{Name, NameRole};
+use crate::name::{DeclaredNameRole, Name, NameRecipe};
 use core::cell::RefCell;
 use core::fmt;
 use core::marker::PhantomData;
 use pn_cbor_serde::{ByteSink, Profile, StreamEncoder, StreamError, StreamFrame, begin_profiled_stream};
-use pn_hash::{Blake3Hasher, Hasher};
+use pn_hash::Hasher;
 use std::alloc::Layout;
 use std::sync::Arc;
 
-const HASH_BYTE_WORK: usize = 1;
-const HASH_FIXED_WORK: usize = 1;
 const PROFILE_WALK_WORK: usize = 8;
 const ROOT_KEY_WORK: usize = 6;
 
+type NameState<R> = <<R as DeclaredNameRole>::Recipe as NameRecipe>::State;
 type SnapshotOf<S> = <<S as SealStore>::Transaction as SealTransaction>::Snapshot;
 type SealOutcome<B, S, E> = Result<StoredDoc<B, SnapshotOf<S>>, SealError<E, <S as SealStore>::Error>>;
 
@@ -30,7 +29,7 @@ pub trait StoredBinding {
     /// The complete declared stamp.
     type Stamp: Copy + fmt::Debug;
     /// The binding's ordinary complete-byte name role.
-    type Role: NameRole;
+    type Role: DeclaredNameRole;
     /// The declared namespace label.
     const NAMESPACE: &'static str;
     /// The complete selected version components.
@@ -256,7 +255,10 @@ fn plan<const N: usize, B: StoredBinding>(count: usize, buffer: usize, limits: &
         checked_mul(count.saturating_sub(1), checked_add(N, 1)?)?,
     )?;
     let codec_work = checked_add(checked_add(extent, items)?, checked_add(PROFILE_WALK_WORK, ROOT_KEY_WORK)?)?;
-    let hash_one = checked_add(checked_mul(extent, HASH_BYTE_WORK)?, HASH_FIXED_WORK)?;
+    let hash_one = checked_add(
+        checked_mul(extent, <B::Role as DeclaredNameRole>::Recipe::WORK_PER_BYTE)?,
+        <B::Role as DeclaredNameRole>::Recipe::FIXED_WORK,
+    )?;
     let hash_both = checked_mul(2, hash_one)?;
     if extent > limits.instance.output_bytes
         || extent > limits.instance.codec.bytes
@@ -285,24 +287,24 @@ fn plan<const N: usize, B: StoredBinding>(count: usize, buffer: usize, limits: &
 }
 
 // The driver alone owns this cell, installs stage and hasher before emission, ends each borrow before another event or pull, and gives no callback the cell.
-struct EmissionCell<'a, T: SealTransaction> {
+struct EmissionCell<'a, T: SealTransaction, R: DeclaredNameRole> {
     stage: Option<PrivateStage<'a, T>>,
-    hash: Option<Blake3Hasher>,
+    hash: Option<NameState<R>>,
 }
 
-struct StageSink<'c, 'a, T: SealTransaction, E> {
-    cell: &'c RefCell<EmissionCell<'a, T>>,
+struct StageSink<'c, 'a, T: SealTransaction, R: DeclaredNameRole, E> {
+    cell: &'c RefCell<EmissionCell<'a, T, R>>,
     buffer: usize,
     source: PhantomData<E>,
 }
 
-impl<T: SealTransaction, E> fmt::Debug for StageSink<'_, '_, T, E> {
+impl<T: SealTransaction, R: DeclaredNameRole, E> fmt::Debug for StageSink<'_, '_, T, R, E> {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         out.debug_struct("StageSink").field("buffer", &self.buffer).finish()
     }
 }
 
-impl<T: SealTransaction, E: fmt::Debug> ByteSink for StageSink<'_, '_, T, E> {
+impl<T: SealTransaction, R: DeclaredNameRole, E: fmt::Debug> ByteSink for StageSink<'_, '_, T, R, E> {
     type Error = SealError<E, T::Error>;
 
     #[tracing::instrument(
@@ -318,6 +320,8 @@ impl<T: SealTransaction, E: fmt::Debug> ByteSink for StageSink<'_, '_, T, E> {
     )]
     fn append_all(&mut self, bytes: &[u8]) -> Result<(), Self::Error> {
         for chunk in bytes.chunks(self.buffer) {
+            let hash_work = checked_mul(chunk.len(), R::Recipe::WORK_PER_BYTE)
+                .map_err(|error| abort_cell(self.cell, resource(SealPhase::Emission, error)))?;
             let mut cell = self
                 .cell
                 .try_borrow_mut()
@@ -330,8 +334,11 @@ impl<T: SealTransaction, E: fmt::Debug> ByteSink for StageSink<'_, '_, T, E> {
                 .as_mut()
                 .ok_or_else(|| refusal(SealPhase::Emission, SealCause::Internal))?;
             stage
-                .append_with_hash(chunk, chunk.len())
+                .append_with_hash(chunk, hash_work)
                 .map_err(|error| stage_refusal(SealPhase::Emission, error))?;
+            if hash_work == 0 && stage.cancel.is_cancelled() {
+                return Err(stage_refusal(SealPhase::Emission, StageError::Cancelled(stage.cleanup())));
+            }
             hash.write(chunk);
         }
         Ok(())
@@ -351,8 +358,8 @@ fn storage_work(plan: &Plan, quote: super::StorageQuote, buffer: usize, fixed: u
     checked_add(checked_add(fixed, append)?, read)
 }
 
-fn abort_cell<E, T: SealTransaction>(
-    cell: &RefCell<EmissionCell<'_, T>>,
+fn abort_cell<R: DeclaredNameRole, E, T: SealTransaction>(
+    cell: &RefCell<EmissionCell<'_, T, R>>,
     mut error: SealError<E, T::Error>,
 ) -> SealError<E, T::Error> {
     match cell.try_borrow_mut() {
@@ -371,20 +378,20 @@ fn abort_cell<E, T: SealTransaction>(
     error
 }
 
-fn event<E: fmt::Debug, T: SealTransaction, F>(
-    encoder: &mut StreamEncoder<'_, StageSink<'_, '_, T, E>>,
-    cell: &RefCell<EmissionCell<'_, T>>,
+fn event<R: DeclaredNameRole, E: fmt::Debug, T: SealTransaction, F>(
+    encoder: &mut StreamEncoder<'_, StageSink<'_, '_, T, R, E>>,
+    cell: &RefCell<EmissionCell<'_, T, R>>,
     action: F,
 ) -> Result<(), SealError<E, T::Error>>
 where
-    F: FnOnce(&mut StreamEncoder<'_, StageSink<'_, '_, T, E>>) -> Result<(), StreamError<SealError<E, T::Error>>>,
+    F: FnOnce(&mut StreamEncoder<'_, StageSink<'_, '_, T, R, E>>) -> Result<(), StreamError<SealError<E, T::Error>>>,
 {
     action(encoder).map_err(|error| abort_cell(cell, codec_refusal(SealPhase::Emission, error)))
 }
 
-fn end_event<E: fmt::Debug, T: SealTransaction>(
-    encoder: &mut StreamEncoder<'_, StageSink<'_, '_, T, E>>,
-    cell: &RefCell<EmissionCell<'_, T>>,
+fn end_event<R: DeclaredNameRole, E: fmt::Debug, T: SealTransaction>(
+    encoder: &mut StreamEncoder<'_, StageSink<'_, '_, T, R, E>>,
+    cell: &RefCell<EmissionCell<'_, T, R>>,
 ) -> Result<(), SealError<E, T::Error>> {
     encoder
         .end()
@@ -433,10 +440,11 @@ where
     let retained = owner_bytes::<<S::Transaction as SealTransaction>::Snapshot, B>().map_err(|error| resource(phase, error))?;
     let words = checked_mul(N, 2).map_err(|error| resource(phase, error))?;
     let resident_scratch = [
-        checked_mul(core::mem::size_of::<Blake3Hasher>(), 2).map_err(|error| resource(phase, error))?,
-        core::mem::size_of::<RefCell<EmissionCell<'_, S::Transaction>>>(),
-        core::mem::size_of::<StageSink<'_, '_, S::Transaction, P::Error>>(),
+        checked_mul(core::mem::size_of::<NameState<B::Role>>(), 2).map_err(|error| resource(phase, error))?,
+        core::mem::size_of::<RefCell<EmissionCell<'_, S::Transaction, B::Role>>>(),
+        core::mem::size_of::<StageSink<'_, '_, S::Transaction, B::Role, P::Error>>(),
         core::mem::size_of::<Vec<u8>>(),
+        <B::Role as DeclaredNameRole>::Recipe::AUXILIARY_BYTES,
     ]
     .into_iter()
     .try_fold(0usize, checked_add)
@@ -459,8 +467,8 @@ where
 }
 
 fn emit<const N: usize, B, P, T>(
-    encoder: &mut StreamEncoder<'_, StageSink<'_, '_, T, P::Error>>,
-    cell: &RefCell<EmissionCell<'_, T>>,
+    encoder: &mut StreamEncoder<'_, StageSink<'_, '_, T, B::Role, P::Error>>,
+    cell: &RefCell<EmissionCell<'_, T, B::Role>>,
     source: &mut P,
     count: usize,
 ) -> Result<(), SealError<P::Error, T::Error>>
@@ -520,7 +528,7 @@ where
     ret,
     err(Debug)
 )]
-fn read_back_frozen<E, T>(
+fn read_back_frozen<R: DeclaredNameRole, E, T>(
     snapshot: &T::Snapshot,
     stage: &mut PrivateStage<'_, T>,
     transfer: &mut [u8],
@@ -539,9 +547,9 @@ where
     if observed != expected {
         return Err(refusal(phase, SealCause::Extent { expected, observed }));
     }
-    StreamAccount::charge(&mut stage.account.hash_work, HASH_FIXED_WORK, limits.hash_work)
+    StreamAccount::charge(&mut stage.account.hash_work, R::Recipe::FIXED_WORK, limits.hash_work)
         .map_err(|error| resource(phase, error))?;
-    let mut fresh = Blake3Hasher::new();
+    let mut fresh = R::Recipe::start();
     let mut offset = 0usize;
     while offset < extent {
         if cancel.is_cancelled() {
@@ -556,7 +564,8 @@ where
         .map_err(|error| resource(phase, error))?;
         StreamAccount::charge(&mut stage.account.storage_work, work, limits.storage_work)
             .map_err(|error| resource(phase, error))?;
-        let hash_upper = checked_add(stage.account.hash_work, requested).map_err(|error| resource(phase, error))?;
+        let requested_hash = checked_mul(requested, R::Recipe::WORK_PER_BYTE).map_err(|error| resource(phase, error))?;
+        let hash_upper = checked_add(stage.account.hash_work, requested_hash).map_err(|error| resource(phase, error))?;
         if hash_upper > limits.hash_work {
             return Err(resource(phase, ResourceFailure::Limit));
         }
@@ -583,8 +592,12 @@ where
         }
         StreamAccount::charge(&mut stage.account.io_bytes, received, stage.account.reserved_io_bytes)
             .map_err(|error| resource(phase, error))?;
-        StreamAccount::charge(&mut stage.account.hash_work, received, limits.hash_work)
-            .map_err(|error| resource(phase, error))?;
+        StreamAccount::charge(
+            &mut stage.account.hash_work,
+            checked_mul(received, R::Recipe::WORK_PER_BYTE).map_err(|error| resource(phase, error))?,
+            limits.hash_work,
+        )
+        .map_err(|error| resource(phase, error))?;
         fresh.write(&transfer[..received]);
         // The refusal above has received <= requested, and requested <= extent - offset, so the new offset is at most extent.
         offset += received;
@@ -596,7 +609,7 @@ where
 }
 
 fn accept_frozen<B, E, T>(
-    mut context: EmissionCell<'_, T>,
+    mut context: EmissionCell<'_, T, B::Role>,
     mut transfer: Vec<u8>,
     extent: usize,
     limits: StreamLimits,
@@ -635,7 +648,7 @@ where
         return Err(refusal(SealPhase::ReadBack, SealCause::Cancelled));
     }
     let emitted_extent = u64::try_from(extent).map_err(|_| resource(SealPhase::ReadBack, ResourceFailure::Representation))?;
-    let read_back = read_back_frozen::<E, T>(&snapshot, &mut stage, &mut transfer, extent, limits, cancel)?;
+    let read_back = read_back_frozen::<B::Role, E, T>(&snapshot, &mut stage, &mut transfer, extent, limits, cancel)?;
     if read_back != emitted {
         return Err(refusal(SealPhase::ReadBack, SealCause::NameMismatch { emitted, read_back }));
     }
@@ -707,9 +720,9 @@ where
     } = prepare::<N, B, P, S>(count, transfer_buffer_bytes, store, &limits)?;
     let mut frames = [StreamFrame::empty(); 3];
     let mut keys = [0u8; 6];
-    let cell = RefCell::new(EmissionCell::<S::Transaction> { stage: None, hash: None });
+    let cell = RefCell::new(EmissionCell::<S::Transaction, B::Role> { stage: None, hash: None });
     let emitted_bytes = {
-        let mut sink = StageSink::<_, P::Error> {
+        let mut sink = StageSink::<_, B::Role, P::Error> {
             cell: &cell,
             buffer: transfer_buffer_bytes,
             source: PhantomData,
@@ -719,7 +732,11 @@ where
         let mut stage = reservation
             .admit_with_source(store, cancel, claim, driver)
             .map_err(|error| stage_refusal(admission, error))?;
-        if let Err(error) = StreamAccount::charge(&mut stage.account.hash_work, HASH_FIXED_WORK, limits.hash_work) {
+        if let Err(error) = StreamAccount::charge(
+            &mut stage.account.hash_work,
+            <B::Role as DeclaredNameRole>::Recipe::FIXED_WORK,
+            limits.hash_work,
+        ) {
             return Err(SealError {
                 phase: admission,
                 cause: SealCause::Resource(error),
@@ -735,7 +752,7 @@ where
                 cleanup: stage.cleanup(),
             })?;
             context.stage = Some(stage);
-            context.hash = Some(Blake3Hasher::new());
+            context.hash = Some(<B::Role as DeclaredNameRole>::Recipe::start());
         }
         emit::<N, B, P, S::Transaction>(&mut encoder, &cell, source, count)?;
         encoder

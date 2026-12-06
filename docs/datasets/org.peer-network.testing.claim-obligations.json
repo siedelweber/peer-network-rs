@@ -3210,11 +3210,11 @@
       "closing_step": "Interchange manifest review on a dependency change",
       "evidence_paragraph": "EXECWRAP::amend:foundation:evidence-req-xchg-workspace-discipline",
       "hold": "",
-      "missing": "The entry checks workspace lints and declared members, but the entry-run facade test now checks the library-only target and keeps its hash backend behind naming; the exact dependency set is a reviewed source property, not an executed assertion.",
+      "missing": "The entry checks workspace lints and declared members, but the entry-run facade test now checks the library-only target and that pn-document's naming selects the hash protocol without a backend; the exact dependency set is a reviewed source property, not an executed assertion.",
       "name": "PEERNETWORK::req:xchg:workspace-discipline",
       "owner": "Foundation implementer and repository reviewer",
       "path": "adr/009-interchange-concept.md",
-      "premises": "The entry checks workspace lints and declared members, but the entry-run facade test now checks the library-only target and keeps its hash backend behind naming; the exact dependency set is a reviewed source property, not an executed assertion.",
+      "premises": "The entry checks workspace lints and declared members, but the entry-run facade test now checks the library-only target and that pn-document's naming selects the hash protocol without a backend; the exact dependency set is a reviewed source property, not an executed assertion.",
       "realizers": [
         "PEERNETWORK::verif:testing:foundation-admissions"
       ],

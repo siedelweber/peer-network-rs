@@ -10,7 +10,7 @@ use crate::ByteLease;
 #[cfg(all(feature = "hash-protocol", not(feature = "naming")))]
 use pn_hash::Hasher as _;
 #[cfg(feature = "naming")]
-use pn_hash::{Blake3Hasher, Hasher};
+use pn_hash::Hasher;
 
 /// A family's distinct complete-byte name role.
 ///
@@ -42,6 +42,14 @@ pub trait NameRecipe {
 
 /// A declared document role with one compiled recipe over its complete canonical bytes.
 /// (´[PEERNETWORK-sig:xchg:declared-naming]´)
+/// A name demand without the binding is refused by the type checker:
+/// ```compile_fail,E0599
+/// use pn_document::{NameCell, NameRole};
+/// struct Plain;
+/// impl NameRole for Plain {}
+/// let cell = NameCell::<Plain>::new();
+/// let _ = cell.get_or_init(|| panic!("no lease needed"));
+/// ```
 #[cfg(feature = "naming")]
 pub trait DeclaredNameRole: NameRole {
     /// The role's sole declared naming recipe in this build.
@@ -143,22 +151,31 @@ impl<R: NameRole> NameCell<R> {
     pub const fn new() -> Self {
         Self { value: OnceLock::new() }
     }
+}
 
-    /// Demand the instance's complete byte lease and retain its ordinary-mode name.
+#[cfg(feature = "naming")]
+impl<R: DeclaredNameRole> NameCell<R> {
+    /// Demand the declaring Doc's complete byte lease and retain the role's name.
     ///
-    /// The callback is the declaring Doc's own infallible `bytes()` method.
+    /// The callback is invoked only by the empty cell's initializer.
+    #[tracing::instrument(
+        name = "rule:observe:spans",
+        skip(bytes),
+        fields(
+            execution_owner = "DOCMODEL",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:observe:spans",
+            source_item = "NameCell::get_or_init",
+            callback_role = "declaring-doc-bytes"
+        ),
+        ret
+    )]
     pub fn get_or_init(&self, bytes: impl FnOnce() -> ByteLease) -> &Name<R> {
-        self.get_or_init_with(bytes, |lease| {
-            let mut state = Blake3Hasher::new();
-            state.write(lease);
-            state.finish()
-        })
-    }
-
-    fn get_or_init_with(&self, bytes: impl FnOnce() -> ByteLease, hash: impl FnOnce(&[u8]) -> [u8; 32]) -> &Name<R> {
         self.value.get_or_init(|| {
             let lease = bytes();
-            Name::from_bytes(hash(lease.as_ref()))
+            let mut state = R::Recipe::start();
+            state.write(lease.as_ref());
+            Name::from_bytes(state.finish())
         })
     }
 }
@@ -179,12 +196,50 @@ impl<R> fmt::Debug for NameCell<R> {
 
 #[cfg(all(test, feature = "naming"))]
 mod tests {
-    use super::{NameCell, NameRole};
+    use super::{DeclaredNameRole, NameCell, NameRecipe, NameRole};
     use crate::ByteLease;
+    use pn_hash::Hasher;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     struct Role;
     impl NameRole for Role {}
+    impl DeclaredNameRole for Role {
+        type Recipe = TestRecipe;
+    }
+
+    static STARTS: AtomicUsize = AtomicUsize::new(0);
+    static WRITES: AtomicUsize = AtomicUsize::new(0);
+    static FINISHES: AtomicUsize = AtomicUsize::new(0);
+
+    struct TestRecipe;
+    struct TestState {
+        seen: [u8; 3],
+        len: usize,
+    }
+    impl Hasher for TestState {
+        fn write(&mut self, bytes: &[u8]) {
+            WRITES.fetch_add(1, Ordering::SeqCst);
+            self.seen[self.len..self.len + bytes.len()].copy_from_slice(bytes);
+            self.len += bytes.len();
+        }
+        fn finish(&self) -> [u8; 32] {
+            FINISHES.fetch_add(1, Ordering::SeqCst);
+            let mut word = [7; 32];
+            word[..self.len].copy_from_slice(&self.seen[..self.len]);
+            word
+        }
+    }
+    impl NameRecipe for TestRecipe {
+        type State = TestState;
+        const ID: &'static str = "test:declared:name-cell";
+        const WORK_PER_BYTE: usize = 1;
+        const FIXED_WORK: usize = 1;
+        const AUXILIARY_BYTES: usize = 32;
+        fn start() -> Self::State {
+            STARTS.fetch_add(1, Ordering::SeqCst);
+            TestState { seen: [0; 3], len: 0 }
+        }
+    }
 
     /// Concurrent demands enter the byte writer and hash operation once each.
     /// ´test:unit:name-cell-single-computation´
@@ -192,23 +247,19 @@ mod tests {
     fn name_cell_single_computation() {
         let cell = NameCell::<Role>::new();
         let writers = AtomicUsize::new(0);
-        let hashes = AtomicUsize::new(0);
+        STARTS.store(0, Ordering::SeqCst);
+        WRITES.store(0, Ordering::SeqCst);
+        FINISHES.store(0, Ordering::SeqCst);
         let barrier = std::sync::Barrier::new(8);
         std::thread::scope(|scope| {
             let mut threads: Vec<_> = (0..8)
                 .map(|_| {
                     scope.spawn(|| {
                         barrier.wait();
-                        cell.get_or_init_with(
-                            || {
-                                writers.fetch_add(1, Ordering::SeqCst);
-                                ByteLease::for_test(vec![1, 2, 3])
-                            },
-                            |_| {
-                                hashes.fetch_add(1, Ordering::SeqCst);
-                                [7; 32]
-                            },
-                        )
+                        cell.get_or_init(|| {
+                            writers.fetch_add(1, Ordering::SeqCst);
+                            ByteLease::for_test(vec![1, 2, 3])
+                        })
                     })
                 })
                 .collect();
@@ -218,6 +269,14 @@ mod tests {
             }
         });
         assert_eq!(writers.load(Ordering::SeqCst), 1);
-        assert_eq!(hashes.load(Ordering::SeqCst), 1);
+        assert_eq!(STARTS.load(Ordering::SeqCst), 1);
+        assert_eq!(WRITES.load(Ordering::SeqCst), 1);
+        assert_eq!(FINISHES.load(Ordering::SeqCst), 1);
+        let name = cell.get_or_init(|| panic!("cached name demanded bytes"));
+        assert_eq!(&name.as_bytes()[..3], &[1, 2, 3]);
+        assert!(name.as_bytes()[3..].iter().all(|byte| *byte == 7));
+        assert_eq!(STARTS.load(Ordering::SeqCst), 1);
+        assert_eq!(WRITES.load(Ordering::SeqCst), 1);
+        assert_eq!(FINISHES.load(Ordering::SeqCst), 1);
     }
 }

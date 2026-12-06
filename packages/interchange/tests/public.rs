@@ -128,9 +128,6 @@ fn facade_manifest_surface() {
         .iter()
         .find(|row| row["name"] == "pn-document")
         .unwrap();
-    assert_eq!(
-        document["features"]["naming"],
-        serde_json::json!(["hash-protocol", "pn-hash/blake3"])
-    );
+    assert_eq!(document["features"]["naming"], serde_json::json!(["hash-protocol"]));
     assert_eq!(document["features"]["hash-protocol"], serde_json::json!(["dep:pn-hash"]));
 }

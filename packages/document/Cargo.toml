@@ -14,7 +14,7 @@ workspace = true
 default = []
 derive = ["dep:pn-document-derive", "dep:serde", "dep:serde_core"]
 hash-protocol = ["dep:pn-hash"]
-naming = ["hash-protocol", "pn-hash/blake3"]
+naming = ["hash-protocol"]
 
 [dependencies]
 serde_core = { workspace = true, features = ["alloc"], optional = true }

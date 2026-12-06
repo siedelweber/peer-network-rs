@@ -6,6 +6,8 @@ use pn_document::{InstanceLimits, PredicateFailure, PredicateWork, ResourceFailu
 use pn_envelope::{CaseSpec, Namespace, NamespaceLiteral, Operation, Version, envelope};
 #[cfg(debug_assertions)]
 use pn_envelope::{Coordinate, NamespaceLabel, Registry, Theory};
+#[cfg(feature = "naming")]
+use pn_hash::{Blake3Hasher, Hasher};
 #[cfg(debug_assertions)]
 use std::sync::OnceLock;
 #[cfg(debug_assertions)]
@@ -724,6 +726,83 @@ struct SequenceNameRole;
 #[cfg(feature = "naming")]
 impl pn_envelope::NameRole for SequenceNameRole {}
 #[cfg(feature = "naming")]
+impl pn_envelope::DeclaredNameRole for SequenceNameRole {
+    type Recipe = SequenceRecipe;
+}
+
+#[cfg(feature = "naming")]
+/// The fixture delegates chunking and finish to the hash protocol (´[HASH-test:integration:chunks-and-finish]´).
+struct TestBlakeState {
+    backend: Blake3Hasher,
+    flip_first_bit: bool,
+}
+#[cfg(feature = "naming")]
+impl Hasher for TestBlakeState {
+    fn write(&mut self, bytes: &[u8]) {
+        for slice in bytes.chunks(64) {
+            self.backend.write(slice);
+        }
+    }
+    fn finish(&self) -> [u8; 32] {
+        let mut word = self.backend.finish();
+        if self.flip_first_bit {
+            word[0] ^= 1;
+        }
+        word
+    }
+}
+#[cfg(feature = "naming")]
+struct SequenceRecipe;
+#[cfg(feature = "naming")]
+impl pn_document::NameRecipe for SequenceRecipe {
+    type State = TestBlakeState;
+    const ID: &'static str = "test:envelope:sequence/v0";
+    const WORK_PER_BYTE: usize = 3;
+    const FIXED_WORK: usize = 5;
+    const AUXILIARY_BYTES: usize = 4096;
+    fn start() -> Self::State {
+        TestBlakeState {
+            backend: Blake3Hasher::new(),
+            flip_first_bit: true,
+        }
+    }
+}
+#[cfg(feature = "naming")]
+struct ZeroWorkSequenceRole;
+#[cfg(feature = "naming")]
+impl pn_envelope::NameRole for ZeroWorkSequenceRole {}
+#[cfg(feature = "naming")]
+impl pn_envelope::DeclaredNameRole for ZeroWorkSequenceRole {
+    type Recipe = ZeroWorkSequenceRecipe;
+}
+#[cfg(feature = "naming")]
+struct ZeroWorkSequenceRecipe;
+#[cfg(feature = "naming")]
+static ZERO_WORK_WRITES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+#[cfg(feature = "naming")]
+struct ZeroWorkState(Blake3Hasher);
+#[cfg(feature = "naming")]
+impl Hasher for ZeroWorkState {
+    fn write(&mut self, bytes: &[u8]) {
+        ZERO_WORK_WRITES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.0.write(bytes);
+    }
+    fn finish(&self) -> [u8; 32] {
+        self.0.finish()
+    }
+}
+#[cfg(feature = "naming")]
+impl pn_document::NameRecipe for ZeroWorkSequenceRecipe {
+    type State = ZeroWorkState;
+    const ID: &'static str = "test:envelope:zero-work-sequence/v0";
+    const WORK_PER_BYTE: usize = 0;
+    const FIXED_WORK: usize = 5;
+    const AUXILIARY_BYTES: usize = 4096;
+    fn start() -> Self::State {
+        ZeroWorkState(Blake3Hasher::new())
+    }
+}
+#[cfg(feature = "naming")]
 struct NamedSequenceNamespace;
 #[cfg(feature = "naming")]
 impl Namespace for NamedSequenceNamespace {
@@ -732,6 +811,18 @@ impl Namespace for NamedSequenceNamespace {
 #[cfg(feature = "naming")]
 #[envelope(owner = "ENVELOPE", namespace = NamedSequenceNamespace, major = 0, cases = CASES, schemas = PLAIN_SEQUENCE_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = plain_sequence_assignment, evidence = EVIDENCE, name_role = SequenceNameRole)]
 struct NamedSequenceDoc {
+    #[field(body, sequence(cell = bytes(width = 32), order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))]
+    words: Vec<[u8; 32]>,
+}
+#[cfg(feature = "naming")]
+struct ZeroWorkSequenceNamespace;
+#[cfg(feature = "naming")]
+impl Namespace for ZeroWorkSequenceNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.sequence");
+}
+#[cfg(feature = "naming")]
+#[envelope(owner = "ENVELOPE", namespace = ZeroWorkSequenceNamespace, major = 0, cases = CASES, schemas = PLAIN_SEQUENCE_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = plain_sequence_assignment, evidence = EVIDENCE, name_role = ZeroWorkSequenceRole)]
+struct ZeroWorkSequenceDoc {
     #[field(body, sequence(cell = bytes(width = 32), order = ascending_bytes, distinct = true, nonempty = true, rule = "rule:xchg:document-sequences"))]
     words: Vec<[u8; 32]>,
 }
@@ -760,6 +851,7 @@ mod sequence_seal_controls {
         CancelAfterRead,
         FailAppend,
         FailAppendAndAbort,
+        CancelInAppend,
         FailFreeze,
         FailRead,
     }
@@ -852,6 +944,9 @@ mod sequence_seal_controls {
                 return Err("append");
             }
             self.bytes.extend_from_slice(bytes);
+            if self.fault == Fault::CancelInAppend {
+                self.calls.cancelled.store(true, Ordering::SeqCst);
+            }
             Ok(())
         }
 
@@ -985,6 +1080,13 @@ mod sequence_seal_controls {
         let resident =
             NamedSequenceDoc::try_new(ExampleCase::Base, sequence_words(2), byte_map_limits()).expect("resident control");
         assert_eq!(doc.name().as_bytes(), resident.name().as_bytes());
+        let mut literal = Blake3Hasher::new();
+        literal.write(&expected);
+        let mut expected_word = literal.finish();
+        expected_word[0] ^= 1;
+        assert_eq!(*doc.name().as_bytes(), expected_word, "declared recipe changes the word");
+        let (again, _) = attempt(Fault::None);
+        assert_eq!(*again.expect("independent stream start").name().as_bytes(), expected_word);
         assert_eq!(doc.case(), ExampleCase::Base);
         assert_eq!(doc.stamp(), Version::new(0, 0, 0));
         let lease = doc.bytes();
@@ -1085,7 +1187,7 @@ mod sequence_seal_controls {
             (|limits, value| limits.instance.codec.scratch = value, 3),
             (|limits, value| limits.instance.codec.work = value, extent + 12 + 14),
             (|limits, value| limits.instance.validation_work = value, 99),
-            (|limits, value| limits.hash_work = value, 2 * (extent + 1)),
+            (|limits, value| limits.hash_work = value, 2 * (3 * extent + 5)),
             (|limits, value| limits.producer_work = value, 3),
             (|limits, value| limits.storage_work = value, storage_work),
         ];
@@ -1192,7 +1294,7 @@ mod sequence_seal_controls {
             words: sequence_words(1),
             position: 0,
         };
-        let source_claim = claim(&source);
+        let source_claim = self::claim(&source);
         let error = NamedSequenceDoc::seal_to(
             &mut source,
             0,
@@ -1265,6 +1367,36 @@ mod sequence_seal_controls {
         assert!(matches!(error.cause, SealCause::Cancelled));
         assert_eq!(calls.abort.load(Ordering::SeqCst), 1);
         assert_eq!(source.pulls, 1);
+        ZERO_WORK_WRITES.store(0, Ordering::SeqCst);
+        let calls = Arc::new(Calls::default());
+        let mut store = Store {
+            fault: Fault::CancelInAppend,
+            calls: Arc::clone(&calls),
+        };
+        let mut source = Source {
+            words: sequence_words(1),
+            position: 0,
+        };
+        let source_claim = self::claim(&source);
+        let error = ZeroWorkSequenceDoc::seal_to(
+            &mut source,
+            1,
+            source_claim,
+            7,
+            &mut store,
+            limits(),
+            &Cancel(Arc::clone(&calls)),
+        )
+        .expect_err("zero-work append cancellation has no name");
+        assert_eq!(error.phase, SealPhase::Emission);
+        assert!(matches!(error.cause, SealCause::Cancelled));
+        assert_eq!(calls.abort.load(Ordering::SeqCst), 1);
+        assert!(calls.frozen_bytes.lock().expect("frozen fixture").is_empty());
+        assert_eq!(
+            ZERO_WORK_WRITES.load(Ordering::SeqCst),
+            0,
+            "cancellation precedes the zero-work hash write"
+        );
     }
 
     #[cfg(debug_assertions)]
@@ -1394,7 +1526,8 @@ mod sequence_seal_controls {
                 let resident = NamedSequenceDoc::try_new(ExampleCase::Base, sequence_words(2), byte_map_limits())
                     .expect("observed resident document");
                 drop(resident.bytes());
-                let _ = resident.name();
+                let first = resident.name().as_bytes();
+                assert_eq!(resident.name().as_bytes(), first, "repeat demand retains the name");
                 let calls = Arc::new(Calls::default());
                 let mut store = Store {
                     fault: Fault::None,
@@ -1414,6 +1547,11 @@ mod sequence_seal_controls {
             },
         );
         let records = captured.lock().expect("captured records").join("\n");
+        assert_seal_span_records(&records);
+    }
+
+    #[cfg(debug_assertions)]
+    fn assert_seal_span_records(records: &str) {
         let span_has = |item: &str, field: &str| {
             records.lines().any(|line| {
                 line.starts_with("span ")
@@ -1445,6 +1583,22 @@ mod sequence_seal_controls {
         assert!(records.contains("event PrivateStage::abort return=()"));
         assert!(span_has("NamedSequenceDoc::bytes", "self=NamedSequenceDoc"));
         assert!(records.contains("event NamedSequenceDoc::bytes return=ByteLease"));
+        assert_eq!(
+            records
+                .lines()
+                .filter(|line| line.starts_with("span ") && line.contains("source_item=NameCell::get_or_init"))
+                .count(),
+            2,
+            "both resident name demands are observed"
+        );
+        assert_eq!(
+            records
+                .lines()
+                .filter(|line| line.starts_with("span ") && line.contains("source_item=NamedSequenceDoc::bytes"))
+                .count(),
+            2,
+            "repeat name demand performs no additional byte publication"
+        );
         assert!(
             span_has("NamedSequenceDoc::name", "self=NamedSequenceDoc")
                 && records.contains("event NamedSequenceDoc::name return=Name")
@@ -1471,6 +1625,26 @@ impl Namespace for NamedReferenceSequenceNamespace {
 struct ReferenceSequenceNameRole;
 #[cfg(feature = "naming")]
 impl pn_envelope::NameRole for ReferenceSequenceNameRole {}
+#[cfg(feature = "naming")]
+impl pn_envelope::DeclaredNameRole for ReferenceSequenceNameRole {
+    type Recipe = ReferenceSequenceRecipe;
+}
+#[cfg(feature = "naming")]
+struct ReferenceSequenceRecipe;
+#[cfg(feature = "naming")]
+impl pn_document::NameRecipe for ReferenceSequenceRecipe {
+    type State = TestBlakeState;
+    const ID: &'static str = "test:envelope:reference-sequence/v0";
+    const WORK_PER_BYTE: usize = 2;
+    const FIXED_WORK: usize = 1;
+    const AUXILIARY_BYTES: usize = 4096;
+    fn start() -> Self::State {
+        TestBlakeState {
+            backend: Blake3Hasher::new(),
+            flip_first_bit: false,
+        }
+    }
+}
 #[cfg(feature = "naming")]
 #[envelope(owner = "ENVELOPE", namespace = NamedReferenceSequenceNamespace, major = 0, cases = CASES, schemas = REFERENCE_SEQUENCE_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = reference_sequence_assignment, evidence = EVIDENCE, name_role = ReferenceSequenceNameRole)]
 struct NamedReferenceSequenceDoc {
@@ -1915,6 +2089,26 @@ struct AliasedByteMapDoc {
 struct ByteMapNameRole;
 #[cfg(feature = "naming")]
 impl pn_envelope::NameRole for ByteMapNameRole {}
+#[cfg(feature = "naming")]
+impl pn_envelope::DeclaredNameRole for ByteMapNameRole {
+    type Recipe = ByteMapRecipe;
+}
+#[cfg(feature = "naming")]
+struct ByteMapRecipe;
+#[cfg(feature = "naming")]
+impl pn_document::NameRecipe for ByteMapRecipe {
+    type State = TestBlakeState;
+    const ID: &'static str = "test:envelope:byte-map/v0";
+    const WORK_PER_BYTE: usize = 2;
+    const FIXED_WORK: usize = 1;
+    const AUXILIARY_BYTES: usize = 4096;
+    fn start() -> Self::State {
+        TestBlakeState {
+            backend: Blake3Hasher::new(),
+            flip_first_bit: false,
+        }
+    }
+}
 #[cfg(feature = "naming")]
 #[envelope(owner = "ENVELOPE", namespace = NamedByteMapNamespace, major = 0, cases = CASES, schemas = NAMED_BYTE_MAP_SCHEMAS, case_type = ExampleCase, operation = ExampleOperation, assignment = named_byte_map_assignment, evidence = EVIDENCE, name_role = ByteMapNameRole)]
 struct NamedByteMapDoc {

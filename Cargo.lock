@@ -2079,6 +2079,7 @@ dependencies = [
  "pn-cddl-serde",
  "pn-document",
  "pn-document-derive",
+ "pn-hash",
  "proptest",
  "thiserror",
  "tracing",

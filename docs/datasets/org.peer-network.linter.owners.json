@@ -489,6 +489,10 @@
         {
           "owner": "RECORDS",
           "target": "HASH"
+        },
+        {
+          "owner": "ENVELOPE",
+          "target": "HASH"
         }
       ],
       "name": "declaration",

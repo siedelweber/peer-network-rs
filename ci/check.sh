@@ -266,6 +266,8 @@ step lint-document-derive cargo clippy -p pn-document --all-targets --features d
 step test-document-native cargo test -p pn-document --no-default-features --features hash-protocol --lib --test native --offline --locked --profile gate
 step test-document-native-release cargo test -p pn-document --no-default-features --features hash-protocol --lib --test native --offline --locked --release
 step test-document-native-doc cargo test -p pn-document --no-default-features --features hash-protocol --doc --offline --locked --profile gate
+step test-document-naming cargo test -p pn-document --no-default-features --features naming --lib --test native --offline --locked --profile gate
+step test-document-naming-doc cargo test -p pn-document --no-default-features --features naming --doc --offline --locked --profile gate
 step test-document-declarations cargo test -p pn-document --features derive --offline --locked --profile gate
 step test-document-declarations-release cargo test -p pn-document --features derive --test declarations --offline --locked --release
 step lint-envelope cargo clippy -p pn-envelope --all-targets --no-deps --offline --locked --profile gate -- -D warnings

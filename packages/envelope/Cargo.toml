@@ -25,4 +25,5 @@ thiserror.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
+pn-hash = { workspace = true, features = ["blake3"] }
 proptest.workspace = true
