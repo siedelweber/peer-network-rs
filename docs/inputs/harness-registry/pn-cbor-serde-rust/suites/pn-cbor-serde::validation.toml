@@ -1,0 +1,9 @@
+kind = "suite"
+name = "pn-cbor-serde::validation"
+status = "active"
+runner = "nextest"
+level = "integration"
+implementation = "pn-cbor-serde-rust"
+tier = "fast"
+budget = "pure-suite"
+cases = ["pn-cbor-serde::validation::canonical_validation_borrows_content", "pn-cbor-serde::validation::canonical_validation_matches_strict_corpus"]

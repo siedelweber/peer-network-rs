@@ -1,0 +1,9 @@
+kind = "suite"
+name = "pn-document-doctests"
+status = "active"
+runner = "doctest"
+level = "doctest"
+implementation = "pn-document-rust"
+tier = "fast"
+budget = "pure-suite"
+cases = ["doctest::packages/document/src/evaluation/mod.rs - evaluation::MismatchKind [example 1]"]
