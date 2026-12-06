@@ -1,8 +1,32 @@
-"""Independent fixture route: standard-library CBOR framing and SHA-256 only. (´[PEERNETWORK-amend:identity:formation-three-vectors]´)"""
+"""Independent canonical preimages and old SHA-256 role frames.
+
+Selected profile digests are recorded goldens of the admitted pn-hash leaf.
+(´[PEERNETWORK-amend:identity:formation-three-vectors]´)
+"""
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
+
+
+LEAF_GOLDENS = {
+    "0:PN-act-proposal-v0": "db6249c521f73036417fe81e37468322c0f2f4540628d86dcf424771af6b65d8",
+    "0:PN-content-pre-v0": "3232972298fb79ee7a4206a3b506fd78c80e21e8f4d7f89d62e1de46e482d403",
+    "0:PN-content-v0": "cf1936b1e4c090947a4be4ef9f7297f4a355d5e8b39ab5b223525c96bbf19534",
+    "0:PN-dependency-pre-v0": "90b308e9a22a4015596027cb58d8ff76b38171a19d08fa989dc1466fb38be2cd",
+    "0:PN-dependency-v0": "6c112f6f4cfcb0372d0046cc0e596a4a0a8698079c8c5672d9b3ee3d74d06632",
+    "3:PN-act-proposal-v0": "5a1e9d75acf8ee8f96dffc61cdc690b0b692b5265f76dc40b5022dbe9ea6e196",
+    "3:PN-content-pre-v0": "63c07f4723aa0c578a350b40c4dd0b3a984d0a091de66e0a211905412c4d6668",
+    "3:PN-content-v0": "b065b3e2938293cf55a58ce89a6d4716aa8b2f876cc2e28177cee2132c269289",
+    "3:PN-dependency-pre-v0": "575775b595e474c8566c87140b4d865062097e6215d2b6b4250776d5950b76d7",
+    "3:PN-dependency-v0": "f1e8cb070586151dcf7f674618586daf499da9171cb49467b8b753df243e483d",
+    "7:PN-act-proposal-v0": "641b53c5286bbce8ccfa879d73df0530756e72b1815b0e1700c2616f7d5dfcd9",
+    "7:PN-content-pre-v0": "29a1c8a7db1cd1e8e2faa28a62759251202d8dba0dc3c9a9fa4f301799cbfefd",
+    "7:PN-content-v0": "63c1f36d2c71831f21b0d16656f9a0bfb784b06d04c423f14636b0a922ff289c",
+    "7:PN-dependency-pre-v0": "16f349974bd893d687b5953fb74750bf1413a939dc3f193993b102888a7f65a6",
+    "7:PN-dependency-v0": "4aa889b86484e70eadb86bc64a83b75d03e6505ecbeb8310d0e54ba1350be1f0"
+}
 
 
 def head(major, count):
@@ -32,8 +56,9 @@ def canonical(value):
     raise ValueError('fixture type')
 
 
-def vectors():
+def vectors(leaf=None):
     rows = []
+    derived = {}
     for case, family, count in ((3, 'Opinion', 2), (0, 'Registration', 0), (7, 'Tag', 1024)):
         run = bytes([case+1])*32
         author = 'pn-devnet-v1/'+run.hex()+'/'+(bytes([case+2])*32).hex()
@@ -53,17 +78,23 @@ def vectors():
         sy, sd = bytes([12])*48, bytes([13])*48
         preimages = {}
         def frame(role, tag, fields):
-            recipe = 'pn-act-profile/act-'+role+'/v3'
+            recipe = 'pn-act-profile/act-'+role+'/v0'
             value = recipe.encode()+b'\0'+canonical([tag, fields])
             preimages[tag] = value.hex()
-            return hashlib.sha256(value).digest()
-        hy = frame('proposal', 'PN-content-pre-v3', [identity, ny, payload])
-        hd = frame('proposal', 'PN-dependency-pre-v3', [identity, nd, deps])
-        p = frame('proposal', 'PN-act-proposal-v3', [body, hy, hd])
-        cy = frame('content', 'PN-content-v3', [identity, p, sy, hy])
-        cd = frame('dependency', 'PN-dependency-v3', [identity, p, sd, deps])
+            key = f'{case}:{tag}'
+            if leaf is None:
+                result = bytes.fromhex(LEAF_GOLDENS[key])
+            else:
+                result = bytes.fromhex(subprocess.check_output([leaf], input=value.hex().encode()).strip().decode())
+            derived[key] = result.hex()
+            return result
+        hy = frame('proposal', 'PN-content-pre-v0', [identity, ny, payload])
+        hd = frame('proposal', 'PN-dependency-pre-v0', [identity, nd, deps])
+        p = frame('proposal', 'PN-act-proposal-v0', [body, hy, hd])
+        cy = frame('content', 'PN-content-v0', [identity, p, sy, hy])
+        cd = frame('dependency', 'PN-dependency-v0', [identity, p, sd, deps])
         signature, seal = bytes([14])*64, bytes([15])*64
-        header = canonical({0:'org.peer-network.test.verified-act',1:[3,0,0],2:body,3:['pn-act-profile/act-proposal/v3',p],4:signature,5:['pn-act-profile/act-content/v3',cy],6:['pn-act-profile/act-dependency/v3',cd],7:'3',8:'3'})
+        header = canonical({0:'org.peer-network.test.verified-act',1:[3,0,0],2:body,3:['pn-act-profile/act-proposal/v0',p],4:signature,5:['pn-act-profile/act-content/v0',cy],6:['pn-act-profile/act-dependency/v0',cd],7:'3',8:'3'})
         host = 'pn-host-bip340-v1/'+(bytes([10])*32).hex()
         material = canonical(['pn-act-authentication/author-token-bip340/v3',run,bytes([9])*32,host,bytes([10])*32])
         messages = [p]
@@ -72,16 +103,16 @@ def vectors():
             preimages[tag] = value.hex()
             messages.append(hashlib.sha256(value).digest())
         rows.append(dict(case=case,body=canonical(body).hex(),header=header.hex(),material=material.hex(),ny=ny.hex(),nd=nd.hex(),payload=payload.hex(),dependencies=deps,sy=sy.hex(),sd=sd.hex(),hy=hy.hex(),hd=hd.hex(),p=p.hex(),cy=cy.hex(),cd=cd.hex(),run=run.hex(),host=host,seal=seal.hex(),messages=[m.hex() for m in messages],preimages=preimages))
-    return dict(boundaries=boundaries(), refusals=refusals(), source='Independent Python standard-library framing and hashlib; no Rust, production projection or production helper calls. Public deterministic fixture inputs establish no entropy, signature validity or authority.', rows=rows)
+    return dict(boundaries=boundaries(), refusals=refusals(), source='Independent Python standard-library preimages and old role frames; selected digest words are recorded goldens from the admitted pn-hash ordinary leaf. Public deterministic fixture inputs establish no entropy, signature validity or authority.', rows=rows), derived
 
 
 def boundaries():
     # Full framing, including recipe, separator, both arrays and byte-string heads.
     identity = ['act', 'pn-devnet-v1/' + '01'*32 + '/' + '02'*32, 0, 'Registration']
-    recipe = b'pn-act-profile/act-proposal/v3\0'
+    recipe = b'pn-act-profile/act-proposal/v0\0'
     nonce = bytes(8) + bytes([11])*32
     def pre(payload):
-        return recipe + canonical(['PN-content-pre-v3', [identity, nonce, payload]])
+        return recipe + canonical(['PN-content-pre-v0', [identity, nonce, payload]])
     limit = 2097152
     n = limit - len(pre(b'')) - 4
     assert len(pre(bytes(n))) == limit
@@ -111,7 +142,7 @@ def refusals():
         ('body-old-one', 'select B1 for a B3 consumer', 'BodyShape'),
         ('body-old-two', 'select B2 for a B3 consumer', 'BodyShape'),
         ('body-extension-type', 'replace extension byte string with text', 'BodyShape'),
-        ('proposal-old-anchor', 'select proposal/v2 for a v3 comparison', 'Recipe'),
+        ('proposal-old-anchor', 'select a nonselected recipe for a v0 comparison', 'Recipe'),
         ('header-old-version', 'replace key 1 with [2,0,0]', 'Edition'),
         ('header-old-recipe', 'replace key 3 recipe with proposal/v2', 'Recipe'),
         ('header-content-recipe', 'replace key 5 recipe with content/v2', 'Recipe'),
@@ -126,7 +157,6 @@ def refusals():
         ('material-old-edition', 'replace material edition with v2', 'Edition'),
         ('material-foreign-run', 'supply a different independently selected run', 'Run'),
         ('material-foreign-host', 'supply a different independently selected host', 'Host'),
-        ('legacy-does-not-upgrade', 'supply v3 header/material to an explicitly v1 or v2 consumer', 'Edition'),
     )]
 
 
@@ -192,11 +222,13 @@ def refusal_vectors():
 
 
 if __name__ == '__main__':
-    if len(sys.argv) == 3 and sys.argv[1] == '--write-refusals':
+    if len(sys.argv) == 3 and sys.argv[1] == '--derive-goldens':
+        print(json.dumps(vectors(sys.argv[2])[1], sort_keys=True, indent=2))
+    elif len(sys.argv) == 3 and sys.argv[1] == '--write-refusals':
         Path(sys.argv[2]).write_text(json.dumps(refusal_vectors(), indent=2)+'\n')
     elif len(sys.argv) == 3 and sys.argv[1] == '--check-refusals':
         assert json.loads(Path(sys.argv[2]).read_text()) == refusal_vectors(), 'independent version-three refusals differ'
     elif len(sys.argv) == 3 and sys.argv[1] == '--write':
-        Path(sys.argv[2]).write_text(json.dumps(vectors(), indent=2)+'\n')
+        Path(sys.argv[2]).write_text(json.dumps(vectors()[0], indent=2)+'\n')
     else:
-        assert json.load(sys.stdin) == vectors(), 'independent version-three vectors differ'
+        assert json.load(sys.stdin) == vectors()[0], 'independent selected vectors differ'

@@ -1,10 +1,37 @@
 use super::{change_header, field, hex};
 use pn_act_authentication::v3 as auth;
 use pn_act_profile::v3 as profile;
+use pn_hash::{DefaultHasher, Hasher};
 use pn_interchange::{Array, Bytes, Map, Value};
 
 fn corpus() -> serde_json::Value {
     serde_json::from_str(include_str!("../v3-golden.json")).unwrap()
+}
+
+/// Each carrier fixture's recorded profile digest belongs to that carrier's own complete preimage.
+/// ´claim:authentication:carrier-preimages-match-leaf´
+/// ´test:integration:carrier-preimages-match-leaf´
+#[test]
+fn carrier_preimages_match_leaf() {
+    let carrier: serde_json::Value = serde_json::from_str(include_str!("../carrier-golden.json")).unwrap();
+    let rows = carrier["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 3);
+    for row in rows {
+        let preimages = row["preimages"].as_object().unwrap();
+        assert_eq!(preimages.len(), 7);
+        for (tag, output) in [
+            ("PN-content-pre-v0", "hy"),
+            ("PN-dependency-pre-v0", "hd"),
+            ("PN-act-proposal-v0", "p"),
+            ("PN-content-v0", "cy"),
+            ("PN-dependency-v0", "cd"),
+        ] {
+            let preimage = hex(preimages[tag].as_str().unwrap());
+            let mut hasher = DefaultHasher::new();
+            hasher.write(&preimage);
+            assert_eq!(hasher.finish().to_vec(), field(row, output), "case={} tag={tag}", row["case"]);
+        }
+    }
 }
 
 fn context(row: &serde_json::Value, body: &profile::ProposalBody) -> auth::MaterialContext {
@@ -107,9 +134,9 @@ fn header_order() {
     wrong.actor_signature[0] ^= 1;
     assert_eq!(auth::compare_header(&bytes, &wrong), Err(auth::EncodingError::ActorSignature));
     for (key, recipe) in [
-        (3, pn_act_profile::v2::PROPOSAL_RECIPE),
-        (5, pn_act_profile::v2::CONTENT_RECIPE),
-        (6, pn_act_profile::v2::DEPENDENCY_RECIPE),
+        (3, "pn-act-profile/act-proposal/not-selected"),
+        (5, "pn-act-profile/act-content/not-selected"),
+        (6, "pn-act-profile/act-dependency/not-selected"),
     ] {
         assert_eq!(
             auth::decode_header(&changed_recipe(&bytes, key, recipe)),
@@ -130,15 +157,6 @@ fn header_order() {
     assert_eq!(auth::decode_header(&changed), Err(auth::EncodingError::Edition));
     let changed = change_header(&bytes, 0, &Value::Unsigned(7));
     assert_eq!(auth::decode_header(&changed), Err(auth::EncodingError::Edition));
-    // A selected legacy consumer never upgrades a major-three header by reading its bytes.
-    assert_eq!(
-        pn_act_authentication::decode_header(&bytes),
-        Err(pn_act_authentication::EncodingError::Edition)
-    );
-    assert_eq!(
-        pn_act_authentication::v2::decode_header(&bytes),
-        Err(pn_act_authentication::v2::EncodingError::Edition)
-    );
     let Value::Map(map) = Value::from_canonical_bytes(&bytes).unwrap() else {
         panic!("fixture map");
     };
@@ -185,15 +203,6 @@ fn material_order() {
     let body = profile::decode_body(&field(row, "body")).unwrap();
     let context = context(row, &body);
     let bytes = field(row, "material");
-    // The same selection boundary holds for public material.
-    assert_eq!(
-        pn_act_authentication::decode_material(&bytes, pn_act_authentication::AUTHENTICATION_EDITION),
-        Err(pn_act_authentication::EncodingError::Edition)
-    );
-    assert_eq!(
-        pn_act_authentication::v2::decode_material(&bytes, pn_act_authentication::v2::AUTHENTICATION_EDITION),
-        Err(pn_act_authentication::v2::EncodingError::Edition)
-    );
     let mut changed = context.clone();
     changed.selected_run[0] ^= 1;
     assert_eq!(auth::decode_material(&bytes, &changed), Err(auth::EncodingError::Run));

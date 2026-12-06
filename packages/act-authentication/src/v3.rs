@@ -555,14 +555,7 @@ pub fn decode_material(input: &[u8], context: &MaterialContext) -> Result<Authen
     Ok(result)
 }
 
-/// V3 proposal role bytes, never convertible to an earlier verifier's role.
-///
-/// ```compile_fail
-/// fn old_verifier(_: &pn_act_authentication::ProposalMessage) {}
-/// fn check(message: &pn_act_authentication::v3::ProposalMessage) {
-///     old_verifier(message);
-/// }
-/// ```
+/// Selected proposal role bytes, never convertible to another role.
 ///
 /// ```compile_fail
 /// fn expect_proposal(_: &pn_act_authentication::v3::ProposalMessage) {}

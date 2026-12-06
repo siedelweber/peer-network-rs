@@ -1,8 +1,32 @@
-"""Independent fixture route: standard-library CBOR framing and SHA-256 only. (´[PEERNETWORK-amend:identity:closure-component-vectors]´)"""
+"""Independent canonical framing, old SHA-256 frames, and recorded leaf goldens. (´[PEERNETWORK-amend:identity:closure-component-vectors]´)"""
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
+
+CARRIER_LEAF_GOLDENS = {
+    '0:PN-act-proposal-v0': 'db6249c521f73036417fe81e37468322c0f2f4540628d86dcf424771af6b65d8',
+    '0:PN-content-pre-v0': '3232972298fb79ee7a4206a3b506fd78c80e21e8f4d7f89d62e1de46e482d403',
+    '0:PN-content-v0': 'cf1936b1e4c090947a4be4ef9f7297f4a355d5e8b39ab5b223525c96bbf19534',
+    '0:PN-dependency-pre-v0': '90b308e9a22a4015596027cb58d8ff76b38171a19d08fa989dc1466fb38be2cd',
+    '0:PN-dependency-v0': '6c112f6f4cfcb0372d0046cc0e596a4a0a8698079c8c5672d9b3ee3d74d06632',
+    '3:PN-act-proposal-v0': 'd71c00a19999d399cac1325e4b9d300f4a6250d550158d2f706d6905d432b46c',
+    '3:PN-content-pre-v0': '63c07f4723aa0c578a350b40c4dd0b3a984d0a091de66e0a211905412c4d6668',
+    '3:PN-content-v0': 'a096f80f49dcdfad9396632c841e50826d6551362183756c8ee3d1b38bed6602',
+    '3:PN-dependency-pre-v0': '575775b595e474c8566c87140b4d865062097e6215d2b6b4250776d5950b76d7',
+    '3:PN-dependency-v0': '64678755a6aba7d511069279317ddd2738006b9b978539047782d5dfee570f8c',
+    '7:PN-act-proposal-v0': '3a044b6c3f04ca57480f9c6238aa4c4867fb0e46fe6f1eae7ac161416bcf3446',
+    '7:PN-content-pre-v0': '29a1c8a7db1cd1e8e2faa28a62759251202d8dba0dc3c9a9fa4f301799cbfefd',
+    '7:PN-content-v0': 'a022c227fbd78e26c1c6e4076b0cb4381b1d93c5878b2d8718a5d8f02c05ffe7',
+    '7:PN-dependency-pre-v0': '16f349974bd893d687b5953fb74750bf1413a939dc3f193993b102888a7f65a6',
+    '7:PN-dependency-v0': '65c46f7826c4a6976f0a1ecd2bcfef6630fed5bbb2a88e331547a58d294cb611',
+}
+BOUNDARY_GOLDENS = {
+    'D-byte-above': '20a5032418408763ad5fc7d41711a25af7941fc2a7778378a164310c7cdb79c1',
+    'D-byte-limit': '1e327a45788fd402757286ecd02734e8981c305943d645fa95d4eb4a2f3c5fad',
+    'maximum-admissible': '7403c3d28e3592057e74bbd3e5d6883bf55880ca91a76455fc40baedc3d69e29',
+}
 
 
 def head(major, count):
@@ -32,8 +56,9 @@ def canonical(value):
     raise ValueError('fixture type')
 
 
-def vectors():
+def vectors(leaf=None):
     rows = []
+    derived = {}
     for case, family, count in ((3, 'Opinion', 2), (0, 'Registration', 0), (7, 'Tag', 1024)):
         run = bytes([case+1])*32
         author = 'pn-devnet-v1/'+run.hex()+'/'+(bytes([case+2])*32).hex()
@@ -53,17 +78,23 @@ def vectors():
         sy, sd = bytes([12])*48, bytes([13])*48
         preimages = {}
         def frame(role, tag, fields):
-            recipe = 'pn-act-profile/act-'+role+'/v3'
+            recipe = 'pn-act-profile/act-'+role+'/v0'
             value = recipe.encode()+b'\0'+canonical([tag, fields])
             preimages[tag] = value.hex()
-            return hashlib.sha256(value).digest()
-        hy = frame('proposal', 'PN-content-pre-v3', [identity, ny, payload])
-        hd = frame('proposal', 'PN-dependency-pre-v3', [identity, nd, deps])
-        p = frame('proposal', 'PN-act-proposal-v3', [body, hy, hd])
-        cy = frame('content', 'PN-content-v3', [identity, p, sy, hy])
-        cd = frame('dependency', 'PN-dependency-v3', [identity, p, sd, deps])
+            key = f'{case}:{tag}'
+            if leaf is None:
+                result = bytes.fromhex(CARRIER_LEAF_GOLDENS[key])
+            else:
+                result = bytes.fromhex(subprocess.check_output([leaf], input=value.hex().encode()).strip().decode())
+            derived[key] = result.hex()
+            return result
+        hy = frame('proposal', 'PN-content-pre-v0', [identity, ny, payload])
+        hd = frame('proposal', 'PN-dependency-pre-v0', [identity, nd, deps])
+        p = frame('proposal', 'PN-act-proposal-v0', [body, hy, hd])
+        cy = frame('content', 'PN-content-v0', [identity, p, sy, hy])
+        cd = frame('dependency', 'PN-dependency-v0', [identity, p, sd, deps])
         signature, seal = bytes([14])*64, bytes([15])*64
-        header = canonical({0:'org.peer-network.test.verified-act',1:[3,0,0],2:body,3:['pn-act-profile/act-proposal/v3',p],4:signature,5:['pn-act-profile/act-content/v3',cy],6:['pn-act-profile/act-dependency/v3',cd],7:'3',8:'3'})
+        header = canonical({0:'org.peer-network.test.verified-act',1:[3,0,0],2:body,3:['pn-act-profile/act-proposal/v0',p],4:signature,5:['pn-act-profile/act-content/v0',cy],6:['pn-act-profile/act-dependency/v0',cd],7:'3',8:'3'})
         host = 'pn-host-bip340-v1/'+(bytes([10])*32).hex()
         material = canonical(['pn-act-authentication/author-token-bip340/v3',run,bytes([9])*32,host,bytes([10])*32])
         messages = [p]
@@ -78,7 +109,7 @@ def vectors():
         assert len(closure) <= 2097152 and len(proof) <= 262453
         anchor = dict(identity=identity, epoch=epoch, position=position, p=p.hex(), cd=cd.hex(), authentication='explicit fixture premise, not established')
         rows.append(dict(closure=closure.hex(),proof=proof.hex(),anchor=anchor,approval=approval.hex(),epoch=epoch,position=position,logical_time=logical_time,case=case,body=canonical(body).hex(),header=header.hex(),material=material.hex(),ny=ny.hex(),nd=nd.hex(),payload=payload.hex(),dependencies=deps,sy=sy.hex(),sd=sd.hex(),hy=hy.hex(),hd=hd.hex(),p=p.hex(),cy=cy.hex(),cd=cd.hex(),run=run.hex(),host=host,seal=seal.hex(),messages=[m.hex() for m in messages],preimages=preimages))
-    return dict(refusals=refusals(), absence=[dict(proof='absent', anchor='authenticated', result='UnavailableOpening'),dict(proof='present', anchor='unavailable', result='UnavailableAnchor')], source='Independent Python standard-library framing and hashlib; no Rust, production projection or production helper calls. Public deterministic fixture inputs establish no entropy, signature validity or authority.', rows=rows, boundaries=boundaries())
+    return dict(refusals=refusals(), absence=[dict(proof='absent', anchor='authenticated', result='UnavailableOpening'),dict(proof='present', anchor='unavailable', result='UnavailableAnchor')], source='Independent Python standard-library canonical frames and old SHA-256 messages; carrier preimage digests are recorded known-answer-checked leaf goldens. Public deterministic fixture inputs establish no entropy, signature validity or authority.', rows=rows, boundaries=boundaries()), derived
 
 
 def boundaries():
@@ -94,14 +125,30 @@ def boundaries():
         ('D-byte-above', [['act', 'x'*262120, 0, 'Registration']], 0, 'DependenciesBound', dict(author_fill='x', author_bytes=262120, count=1)),
     ):
         d = canonical(deps)
-        preimage = b'pn-act-profile/act-dependency/v3\0' + canonical(['PN-dependency-v3', [identity, proposal, blinding, deps]])
-        commitment = hashlib.sha256(preimage).digest()
+        preimage = b'pn-act-profile/act-dependency/v0\0' + canonical(['PN-dependency-v0', [identity, proposal, blinding, deps]])
+        commitment = bytes.fromhex(BOUNDARY_GOLDENS[name])
         proof = canonical([2, identity, placement, placement, proposal, commitment, blinding, deps])
         assert len(proof) <= 262453
         expected_size = {'maximum-admissible':175107, 'D-byte-limit':262144, 'D-byte-above':262145}[name]
         assert len(d) == expected_size
         rows.append(dict(name=name, construction=construction, placement=placement, dependency_bytes=len(d), proof_bytes=len(proof), dependency_sha256=hashlib.sha256(d).hexdigest(), proof_sha256=hashlib.sha256(proof).hexdigest(), commitment=commitment.hex(), result=result))
     return dict(identity=identity, proposal=proposal.hex(), blinding=blinding.hex(), fragment_limit=262453, dependency_limit=262144, fixed_maximum_bytes=309, authority='explicit fixture premise, not established', rows=rows)
+
+
+def derive_boundary_goldens(leaf):
+    author = 'pn-devnet-v1/' + '01'*32 + '/' + '02'*32
+    maximum = 2**64-1
+    identity = ['act', author, maximum, 'Registration']
+    proposal, blinding = bytes(32), bytes(48)
+    cases = (
+        ('maximum-admissible', [['act', author, n, 'Registration'] for n in range(maximum-1024, maximum)]),
+        ('D-byte-limit', [['act', 'x'*262119, 0, 'Registration']]),
+        ('D-byte-above', [['act', 'x'*262120, 0, 'Registration']]),
+    )
+    return {name: subprocess.check_output(
+        [leaf], input=(b'pn-act-profile/act-dependency/v0\0' +
+                       canonical(['PN-dependency-v0', [identity, proposal, blinding, deps]])).hex().encode()
+    ).strip().decode() for name, deps in cases}
 
 
 def refusals():
@@ -141,7 +188,7 @@ def refusals():
 
 def refusal_vectors():
     """Independently frame exact operands for the selected C6 order sites."""
-    source = vectors()
+    source = vectors()[0]
     by_case = {row['case']: row for row in source['rows']}
     rows = []
 
@@ -262,10 +309,10 @@ def refusal_vectors():
 
     # This private recipe guard receives synthetic fields, not a complete proof.
     # The descriptor is still independently framed and executed at its owning site.
-    recipe = b'pn-act-profile/act-dependency/v3'
+    recipe = b'pn-act-profile/act-dependency/v0'
     for size, expected in ((2_097_152, 'Valid'), (2_097_153, 'Bound')):
-        fill = size - len(recipe) - 1 - (1 + 1 + len('PN-dependency-v3') + 1 + 5)
-        framed = canonical(['PN-dependency-v3', [bytes(fill)]])
+        fill = size - len(recipe) - 1 - (1 + 1 + len('PN-dependency-v0') + 1 + 5)
+        framed = canonical(['PN-dependency-v0', [bytes(fill)]])
         assert len(recipe) + 1 + len(framed) == size
         rows.append(dict(id=f'dependency-preimage-{size}', site='profile-guard', base_case=3,
                          expected=expected, construction=dict(zero_bytes=fill, preimage_bytes=size)))
@@ -277,7 +324,13 @@ def refusal_vectors():
     return dict(source='Independent Python framing of carrier-golden operands', rows=rows)
 
 if __name__ == '__main__':
-    expected = vectors()
+    if len(sys.argv) == 3 and sys.argv[1] == '--derive-boundary':
+        print(json.dumps(derive_boundary_goldens(sys.argv[2]), sort_keys=True, indent=2))
+        raise SystemExit(0)
+    if len(sys.argv) == 3 and sys.argv[1] == '--derive-goldens':
+        print(json.dumps(vectors(sys.argv[2])[1], sort_keys=True, indent=2))
+        raise SystemExit(0)
+    expected = vectors()[0]
     if len(sys.argv) == 3 and sys.argv[1] == '--write':
         Path(sys.argv[2]).write_text(json.dumps(expected, indent=2)+'\n')
     elif len(sys.argv) == 3 and sys.argv[1] == '--write-refusals':

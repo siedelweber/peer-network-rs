@@ -23,24 +23,24 @@
   ],
   "cross_roles": [
     {
-      "historical_recipe": "pn-act-profile/act-proposal/v3",
+      "historical_recipe": "pn-act-authentication/actor-proposal/v0",
       "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
-      "message": "9d9ca1f1ca046947672316c9e30fcf6c789fb1f3dff13cf6e41b39ee15581c5c",
+      "message": "5a1e9d75acf8ee8f96dffc61cdc690b0b692b5265f76dc40b5022dbe9ea6e196",
       "role": "proposal",
-      "signature_first": "446005184c138941cd4a4a0f9a3e55cc5d20c906316844ab38e03a123625bde8",
-      "signature_second": "0dd20d7fcd6feecf3623a5b97c384ded6a9af9d3c50a8cc9d1a2cdabe38e0fb2",
+      "signature_first": "0d9ddf0f7e787aa9e211fca57ef74e03f55052f4cbf49cd6f20d42bff16f05c0",
+      "signature_second": "e985761bf1f747f249eb168ac844b704bfc300cbfaa11b2b815d793959811e2b",
       "source_case": 3
     },
     {
       "historical_recipe": "pn-act-authentication/actor-approval/v1",
       "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
-      "message": "e409e44bf1b20b0e0680d6a3f89cf1e3f4cabc7709cfd21fe23194fa2a35506e",
+      "message": "e2e5bec3e0f78c3d7cc228b162c60a4d677205a5aa00cf10b4b11f12386f87cb",
       "role": "approval",
-      "signature_first": "f1e0cca27a0c4ce71f9b0b35c8a638f3719e725fa1cc74136dc739353cf01cbe",
-      "signature_second": "b1af1a9e4354c300ac12e47abdd34c68c9c3f43abdab8c4b85be683a8397fd24",
+      "signature_first": "ba584cc4f882a600f8252eed4c91ef8fea651619b59ddf25efd474423b93dae1",
+      "signature_second": "2fd9837a622a3801bfea82ca447701db39b8a698ad45cb35e4dd01e7aedae11e",
       "source_case": 3
     }
   ],
   "recipe": "pn-act-authentication/complete-act-approval/v0",
-  "source": "Independent literal common corpus and v3 row 0 messages; public BIP-340 scalar 3"
+  "source": "Independent literal common corpus and selected profile row 0 messages; public BIP-340 scalar 3"
 }

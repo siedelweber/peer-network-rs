@@ -1299,20 +1299,13 @@
     {
       "budget": "pure-suite",
       "cases": [
-        "pn-act-authentication::encoding::v2_cases::golden_values",
-        "pn-act-authentication::encoding::v2_cases::refusals",
-        "pn-act-authentication::encoding::v2_cases::dependency_proof",
-        "pn-act-authentication::encoding::v2_cases::header_field_refusals",
-        "pn-act-authentication::encoding::v2_cases::header_domain_refusals",
-        "pn-act-authentication::encoding::canonical_header_material",
-        "pn-act-authentication::encoding::role_messages",
-        "pn-act-authentication::encoding::header_comparison",
         "pn-act-authentication::encoding::v3_cases::header_values",
         "pn-act-authentication::encoding::v3_cases::header_order",
         "pn-act-authentication::encoding::v3_cases::material_values",
         "pn-act-authentication::encoding::v3_cases::material_order",
         "pn-act-authentication::encoding::v3_cases::roles_values",
-        "pn-act-authentication::encoding::v3_cases::roles_order"
+        "pn-act-authentication::encoding::v3_cases::roles_order",
+        "pn-act-authentication::encoding::v3_cases::carrier_preimages_match_leaf"
       ],
       "implementation": "pn-act-authentication-rust",
       "kind": "suite",
@@ -1367,8 +1360,6 @@
         "pn-act-profile::tests::commitment_trace_ordinary",
         "pn-act-profile::tests::ordinary_hash_caller_budget_boundary",
         "pn-act-profile::tests::ordinary_payload_render_boundary",
-        "pn-act-profile::tests::fixed_recipes_and_controls",
-        "pn-act-profile::tests::proposal_projection_vectors",
         "pn-act-profile::tests::opened_replay",
         "pn-act-profile::v3::tests::body_values",
         "pn-act-profile::v3::tests::body_order",

@@ -90,10 +90,10 @@
 | planned-storage | held | held | none | service | 0 |
 | pn-act-authentication | active | unit | pn-act-authentication-rust | fast | 4 |
 | pn-act-authentication-doctests | active | doctest | pn-act-authentication-rust | fast | 2 |
-| pn-act-authentication::encoding | active | public-surface | pn-act-authentication-rust | fast | 14 |
+| pn-act-authentication::encoding | active | public-surface | pn-act-authentication-rust | fast | 7 |
 | pn-act-authentication::public | active | public-surface | pn-act-authentication-rust | fast | 6 |
 | pn-act-authentication::signatures | active | public-surface | pn-act-authentication-rust | fast | 3 |
-| pn-act-profile | active | unit | pn-act-profile-rust | fast | 17 |
+| pn-act-profile | active | unit | pn-act-profile-rust | fast | 15 |
 | pn-credential-derivation::unit | active | unit | pn-credential-derivation-rust | fast | 2 |
 | pn-credential-generator::models | active | integration | pn-credential-generator-rust | fast | 10 |
 | pn-credential-generator::process | active | integration | pn-credential-generator-rust | fast | 1 |

@@ -9,11 +9,11 @@ use pn_records::commitments::{ContentCommitment, DependencyCommitment, ProposalC
 use pn_records::{ActId, CandidateLeg, Layout, PublicReference, Role, StructuralBody};
 
 /// Third proposal recipe, selected by the caller.
-pub const PROPOSAL_RECIPE: &str = "pn-act-profile/act-proposal/v3";
+pub const PROPOSAL_RECIPE: &str = "pn-act-profile/act-proposal/v0";
 /// Third content recipe, selected by the caller.
-pub const CONTENT_RECIPE: &str = "pn-act-profile/act-content/v3";
+pub const CONTENT_RECIPE: &str = "pn-act-profile/act-content/v0";
 /// Third dependency recipe, selected by the caller.
-pub const DEPENDENCY_RECIPE: &str = "pn-act-profile/act-dependency/v3";
+pub const DEPENDENCY_RECIPE: &str = "pn-act-profile/act-dependency/v0";
 
 /// Check the admitted third-formation `ActId` spelling without changing its recipe.
 /// (´def:profile:version-three´)
@@ -524,7 +524,7 @@ pub fn content_pre_digest(id: &ActId, pair: &ContentPair) -> Result<ContentPreDi
     check_author(id, &pair.author_content_blinding_value)?;
     let digest = frame_hash(
         PROPOSAL_RECIPE,
-        "PN-content-pre-v3",
+        "PN-content-pre-v0",
         vec![
             identifier(id),
             bytes(pair.author_content_blinding_value.clone()),
@@ -546,10 +546,10 @@ fn proposal_from_checked(
 ) -> Result<ProposalCommitment, ProfileError> {
     let h_d = frame_hash(
         PROPOSAL_RECIPE,
-        "PN-dependency-pre-v3",
+        "PN-dependency-pre-v0",
         vec![identifier(&body.id), bytes(author_dependency_blinding_value), dependency],
     )?;
-    let digest = frame_hash(PROPOSAL_RECIPE, "PN-act-proposal-v3", vec![projected, content, bytes(h_d)])?;
+    let digest = frame_hash(PROPOSAL_RECIPE, "PN-act-proposal-v0", vec![projected, content, bytes(h_d)])?;
     Ok(ProposalCommitment {
         recipe: PROPOSAL_RECIPE.into(),
         bytes: publish(&digest).map_err(|_| ProfileError::Proposal)?,
@@ -684,7 +684,7 @@ fn content_from_checked(
 ) -> Result<ContentCommitment, ProfileError> {
     let digest = frame_hash(
         CONTENT_RECIPE,
-        "PN-content-v3",
+        "PN-content-v0",
         vec![
             identifier(id),
             Value::Bytes(Bytes::from(proposal.bytes.to_vec())),
@@ -795,7 +795,7 @@ pub fn dependency_commitment(
     let dependencies = dependency_projection(dependencies)?;
     let digest = frame_hash(
         DEPENDENCY_RECIPE,
-        "PN-dependency-v3",
+        "PN-dependency-v0",
         vec![
             identifier(id),
             Value::Bytes(Bytes::from(proposal.bytes.to_vec())),

@@ -162,11 +162,11 @@ fn dependency_preimage_guard() {
         let expected_bytes = usize::try_from(row["construction"]["preimage_bytes"].as_u64().unwrap()).unwrap();
         // Array(2), text head plus tag, Array(1), and five-byte bytes head.
         assert_eq!(
-            DEPENDENCY_RECIPE.len() + 1 + 1 + 1 + "PN-dependency-v3".len() + 1 + 5 + fill,
+            DEPENDENCY_RECIPE.len() + 1 + 1 + 1 + "PN-dependency-v0".len() + 1 + 5 + fill,
             expected_bytes
         );
         let fields = vec![bytes(vec![0_u8; fill])];
-        let result = frame_hash(DEPENDENCY_RECIPE, "PN-dependency-v3", fields);
+        let result = frame_hash(DEPENDENCY_RECIPE, "PN-dependency-v0", fields);
         match row["expected"].as_str().unwrap() {
             "Valid" => assert!(result.is_ok(), "{}", row["id"]),
             "Bound" => assert!(matches!(result, Err(ProfileError::Bound)), "{}", row["id"]),
@@ -198,18 +198,14 @@ fn body_order() {
     let corpus = corpus();
     let row = &corpus["rows"][0];
     let body = body(row);
-    // The admitted B1 and B2 bodies are distinct selected inputs, not B3 aliases.
-    for old_fixture in [
-        include_str!("../../../act-authentication/tests/encoding-golden.json"),
-        include_str!("../../../act-authentication/tests/v2-golden.json"),
+    // Frozen old-shape refusal literals are never executable old formations.
+    for old_bytes in [
+        include_bytes!("../../tests/fixtures/b1-body-refusal.bin").as_slice(),
+        include_bytes!("../../tests/fixtures/b2-body-refusal.bin").as_slice(),
     ] {
-        let old: Json = serde_json::from_str(old_fixture).unwrap();
-        let Value::Map(header) = Value::from_canonical_bytes(&field(&old["rows"][0], "header")).unwrap() else {
-            panic!("admitted old header map");
-        };
-        let old_body = header.iter().find(|(key, _)| **key == Value::Unsigned(2)).unwrap().1;
-        assert_eq!(body_from_projection(old_body), Err(ProfileError::BodyShape));
-        assert_eq!(decode_body(&old_body.to_canonical_bytes()), Err(ProfileError::BodyShape));
+        let old_body = Value::from_canonical_bytes(old_bytes).unwrap();
+        assert_eq!(body_from_projection(&old_body), Err(ProfileError::BodyShape));
+        assert_eq!(decode_body(old_bytes), Err(ProfileError::BodyShape));
     }
     let mut oversized = body.clone();
     oversized.signed_extension.resize(1_048_577, 0);
@@ -302,7 +298,7 @@ fn proposal_order() {
     let row = &corpus["rows"][0];
     let body = body(row);
     let mut wrong = proposal(row);
-    wrong.recipe = super::super::v2::PROPOSAL_RECIPE.into();
+    wrong.recipe = "pn-act-profile/act-proposal/not-selected".into();
     assert_eq!(
         computed_proposal_matches_supplied_commitment(&body, &wrong, &pair(row), &field(row, "nd"), &list(row)),
         Err(ProfileError::Recipe)
@@ -410,13 +406,13 @@ fn content_order() {
     let row = &corpus["rows"][0];
     let body = body(row);
     let mut wrong = proposal(row);
-    wrong.recipe = super::super::v2::PROPOSAL_RECIPE.into();
+    wrong.recipe = "pn-act-profile/act-proposal/not-selected".into();
     assert_eq!(
         content_matches_supplied_commitment(&body.id, &wrong, &content(row), &field(row, "sy"), None),
         Err(ProfileError::Recipe)
     );
     let mut wrong_content = content(row);
-    wrong_content.recipe = super::super::v2::CONTENT_RECIPE.into();
+    wrong_content.recipe = "pn-act-profile/act-content/not-selected".into();
     assert_eq!(
         content_matches_supplied_commitment(&body.id, &proposal(row), &wrong_content, &field(row, "sy"), None),
         Err(ProfileError::Recipe)
@@ -497,7 +493,7 @@ fn dependency_order() {
     let row = &corpus["rows"][0];
     let body = body(row);
     let mut wrong = dependency(row);
-    wrong.recipe = super::super::v2::DEPENDENCY_RECIPE.into();
+    wrong.recipe = "pn-act-profile/act-dependency/not-selected".into();
     assert_eq!(
         dependencies_match_supplied_commitment(&proposal(row), &wrong, None),
         Err(ProfileError::Recipe)

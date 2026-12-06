@@ -5,7 +5,6 @@
 
 pub mod common;
 pub mod key_document;
-pub mod v2;
 pub mod v3;
 pub mod verification;
 
@@ -197,14 +196,4 @@ pub fn key_script(script: &[u8]) -> Option<KeyHash> {
     Some(KeyHash(bytes))
 }
 
-mod encoding;
-pub use encoding::{
-    AUTHENTICATION_EDITION, AuthenticationMaterial, EncodingError, HeaderParts, VerifiedHeader, compare_act, compare_header,
-    decode_header, decode_material, encode_header, encode_material,
-};
-
 mod messages;
-pub use messages::{
-    ApprovalMessage, ProposalMessage, SealMessage, UnestablishedProposalDigest, approval_message, proposal_message, seal_message,
-    unopened_proposal_digest,
-};

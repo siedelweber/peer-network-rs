@@ -485,6 +485,10 @@
         {
           "owner": "VERIFICATION",
           "target": "HOST"
+        },
+        {
+          "owner": "ACTPROFILE",
+          "target": "HASH"
         }
       ],
       "name": "declaration",
