@@ -88,7 +88,7 @@
 | planned-readouts | held | held | none | fast | 0 |
 | planned-replay | held | held | none | service | 0 |
 | planned-storage | held | held | none | service | 0 |
-| pn-act-authentication | active | unit | pn-act-authentication-rust | fast | 4 |
+| pn-act-authentication | active | unit | pn-act-authentication-rust | fast | 3 |
 | pn-act-authentication-doctests | active | doctest | pn-act-authentication-rust | fast | 2 |
 | pn-act-authentication::encoding | active | public-surface | pn-act-authentication-rust | fast | 7 |
 | pn-act-authentication::public | active | public-surface | pn-act-authentication-rust | fast | 6 |

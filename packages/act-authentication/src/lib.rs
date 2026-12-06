@@ -43,39 +43,8 @@ pub enum QualificationRefusal {
 /// Public recipe input refusal. (´def:authentication:public-evidence´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum RecipeError {
-    #[error("key encoding must contain exactly 32 bytes")]
-    KeyLength,
     #[error("issuance prevout index contains a reserved flag")]
     PrevoutIndex,
-}
-
-/// Hash exactly 32 opaque bytes, without parsing a curve point.
-/// This is raw recipe recomputation, not membership computation; use
-/// `membership_key` before a membership comparison.
-/// Membership and signature verification must parse the key before use.
-/// (´[PEERNETWORK-amend:identity:signing-key-hash]´)
-///
-/// # Errors
-/// Refuses any length other than 32.
-#[tracing::instrument(
-    name = "amend:identity:signing-key-hash",
-    fields(
-        execution_owner = "ACTAUTH",
-        claim_owner = "PEERNETWORK",
-        claim_label = "amend:identity:signing-key-hash",
-        operation = "signing-key-hash",
-        source_item = "signing_key_hash"
-    ),
-    ret
-)]
-pub fn signing_key_hash(bytes: &[u8]) -> Result<KeyHash, RecipeError> {
-    #[cfg(test)]
-    verification::tests::visit(verification::tests::Stage::Hash);
-    let key: &[u8; 32] = bytes.try_into().map_err(|_| RecipeError::KeyLength)?;
-    let mut hash = Sha256::new();
-    hash.update(b"pn-act-authentication/signing-key-hash/v1\0");
-    hash.update(key);
-    Ok(KeyHash(hash.finalize().into()))
 }
 
 /// Derive an initial asset from a display-order transaction id, an unflagged

@@ -3352,14 +3352,13 @@
         "wrapper admission at exactly 32 bytes",
         "invalid x-only points",
         "key and message association",
-        "parse before hash and lengths before native work",
+        "lengths before native work",
         "artifact and reachable-item reproduction"
       ],
       "claims": [
         "ACTAUTH::claim:authentication:published-signatures-have-fixed-message-admission",
         "ACTAUTH::claim:authentication:signature-binds-key-and-message",
         "ACTAUTH::claim:authentication:malformed-x-only-points-refuse",
-        "ACTAUTH::claim:authentication:membership-parses-before-hashing",
         "ACTAUTH::claim:authentication:length-admission-precedes-native-verification"
       ],
       "closing_condition": "Execute independent publication equations, wrapper refusals, ordering controls and artifact checks.",
@@ -4279,21 +4278,21 @@
     {
       "case_census": [
         "daemon asset identifiers",
-        "opaque key digest and canonical scripts",
+        "canonical PNAK1 decoding against retained historical key digests",
         "local qualification and shared declarations",
         "supported spend type bytes",
         "bounds before reservation"
       ],
       "claims": [
         "ACTAUTH::claim:authentication:asset-identifiers-match-daemon",
-        "ACTAUTH::claim:authentication:key-hashes-and-scripts-match-independent-values",
+        "ACTAUTH::claim:authentication:key-scripts-match-historical-values",
         "ACTAUTH::claim:authentication:qualification-is-one-canonical-script",
         "WALLET::claim:wallet:token-qualification-is-local",
         "WALLET::claim:wallet:token-inventories-precede-reservation",
         "WALLET::claim:wallet:token-spend-commitment-is-per-input",
         "WALLET::claim:wallet:shared-declarations-follow-only-qualified-tokens"
       ],
-      "closing_condition": "Execute the finite recipe, canonical encoding, per-token and reservation controls.",
+      "closing_condition": "Execute asset derivation, historical-script decoding, canonical qualification, per-token and reservation controls; historical key-hash recomputation remains outside the entry.",
       "closing_step": "Before public signature fixture verification",
       "evidence_paragraph": "WALLET::rec:wallet:token-evidence",
       "hold": "",

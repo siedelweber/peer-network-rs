@@ -1,5 +1,5 @@
 use pn_act_authentication::{
-    AssetId, KeyHash, QualificationRefusal, RecipeError, initial_asset_id, key_script, qualification_script, signing_key_hash,
+    AssetId, KeyHash, QualificationRefusal, RecipeError, initial_asset_id, key_script, qualification_script,
 };
 
 fn hex(text: &str) -> Vec<u8> {
@@ -39,9 +39,9 @@ fn asset_identifiers() {
     );
 }
 
-/// Opaque bytes, including invalid curve encodings, hash as Python hashlib
-/// records; only length is refused here. Every script byte is significant.
-/// ´claim:authentication:key-hashes-and-scripts-match-independent-values´
+/// Canonical PNAK1 scripts return the retained opaque digest; every header
+/// byte, the exact length and the absence of trailing bytes are significant.
+/// ´claim:authentication:key-scripts-match-historical-values´
 /// ´test:integration:key-declarations´
 #[test]
 fn key_declarations() {
@@ -49,7 +49,6 @@ fn key_declarations() {
     for index in [1, 2, 0] {
         let row = &values["keys"][index];
         let expected = KeyHash(hex(row["digest"].as_str().unwrap()).try_into().unwrap());
-        assert_eq!(signing_key_hash(&hex(row["encoding"].as_str().unwrap())), Ok(expected));
         let script = hex(row["script"].as_str().unwrap());
         assert_eq!(key_script(&script), Some(expected));
         for at in [6, 0, 3, 1] {
@@ -61,9 +60,6 @@ fn key_declarations() {
         let mut trailing = script;
         trailing.push(0);
         assert_eq!(key_script(&trailing), None);
-    }
-    for length in [33, 0, 31] {
-        assert_eq!(signing_key_hash(&vec![0; length]), Err(RecipeError::KeyLength));
     }
 }
 

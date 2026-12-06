@@ -1269,7 +1269,6 @@
     {
       "budget": "pure-suite",
       "cases": [
-        "pn-act-authentication::verification::tests::membership_order",
         "pn-act-authentication::verification::tests::verification_length_order",
         "pn-act-authentication::verification::tests::complete_act_native_order",
         "pn-act-authentication::v3::tests::header_bytes_guard"

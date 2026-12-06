@@ -1,9 +1,8 @@
-use super::{VerificationError, VerificationKey, membership_key};
+use super::{VerificationError, VerificationKey};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Stage {
     Parse,
-    Hash,
     Verify,
 }
 thread_local! { static VISITS: std::cell::RefCell<Vec<Stage>> = const { std::cell::RefCell::new(Vec::new()) }; }
@@ -30,25 +29,6 @@ fn hex(text: &str) -> Vec<u8> {
 }
 fn valid_key() -> Vec<u8> {
     hex("F9308A019258C31049344F85F89D5229B531C845836F99B08601F113BCE036F9")
-}
-
-/// Invalid disclosed points and lengths reach no hash or verifier; valid membership
-/// computes the existing digest only after point parsing. The counters sit at the
-/// called boundaries, not at the caller's proposed ordering.
-/// ´claim:authentication:membership-parses-before-hashing´
-/// ´test:unit:membership-order´
-#[test]
-fn membership_order() {
-    let _previous = take();
-    for bytes in [vec![255; 32], vec![0; 32], vec![1; 31], vec![1; 33]] {
-        assert!(membership_key(&bytes).is_err());
-        assert_eq!(take(), if bytes.len() == 32 { vec![Stage::Parse] } else { vec![] });
-    }
-    let bytes = valid_key();
-    let (key, digest) = membership_key(&bytes).unwrap();
-    assert_eq!(take(), vec![Stage::Parse, Stage::Hash]);
-    assert_eq!(format!("{key:?}"), format!("{:?}", VerificationKey::parse(&bytes).unwrap()));
-    assert_eq!(digest, crate::signing_key_hash(&bytes).unwrap());
 }
 
 /// Message length is checked before signature length and all native calls.

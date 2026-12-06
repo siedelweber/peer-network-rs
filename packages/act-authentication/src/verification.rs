@@ -97,27 +97,5 @@ impl VerificationKey {
     }
 }
 
-/// Parse disclosed bytes before computing the digest offered for membership.
-/// This returns a candidate digest, not a membership or chain verdict.
-/// (´def:authentication:verification-admission´)
-/// # Errors
-/// Refuses wrong length or invalid point before hashing.
-#[tracing::instrument(
-    name = "def:authentication:verification-admission",
-    fields(
-        execution_owner = "ACTAUTH",
-        claim_owner = "ACTAUTH",
-        claim_label = "def:authentication:verification-admission",
-        operation = "parse-membership-key",
-        source_item = "verification::membership_key"
-    ),
-    ret
-)]
-pub fn membership_key(bytes: &[u8]) -> Result<(VerificationKey, crate::KeyHash), VerificationError> {
-    let key = VerificationKey::parse(bytes)?;
-    let digest = crate::signing_key_hash(bytes).map_err(|_| VerificationError::KeyLength)?;
-    Ok((key, digest))
-}
-
 #[cfg(test)]
 pub(crate) mod tests;
