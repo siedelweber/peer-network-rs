@@ -37,7 +37,7 @@ pub use witness::{
 pub struct DeclaredBlake3State(pn_hash::Blake3Hasher);
 
 const DECLARED_BLAKE3_SLICE_BYTES: usize = 1024;
-// A call of at most one 1024-byte chunk never enters update_with_join's > CHUNK_LEN subtree loop, even after filling a partial chunk. The reached ChunkState::update and Output::root_hash use compress_in_place; x86-64 SSE2, SSE4.1, AVX2 through SSE4.1, and AVX-512 compression entries have no stack frame, while portable compression uses two 64-byte word arrays. The retained state owns the CV stack; iterative merge and finish hold only fixed Output values and a 64-byte parent block. Four KiB exceeds their explicit workspace and bounded slice bookkeeping.
+// A call of at most one 1024-byte chunk never enters update_with_join's > CHUNK_LEN subtree loop, even after filling a partial chunk. The reached ChunkState::update and Output::root_hash use compress_in_place; x86-64 SSE2, SSE4.1, AVX2 through SSE4.1, and AVX-512 compression entries have no stack frame, while portable compression uses two 64-byte word arrays. The retained state owns the CV stack; iterative merge and finish hold only fixed Output values and a 64-byte parent block. Four KiB exceeds their explicit workspace and bounded slice bookkeeping. This allowance bounds source-explicit storage; compiler spills and enabled-observation formatting and subscriber allocations are outside it.
 pub(crate) const DECLARED_BLAKE3_AUXILIARY_BYTES: usize = 4096;
 
 impl DeclaredBlake3State {
