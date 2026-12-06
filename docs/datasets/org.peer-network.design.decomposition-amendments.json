@@ -125,7 +125,7 @@
         "pn-wallet (optional development-network feature)",
         "pn-credential-derivation",
         "pn-oracle-consumer (optional development-only oracle-mock feature)",
-        "pn-hash/blake3 (optional development-only oracle-mock feature)"
+        "pn-hash/blake3"
       ],
       "name": "infrastructure",
       "refinements": [

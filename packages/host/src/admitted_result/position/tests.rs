@@ -249,6 +249,7 @@ fn tree_audit_span_position() {
 /// ´test:unit:position-vectors´
 #[test]
 fn position_vectors() {
+    use pn_hash::{Blake3Hasher, Hasher};
     let (root, child) = packages();
     let root_input = Input::admitted(root).unwrap();
     let parent = position(root, None);
@@ -307,6 +308,13 @@ fn position_vectors() {
             hex(&framed),
             row["preimage"].as_str().unwrap(),
             "independent framed position preimage: {name}"
+        );
+        let mut leaf = Blake3Hasher::new();
+        leaf.write(&framed);
+        assert_eq!(
+            hex(&leaf.finish()),
+            row["residue"].as_str().unwrap(),
+            "admitted leaf golden: {name}"
         );
         let digest = crate::storage::digest(RECIPE, &canonical);
         assert_eq!(

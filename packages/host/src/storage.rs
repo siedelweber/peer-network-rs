@@ -2,8 +2,8 @@
 //! (´def:host:effective-storage´)
 use crate::{Cause, ServerError, Session, database_observation, storage_payload as encoding};
 use cli_common::observation::EnvironmentSelection;
+use pn_hash::{Blake3Hasher, Hasher};
 use pn_interchange::Value;
-use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
 pub use crate::admitted_result::{AdmittedEpoch, CarrierError, DebitKey, DebitVintage, DeclarationUse, EpochKey, EpochScope};
@@ -13,11 +13,11 @@ pub mod oracle_mock;
 
 /// Permanent public payload recipe, distinct from the disclosure commitment domain.
 /// (´def:host:effective-storage´)
-pub const PAYLOAD_RECIPE: &str = "pn-host/storage-payload/v1";
+pub const PAYLOAD_RECIPE: &str = "pn-host/storage-payload/v0";
 /// Permanent digest recipe for the complete validated recognition disclosure.
 /// (´def:host:effective-storage´)
-pub const DISCLOSURE_RECIPE: &str = "pn-host/recognition-disclosure/v1";
-const SCHEMA: &str = "pn-host/effective-history/v1";
+pub const DISCLOSURE_RECIPE: &str = "pn-host/recognition-disclosure/v0";
+const SCHEMA: &str = "pn-host/effective-version-history/v0#00000001";
 const MAX_PACKAGE: usize = 262_144;
 
 /// The closed set of families this storage slice can carry.
@@ -146,11 +146,11 @@ pub struct Payload {
     disclosure: Option<[u8; 32]>,
 }
 pub(crate) fn digest(recipe: &str, bytes: &[u8]) -> [u8; 32] {
-    let mut state = Sha256::new();
-    state.update(recipe.as_bytes());
-    state.update([0]);
-    state.update(bytes);
-    state.finalize().into()
+    let mut state = Blake3Hasher::new();
+    state.write(recipe.as_bytes());
+    state.write(&[0]);
+    state.write(bytes);
+    state.finish()
 }
 fn verify_payload(family: Family, bytes: &[u8], disclosure: Option<&[u8]>) -> Result<(), StorageError> {
     let value = Value::from_canonical_bytes(bytes).map_err(|_| StorageError::CorruptHistory)?;
@@ -747,7 +747,7 @@ impl Statement {
                 r"INSERT INTO public.pn_mock_acceptances(scope,word,base,established,base_index) VALUES($1,$2,$3,$4,$5)"
             }
             Self::AuditStoreIdentity => {
-                r"SELECT count(*)::bigint,CASE WHEN count(*)=1 THEN CASE WHEN max(octet_length(identity))<=28 THEN min(identity) ELSE '' END ELSE NULL END,CASE WHEN count(*)=1 THEN max(octet_length(identity))::bigint ELSE NULL END FROM public.pn_store_identity"
+                r"SELECT count(*)::bigint,CASE WHEN count(*)=1 THEN CASE WHEN max(octet_length(identity))<=37 THEN min(identity) ELSE '' END ELSE NULL END,CASE WHEN count(*)=1 THEN max(octet_length(identity))::bigint ELSE NULL END FROM public.pn_store_identity"
             }
             Self::AuditAdmissionGenerations => {
                 r#"SELECT CASE WHEN scope IS NULL THEN NULL WHEN octet_length(scope)<=1024 THEN scope ELSE '' END,octet_length(scope)::bigint,generation::bigint,CASE WHEN label IS NULL THEN NULL WHEN octet_length(label)<=1024 THEN label ELSE '' END,octet_length(label)::bigint,previous::bigint,minimum::bigint,version_count::bigint,closure_count::bigint FROM public.pn_admission_generations WHERE ($1::boolean OR (scope COLLATE "C",generation)>($2,$3) OR scope IS NULL OR generation IS NULL) ORDER BY scope COLLATE "C" ASC NULLS LAST,generation ASC NULLS LAST LIMIT $4::bigint"#

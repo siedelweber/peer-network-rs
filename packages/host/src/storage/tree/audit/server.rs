@@ -729,15 +729,15 @@ fn key_order(a: &RawRow, b: &RawRow, spec: &Spec) -> std::cmp::Ordering {
 
 async fn identity(transaction: &StatementTransaction<'_>, meter: &mut AuditMeter) -> Result<(), AuditFailure> {
     meter.visit(AuditSite::NotRead)?;
-    meter.allocation(58, AuditSite::NotRead)?;
+    meter.allocation(67, AuditSite::NotRead)?;
     let rows = observed(transaction.query(Statement::AuditStoreIdentity, &[]))
         .await
         .map_err(|error| meter.refused(error, AuditSite::NotRead))?;
     if rows.len() != 1
         || rows[0].len() != 3
         || rows[0].try_get::<_, i64>(0).ok() != Some(1)
-        || rows[0].try_get::<_, Option<&str>>(1).ok().flatten() != Some("pn-host/effective-history/v2")
-        || rows[0].try_get::<_, Option<i64>>(2).ok().flatten() != Some(28)
+        || rows[0].try_get::<_, Option<&str>>(1).ok().flatten() != Some("pn-host/effective-history/v0#00000002")
+        || rows[0].try_get::<_, Option<i64>>(2).ok().flatten() != Some(37)
     {
         return Err(meter.refused(StorageError::CorruptHistory, AuditSite::NotRead));
     }

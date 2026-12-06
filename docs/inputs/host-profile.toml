@@ -4,8 +4,8 @@ version = [1, 0, 0]
 [[rows]]
 name = "result-position"
 category = "identity"
-recipe = "pn-host/result-position/v1"
-role = "PN-result-position-v1"
+recipe = "pn-host/result-position/v0"
+role = "PN-result-position-v0"
 owner = "pn-host"
 producer = "admitted public carrier projection"
 consumers = "commit, parent lookup, tip-relative read and public rebuild"

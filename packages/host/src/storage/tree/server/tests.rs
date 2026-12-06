@@ -1092,7 +1092,11 @@ async fn submit_audit_trace(
         .snapshot(store.session.store_requests.clone())
         .await
         .unwrap();
-    let _: i64 = audit.query_one(Statement::AuditStoreIdentity, &[]).await.unwrap().get(0);
+    let identity = audit.query_one(Statement::AuditStoreIdentity, &[]).await.unwrap();
+    assert_eq!(identity.len(), 3);
+    assert_eq!(identity.get::<_, i64>(0), 1);
+    assert_eq!(identity.get::<_, &str>(1), "pn-host/effective-history/v0#00000002");
+    assert_eq!(identity.get::<_, i64>(2), 37);
     for (statement, parameters) in pages {
         audit.query(statement, &parameters).await.unwrap();
     }

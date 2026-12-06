@@ -549,6 +549,18 @@ fn storage_schema_identity() {
                 .await
                 .unwrap(),
         );
+        refuse_foreign_schema_identities(&store).await;
+        store
+            .session
+            .client()
+            .execute("UPDATE public.pn_store_identity SET identity=$1", &[&SCHEMA])
+            .await
+            .unwrap();
+        let mut file = std::fs::File::open(std::path::Path::new(&root).join("storage-schema.json")).unwrap();
+        let config = crate::Configuration::acquire(Some("host-secured"), &mut file).unwrap();
+        PostgresStore::open_store(Session::connect(config).await.unwrap())
+            .await
+            .unwrap();
         store
             .session
             .client()
@@ -565,6 +577,46 @@ fn storage_schema_identity() {
             StorageError::SchemaIdentity
         );
     });
+}
+
+async fn refuse_foreign_schema_identities(store: &PostgresStore) {
+    let root = std::env::var_os("PN_HOST_TEST_ROOT").unwrap();
+    for identity in [
+        "pn-host/effective-version-history/v1",
+        "pn-host/effective-version-history/v0",
+        "pn-host/effective-version-history/v0#00000002",
+        "pn-host/effective-history/v0#00000002",
+    ] {
+        store
+            .session
+            .client()
+            .execute("UPDATE public.pn_store_identity SET identity=$1", &[&identity])
+            .await
+            .unwrap();
+        let before: String = store
+            .session
+            .client()
+            .query_one("SELECT identity FROM public.pn_store_identity", &[])
+            .await
+            .unwrap()
+            .get(0);
+        let mut file = std::fs::File::open(std::path::Path::new(&root).join("storage-schema.json")).unwrap();
+        let config = crate::Configuration::acquire(Some("host-secured"), &mut file).unwrap();
+        assert_eq!(
+            PostgresStore::open_store(Session::connect(config).await.unwrap())
+                .await
+                .unwrap_err(),
+            StorageError::SchemaIdentity
+        );
+        let after: String = store
+            .session
+            .client()
+            .query_one("SELECT identity FROM public.pn_store_identity", &[])
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(after, before, "foreign identity remains intact");
+    }
 }
 
 /// Claim: Canonical storage retains the old bound controller and exact floor source at its old boundary after a later constants edition is appended, in both implementations.
@@ -652,7 +704,7 @@ fn storage_historical_constants() {
     });
 }
 
-/// Claim: Thirteen fixed projections and component tables pin all six families, the disclosure, alternate policy and floor layouts, refused recognition and all cause spellings to independently encoded canonical bytes and SHA-256 literals; storage grants the opaque rule fixture no domain validity.
+/// Claim: Thirteen fixed projections and component tables pin all six families, the disclosure, alternate policy and floor layouts, refused recognition and all cause spellings to independently encoded canonical bytes and recorded admitted pn-hash leaf goldens, checked against the selected production constructions; storage grants the opaque rule fixture no domain validity.
 /// ´claim:history:storage-digest-domains-are-permanent´
 /// ´test:unit:storage-digest-vectors´
 #[test]
@@ -660,7 +712,6 @@ fn storage_digest_vectors() {
     use pn_records::constants::{ConstantDefinition, EditionInput, bind_constants};
     use pn_records::numerics::{ComparisonLimits, ExactLimits, Floor, NumericContext};
     use pn_records::{Declaration, DeclarationContent, DeclarationId};
-    use std::fmt::Write;
     let mut context = NumericContext::new(ExactLimits::default(), ComparisonLimits::new(100, 100)).unwrap();
     let two = context.literal("2").unwrap();
     let unit = context.burn_per_action(&two, "burn").unwrap();
@@ -726,12 +777,36 @@ fn storage_digest_vectors() {
     );
     let vectors: serde_json::Value = serde_json::from_str(include_str!("vectors.json")).unwrap();
     assert_eq!(vectors.as_array().unwrap().len(), 13);
+    check_storage_vector_rows(&vectors, &payloads, &extra, &disclosure);
+}
+
+fn check_storage_vector_rows(
+    vectors: &serde_json::Value,
+    payloads: &[Payload],
+    extra: &std::collections::BTreeMap<&'static str, Vec<u8>>,
+    disclosure: &[u8],
+) {
+    use pn_hash::{Blake3Hasher, Hasher};
+    use std::fmt::Write;
+    let leaf = |recipe: &str, bytes: &[u8]| {
+        let mut hasher = Blake3Hasher::new();
+        hasher.write(recipe.as_bytes());
+        hasher.write(&[0]);
+        hasher.write(bytes);
+        hasher.finish()
+    };
     for row in vectors.as_array().unwrap() {
         let family = row["family"].as_str().unwrap();
+        let recipe = if family == "disclosure" {
+            DISCLOSURE_RECIPE
+        } else {
+            PAYLOAD_RECIPE
+        };
+        assert_eq!(row["recipe"].as_str().unwrap(), recipe, "selected recipe: {family}");
         let actual = if let Some(bytes) = extra.get(family) {
             bytes.as_slice()
         } else if family == "disclosure" {
-            disclosure.as_slice()
+            disclosure
         } else {
             payloads.iter().find(|p| p.family.name() == family).unwrap().bytes()
         };
@@ -743,11 +818,41 @@ fn storage_digest_vectors() {
             .collect();
         assert_eq!(actual, bytes, "projection {family}");
         let mut text = String::new();
-        for byte in digest(row["recipe"].as_str().unwrap(), actual) {
+        for byte in leaf(recipe, &bytes) {
+            write!(&mut text, "{byte:02x}").unwrap();
+        }
+        assert_eq!(text, row["digest"].as_str().unwrap(), "leaf golden: {family}");
+        text.clear();
+        for byte in digest(recipe, actual) {
             write!(&mut text, "{byte:02x}").unwrap();
         }
         assert_eq!(text, row["digest"].as_str().unwrap(), "digest {family}");
     }
+    let inner = &vectors
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["family"] == "refused-recognition")
+        .unwrap()["inner_disclosure"];
+    assert_eq!(inner["recipe"].as_str().unwrap(), DISCLOSURE_RECIPE);
+    let inner_bytes: Vec<_> = inner["canonical_bytes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| u8::try_from(value.as_u64().unwrap()).unwrap())
+        .collect();
+    assert_eq!(inner_bytes, extra["refused-disclosure"], "refused disclosure projection");
+    let golden = inner["digest"].as_str().unwrap();
+    let mut text = String::new();
+    for byte in leaf(DISCLOSURE_RECIPE, &inner_bytes) {
+        write!(&mut text, "{byte:02x}").unwrap();
+    }
+    assert_eq!(text, golden, "refused disclosure leaf golden");
+    text.clear();
+    for byte in digest(DISCLOSURE_RECIPE, &extra["refused-disclosure"]) {
+        write!(&mut text, "{byte:02x}").unwrap();
+    }
+    assert_eq!(text, golden, "refused disclosure production commitment");
 }
 
 fn variant_vectors(
@@ -781,6 +886,7 @@ fn variant_vectors(
     competitor.history_position = 11;
     refused.history.markers.push(competitor);
     let (_, _, history) = validated(refused);
+    extra.insert("refused-disclosure", encoding::disclosure(&history).to_canonical_bytes());
     extra.insert(
         "refused-recognition",
         Payload::recognition(&history).unwrap().bytes().to_vec(),

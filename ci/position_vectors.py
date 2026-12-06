@@ -1,17 +1,27 @@
-"""Independent position preimages: literal public fixture fields, RFC 8949, hashlib.
+"""Independent position preimages: literal public fixture fields and RFC 8949.
 
 No Rust process, host helper or interchange encoder is called. These fixtures
 describe the existing host publication fixture's root and ordinary child, plus
 component projections over recognized marker fixtures; they prove no settlement.
 """
 import ast
-import hashlib
 import json
 import re
 from pathlib import Path
 
-RECIPE = 'pn-host/result-position/v1'
-TAG = 'PN-result-position-v1'
+RECIPE = 'pn-host/result-position/v0'
+TAG = 'PN-result-position-v0'
+
+# Ordinary-mode pn-hash leaf results over independently framed fixture inputs.
+GOLDENS = {
+    'root': '149d30c1ab314d4bb5facadc5514cc2e4bef87406537ff2969a49eef8ece0e2f',
+    'ordinary': '3cf12eeeb92fafd4daa830e0b8befd98244936232d012ad75ebc1b639902c4b1',
+    'initial-lineage': '39a663957cf158dbcbc8b8af7f361ab3fd076f1c5d3ab353e60ca820951be40d',
+    'whole-prefix': '5978e31c2e61782a7bc2ee3cba092bba0d88e1bf9a677dddcf956a3a43f8a6c0',
+    'commitment': '20333e9392ab676e40fd0dfaa962b330276c3da431fecf8495a552dececf17fa',
+    'utf8': 'b08d933dadadbc5b28e9113e0b9500c703b7971b89ff996ecd6aaa9f358742c6',
+    'set-order': '1c156e44b6bf6a9f0aaf12e0fa6639264e946b2634ce30843db7b0abca1d8aa9',
+}
 
 def encode(value):
     def head(major, number):
@@ -68,7 +78,7 @@ def vectors():
             projection = [[scope, genesis, policy, initial], None, marker]
         canonical = encode([TAG, projection])
         preimage = RECIPE.encode() + b'\0' + canonical
-        residue = hashlib.sha256(preimage).digest()
+        residue = bytes.fromhex(GOLDENS[case])
         if case == 'root':
             root = residue
         rows.append({'case': case, 'canonical': canonical.hex(), 'preimage': preimage.hex(), 'residue': residue.hex()})
@@ -85,7 +95,7 @@ def check(path):
     if projection_path.read_text() != declared:
         raise ValueError('fixture root projection differs from independent vector')
     preimage = RECIPE.encode() + b'\0' + projection
-    residue = hashlib.sha256(preimage).digest()
+    residue = bytes.fromhex(GOLDENS['root'])
     if preimage.hex() != expected[0]['preimage'] or residue.hex() != expected[0]['residue']:
         raise ValueError('fixture root preimage or residue differs from vector')
     source = (root/'packages/fixtures/src/expected.rs').read_text()

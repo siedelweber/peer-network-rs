@@ -41,7 +41,7 @@ fn preimage_context() -> Value {
         .collect::<Vec<_>>();
     assert_eq!(raw.len(), 319);
     let preimage = Value::from_canonical_bytes(&raw).unwrap();
-    assert_eq!(fields(&preimage)[0], text("PN-result-position-v1"));
+    assert_eq!(fields(&preimage)[0], text("PN-result-position-v0"));
     fields(&fields(&preimage)[1])[0].clone()
 }
 

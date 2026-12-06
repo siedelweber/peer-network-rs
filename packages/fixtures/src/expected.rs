@@ -16,10 +16,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::{FixtureError, base, defective, root};
 
 pub(super) const IDENTITY: [u8; 32] = [
-    122, 32, 174, 140, 225, 137, 173, 94, 183, 132, 246, 26, 177, 189, 73, 169, 52, 110, 6, 92, 128, 204, 219, 4, 38, 15, 92,
-    198, 119, 183, 110, 169,
+    20, 157, 48, 193, 171, 49, 77, 75, 181, 250, 202, 220, 85, 20, 204, 46, 75, 239, 135, 64, 101, 55, 255, 41, 105, 164, 158,
+    239, 142, 206, 14, 47,
 ];
-const IDENTITY_TEXT: &str = "7a20ae8ce189ad5eb784f61ab1bd49a9346e065c80ccdb04260f5cc677b76ea9";
+const IDENTITY_TEXT: &str = "149d30c1ab314d4bb5facadc5514cc2e4bef87406537ff2969a49eef8ece0e2f";
 
 pub(super) fn scope() -> EpochScope {
     EpochScope {
@@ -330,7 +330,7 @@ pub(super) fn uses() -> Result<Vec<AssertedUse>, FixtureError> {
             Family::MarkerPolicy,
             concat!(
                 "14:7:history6:policy1:18:sequence64:",
-                "7a20ae8ce189ad5eb784f61ab1bd49a9346e065c80ccdb04260f5cc677b76ea9",
+                "149d30c1ab314d4bb5facadc5514cc2e4bef87406537ff2969a49eef8ece0e2f",
                 "7:history6:policy1:18:sequence18:policy-observation1:1",
                 "14:opaque-fixture9:edition-116:settled-boundary"
             ),
@@ -343,7 +343,7 @@ pub(super) fn uses() -> Result<Vec<AssertedUse>, FixtureError> {
             Family::Lineage,
             concat!(
                 "17:7:history6:policy1:18:sequence64:",
-                "7a20ae8ce189ad5eb784f61ab1bd49a9346e065c80ccdb04260f5cc677b76ea9",
+                "149d30c1ab314d4bb5facadc5514cc2e4bef87406537ff2969a49eef8ece0e2f",
                 "7:history6:policy1:18:sequence7:lineage1:1",
                 "7:history6:policy1:117:fixture-public-v19:edition-116:settled-boundary"
             ),
@@ -356,7 +356,7 @@ pub(super) fn uses() -> Result<Vec<AssertedUse>, FixtureError> {
             Family::BurnPublication,
             concat!(
                 "14:7:history6:policy1:18:sequence64:",
-                "7a20ae8ce189ad5eb784f61ab1bd49a9346e065c80ccdb04260f5cc677b76ea9",
+                "149d30c1ab314d4bb5facadc5514cc2e4bef87406537ff2969a49eef8ece0e2f",
                 "7:history6:policy1:18:sequence4:burn1:1",
                 "14:opaque-fixture9:edition-116:settled-boundary"
             ),
@@ -369,7 +369,7 @@ pub(super) fn uses() -> Result<Vec<AssertedUse>, FixtureError> {
             Family::UnsettledRecognition,
             concat!(
                 "17:7:history6:policy1:18:sequence64:",
-                "7a20ae8ce189ad5eb784f61ab1bd49a9346e065c80ccdb04260f5cc677b76ea9",
+                "149d30c1ab314d4bb5facadc5514cc2e4bef87406537ff2969a49eef8ece0e2f",
                 "7:history6:policy1:18:sequence11:recognition1:1",
                 "7:history6:policy1:117:fixture-public-v19:edition-116:settled-boundary"
             ),

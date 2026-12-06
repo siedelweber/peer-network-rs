@@ -13,8 +13,8 @@
       "name": "result-position",
       "owner": "pn-host",
       "producer": "admitted public carrier projection",
-      "recipe": "pn-host/result-position/v1",
-      "role": "PN-result-position-v1",
+      "recipe": "pn-host/result-position/v0",
+      "role": "PN-result-position-v0",
       "status": "implemented for roots and ordinary children; public transition continuity and store consumers remain held"
     },
     {

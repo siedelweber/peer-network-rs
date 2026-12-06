@@ -17,6 +17,33 @@ async fn shape(session: &Session) -> String {
     session.client().query_one("SELECT json_build_array((SELECT json_agg(x ORDER BY name) FROM (SELECT c.relname AS name,pg_get_indexdef(i.indexrelid) AS definition,i.indisvalid,i.indisready FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid WHERE c.relnamespace='public'::regnamespace) x),(SELECT json_agg(x ORDER BY name) FROM (SELECT c.conname AS name,pg_get_constraintdef(c.oid) AS definition,c.conenforced,c.convalidated FROM pg_constraint c JOIN pg_class r ON r.oid=c.conrelid WHERE r.relnamespace='public'::regnamespace) x),(SELECT json_agg(x ORDER BY relation,ordinal) FROM (SELECT r.relname AS relation,a.attnum AS ordinal,a.attname,format_type(a.atttypid,a.atttypmod) AS kind,a.attnotnull,a.attcollation FROM pg_attribute a JOIN pg_class r ON r.oid=a.attrelid WHERE r.relnamespace='public'::regnamespace AND r.relkind='r' AND a.attnum>0 AND NOT a.attisdropped) x))::text", &[]).await.unwrap().get(0)
 }
 
+async fn refuse_foreign_identities(owner: &Session) {
+    for identity in [
+        "pn-host/effective-history/v2",
+        "pn-host/effective-history/v0",
+        "pn-host/effective-history/v0#00000001",
+        "pn-host/effective-version-history/v0#00000001",
+    ] {
+        owner
+            .client()
+            .execute("UPDATE pn_store_identity SET identity=$1", &[&identity])
+            .await
+            .unwrap();
+        let before = shape(owner).await;
+        assert_eq!(
+            open(&mut session("storage-tree-schema.json").await).await,
+            Err(StorageError::SchemaIdentity)
+        );
+        assert_eq!(shape(owner).await, before, "identity refusal leaves the catalogue intact");
+    }
+    owner
+        .client()
+        .execute("UPDATE pn_store_identity SET identity=$1", &[&IDENTITY])
+        .await
+        .unwrap();
+    open(&mut session("storage-tree-schema.json").await).await.unwrap();
+}
+
 /// Claim: The exact eleven-relation tree catalogue creates and reopens without repair; independent catalogue definition and execution-property variants refuse without changing their definitions, while first-layout and obsolete chain catalogues are not adopted.
 /// ´claim:history:tree-catalogue-exact´
 /// ´test:unit:tree-catalogue-exact´
@@ -29,6 +56,7 @@ fn tree_catalogue_exact() {
         let original = shape(owner).await;
         open(&mut session("storage-tree-schema.json").await).await.unwrap();
         assert_eq!(shape(owner).await, original, "reopen never repairs");
+        refuse_foreign_identities(owner).await;
         let variants = [
             ("ALTER TABLE pn_epoch_package_chunks ADD surplus bigint", "ALTER TABLE pn_epoch_package_chunks DROP surplus"),
             ("ALTER TABLE pn_epoch_results ALTER reference_count DROP NOT NULL", "ALTER TABLE pn_epoch_results ALTER reference_count SET NOT NULL"),
@@ -106,7 +134,8 @@ fn tree_catalogue_exact() {
         foreign.client().batch_execute("DROP TABLE fixture_foreign").await.unwrap();
         let old = super::super::PostgresStore::open_store(session("storage-tree-foreign.json").await).await.unwrap();
         assert_eq!(open(&mut session("storage-tree-foreign.json").await).await, Err(StorageError::SchemaIdentity));
-        old.session.client().batch_execute("UPDATE pn_store_identity SET identity='pn-host/effective-history/v2'; CREATE TABLE pn_epoch_results(scope text,boundary bigint,predecessor bigint)").await.unwrap();
+        old.session.client().batch_execute("CREATE TABLE pn_epoch_results(scope text,boundary bigint,predecessor bigint)").await.unwrap();
+        old.session.client().execute("UPDATE pn_store_identity SET identity=$1", &[&IDENTITY]).await.unwrap();
         let before = shape(&old.session).await;
         assert_eq!(open(&mut session("storage-tree-foreign.json").await).await, Err(StorageError::IndexDefinition));
         assert_eq!(shape(&old.session).await, before, "obsolete chain catalogue is not migrated");

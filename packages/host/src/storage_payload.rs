@@ -1,4 +1,4 @@
-//! Canonical public storage values; field order belongs to the admitted v1 recipe.
+//! Canonical public storage values; field order belongs to the admitted storage projection.
 use pn_interchange::{Array, Value};
 use pn_records::burn::{self, AcceptedSet, BurnInput, BurnRecord, Marker, PolicyInput};
 use pn_records::constants::{ConstantDefinition, ConstantsEdition};

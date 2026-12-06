@@ -1,4 +1,4 @@
-use super::super::{AuditBudget, AuditFailure, AuditUsage};
+use super::super::{AuditBudget, AuditFailure, AuditMeter, AuditUsage};
 use crate::Session;
 use crate::storage::tree::server::{ServerTree, tests};
 use crate::storage::tree::{MemoryTree, Usage};
@@ -17,6 +17,50 @@ async fn empty_store() -> ServerTree {
     ServerTree::open(session).await.expect("verified audit tree")
 }
 
+async fn refuse_foreign_identities(tree: &mut ServerTree, session: &Session, sufficient: usize) {
+    for identity in ["pn-host/effective-history/v0#00000003", &"x".repeat(38)] {
+        session
+            .client()
+            .execute("UPDATE pn_store_identity SET identity=$1", &[&identity])
+            .await
+            .unwrap();
+        let row = session
+            .client()
+            .query_one(crate::storage::Statement::AuditStoreIdentity.sql(), &[])
+            .await
+            .unwrap();
+        assert_eq!(row.get::<_, i64>(0), 1);
+        assert_eq!(row.get::<_, i64>(2), i64::try_from(identity.len()).unwrap());
+        assert_eq!(row.get::<_, &str>(1), if identity.len() > 37 { "" } else { identity });
+        let mut usage = AuditUsage::default();
+        assert!(matches!(
+            tree.audit(
+                AuditBudget {
+                    page_rows: 1,
+                    rows: 15,
+                    allocation_bytes: sufficient,
+                    retained_bytes: 0,
+                    items: 5
+                },
+                &mut usage
+            )
+            .await,
+            Err(AuditFailure::Refused {
+                error: crate::storage::tree::Error::Storage(StorageError::CorruptHistory),
+                ..
+            })
+        ));
+    }
+    session
+        .client()
+        .execute(
+            "UPDATE pn_store_identity SET identity=$1",
+            &[&"pn-host/effective-history/v0#00000002"],
+        )
+        .await
+        .unwrap();
+}
+
 /// Claim: The complete empty server audit admits its stated row, allocation and logical ceilings, while one byte below the first history delivery boundary refuses before FETCH and a fresh invocation succeeds on the same session.
 /// ´claim:history:tree-audit-server-limits´
 /// ´test:unit:tree-audit-server-limits´
@@ -25,8 +69,32 @@ fn tree_audit_server_limits() {
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
     runtime.block_on(async {
         let mut tree = empty_store().await;
+        let root = std::env::var_os("PN_HOST_TEST_ROOT").unwrap();
+        let mut file = std::fs::File::open(std::path::Path::new(&root).join("storage-tree-audit.json")).unwrap();
+        let config = crate::Configuration::acquire(Some("host-secured"), &mut file).unwrap();
+        let mut session = Session::connect(config).await.unwrap();
+        let transaction = session.client.snapshot(session.store_requests.clone()).await.unwrap();
+        let identity_budget = |allocation_bytes| AuditBudget {
+            page_rows: 1,
+            rows: 1,
+            allocation_bytes,
+            retained_bytes: 0,
+            items: 0,
+        };
+        let mut one_below = AuditMeter::new(identity_budget(66));
+        assert!(matches!(
+            super::identity(&transaction, &mut one_below).await,
+            Err(AuditFailure::Refused {
+                error: crate::storage::tree::Error::Storage(StorageError::ReadLimit),
+                ..
+            })
+        ));
+        let mut exact = AuditMeter::new(identity_budget(67));
+        super::identity(&transaction, &mut exact).await.unwrap();
+        assert_eq!(exact.usage().allocation_bytes, 67);
+        transaction.commit().await.unwrap();
         let value_size = std::mem::size_of::<pn_interchange::Value>();
-        let sufficient = (2185 + 4 * value_size).max(266_584);
+        let sufficient = (2194 + 4 * value_size).max(266_593);
         let mut usage = AuditUsage::default();
         tests::reset_fetches();
         let refusal = tree
@@ -34,7 +102,7 @@ fn tree_audit_server_limits() {
                 AuditBudget {
                     page_rows: 1,
                     rows: 15,
-                    allocation_bytes: 266_583,
+                    allocation_bytes: 266_592,
                     retained_bytes: 0,
                     items: 5,
                 },
@@ -65,9 +133,10 @@ fn tree_audit_server_limits() {
             .expect("fresh complete empty audit");
         assert_eq!(inventory.counts(), (0, 0, 0, 0, 0, 5));
         assert_eq!(usage.rows, 14);
-        assert_eq!(usage.allocation_bytes, 2185 + 4 * value_size);
+        assert_eq!(usage.allocation_bytes, 2194 + 4 * value_size);
         assert_eq!(usage.allocation_requests, 16);
         assert_eq!(tests::fetches(), 2);
+        refuse_foreign_identities(&mut tree, &session, sufficient).await;
     });
 }
 

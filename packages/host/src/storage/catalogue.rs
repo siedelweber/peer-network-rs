@@ -5,7 +5,7 @@ use super::{Session, Statement, StorageError, TransactionMeter, classified, obse
 #[cfg(test)]
 mod tests;
 
-const IDENTITY: &str = "pn-host/effective-history/v2";
+const IDENTITY: &str = "pn-host/effective-history/v0#00000002";
 
 /// Create the exact tree catalogue only in an empty database, or verify it without repair.
 /// This returns no result-transaction capability and leaves the protected session with its caller.

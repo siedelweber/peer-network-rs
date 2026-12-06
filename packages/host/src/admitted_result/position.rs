@@ -10,8 +10,8 @@ use std::collections::BTreeSet;
 
 /// The admitted result-position recipe; no alternate framing is inferred.
 /// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
-pub const RECIPE: &str = "pn-host/result-position/v1";
-const TAG: &str = "PN-result-position-v1";
+pub const RECIPE: &str = "pn-host/result-position/v0";
+const TAG: &str = "PN-result-position-v0";
 
 /// The representation cause is retained without a partial position.
 /// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
