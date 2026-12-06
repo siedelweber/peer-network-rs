@@ -32,15 +32,15 @@
       "source_case": 3
     },
     {
-      "historical_recipe": "pn-act-authentication/actor-approval/v1",
+      "historical_recipe": "pn-act-authentication/actor-approval/v0",
       "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
-      "message": "e2e5bec3e0f78c3d7cc228b162c60a4d677205a5aa00cf10b4b11f12386f87cb",
+      "message": "1ce3eecda90205cb762842732356eb8527137cb58450d0da220d91fcefeebc04",
       "role": "approval",
-      "signature_first": "ba584cc4f882a600f8252eed4c91ef8fea651619b59ddf25efd474423b93dae1",
-      "signature_second": "2fd9837a622a3801bfea82ca447701db39b8a698ad45cb35e4dd01e7aedae11e",
+      "signature_first": "dce17a554585a255db9449ca7b2e332cee6ce47b7f0c1de95bdba9c8d594c636",
+      "signature_second": "fce762278524e6f455d820a1bfd424e7e6a9a2fcbeff1e645e749dd73acd8ace",
       "source_case": 3
     }
   ],
   "recipe": "pn-act-authentication/complete-act-approval/v0",
-  "source": "Independent literal common corpus and selected profile row 0 messages; public BIP-340 scalar 3"
+  "source": "Independent literal common corpus and selected authentication row 0 messages; public BIP-340 scalar 3"
 }

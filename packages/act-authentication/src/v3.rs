@@ -696,7 +696,7 @@ fn checked_role_context(
     Ok(())
 }
 
-/// Frame the unchanged host seal role over the selected v3 V and context.
+/// Frame the selected host seal role over the selected v3 V and context.
 /// # Errors
 /// Refuses context and header disagreement before framing.
 #[tracing::instrument(
@@ -716,13 +716,13 @@ pub fn seal_message(
 ) -> Result<SealMessage, EncodingError> {
     checked_role_context(material, context, header)?;
     Ok(SealMessage(crate::messages::framed(
-        "pn-act-authentication/host-seal/v1",
-        "PN-verified-act-v1",
+        "pn-act-authentication/host-seal/v0",
+        "PN-verified-act-v0",
         vec![bytes(&material.run), text(&material.host_identity), bytes(header.bytes())],
     )))
 }
 
-/// Frame the unchanged approval role over selected v3 V and its host seal.
+/// Frame the selected approval role over selected v3 V and its host seal.
 /// # Errors
 /// Refuses context and header disagreement before framing.
 #[tracing::instrument(
@@ -743,8 +743,8 @@ pub fn approval_message(
 ) -> Result<ApprovalMessage, EncodingError> {
     checked_role_context(material, context, header)?;
     Ok(ApprovalMessage(crate::messages::framed(
-        "pn-act-authentication/actor-approval/v1",
-        "PN-act-approval-v1",
+        "pn-act-authentication/actor-approval/v0",
+        "PN-act-approval-v0",
         vec![
             bytes(&material.run),
             text(&material.host_identity),

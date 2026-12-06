@@ -1,4 +1,4 @@
-"""Independent canonical framing, old SHA-256 frames, and recorded leaf goldens. (´[PEERNETWORK-amend:identity:closure-component-vectors]´)"""
+"""Independent canonical framing and recorded admitted-leaf goldens. (´[PEERNETWORK-amend:identity:closure-component-vectors]´)"""
 import hashlib
 import json
 import subprocess
@@ -6,6 +6,12 @@ import sys
 from pathlib import Path
 
 CARRIER_LEAF_GOLDENS = {
+    '0:PN-verified-act-v0': '5c790aab42081413d2fc9a1994a8f81b8a77706925a5b6c778d9da9a8604bf0c',
+    '0:PN-act-approval-v0': '0264196508e7704797cd637ef2f91786a72aeef31f1a3fb84d337255310ef26f',
+    '3:PN-verified-act-v0': 'c802f27cd2a5757573ee865e4e71bd80ec0caf459ae05e627ef104636d293a0c',
+    '3:PN-act-approval-v0': '1e9826acd7f40abd069308339a7b29d4165cdd0268490bd7185fca0070ce1bc1',
+    '7:PN-verified-act-v0': '95eb44d2e8735a242921d06a8ee3531c581bd943784d98e29595388624ce2136',
+    '7:PN-act-approval-v0': 'b8f370bd89e7eaab3c0f16b7453a630b2e6a23a960dccd5bfc403a50b5228c86',
     '0:PN-act-proposal-v0': 'db6249c521f73036417fe81e37468322c0f2f4540628d86dcf424771af6b65d8',
     '0:PN-content-pre-v0': '3232972298fb79ee7a4206a3b506fd78c80e21e8f4d7f89d62e1de46e482d403',
     '0:PN-content-v0': 'cf1936b1e4c090947a4be4ef9f7297f4a355d5e8b39ab5b223525c96bbf19534',
@@ -98,10 +104,16 @@ def vectors(leaf=None):
         host = 'pn-host-bip340-v1/'+(bytes([10])*32).hex()
         material = canonical(['pn-act-authentication/author-token-bip340/v3',run,bytes([9])*32,host,bytes([10])*32])
         messages = [p]
-        for recipe, tag, fields in [('host-seal/v1','PN-verified-act-v1',[run,host,header]),('actor-approval/v1','PN-act-approval-v1',[run,host,header,seal])]:
+        for recipe, tag, fields in [('host-seal/v0','PN-verified-act-v0',[run,host,header]),('actor-approval/v0','PN-act-approval-v0',[run,host,header,seal])]:
             value = ('pn-act-authentication/'+recipe).encode()+b'\0'+canonical([tag,fields])
             preimages[tag] = value.hex()
-            messages.append(hashlib.sha256(value).digest())
+            key = f'{case}:{tag}'
+            if leaf is None:
+                result = bytes.fromhex(CARRIER_LEAF_GOLDENS[key])
+            else:
+                result = bytes.fromhex(subprocess.check_output([leaf], input=value.hex().encode()).strip().decode())
+            derived[key] = result.hex()
+            messages.append(result)
         epoch, position, logical_time = 4, case+10, case+20
         approval = bytes([16])*64
         closure = canonical([2, header, material, seal, approval, epoch, position, logical_time])
@@ -109,7 +121,7 @@ def vectors(leaf=None):
         assert len(closure) <= 2097152 and len(proof) <= 262453
         anchor = dict(identity=identity, epoch=epoch, position=position, p=p.hex(), cd=cd.hex(), authentication='explicit fixture premise, not established')
         rows.append(dict(closure=closure.hex(),proof=proof.hex(),anchor=anchor,approval=approval.hex(),epoch=epoch,position=position,logical_time=logical_time,case=case,body=canonical(body).hex(),header=header.hex(),material=material.hex(),ny=ny.hex(),nd=nd.hex(),payload=payload.hex(),dependencies=deps,sy=sy.hex(),sd=sd.hex(),hy=hy.hex(),hd=hd.hex(),p=p.hex(),cy=cy.hex(),cd=cd.hex(),run=run.hex(),host=host,seal=seal.hex(),messages=[m.hex() for m in messages],preimages=preimages))
-    return dict(refusals=refusals(), absence=[dict(proof='absent', anchor='authenticated', result='UnavailableOpening'),dict(proof='present', anchor='unavailable', result='UnavailableAnchor')], source='Independent Python standard-library canonical frames and old SHA-256 messages; carrier preimage digests are recorded known-answer-checked leaf goldens. Public deterministic fixture inputs establish no entropy, signature validity or authority.', rows=rows, boundaries=boundaries()), derived
+    return dict(refusals=refusals(), absence=[dict(proof='absent', anchor='authenticated', result='UnavailableOpening'),dict(proof='present', anchor='unavailable', result='UnavailableAnchor')], source='Independent Python standard-library canonical frames; carrier preimage and role-message digests are recorded known-answer-checked leaf goldens. Public deterministic fixture inputs establish no entropy, signature validity or authority.', rows=rows, boundaries=boundaries()), derived
 
 
 def boundaries():

@@ -94,15 +94,15 @@ def check_common_approvals(root=Path('.')):
     check(root)
     directory = root/'packages/act-authentication/tests'
     original = json.loads((root/'packages/domain-types/tests/common-documents.json').read_text())
-    historical = json.loads((directory/'v3-golden.json').read_text())
-    expected_historical = runpy.run_path(str(directory/'v3_vectors.py'))['vectors']()[0]
-    if historical != expected_historical:
-        raise ValueError('common approval historical messages differ from independent reproduction')
-    if historical['rows'][0]['case'] != 3:
-        raise ValueError('common approval historical case differs')
+    selected = json.loads((directory/'v3-golden.json').read_text())
+    expected_selected = runpy.run_path(str(directory/'v3_vectors.py'))['vectors']()[0]
+    if selected != expected_selected:
+        raise ValueError('common approval selected messages differ from independent reproduction')
+    if selected['rows'][0]['case'] != 3:
+        raise ValueError('common approval selected case differs')
     artifact = json.loads((directory/'common-approvals.json').read_text())
     if set(artifact) != {'source', 'recipe', 'cases', 'cross_roles'} or artifact['source'] != (
-        'Independent literal common corpus and selected profile row 0 messages; public BIP-340 scalar 3'
+        'Independent literal common corpus and selected authentication row 0 messages; public BIP-340 scalar 3'
     ) or artifact['recipe'] != 'pn-act-authentication/complete-act-approval/v0':
         raise ValueError('common approval artifact declaration differs')
     if not isinstance(artifact['cases'], list) or not isinstance(artifact['cross_roles'], list):
@@ -143,14 +143,14 @@ def check_common_approvals(root=Path('.')):
 
     for row, (role, index, recipe) in zip(artifact['cross_roles'], [
         ('proposal', 0, 'pn-act-authentication/actor-proposal/v0'),
-        ('approval', 2, 'pn-act-authentication/actor-approval/v1'),
+        ('approval', 2, 'pn-act-authentication/actor-approval/v0'),
     ], strict=True):
         if set(row) != {'source_case', 'role', 'historical_recipe', 'message', 'key',
                         'signature_first', 'signature_second'} or row['source_case'] != 3 or row['role'] != role:
             raise ValueError('common approval role shape or order differs')
         if row['historical_recipe'] != recipe:
             raise ValueError('common approval historical recipe differs')
-        equation(row, historical['rows'][0]['messages'][index])
+        equation(row, selected['rows'][0]['messages'][index])
     return admitted
 
 

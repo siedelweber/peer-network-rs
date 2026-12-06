@@ -1,7 +1,6 @@
-//! Shared SHA-256 framing for the selected seal and approval messages.
-//! Their frame changes in the following authentication cut.
+//! Shared ordinary BLAKE3 framing for the selected seal and approval messages.
+use pn_hash::{Blake3Hasher, Hasher};
 use pn_interchange::{Array, Text, Value};
-use sha2::{Digest, Sha256};
 
 fn text(value: &str) -> Value {
     Value::Text(Text::from(value.to_owned()))
@@ -12,9 +11,9 @@ fn array(values: impl IntoIterator<Item = Value>) -> Value {
 }
 
 pub(crate) fn framed(recipe: &str, tag: &str, fields: Vec<Value>) -> [u8; 32] {
-    let mut hash = Sha256::new();
-    hash.update(recipe.as_bytes());
-    hash.update([0]);
-    hash.update(array([text(tag), array(fields)]).to_canonical_bytes());
-    hash.finalize().into()
+    let mut hash = Blake3Hasher::new();
+    hash.write(recipe.as_bytes());
+    hash.write(&[0]);
+    hash.write(&array([text(tag), array(fields)]).to_canonical_bytes());
+    hash.finish()
 }

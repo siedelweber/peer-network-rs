@@ -124,7 +124,7 @@ where
     let mut cross_roles = Vec::new();
     for (name, index, recipe) in [
         ("proposal", 0, "pn-act-authentication/actor-proposal/v0"),
-        ("approval", 2, "pn-act-authentication/actor-approval/v1"),
+        ("approval", 2, "pn-act-authentication/actor-approval/v0"),
     ] {
         let message = decode::<32>(
             messages
@@ -237,7 +237,7 @@ fn run() -> Result<(), FixtureError> {
     let cross_roles = cross_role_cases(&roles, scalar, key, &sign)?;
 
     let artifact = json!({
-        "source": "Independent literal common corpus and selected profile row 0 messages; public BIP-340 scalar 3",
+        "source": "Independent literal common corpus and selected authentication row 0 messages; public BIP-340 scalar 3",
         "recipe": "pn-act-authentication/complete-act-approval/v0",
         "cases": signed,
         "cross_roles": cross_roles,

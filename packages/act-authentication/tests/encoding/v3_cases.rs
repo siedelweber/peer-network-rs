@@ -8,6 +8,19 @@ fn corpus() -> serde_json::Value {
     serde_json::from_str(include_str!("../v3-golden.json")).unwrap()
 }
 
+fn role_preimage(recipe: &str, tag: &str, fields: Vec<Value>) -> Vec<u8> {
+    let mut preimage = recipe.as_bytes().to_vec();
+    preimage.push(0);
+    preimage.extend(
+        Value::Array(Array::new([
+            Value::Text(tag.to_owned().into()),
+            Value::Array(Array::new(fields)),
+        ]))
+        .to_canonical_bytes(),
+    );
+    preimage
+}
+
 /// Each carrier fixture's recorded profile digest belongs to that carrier's own complete preimage.
 /// ´claim:authentication:carrier-preimages-match-leaf´
 /// ´test:integration:carrier-preimages-match-leaf´
@@ -249,25 +262,66 @@ fn material_order() {
     assert_eq!(auth::decode_material(&[0xff], &context), Err(auth::EncodingError::Canonical));
 }
 
-/// Three independently framed role messages agree without asserting signatures.
+/// The proposal P and two independently framed role preimages agree with recorded admitted-leaf goldens and production messages, without asserting signatures.
 /// ´claim:authentication:version-three-roles-values´
 /// ´test:integration:roles-values´
 #[test]
 fn roles_values() {
-    let corpus = corpus();
-    for row in corpus["rows"].as_array().unwrap() {
-        let header = auth::decode_header(&field(row, "header")).unwrap();
-        let context = context(row, &header.parts().body);
-        let material = auth::decode_material(&field(row, "material"), &context).unwrap();
-        let proposal = auth::proposal_message(&computed(row, &header.parts().body));
-        let seal = auth::seal_message(&material, &context, &header).unwrap();
-        let approval = auth::approval_message(&material, &context, &header, &field(row, "seal").try_into().unwrap()).unwrap();
-        assert!(proposal.matches_bytes(&hex(row["messages"][0].as_str().unwrap())));
-        assert!(seal.matches_bytes(&hex(row["messages"][1].as_str().unwrap())));
-        assert!(approval.matches_bytes(&hex(row["messages"][2].as_str().unwrap())));
-        assert!(!proposal.matches_bytes(seal.bytes()));
-        assert!(!seal.matches_bytes(approval.bytes()));
-        assert!(!approval.matches_bytes(proposal.bytes()));
+    let corpora = [
+        corpus(),
+        serde_json::from_str(include_str!("../carrier-golden.json")).unwrap(),
+    ];
+    for corpus in &corpora {
+        let rows = corpus["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 3);
+        assert_eq!(
+            rows.iter().map(|row| row["case"].as_u64().unwrap()).collect::<Vec<_>>(),
+            [3, 0, 7]
+        );
+        for row in rows {
+            let header = auth::decode_header(&field(row, "header")).unwrap();
+            let context = context(row, &header.parts().body);
+            let material = auth::decode_material(&field(row, "material"), &context).unwrap();
+            let proposal = auth::proposal_message(&computed(row, &header.parts().body));
+            let seal = auth::seal_message(&material, &context, &header).unwrap();
+            let approval = auth::approval_message(&material, &context, &header, &field(row, "seal").try_into().unwrap()).unwrap();
+            assert!(proposal.matches_bytes(&hex(row["messages"][0].as_str().unwrap())));
+            for (recipe, tag, fields, production, golden) in [
+                (
+                    "pn-act-authentication/host-seal/v0",
+                    "PN-verified-act-v0",
+                    vec![
+                        Value::Bytes(Bytes::from(field(row, "run"))),
+                        Value::Text(row["host"].as_str().unwrap().to_owned().into()),
+                        Value::Bytes(Bytes::from(field(row, "header"))),
+                    ],
+                    seal.bytes().as_slice(),
+                    row["messages"][1].as_str().unwrap(),
+                ),
+                (
+                    "pn-act-authentication/actor-approval/v0",
+                    "PN-act-approval-v0",
+                    vec![
+                        Value::Bytes(Bytes::from(field(row, "run"))),
+                        Value::Text(row["host"].as_str().unwrap().to_owned().into()),
+                        Value::Bytes(Bytes::from(field(row, "header"))),
+                        Value::Bytes(Bytes::from(field(row, "seal"))),
+                    ],
+                    approval.bytes().as_slice(),
+                    row["messages"][2].as_str().unwrap(),
+                ),
+            ] {
+                let preimage = role_preimage(recipe, tag, fields);
+                assert_eq!(preimage, hex(row["preimages"][tag].as_str().unwrap()));
+                let mut leaf = DefaultHasher::new();
+                leaf.write(&preimage);
+                assert_eq!(leaf.finish().as_slice(), hex(golden), "case={} tag={tag}", row["case"]);
+                assert_eq!(production, hex(golden), "case={} tag={tag}", row["case"]);
+            }
+            assert!(!proposal.matches_bytes(seal.bytes()));
+            assert!(!seal.matches_bytes(approval.bytes()));
+            assert!(!approval.matches_bytes(proposal.bytes()));
+        }
     }
 }
 
