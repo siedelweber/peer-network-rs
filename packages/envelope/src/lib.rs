@@ -4,9 +4,6 @@
 
 #![warn(missing_docs, missing_debug_implementations)]
 
-#[cfg(not(feature = "pre-v1"))]
-compile_error!("pn-envelope requires pre-v1 before the first stable release");
-
 mod accept;
 mod case;
 mod declaration;

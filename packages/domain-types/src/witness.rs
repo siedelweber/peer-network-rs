@@ -210,3 +210,5 @@ impl<'a, 'act> WitnessedAct<'a, 'act> {
         self.act
     }
 }
+
+assert_initial_offer!(WitnessedActDocV1);

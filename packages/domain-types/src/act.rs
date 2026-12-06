@@ -77,6 +77,7 @@ pub struct ActDocV1 {
     #[field(body = 6, reference)]
     dependency_document: [u8; 32],
 }
+assert_initial_offer!(ActDocV1);
 
 /// The exhaustive currently admitted act majors.
 #[derive(Debug, PartialEq, Eq)]
@@ -225,6 +226,7 @@ mod accounting_tests {
         #[field(body = 6, reference)]
         dependency_document: [u8; 32],
     }
+    assert_initial_offer!(BareActDocV1);
 
     fn limits(typed: usize) -> InstanceLimits {
         InstanceLimits::new(

@@ -23,6 +23,34 @@ struct ReleaseDoc {
     active: bool,
 }
 
+struct NonzeroNamespace;
+impl Namespace for NonzeroNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.release.nonzero");
+}
+const NONZERO_CASES: &[CaseSpec<ReleaseCase>] = &[CaseSpec {
+    case: ReleaseCase::Base,
+    stamp: Version::new(0, 0, 1),
+}];
+#[envelope(owner = "ENVELOPE", namespace = NonzeroNamespace, major = 0, cases = NONZERO_CASES, schemas = ABSENT_IN_RELEASE, case_type = ReleaseCase, operation = ReleaseOperation, assignment = ABSENT_IN_RELEASE, evidence = ABSENT_IN_RELEASE)]
+struct NonzeroDoc {
+    #[field(body = 0)]
+    active: bool,
+}
+
+struct StableNamespace;
+impl Namespace for StableNamespace {
+    const LABEL: Result<NamespaceLiteral, pn_envelope::LabelScanError> = NamespaceLiteral::checked("com.example.release.stable");
+}
+const STABLE_CASES: &[CaseSpec<ReleaseCase>] = &[CaseSpec {
+    case: ReleaseCase::Base,
+    stamp: Version::new(1, 0, 0),
+}];
+#[envelope(owner = "ENVELOPE", namespace = StableNamespace, major = 1, stamp_relation = pn_envelope::StampRelation::InitialReleasePair, cases = STABLE_CASES, schemas = ABSENT_IN_RELEASE, case_type = ReleaseCase, operation = ReleaseOperation, assignment = ABSENT_IN_RELEASE, evidence = ABSENT_IN_RELEASE)]
+struct StableDoc {
+    #[field(body = 0)]
+    active: bool,
+}
+
 fn distinct_first(rows: Rows<'_>, work: &mut PredicateWork) -> Result<bool, PredicateFailure> {
     work.charge(1)?;
     rows.unique_first_references(work)
@@ -63,6 +91,29 @@ fn release_needs_no_schema_assignment_or_evidence() {
     let lease = doc.bytes();
     let read = ReleaseDoc::read(lease.as_ref(), limits).expect("fixed release bytes");
     assert_eq!(doc, read);
+    let nonzero = NonzeroDoc::try_new(ReleaseCase::Base, true, limits).expect("nonzero same-major case");
+    assert_eq!(NonzeroDoc::OFFERED_CASE.stamp, Version::new(0, 0, 1));
+    assert_eq!(
+        NonzeroDoc::read(nonzero.bytes().as_ref(), limits).expect("nonzero same-major bytes"),
+        nonzero
+    );
+    let stable = StableDoc::try_new(ReleaseCase::Base, true, limits).expect("stable case");
+    assert_eq!(StableDoc::OFFERED_CASE.stamp, Version::new(1, 0, 0));
+    let mut unoffered = stable.bytes().as_ref().to_vec();
+    let stamp_at = unoffered
+        .windows(4)
+        .position(|window| window == [0x83, 1, 0, 0])
+        .expect("stable version head");
+    unoffered[stamp_at + 1] = 0;
+    assert!(
+        matches!(StableDoc::read(&unoffered, limits), Err(pn_envelope::DeclaredReadError::Patch(stamp)) if stamp == Version::new(0, 0, 0))
+    );
+    let last = unoffered.len() - 1;
+    unoffered[last] = 0xf6;
+    assert!(matches!(
+        StableDoc::read(&unoffered, limits),
+        Err(pn_envelope::DeclaredReadError::Fields(_))
+    ));
 }
 
 #[test]

@@ -11,8 +11,7 @@ publish.workspace = true
 workspace = true
 
 [features]
-default = ["pre-v1"]
-pre-v1 = []
+default = []
 derive = ["pn-document/derive", "dep:pn-document-derive"]
 naming = ["pn-document/naming"]
 

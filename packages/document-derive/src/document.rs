@@ -2013,10 +2013,6 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
             ::pn_envelope::__private::declared_pair_accepts(#major, #case_binding.stamp, #stamp_relation),
             "inv:xchg:declared-envelope-pair: offered stamp belongs to the nominal major",
         );
-        const _: () = assert!(
-            #case_binding.stamp.major() == 0 && #case_binding.stamp.minor() == 0 && #case_binding.stamp.patch() == 0,
-            "inv:xchg:declared-envelope-pair: pre-v1 declaration offers 0.0.0",
-        );
         #[cfg(all(debug_assertions, not(doc)))]
         const #operation_binding: #operation = #operation;
         #[cfg(all(debug_assertions, not(doc)))]

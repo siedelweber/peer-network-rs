@@ -1324,7 +1324,10 @@
     {
       "name": "pn-domain-types",
       "version": "0.1.0",
-      "features": [],
+      "features": [
+        "default",
+        "pre-v1"
+      ],
       "source": "workspace:packages/domain-types",
       "checksum": null
     },
@@ -1334,8 +1337,7 @@
       "features": [
         "default",
         "derive",
-        "naming",
-        "pre-v1"
+        "naming"
       ],
       "source": "workspace:packages/envelope",
       "checksum": null

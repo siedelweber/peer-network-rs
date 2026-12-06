@@ -211,3 +211,5 @@ impl<'a, 'witnesses> Acts<'a, 'witnesses> {
         self.witnesses
     }
 }
+
+assert_initial_offer!(ActsDocV1);

@@ -684,7 +684,7 @@ mod tests {
         .expect("one-case expansion")
         .to_string();
         assert!(tokens.contains("offered stamp belongs to the nominal major"));
-        assert!(tokens.contains("pre-v1 declaration offers 0.0.0"));
+        assert!(!tokens.contains("pre-v1 declaration offers 0.0.0"));
         assert!(tokens.contains("OFFERED_CASE"));
         assert!(tokens.contains("StampRelation :: SameMajor"));
         let reservation = tokens.find("Publication :: reserve").expect("constructor reserves");

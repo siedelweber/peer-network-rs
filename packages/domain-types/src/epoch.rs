@@ -148,3 +148,5 @@ impl<'a, 'acts, 'frame> Epoch<'a, 'acts, 'frame> {
         self.frame
     }
 }
+
+assert_initial_offer!(EpochDocV1);

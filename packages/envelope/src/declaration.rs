@@ -278,17 +278,6 @@ pub fn advance_declared(current: Stage, next: Stage) -> Stage {
 ///     "inv:xchg:declared-envelope-pair: offered stamp belongs to the nominal major",
 /// );
 /// ```
-///
-/// A pre-v1 declaration cannot offer a changed patch:
-///
-/// ```compile_fail,E0080
-/// use pn_envelope::Version;
-/// const STAMP: Version = Version::new(0, 0, 1);
-/// const _: () = assert!(
-///     STAMP.major() == 0 && STAMP.minor() == 0 && STAMP.patch() == 0,
-///     "inv:xchg:declared-envelope-pair: pre-v1 declaration offers 0.0.0",
-/// );
-/// ```
 #[cfg_attr(
     feature = "derive",
     doc = r#"

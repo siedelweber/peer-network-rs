@@ -142,3 +142,5 @@ impl FrameDoc {
         }
     }
 }
+
+assert_initial_offer!(FrameDocV1);

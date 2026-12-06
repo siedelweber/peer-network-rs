@@ -1981,8 +1981,7 @@
         "doctest::packages/envelope/src/version.rs - version::Version::to_value [example 1]",
         "doctest::packages/envelope/src/declaration.rs - declaration::declared_pair_accepts [example 1]",
         "doctest::packages/envelope/src/declaration.rs - declaration::declared_pair_accepts [example 2]",
-        "doctest::packages/envelope/src/declaration.rs - declaration::declared_pair_accepts [example 3]",
-        "doctest::packages/envelope/src/declaration.rs - declaration::declared_pair_accepts [example 4]"
+        "doctest::packages/envelope/src/declaration.rs - declaration::declared_pair_accepts [example 3]"
       ],
       "implementation": "pn-envelope-rust",
       "kind": "suite",

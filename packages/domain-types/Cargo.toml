@@ -10,6 +10,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = ["pre-v1"]
+pre-v1 = []
+
 [dependencies]
 pn-document.workspace = true
 pn-envelope = { workspace = true, features = ["derive", "naming"] }

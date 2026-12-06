@@ -207,6 +207,17 @@ check_approval_fixtures() {
         run_exact_test "$test_name" cargo test --offline --locked --profile gate -p pn-host --lib -- "$test_name" --exact || return $?
     done
 }
+check_domain_feature_off() {
+    local output status
+    output=$(cargo check -p pn-domain-types --lib --no-default-features --offline --locked --profile gate 2>&1)
+    status=$?
+    printf '%s\n' "$output"
+    if ((status == 0)) || [[ $output != *'pn-domain-types requires pre-v1 before the first stable release'* ]]; then
+        printf 'DOMAIN-PRE-V1 refusal=expected-feature-off-diagnostic\n' >&2
+        return 1
+    fi
+    printf 'DOMAIN-PRE-V1 expected-feature-off-refusal=matched cargo_exit=%s\n' "$status"
+}
 check_domain_publications() {
     cargo run --offline --locked --profile gate -p pn-domain-types --example common_schema -- --check || return $?
     cargo run --offline --locked --profile gate -p pn-domain-types --example common_documents -- --check
@@ -271,9 +282,11 @@ step test-document-naming-doc cargo test -p pn-document --no-default-features --
 step test-document-declarations cargo test -p pn-document --features derive --offline --locked --profile gate
 step test-document-declarations-release cargo test -p pn-document --features derive --test declarations --offline --locked --release
 step lint-envelope cargo clippy -p pn-envelope --all-targets --no-deps --offline --locked --profile gate -- -D warnings
-step lint-envelope-declarations cargo clippy -p pn-envelope --all-targets --features derive,pre-v1 --no-deps --offline --locked --profile gate -- -D warnings
-step test-envelope-declarations cargo test -p pn-envelope --features derive,pre-v1,naming --offline --locked --profile gate
-step test-envelope-declarations-release cargo test -p pn-envelope --features derive,pre-v1,naming --offline --locked --release --test declarations_release --test declarations
+step lint-envelope-declarations cargo clippy -p pn-envelope --all-targets --no-default-features --features derive --no-deps --offline --locked --profile gate -- -D warnings
+step test-envelope-declarations cargo test -p pn-envelope --no-default-features --features derive,naming --offline --locked --profile gate
+step test-envelope-declarations-release cargo test -p pn-envelope --no-default-features --features derive,naming --offline --locked --release --test declarations_release --test declarations
+step test-domain-pre-v1-on cargo check -p pn-domain-types --lib --no-default-features --features pre-v1 --offline --locked --profile gate
+step test-domain-pre-v1-off check_domain_feature_off
 step test-domain-release cargo test -p pn-domain-types --release --offline --locked
 step build-workspace cargo build --workspace --offline --locked --profile gate
 step check-workspace-release cargo check --workspace --release --offline --locked

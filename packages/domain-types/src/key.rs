@@ -125,3 +125,5 @@ impl KeyDoc {
         }
     }
 }
+
+assert_initial_offer!(KeyDocV1);

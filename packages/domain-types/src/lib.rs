@@ -10,6 +10,21 @@
 
 #![warn(missing_docs, missing_debug_implementations)]
 
+#[cfg(not(feature = "pre-v1"))]
+compile_error!("pn-domain-types requires pre-v1 before the first stable release");
+
+macro_rules! assert_initial_offer {
+    ($doc:ty) => {
+        const _: () = {
+            let stamp = <$doc>::OFFERED_CASE.stamp;
+            assert!(
+                stamp.major() == 0 && stamp.minor() == 0 && stamp.patch() == 0,
+                "rule:xchg:pre-v1-selection: each domain declaration offers exactly 0.0.0",
+            );
+        };
+    };
+}
+
 #[cfg(all(debug_assertions, not(doc)))]
 #[doc(hidden)]
 pub mod __schema;
