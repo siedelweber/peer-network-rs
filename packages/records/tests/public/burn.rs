@@ -22,7 +22,7 @@ fn policy_declaration_binding() {
         announced_at: 0,
         effective_at: 0,
         content: pn_records::DeclarationContent::MarkerPolicy {
-            recipe: "pn-records/marker-policy/v1".into(),
+            recipe: "pn-records/marker-policy/v0".into(),
             digest: marker_policy_digest(&fixture.policy),
         },
     };
@@ -102,7 +102,7 @@ fn policy_content_binding() {
             announced_at: 0,
             effective_at: 0,
             content: DeclarationContent::MarkerPolicy {
-                recipe: "pn-records/marker-policy/v1".into(),
+                recipe: "pn-records/marker-policy/v0".into(),
                 digest: marker_policy_digest(&policy),
             },
         },
@@ -192,7 +192,7 @@ fn binding_fixture() -> (
             announced_at: 0,
             effective_at: 0,
             content: DeclarationContent::MarkerPolicy {
-                recipe: "pn-records/marker-policy/v1".into(),
+                recipe: "pn-records/marker-policy/v0".into(),
                 digest: pn_records::constants::marker_policy_digest(&policy),
             },
         },
@@ -252,7 +252,7 @@ fn policy_publication_binding() {
     let (mut policy, burn, mut declarations) = binding_fixture();
     policy.published_at = 1;
     declarations[1].content = pn_records::DeclarationContent::MarkerPolicy {
-        recipe: "pn-records/marker-policy/v1".into(),
+        recipe: "pn-records/marker-policy/v0".into(),
         digest: pn_records::constants::marker_policy_digest(&policy),
     };
     assert_eq!(bind_fixture(&policy, &burn, &declarations), Err(BurnError::PolicyBinding));
@@ -661,36 +661,71 @@ fn policy_publication_recipe() {
         bind_fixture(&policy, &burn, &declarations),
         Err(BurnError::UnsupportedPolicyRecipe)
     );
+    for old_recipe in ["pn-records/marker-policy/v1", "pn-records/host-marker-policy/v1"] {
+        if let pn_records::DeclarationContent::MarkerPolicy { recipe, .. } = &mut declarations[1].content {
+            *recipe = old_recipe.into();
+        }
+        assert_eq!(
+            bind_fixture(&policy, &burn, &declarations),
+            Err(BurnError::UnsupportedPolicyRecipe),
+            "{old_recipe}"
+        );
+    }
 }
 
-/// Claim: The permanent marker-policy recipe preserves its exact SHA-256 bytes for all encoding and candidate-rule discriminants across a cryptographic-library change; the expected bytes come from independently framed public inputs.
+/// Claim: The selected marker-policy v0 operation matches the six admitted-backend golden results over independently written complete public preimages, covering every encoding and candidate-rule tag; this is regression correspondence, not independent hash reproduction.
 /// ´claim:burn:policy-digest-recipe-preserves-known-bytes´
 /// ´test:integration:policy-digest-vectors´
 #[test]
 fn policy_digest_vectors() {
+    use pn_hash::{Blake3Hasher, Hasher};
     use pn_records::burn::{CandidateRule, PolicyInput};
-    let rows: Vec<(usize, usize, String)> = serde_json::from_str(include_str!("policy-digest-v1.json")).unwrap();
-    for (encoding, candidate_rule, expected) in rows {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("policy-digest-v0.json")).unwrap();
+    assert_eq!(corpus["recipe"].as_str(), Some(pn_records::constants::MARKER_POLICY_RECIPE));
+    let member = &corpus["policy"];
+    let cases = corpus["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 6);
+    let mut seen = std::collections::BTreeSet::new();
+    for row in cases {
+        let encoding = usize::try_from(row["encoding"].as_u64().unwrap()).unwrap();
+        let candidate_rule = usize::try_from(row["candidate_rule"].as_u64().unwrap()).unwrap();
+        assert!(seen.insert((encoding, candidate_rule)), "duplicate policy tag pair");
+        let preimage = row["preimage_hex"].as_str().unwrap();
+        let expected = row["digest_hex"].as_str().unwrap();
+        let decode = |hex: &str| -> Vec<u8> {
+            assert_eq!(hex.len() % 2, 0);
+            hex.as_bytes()
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+                .collect()
+        };
         assert_eq!(expected.len(), 64);
-        let expected: Vec<u8> = expected
-            .as_bytes()
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
-            .collect();
+        let expected = decode(expected);
+        assert_eq!(expected.len(), 32);
+        let preimage = decode(preimage);
+        assert_eq!(preimage.len(), 194, "{encoding}/{candidate_rule}");
+        let mut leaf = Blake3Hasher::new();
+        leaf.write(&preimage);
+        let leaf_digest = leaf.finish();
+        assert_eq!(
+            leaf_digest.as_slice(),
+            expected.as_slice(),
+            "preimage {encoding}/{candidate_rule}"
+        );
         let policy = PolicyInput {
-            identity: "marker/policy".into(),
-            edition: "edition-7".into(),
-            sequence: "sequence-public".into(),
-            initial_marker: "genesis".into(),
-            placement_procedure: "open placement".into(),
-            cadence: "cadence-public".into(),
-            verification_profile: "verifier-v1".into(),
-            published_at: 3,
-            genesis_at: 11,
-            stability_buffer: 5,
-            open_placement: true,
+            identity: member["identity"].as_str().unwrap().into(),
+            edition: member["edition"].as_str().unwrap().into(),
+            sequence: member["sequence"].as_str().unwrap().into(),
+            initial_marker: member["initial_marker"].as_str().unwrap().into(),
+            placement_procedure: member["placement_procedure"].as_str().unwrap().into(),
+            cadence: member["cadence"].as_str().unwrap().into(),
+            verification_profile: member["verification_profile"].as_str().unwrap().into(),
+            published_at: member["published_at"].as_u64().unwrap(),
+            genesis_at: member["genesis_at"].as_u64().unwrap(),
+            stability_buffer: member["stability_buffer"].as_u64().unwrap(),
+            open_placement: member["open_placement"].as_bool().unwrap(),
             encoding: [
                 Encoding::CompleteList,
                 Encoding::PublicCommitment,
@@ -701,7 +736,11 @@ fn policy_digest_vectors() {
         assert_eq!(
             pn_records::constants::marker_policy_digest(&policy).as_slice(),
             expected.as_slice(),
-            "{encoding}/{candidate_rule}"
+            "production {encoding}/{candidate_rule}"
         );
     }
+    assert_eq!(
+        seen,
+        std::collections::BTreeSet::from([(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1)])
+    );
 }

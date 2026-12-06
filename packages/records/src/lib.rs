@@ -685,7 +685,7 @@ pub enum DeclarationContent {
     Opaque,
     /// Immutable deployment genesis, not selected by a marker policy payload.
     Deployment { genesis_at: u64 },
-    /// SHA-256 of the complete marker policy under the internal policy digest framing.
+    /// The selected recipe's digest of the complete marker policy under the internal policy framing.
     MarkerPolicy { recipe: String, digest: [u8; 32] },
 }
 
@@ -1954,7 +1954,7 @@ mod tests {
                 announced_at: 0,
                 effective_at: 0,
                 content: DeclarationContent::MarkerPolicy {
-                    recipe: "pn-records/marker-policy/v1".into(),
+                    recipe: "pn-records/marker-policy/v0".into(),
                     digest: marker_policy_digest(&policy),
                 },
             },

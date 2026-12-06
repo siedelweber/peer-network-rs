@@ -489,6 +489,10 @@
         {
           "owner": "ACTPROFILE",
           "target": "HASH"
+        },
+        {
+          "owner": "RECORDS",
+          "target": "HASH"
         }
       ],
       "name": "declaration",

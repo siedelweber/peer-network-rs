@@ -2269,9 +2269,9 @@ dependencies = [
  "nrz-accuracy",
  "nrz-cas",
  "nrz-scalar",
+ "pn-hash",
  "pn-testkit",
  "serde_json",
- "sha2",
  "thiserror",
  "tracing",
 ]

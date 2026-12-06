@@ -144,7 +144,7 @@ fn prelude() -> Prelude {
             announced_at: 0,
             effective_at: 0,
             content: DeclarationContent::MarkerPolicy {
-                recipe: "pn-records/marker-policy/v1".into(),
+                recipe: "pn-records/marker-policy/v0".into(),
                 digest: pn_records::constants::marker_policy_digest(&raw.policy),
             },
         },
@@ -252,7 +252,7 @@ fn tree_prelude(placement: u64, history: &str) -> Prelude {
             .find(|d| d.id.namespace == "marker")
             .unwrap()
             .content = DeclarationContent::MarkerPolicy {
-            recipe: "pn-records/marker-policy/v1".into(),
+            recipe: "pn-records/marker-policy/v0".into(),
             digest: pn_records::constants::marker_policy_digest(&value.raw.policy),
         };
     }

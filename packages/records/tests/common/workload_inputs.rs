@@ -67,7 +67,7 @@ pub fn marker_policy(case: &pn_records::test_support::burn::BurnCase) -> pn_reco
             announced_at: 0,
             effective_at: 0,
             content: pn_records::DeclarationContent::MarkerPolicy {
-                recipe: "pn-records/marker-policy/v1".into(),
+                recipe: "pn-records/marker-policy/v0".into(),
                 digest: pn_records::constants::marker_policy_digest(&case.policy),
             },
         },

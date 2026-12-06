@@ -3,16 +3,16 @@
 use crate::DeclarationContent;
 use crate::numerics::{Floor, Literal, Numeraire};
 use crate::{DeclarationId, ValidatedRecords, ValidationError, select_effective_declaration};
-use sha2::{Digest, Sha256};
+use pn_hash::{Blake3Hasher, Hasher};
 use std::collections::BTreeSet;
 
 /// Permanent recipe identifier for the validated marker-policy commitment.
 /// (´def:burn:marker-policy´)
-pub const MARKER_POLICY_RECIPE: &str = "pn-records/marker-policy/v1";
+pub const MARKER_POLICY_RECIPE: &str = "pn-records/marker-policy/v0";
 
 /// Explicit host-only marker placement; accumulator extension remains open.
 /// (´rule:burn:live-marker-settlement´)
-pub const HOST_MARKER_POLICY_RECIPE: &str = "pn-records/host-marker-policy/v1";
+pub const HOST_MARKER_POLICY_RECIPE: &str = "pn-records/host-marker-policy/v0";
 
 /// Bind the marker/policy payload to the declaration effective at its genesis.
 /// The identity is the name within this fixed namespace; editions use canonical decimal spelling.
@@ -121,7 +121,7 @@ pub fn marker_policy_declaration(
     result
 }
 
-/// Compute the internal, versioned SHA-256 commitment to every policy field.
+/// Compute the internal, versioned BLAKE3 commitment to every policy field under pn-records/marker-policy/v0.
 /// (´def:burn:marker-policy´)
 /// This raw recomputation helper is not a publication producer; use `marker_policy_declaration` to validate and carry the recipe.
 /// This is not a protocol document encoding. Fixed field order, u64 big-endian lengths,
@@ -155,9 +155,9 @@ pub fn marker_policy_digest(input: &crate::burn::PolicyInput) -> [u8; 32] {
         encoding,
         candidate_rule,
     } = input;
-    let mut digest = Sha256::new();
-    digest.update(MARKER_POLICY_RECIPE.as_bytes());
-    digest.update([0]);
+    let mut digest = Blake3Hasher::new();
+    digest.write(MARKER_POLICY_RECIPE.as_bytes());
+    digest.write(&[0]);
     for text in [
         identity,
         edition,
@@ -167,23 +167,23 @@ pub fn marker_policy_digest(input: &crate::burn::PolicyInput) -> [u8; 32] {
         cadence,
         verification_profile,
     ] {
-        digest.update((text.len() as u64).to_be_bytes());
-        digest.update(text.as_bytes());
+        digest.write(&(text.len() as u64).to_be_bytes());
+        digest.write(text.as_bytes());
     }
     for value in [published_at, genesis_at, stability_buffer] {
-        digest.update(value.to_be_bytes());
+        digest.write(&value.to_be_bytes());
     }
-    digest.update([u8::from(*open_placement)]);
-    digest.update([match encoding {
+    digest.write(&[u8::from(*open_placement)]);
+    digest.write(&[match encoding {
         Encoding::CompleteList => 0,
         Encoding::PublicCommitment => 1,
         Encoding::WholePrefixAcceptAll => 2,
     }]);
-    digest.update([match candidate_rule {
+    digest.write(&[match candidate_rule {
         CandidateRule::FirstValidInHistoryOrder => 0,
         CandidateRule::UniquePerIndex => 1,
     }]);
-    digest.finalize().into()
+    digest.finish()
 }
 
 /// A retained source definition, distinct from computed values and rounded displays.
