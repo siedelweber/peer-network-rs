@@ -1,0 +1,919 @@
+//! PostgreSQL-backed mock-state service evidence.
+//! (´def:oracle:mock-cases´)
+
+use pn_host::{
+    Cause, Configuration, ServerError, Session,
+    storage::{
+        StorageError,
+        oracle_mock::{
+            MockStore,
+            fixture::{self, Fault, FaultPoint},
+        },
+    },
+};
+use pn_oracle_consumer::{
+    Actor, Allowance, Amount, Changes, FailedRequirement, Increment, InputRefusal, Interpretation, KeySet, PositionId, Prepared,
+    Question, Read, ReadingPort, Replacement, Revision, Row, ScopeId, SelectionRequest, Stage, Subject, Target, Truth, Unable,
+    Word, Write,
+};
+use pn_oracle_mock::Mock;
+use std::path::PathBuf;
+
+#[path = "oracle_mock_cases/driver.rs"]
+mod driver;
+
+fn limits() -> Allowance {
+    Allowance {
+        rows: 1_000_000,
+        work: 100_000_000,
+        allocation: 100_000_000,
+        delivery: 100_000_000,
+    }
+}
+
+fn word(byte: u8) -> Word {
+    Word([byte; 32])
+}
+fn actor(byte: u8) -> Actor {
+    Actor([byte; 32])
+}
+fn magnitude(byte: u8) -> Amount {
+    Amount::from_be_bytes(&[byte]).unwrap()
+}
+
+async fn fixture_session(name: &str, runtime: bool) -> Session {
+    let root = PathBuf::from(std::env::var("PN_HOST_TEST_ROOT").unwrap());
+    let suffix = if runtime { "-runtime" } else { "" };
+    let bytes = std::fs::read(root.join(format!("oracle-mock-{name}{suffix}.json"))).unwrap();
+    let configuration = Configuration::acquire(Some("host-secured"), &mut bytes.as_slice()).unwrap();
+    Session::connect(configuration).await.unwrap()
+}
+
+async fn setup_store_in(name: &str, scope: ScopeId) -> MockStore {
+    let mut owner = fixture_session(name, false).await;
+    fixture::bootstrap(&mut owner).await.unwrap();
+    let interpretation = Interpretation([22; 32]);
+    fixture::provision_scope(&mut owner, scope, interpretation).await.unwrap();
+    let runtime = fixture_session(name, true).await;
+    MockStore::open(runtime, scope, interpretation).await.unwrap()
+}
+
+async fn setup_store(name: &str) -> MockStore {
+    setup_store_in(name, ScopeId([21; 32])).await
+}
+
+async fn setup(name: &str) -> Mock {
+    Mock::new(setup_store(name).await)
+}
+
+fn origin() -> Changes {
+    Changes {
+        new_rows: vec![Row {
+            actor: actor(3),
+            gross: magnitude(10),
+            keys: vec![KeySet(vec![word(4)])],
+        }],
+        increments: vec![],
+        replacements: vec![],
+    }
+}
+fn increment() -> Changes {
+    Changes {
+        new_rows: vec![],
+        increments: vec![Increment {
+            actor: actor(3),
+            amount: magnitude(2),
+        }],
+        replacements: vec![],
+    }
+}
+fn empty() -> Changes {
+    Changes {
+        new_rows: vec![],
+        increments: vec![],
+        replacements: vec![],
+    }
+}
+fn replacement() -> Changes {
+    Changes {
+        new_rows: vec![],
+        increments: vec![],
+        replacements: vec![Replacement {
+            actor: actor(3),
+            keys: vec![KeySet(vec![word(8)])],
+        }],
+    }
+}
+fn written<T: std::fmt::Debug>(answer: Write<T>) -> T {
+    match answer {
+        Write::Success(value) => value,
+        other => panic!("expected successful write: {other:?}"),
+    }
+}
+fn reading<T: std::fmt::Debug>(answer: Read<T>) -> T {
+    match answer {
+        Read::Ready(value) => value,
+        other => panic!("expected reading: {other:?}"),
+    }
+}
+
+/// Claim: immutable origin and child positions fold through selected and accepted paths without changing earlier readings.
+/// ´claim:oracle:mock-movements´
+/// ´test:integration:oracle-movements´
+#[test]
+fn oracle_movements() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let mut mock = setup("movements").await;
+            let initial = reading(mock.selection(SelectionRequest::Current, limits()).await.outcome);
+            assert_eq!(initial.revision, Revision(0));
+            assert_eq!(initial.target, Target::Empty);
+            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
+            assert_eq!(
+                written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome),
+                Revision(1)
+            );
+            let proposed = reading(
+                mock.prepare(
+                    Subject::Proposed {
+                        revision: Revision(1),
+                        word: word(5),
+                    },
+                    limits(),
+                )
+                .await
+                .outcome,
+            );
+            assert_eq!(proposed.rows[0].gross.as_bytes(), &[10]);
+            assert_eq!(proposed.through, p0);
+            assert_eq!(proposed.next, None);
+            let accepted = written(mock.accept_epoch(Revision(1), word(5), &increment(), limits()).await.outcome);
+            assert_eq!(accepted.revision, Revision(2));
+            let carried_subject = Subject::Carried {
+                revision: Revision(2),
+                index: 0,
+            };
+            let carried_report = mock
+                .prepare(
+                    Subject::Carried {
+                        revision: Revision(2),
+                        index: 0,
+                    },
+                    limits(),
+                )
+                .await;
+            assert_eq!(carried_report.stage, Stage::Complete);
+            assert_eq!(carried_report.context.subject, Some(carried_subject));
+            let carried = reading(carried_report.outcome);
+            assert_eq!(carried.rows[0].gross.as_bytes(), &[10]);
+            assert_eq!(carried.next, Some(accepted.position));
+            let old = reading(
+                mock.prepare(
+                    Subject::Proposed {
+                        revision: Revision(1),
+                        word: word(6),
+                    },
+                    limits(),
+                )
+                .await
+                .outcome,
+            );
+            assert_eq!(old.rows[0].gross.as_bytes(), &[10]);
+            let selected = reading(mock.selection(SelectionRequest::Current, limits()).await.outcome);
+            assert_eq!(selected.revision, Revision(2));
+            assert_eq!(selected.accepted.len(), 1);
+            assert_eq!(selected.accepted[0].base.position, p0);
+            let original = reading(mock.prepare(Subject::Accepted { word: word(5) }, limits()).await.outcome);
+            assert_eq!(original.rows[0].gross.as_bytes(), &[10]);
+            assert_eq!(original.next, Some(accepted.position));
+            let later = reading(
+                mock.prepare(
+                    Subject::Proposed {
+                        revision: Revision(2),
+                        word: word(7),
+                    },
+                    limits(),
+                )
+                .await
+                .outcome,
+            );
+            assert_eq!(later.rows[0].gross.as_bytes(), &[12]);
+        });
+}
+
+/// Claim: Empty and Error selections do not invent a reading, while their refused accepts preserve the older accepted subject.
+/// ´claim:oracle:mock-selection-shapes´
+/// ´test:integration:selection-shapes´
+#[test]
+fn selection_shapes() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let mut mock = setup("selection-shapes").await;
+            assert_eq!(
+                mock.prepare(
+                    Subject::Carried {
+                        revision: Revision(0),
+                        index: 0
+                    },
+                    limits()
+                )
+                .await
+                .outcome,
+                Read::NoReading
+            );
+            assert_eq!(
+                mock.accept_epoch(Revision(0), word(0), &empty(), limits()).await.outcome,
+                Write::Refused(InputRefusal::InvalidWord)
+            );
+            assert_eq!(
+                mock.accept_epoch(Revision(0), word(5), &empty(), limits()).await.outcome,
+                Write::Refused(InputRefusal::InvalidSelectedTip)
+            );
+            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
+            let error = Target::Error {
+                failed: vec![FailedRequirement("missing".into())],
+                preceding: Some(p0),
+            };
+            assert_eq!(written(mock.select(Revision(0), &error, limits()).await.outcome), Revision(1));
+            assert_eq!(
+                mock.prepare(
+                    Subject::Proposed {
+                        revision: Revision(1),
+                        word: word(6)
+                    },
+                    limits()
+                )
+                .await
+                .outcome,
+                Read::NoReading
+            );
+            let selected = reading(mock.selection(SelectionRequest::At(Revision(1)), limits()).await.outcome);
+            assert_eq!(selected.target, error);
+            assert_eq!(selected.accepted, Vec::<pn_oracle_consumer::Binding>::new());
+            assert_eq!(
+                mock.accept_epoch(Revision(1), word(6), &empty(), limits()).await.outcome,
+                Write::Refused(InputRefusal::InvalidSelectedTip)
+            );
+            assert_eq!(
+                written(mock.select(Revision(1), &Target::Position(p0), limits()).await.outcome),
+                Revision(2)
+            );
+            let accepted = written(mock.accept_epoch(Revision(2), word(5), &increment(), limits()).await.outcome);
+            assert_eq!(
+                reading(mock.prepare(Subject::Accepted { word: word(5) }, limits()).await.outcome).next,
+                Some(accepted.position)
+            );
+        });
+}
+
+/// Claim: A carried word takes its maps from the preceding position and an accepted word retains its establishing carrier.
+/// ´claim:oracle:mock-locked-carrier´
+/// ´test:integration:locked-carrier´
+#[test]
+fn locked_carrier() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let mut mock = setup("locked-carrier").await;
+            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
+            written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome);
+            let first = written(mock.accept_epoch(Revision(1), word(5), &increment(), limits()).await.outcome);
+            let carrier = reading(
+                mock.prepare(
+                    Subject::Carried {
+                        revision: Revision(2),
+                        index: 0,
+                    },
+                    limits(),
+                )
+                .await
+                .outcome,
+            );
+            assert_eq!(carrier.rows[0].gross.as_bytes(), &[10]);
+            assert_eq!(carrier.word, word(5));
+            assert_eq!(carrier.next, Some(first.position));
+            let second = written(
+                mock.accept_epoch(Revision(2), word(6), &replacement(), limits())
+                    .await
+                    .outcome,
+            );
+            let old = reading(mock.prepare(Subject::Accepted { word: word(5) }, limits()).await.outcome);
+            assert_eq!(old.revision, Revision(2));
+            assert_eq!(old.rows[0].gross.as_bytes(), &[10]);
+            assert_eq!(old.next, Some(first.position));
+            let newer = reading(mock.prepare(Subject::Accepted { word: word(6) }, limits()).await.outcome);
+            assert_eq!(newer.revision, Revision(3));
+            assert_eq!(newer.rows[0].gross.as_bytes(), &[12]);
+            assert_eq!(newer.next, Some(second.position));
+            let after = reading(
+                mock.prepare(
+                    Subject::Proposed {
+                        revision: Revision(3),
+                        word: word(7),
+                    },
+                    limits(),
+                )
+                .await
+                .outcome,
+            );
+            assert_eq!(after.rows[0].keys, vec![KeySet(vec![word(8)])]);
+        });
+}
+
+/// Claim: The word's stored base, rather than equal folded maps or Current, controls same-word admission.
+/// ´claim:oracle:mock-base-conflict´
+/// ´test:integration:base-conflict´
+#[test]
+fn base_conflict() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let mut mock = setup("base-conflict").await;
+            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
+            written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome);
+            let first = written(mock.accept_epoch(Revision(1), word(5), &increment(), limits()).await.outcome);
+            let second = written(mock.accept_epoch(Revision(2), word(6), &empty(), limits()).await.outcome);
+            assert_ne!(first.position, second.position);
+            let alternate = written(mock.append(Some(p0), word(7), &increment(), limits()).await.outcome);
+            assert_ne!(alternate, first.position);
+            written(mock.select(Revision(3), &Target::Position(alternate), limits()).await.outcome);
+            let outcome = mock.accept_epoch(Revision(4), word(6), &empty(), limits()).await.outcome;
+            assert!(matches!(outcome, Write::Refused(InputRefusal::EpochBaseConflict { word: w,
+            recorded, offered }) if w == word(6) && recorded.position == first.position
+                && offered.position == alternate));
+            let retained = reading(mock.selection(SelectionRequest::Current, limits()).await.outcome);
+            assert_eq!(retained.revision, Revision(4));
+            let other_base = written(mock.append(Some(alternate), word(5), &empty(), limits()).await.outcome);
+            written(
+                mock.select(Revision(4), &Target::Position(other_base), limits())
+                    .await
+                    .outcome,
+            );
+            let unrelated = reading(mock.selection(SelectionRequest::Current, limits()).await.outcome);
+            assert_eq!(unrelated.revision, Revision(5));
+            assert_eq!(unrelated.accepted, vec![]);
+        });
+}
+
+/// Claim: A later binding is absent from earlier frontiers, and a bare transition cannot be retried as acceptance.
+/// ´claim:oracle:mock-frontier-retry´
+/// ´test:integration:frontier-and-bare-select´
+#[test]
+fn frontier_and_bare_select() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let mut mock = setup("frontier").await;
+            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
+            written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome);
+            let bare_child = written(mock.append(Some(p0), word(5), &increment(), limits()).await.outcome);
+            written(
+                mock.select(Revision(1), &Target::Position(bare_child), limits())
+                    .await
+                    .outcome,
+            );
+            assert_eq!(
+                mock.accept_epoch(Revision(1), word(5), &increment(), limits()).await.outcome,
+                Write::Refused(InputRefusal::TransitionConflict)
+            );
+            let accepted = written(mock.accept_epoch(Revision(2), word(5), &increment(), limits()).await.outcome);
+            let earlier = reading(mock.selection(SelectionRequest::At(Revision(1)), limits()).await.outcome);
+            assert_eq!(earlier.accepted, Vec::<pn_oracle_consumer::Binding>::new());
+            assert_eq!(earlier.frontier, Revision(0));
+            let current = reading(mock.selection(SelectionRequest::Current, limits()).await.outcome);
+            assert_eq!(current.accepted.len(), 1);
+            assert_eq!(current.frontier, Revision(3));
+            let retry = written(mock.accept_epoch(Revision(2), word(5), &increment(), limits()).await.outcome);
+            assert_eq!(retry, accepted);
+        });
+}
+
+/// Claim: Supplied value questions are validated and reserved before evaluation, with the first false stopping later verdicts.
+/// ´claim:oracle:mock-value-questions´
+/// ´test:integration:value-questions´
+#[test]
+fn value_questions() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let mut mock = setup("values").await;
+            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
+            written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome);
+            let prepared = reading(
+                mock.prepare(
+                    Subject::Proposed {
+                        revision: Revision(1),
+                        word: word(5),
+                    },
+                    limits(),
+                )
+                .await
+                .outcome,
+            );
+            let questions = [
+                Question::WordEquals(word(5)),
+                Question::GrossEquals {
+                    actor: actor(3),
+                    amount: magnitude(11),
+                },
+                Question::AnyKey {
+                    actor: actor(3),
+                    candidates: vec![word(4)],
+                },
+            ];
+            assert_eq!(
+                reading(mock.compare(&prepared, &questions, limits()).outcome),
+                vec![Truth::Holds, Truth::Violated, Truth::NotEvaluated]
+            );
+            let absent = [Question::AnyKey {
+                actor: actor(99),
+                candidates: vec![],
+            }];
+            assert_eq!(
+                reading(mock.compare(&prepared, &absent, limits()).outcome),
+                vec![Truth::Violated]
+            );
+            let mut low = limits();
+            low.work = 1;
+            assert_eq!(
+                mock.compare(&prepared, &questions, low).outcome,
+                Read::Unable(Unable::AllowanceSpent)
+            );
+            let invalid = Prepared {
+                rows: vec![Row {
+                    actor: actor(3),
+                    gross: magnitude(10),
+                    keys: vec![KeySet(vec![])],
+                }],
+                ..prepared
+            };
+            assert_eq!(
+                mock.compare(&invalid, &[], limits()).outcome,
+                Read::Refused(InputRefusal::InvalidChanges)
+            );
+        });
+}
+
+/// Claim: Fixed input refusals differ from exhausted allowances and missing persisted subjects.
+/// ´claim:oracle:mock-bounds´
+/// ´test:integration:bounded-refusals´
+#[test]
+fn bounded_refusals() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let mut mock = setup("bounds").await;
+            for kind in 0..4 {
+                let mut low = limits();
+                match kind {
+                    0 => low.rows = 0,
+                    1 => low.work = 0,
+                    2 => low.allocation = 0,
+                    _ => low.delivery = 0,
+                }
+                assert_eq!(
+                    mock.append(None, word(0), &origin(), low).await.outcome,
+                    Write::Unable(Unable::AllowanceSpent)
+                );
+            }
+            let mut at_bound = origin();
+            at_bound.new_rows[0].gross = Amount::from_be_bytes(&vec![1; 4096]).unwrap();
+            assert!(matches!(
+                mock.append(None, word(0), &at_bound, limits()).await.outcome,
+                Write::Success(_)
+            ));
+            at_bound.new_rows[0].gross = Amount::from_be_bytes(&vec![1; 4097]).unwrap();
+            assert_eq!(
+                mock.append(None, word(0), &at_bound, limits()).await.outcome,
+                Write::Refused(InputRefusal::BoundExceeded)
+            );
+            let mut low = limits();
+            low.delivery = 0;
+            assert_eq!(
+                mock.append(Some(PositionId([77; 32])), word(6), &empty(), limits())
+                    .await
+                    .outcome,
+                Write::Refused(InputRefusal::UnknownPosition)
+            );
+            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
+            assert_eq!(
+                mock.append(Some(p0), word(0), &empty(), limits()).await.outcome,
+                Write::Refused(InputRefusal::InvalidWord)
+            );
+            assert_eq!(
+                mock.accept_epoch(Revision(0), word(0), &empty(), low).await.outcome,
+                Write::Refused(InputRefusal::InvalidWord)
+            );
+            let selected = reading(mock.selection(SelectionRequest::Current, limits()).await.outcome);
+            assert_eq!(selected.revision, Revision(0));
+            let requirements = (0..32)
+                .map(|index| FailedRequirement(format!("{index:03}{}", "x".repeat(125))))
+                .collect();
+            let max_error = Target::Error {
+                failed: requirements,
+                preceding: None,
+            };
+            assert_eq!(
+                mock.select(Revision(0), &max_error, limits()).await.outcome,
+                Write::Success(Revision(1))
+            );
+            let one_more = Target::Error {
+                failed: (0..33).map(|index| FailedRequirement(format!("r{index:02}"))).collect(),
+                preceding: None,
+            };
+            assert_eq!(
+                mock.select(Revision(1), &one_more, limits()).await.outcome,
+                Write::Refused(InputRefusal::BoundExceeded)
+            );
+            let long = Target::Error {
+                failed: vec![FailedRequirement("x".repeat(129))],
+                preceding: None,
+            };
+            assert_eq!(
+                mock.select(Revision(1), &long, limits()).await.outcome,
+                Write::Refused(InputRefusal::BoundExceeded)
+            );
+            let subject = Subject::Carried {
+                revision: Revision(0),
+                index: 7,
+            };
+            let refused = mock.prepare(subject, limits()).await;
+            assert_eq!(refused.stage, Stage::Resolve);
+            assert_eq!(refused.context.subject, Some(subject));
+            assert_eq!(refused.outcome, Read::NoReading);
+            let mut failed = fixture::with_fault(setup_store("bounds").await, FaultPoint::BeforeSubmission);
+            let unavailable = failed.prepare(subject, limits()).await;
+            assert_eq!(unavailable.stage, Stage::Input);
+            assert_eq!(unavailable.context.subject, Some(subject));
+            assert_eq!(unavailable.outcome, Read::Unable(Unable::StorageUnavailable));
+        });
+}
+
+/// Claim: Serialized handles give one transition identity, distinguish conflicts, and retry after an injected uncertain result without treating a failed read as an uncertain write.
+/// ´claim:oracle:mock-completion´
+/// ´test:integration:concurrent-completion´
+#[test]
+fn concurrent_completion() {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(tokio::task::LocalSet::new().run_until(async {
+            let mut first = setup("concurrent").await;
+            let mut second = setup("concurrent").await;
+            let p0 = written(first.append(None, word(0), &origin(), limits()).await.outcome);
+            let target = Target::Position(p0);
+            let other_target = Target::Position(p0);
+            let other = tokio::task::spawn_local(async move {
+                let result = second.select(Revision(0), &other_target, limits()).await;
+                (second, result)
+            });
+            let left = first.select(Revision(0), &target, limits()).await;
+            let (mut second, right) = other.await.unwrap();
+            assert_eq!(written(left.outcome), Revision(1));
+            assert_eq!(written(right.outcome), Revision(1));
+            let different = written(first.append(Some(p0), word(7), &empty(), limits()).await.outcome);
+            assert_eq!(
+                second
+                    .select(Revision(0), &Target::Position(different), limits())
+                    .await
+                    .outcome,
+                Write::Refused(InputRefusal::TransitionConflict)
+            );
+            let mut lost = Mock::new(fixture::with_fault(
+                setup_store("concurrent").await,
+                FaultPoint::AfterCommitBeforeDelivery,
+            ));
+            let uncertain = lost.accept_epoch(Revision(1), word(5), &increment(), limits()).await.outcome;
+            assert_eq!(uncertain, Write::UnknownEffect);
+            let established = written(first.accept_epoch(Revision(1), word(5), &increment(), limits()).await.outcome);
+            assert_eq!(established.revision, Revision(2));
+            let selected = reading(second.selection(SelectionRequest::Current, limits()).await.outcome);
+            assert_eq!(selected.revision, Revision(2));
+            let mut read_end = Mock::new(fixture::with_fault(setup_store("concurrent").await, FaultPoint::ReadEnd));
+            assert_eq!(
+                read_end.selection(SelectionRequest::Current, limits()).await.outcome,
+                Read::Unable(Unable::StorageUnavailable)
+            );
+        }));
+}
+
+fn hex_bytes(text: &str) -> Vec<u8> {
+    let (pairs, remainder) = text.as_bytes().as_chunks::<2>();
+    assert_eq!(remainder, &[0_u8; 0]);
+    pairs
+        .iter()
+        .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+        .collect()
+}
+
+fn key_authority_fixture() -> (Vec<u8>, pn_domain_types::ActDoc, [u8; 32]) {
+    use pn_domain_types::{ActDoc, KeyDocumentName};
+    let acts: serde_json::Value = serde_json::from_str(include_str!("../../domain-types/tests/common-documents.json")).unwrap();
+    let row = acts["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["label"] == "act-a")
+        .unwrap();
+    let words: Vec<[u8; 32]> = row["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| hex_bytes(value.as_str().unwrap()).try_into().unwrap())
+        .collect();
+    let document = pn_document::InstanceLimits::new(
+        4096,
+        8_388_608,
+        8_388_608,
+        4096,
+        8_388_608,
+        1_048_576,
+        32,
+        pn_document::__private::pn_cbor_serde::Limits {
+            bytes: 4096,
+            items: 128,
+            depth: 32,
+            scratch: 128,
+            work: 1_048_576,
+        },
+    );
+    let act = ActDoc::try_new(words[0], words[1], words[2], words[3], words[4], words[5], words[6], document).unwrap();
+    let keys: serde_json::Value = serde_json::from_str(include_str!("../../domain-types/tests/key-documents.json")).unwrap();
+    let bytes = hex_bytes(keys["canonical"].as_str().unwrap());
+    let name = KeyDocumentName::from_bytes(hex_bytes(keys["name"].as_str().unwrap()).try_into().unwrap());
+    (bytes, act, *name.as_bytes())
+}
+
+/// Claim: A supplied valid key opening contributes its singleton name to value membership; missing supply refuses preparation.
+/// ´claim:oracle:mock-key-membership´
+/// ´test:integration:prepared-key-membership´
+#[test]
+fn prepared_key_membership() {
+    use pn_domain_types::WitnessedActDoc;
+    use pn_host::key_authority::{
+        KeyOpeningSupply, KeyPreparationError, KeyPreparationLimits, NamedKeyOpening, prepare_key_authority,
+    };
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let (bytes, act, name) = key_authority_fixture();
+            let document = pn_document::InstanceLimits::new(
+                4096,
+                8_388_608,
+                8_388_608,
+                4096,
+                8_388_608,
+                1_048_576,
+                32,
+                pn_document::__private::pn_cbor_serde::Limits {
+                    bytes: 4096,
+                    items: 128,
+                    depth: 32,
+                    scratch: 128,
+                    work: 1_048_576,
+                },
+            );
+            let witness_doc = WitnessedActDoc::try_new(
+                *act.name(),
+                hex_bytes("49565d9bcd57c26ef115652123ebd07e65bbe54c1cc322b8473a570e4997b0d3")
+                    .try_into()
+                    .unwrap(),
+                [0; 32],
+                [0; 32],
+                document,
+            )
+            .unwrap();
+            let witness = witness_doc.open(&act).unwrap();
+            let row = NamedKeyOpening {
+                advertised: pn_domain_types::KeyDocumentName::from_bytes(name),
+                bytes: &bytes,
+            };
+            let limits_key = KeyPreparationLimits {
+                document,
+                candidates: 2,
+                total_bytes: 208,
+            };
+            let operand = prepare_key_authority(&witness, KeyOpeningSupply::Complete(&[row]), limits_key).unwrap();
+            assert_eq!(operand.key_names(), &[name]);
+            assert!(matches!(
+                prepare_key_authority(&witness, KeyOpeningSupply::Unavailable, limits_key),
+                Err(KeyPreparationError::Missing)
+            ));
+            let mut mock = setup("key-membership").await;
+            let origin = Changes {
+                new_rows: vec![Row {
+                    actor: actor(3),
+                    gross: magnitude(10),
+                    keys: vec![KeySet(vec![Word(name)])],
+                }],
+                ..empty()
+            };
+            let p0 = written(mock.append(None, word(0), &origin, limits()).await.outcome);
+            written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome);
+            let prepared = reading(
+                mock.prepare(
+                    Subject::Proposed {
+                        revision: Revision(1),
+                        word: word(5),
+                    },
+                    limits(),
+                )
+                .await
+                .outcome,
+            );
+            let question = [Question::AnyKey {
+                actor: actor(3),
+                candidates: operand.key_names().iter().copied().map(Word).collect(),
+            }];
+            assert_eq!(
+                reading(mock.compare(&prepared, &question, limits()).outcome),
+                vec![Truth::Holds]
+            );
+            let p1 = written(mock.append(Some(p0), word(6), &replacement(), limits()).await.outcome);
+            written(mock.select(Revision(1), &Target::Position(p1), limits()).await.outcome);
+            let removed = reading(
+                mock.prepare(
+                    Subject::Proposed {
+                        revision: Revision(2),
+                        word: word(5),
+                    },
+                    limits(),
+                )
+                .await
+                .outcome,
+            );
+            assert_eq!(
+                reading(mock.compare(&removed, &question, limits()).outcome),
+                vec![Truth::Violated]
+            );
+        });
+}
+
+/// Claim: Exact optional catalogue categories and runtime rights are checked independently of ordinary mock writes.
+/// ´claim:oracle:mock-catalogue´
+/// ´test:integration:catalogue-and-privileges´
+#[test]
+fn catalogue_and_privileges() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let mut mock = setup("catalogue").await;
+            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
+            written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome);
+            assert_eq!(
+                reading(
+                    mock.prepare(
+                        Subject::Proposed {
+                            revision: Revision(1),
+                            word: word(5)
+                        },
+                        limits()
+                    )
+                    .await
+                    .outcome
+                )
+                .rows[0]
+                    .gross
+                    .as_bytes(),
+                &[10]
+            );
+            let mut owner = fixture_session("catalogue", false).await;
+            fixture::host_row_probe(&mut owner).await.unwrap();
+            let mut update = fixture_session("catalogue", true).await;
+            let mut delete = fixture_session("catalogue", true).await;
+            let mut host_row = fixture_session("catalogue", true).await;
+            let denied = fixture::forbidden_actions([&mut update, &mut delete, &mut host_row])
+                .await
+                .unwrap();
+            assert!(
+                denied
+                    .into_iter()
+                    .all(|result| result == Err(StorageError::Server(ServerError::Failed(Cause::PermissionDenied))))
+            );
+            for (name, fault) in [
+                ("catalogue-missing-relation", Fault::MissingRelation),
+                ("catalogue-wrong-column", Fault::WrongColumn),
+                ("catalogue-missing-constraint", Fault::MissingConstraint),
+                ("catalogue-wrong-identity", Fault::WrongIdentity),
+                ("catalogue-extra-runtime-grant", Fault::ExtraRuntimeGrant),
+                ("catalogue-column-runtime-grant", Fault::ColumnRuntimeGrant),
+            ] {
+                drop(setup_store(name).await);
+                let mut owner = fixture_session(name, false).await;
+                fixture::damage(&mut owner, fault).await.unwrap();
+                let runtime = fixture_session(name, true).await;
+                assert!(matches!(
+                    MockStore::open(runtime, ScopeId([21; 32]), Interpretation([22; 32])).await,
+                    Err(Read::Unable(Unable::CorruptHistory))
+                ));
+            }
+        });
+}
+
+/// Claim: A bounded authored-order two-caller schedule replays to the same scoped subjects and keeps its failure prefix.
+/// ´claim:oracle:mock-generated-order´
+/// ´test:integration:chaotic-readings´
+#[test]
+fn chaotic_readings() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(tokio::task::LocalSet::new().run_until(async {
+            for seed in 1..=3 {
+                let original = driver::run("chaotic-a", seed).await;
+                let replay = driver::run("chaotic-b", seed).await;
+                if original != replay {
+                    let first = original
+                        .iter()
+                        .zip(&replay)
+                        .position(|(a, b)| a != b)
+                        .unwrap_or(original.len().min(replay.len()));
+                    let minimized = &original[..original.len().min(first + 1)];
+                    panic!("mock schedule mismatch: seed={seed} original={original:?} replay={replay:?} minimized={minimized:?}");
+                }
+            }
+        }));
+}
+
+/// Claim: The mock facade records one complete refusal by default and bounded values at trace level without exposing a credential sentinel.
+/// ´claim:oracle:mock-observation´
+/// ´test:integration:observation´
+#[test]
+fn observation() {
+    const OPERATIONS: &[&str] = &[
+        "oracle-mock-append",
+        "oracle-mock-select",
+        "oracle-mock-accept",
+        "oracle-mock-selection",
+        "oracle-mock-prepare",
+        "oracle-mock-compare",
+    ];
+    if std::env::var_os("PN_MOCK_OBSERVE_CHILD").is_some() {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(async {
+                let mut mock = setup("observation").await;
+                let guard = cli_common::observation::bootstrap(
+                    true,
+                    false,
+                    tracing::Level::INFO,
+                    cli_common::observation::OperationCatalogue::new(OPERATIONS),
+                )
+                .unwrap();
+                assert_eq!(
+                    mock.append(Some(PositionId([7; 32])), word(0), &empty(), limits())
+                        .await
+                        .outcome,
+                    Write::Refused(InputRefusal::InvalidWord)
+                );
+                drop(guard);
+            });
+        return;
+    }
+    for level in ["default", "trace"] {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "observation", "--nocapture"])
+            .env("PN_MOCK_OBSERVE_CHILD", "1")
+            .env_remove("PN_OBSERVE_DISABLE")
+            .env("PN_OBSERVE_LEVEL", level)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        let records: Vec<serde_json::Value> = stderr.lines().filter_map(|line| serde_json::from_str(line).ok()).collect();
+        assert!(
+            records.iter().any(|row| row.to_string().contains("MockStore::append")),
+            "{stderr}"
+        );
+        assert!(!stderr.contains("private_password_fixture_731"));
+        assert!(!stderr.contains("public-mock-role-fixture"));
+        if level == "trace" {
+            assert!(records.iter().any(|row| row.to_string().contains("InvalidWord")));
+        }
+    }
+}

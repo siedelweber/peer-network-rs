@@ -1,0 +1,7 @@
+kind = "configuration"
+name = "pn-verification/gate/oracle-mock-service"
+package = "pn-verification"
+target = "package-tests"
+default_features = false
+features = ["oracle-mock-service"]
+profile = "gate"

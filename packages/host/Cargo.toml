@@ -11,10 +11,13 @@ version.workspace = true
 [features]
 default = []
 development-network = ["dep:pn-wallet"]
+oracle-mock = ["dep:pn-oracle-consumer", "dep:pn-hash"]
 
 [dependencies]
 pn-credential-derivation = { path = "../credential-derivation" }
 pn-wallet = { path = "../wallet", optional = true }
+pn-oracle-consumer = { workspace = true, optional = true }
+pn-hash = { workspace = true, optional = true, default-features = false, features = ["blake3"] }
 cli-common.workspace = true
 tracing.workspace = true
 metrics.workspace = true

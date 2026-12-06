@@ -510,3 +510,24 @@ area = "theories"
 stake = "If theory claims fail, registered schema identity and validation can diverge."
 register = "ENVELOPE::sec:envelope:area-theories"
 contract = "ENVELOPE::sec:envelope:area-theories"
+
+[[rows]]
+owner = "ORACLEPORT"
+area = "oracle"
+stake = "An incorrect plain reading value or retained subject can make a consumer accept a comparison that the supplied reading does not support."
+register = "ORACLEPORT::sec:oracle:claims"
+contract = "ORACLEPORT::def:oracle:port"
+
+[[rows]]
+owner = "ORACLEMOCK"
+area = "oracle"
+stake = "A mixed revision, wrong base or incomplete local reading can give a consumer the wrong mock answer."
+register = "ORACLEMOCK::sec:oracle:claims"
+contract = "ORACLEMOCK::def:oracle:mock"
+
+[[rows]]
+owner = "VERIFICATION"
+area = "oracle"
+stake = "A service fixture that joins the wrong scope, word or revision can appear to support a reading it never established."
+register = "VERIFICATION::sec:oracle:claims"
+contract = "VERIFICATION::def:oracle:mock-cases"

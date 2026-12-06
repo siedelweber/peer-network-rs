@@ -1,0 +1,7 @@
+kind = "configuration"
+name = "pn-host/gate/default"
+package = "pn-host"
+target = "package-tests"
+default_features = true
+features = []
+profile = "gate"

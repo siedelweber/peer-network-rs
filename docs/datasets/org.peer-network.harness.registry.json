@@ -125,6 +125,20 @@
       "name": "pn-interchange-rust"
     },
     {
+      "contract": "mock-values plain-value boundary",
+      "edition": "1",
+      "evidence": "pure",
+      "kind": "implementation",
+      "name": "pn-oracle-consumer-rust"
+    },
+    {
+      "contract": "mock-state and mock-values local substitute",
+      "edition": "1",
+      "evidence": "mock",
+      "kind": "implementation",
+      "name": "pn-oracle-mock-postgresql"
+    },
+    {
       "contract": "internal structural records slice",
       "edition": "0.1",
       "evidence": "pure",
@@ -165,6 +179,55 @@
       "evidence": "vendor",
       "kind": "implementation",
       "name": "regexml-rust"
+    },
+    {
+      "default_features": true,
+      "features": [],
+      "kind": "configuration",
+      "name": "pn-host/gate/default",
+      "package": "pn-host",
+      "profile": "gate",
+      "target": "package-tests"
+    },
+    {
+      "default_features": false,
+      "features": [
+        "oracle-mock"
+      ],
+      "kind": "configuration",
+      "name": "pn-host/gate/oracle-mock",
+      "package": "pn-host",
+      "profile": "gate",
+      "target": "package-tests"
+    },
+    {
+      "default_features": true,
+      "features": [],
+      "kind": "configuration",
+      "name": "pn-oracle-consumer/gate/default",
+      "package": "pn-oracle-consumer",
+      "profile": "gate",
+      "target": "package-tests"
+    },
+    {
+      "default_features": true,
+      "features": [],
+      "kind": "configuration",
+      "name": "pn-verification/gate/default",
+      "package": "pn-verification",
+      "profile": "gate",
+      "target": "package-tests"
+    },
+    {
+      "default_features": false,
+      "features": [
+        "oracle-mock-service"
+      ],
+      "kind": "configuration",
+      "name": "pn-verification/gate/oracle-mock-service",
+      "package": "pn-verification",
+      "profile": "gate",
+      "target": "package-tests"
     },
     {
       "default_features": false,
@@ -1132,6 +1195,36 @@
       "reason": "Implemented scope runs under epoch-numeric-1; unrestricted outer-corpus coverage remains bite 11. Additional platforms and production ridge/controller admission retain their named holds.",
       "status": "held",
       "tier": "fast"
+    },
+    {
+      "cases": [],
+      "contract": "complete oracle four-comparison contract",
+      "implementation": "",
+      "kind": "suite",
+      "name": "planned-oracle-comparison",
+      "reason": "Naming, supplied-opening and source-coverage preparation are not admitted; mock-values does not establish this contract.",
+      "status": "held",
+      "tier": "service"
+    },
+    {
+      "cases": [],
+      "contract": "real reading establishment",
+      "implementation": "",
+      "kind": "suite",
+      "name": "planned-oracle-establishment",
+      "reason": "Native source stops and routed NoMovement establishment, real operand preparation and retained-host-basis lookup/enforcement await their adapters; the pure NoMovement stub is not their evidence.",
+      "status": "held",
+      "tier": "service"
+    },
+    {
+      "cases": [],
+      "contract": "production consumer fork response",
+      "implementation": "",
+      "kind": "suite",
+      "name": "planned-oracle-fork",
+      "reason": "Successor result-position projection, actual consumer and admitted store interface are missing; EpochBaseConflict alone proves no admitted alternative result.",
+      "status": "held",
+      "tier": "service"
     },
     {
       "cases": [],
@@ -2666,6 +2759,23 @@
     },
     {
       "budget": "pure-suite",
+      "cases": [],
+      "configurations": {
+        "pn-host/gate/oracle-mock": [
+          "pn-host::storage::oracle_mock::tests::identity_vectors",
+          "pn-host::storage::oracle_mock::tests::invariant_sites"
+        ]
+      },
+      "implementation": "pn-host-rust",
+      "kind": "suite",
+      "level": "unit",
+      "name": "pn-host::mock-codec-assembly",
+      "runner": "nextest",
+      "status": "active",
+      "tier": "fast"
+    },
+    {
+      "budget": "pure-suite",
       "case_budget_reasons": {
         "pn-host::postgresql::real_cancellation": "Real PostgreSQL cancellation retains the deliberate query-start wait, cancellation delivery and subsequent connection usability.",
         "pn-host::postgresql::relay_throughput": "The public relay throughput fixture retains its complete framed transfer and server result checks."
@@ -3827,6 +3937,28 @@
     },
     {
       "budget": "pure-suite",
+      "cases": [
+        "pn-oracle-consumer::values::canonical_values",
+        "pn-oracle-consumer::values::no_movement_boundary",
+        "pn-oracle-consumer::values::plain_value_comparison"
+      ],
+      "configurations": {
+        "pn-oracle-consumer/gate/default": [
+          "pn-oracle-consumer::values::canonical_values",
+          "pn-oracle-consumer::values::no_movement_boundary",
+          "pn-oracle-consumer::values::plain_value_comparison"
+        ]
+      },
+      "implementation": "pn-oracle-consumer-rust",
+      "kind": "suite",
+      "level": "public-surface",
+      "name": "pn-oracle-consumer::values",
+      "runner": "nextest",
+      "status": "active",
+      "tier": "fast"
+    },
+    {
+      "budget": "pure-suite",
       "case_budget_reasons": {
         "pn-records::tests::whole_act_carrier": "The generated complete-act carrier retains history validation, record validation, every co-leg and boundary assembly. The serial campaign maximum includes its observed off-CPU delay; the allowance follows the uniform warm-wall rule without claiming intrinsic work growth."
       },
@@ -4134,6 +4266,33 @@
       "runner": "nextest",
       "status": "active",
       "tier": "fast"
+    },
+    {
+      "budget": "mock-suite",
+      "cases": [],
+      "configurations": {
+        "pn-verification/gate/oracle-mock-service": [
+          "pn-verification::oracle_mock_service::oracle_movements",
+          "pn-verification::oracle_mock_service::selection_shapes",
+          "pn-verification::oracle_mock_service::locked_carrier",
+          "pn-verification::oracle_mock_service::base_conflict",
+          "pn-verification::oracle_mock_service::frontier_and_bare_select",
+          "pn-verification::oracle_mock_service::concurrent_completion",
+          "pn-verification::oracle_mock_service::bounded_refusals",
+          "pn-verification::oracle_mock_service::catalogue_and_privileges",
+          "pn-verification::oracle_mock_service::prepared_key_membership",
+          "pn-verification::oracle_mock_service::value_questions",
+          "pn-verification::oracle_mock_service::observation",
+          "pn-verification::oracle_mock_service::chaotic_readings"
+        ]
+      },
+      "implementation": "pn-oracle-mock-postgresql",
+      "kind": "suite",
+      "level": "integration",
+      "name": "pn-verification::oracle_mock_service",
+      "runner": "nextest",
+      "status": "active",
+      "tier": "service"
     },
     {
       "budget": "pure-suite",

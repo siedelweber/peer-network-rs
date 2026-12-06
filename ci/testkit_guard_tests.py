@@ -124,6 +124,38 @@ build_mock = { package = "pn-testkit", path = "../mock", optional = true }
                      requested=('transitive',),
                      package_classes=PACKAGES | {'wrapper': 'development-only'})
 
+    def test_oracle_mock_production_reachability(self):
+        classes = FEATURES | {
+            'pn-host': {'oracle-mock': 'development-only'},
+            'pn-oracle-mock': {},
+        }
+        roles = PACKAGES | {'pn-host': 'production',
+                            'pn-oracle-mock': 'development-only'}
+        mock_source = str(self.root / 'packages/oracle-mock')
+        host_source = str(self.root / 'packages/host')
+        sources = self.sources | {'pn-oracle-mock': mock_source, 'pn-host': host_source}
+        root = f'pn v0.1.0 ({self.sources["pn"]}) features=direct\n'
+        direct = root + f'pn-oracle-mock v0.1.0 ({mock_source}) features=\n'
+        with self.assertRaisesRegex(StructuralError,
+                                    '^pn: development-only package reached: pn-oracle-mock$'):
+            check_selection('pn', False, ('direct',), direct, package_sources=sources,
+                            feature_classes=classes, package_classes=roles)
+        forwarded = root + f'pn-host v0.1.0 ({host_source}) features=oracle-mock\n'
+        with self.assertRaisesRegex(StructuralError,
+                                    '^pn: development-only feature reached: pn-host/oracle-mock$'):
+            check_selection('pn', False, ('direct',), forwarded, package_sources=sources,
+                            feature_classes=classes, package_classes=roles)
+        self.assertEqual(selection_role('pn-host', ('oracle-mock',), classes, roles),
+                         'development-only')
+        port_source = str(self.root / 'packages/oracle-consumer')
+        port_tree = root + f'pn-oracle-consumer v0.1.0 ({port_source}) features=\n'
+        check_selection('pn', False, ('direct',), port_tree,
+                        package_sources=sources | {'pn-oracle-consumer': port_source},
+                        feature_classes=classes | {'pn-oracle-consumer': {}},
+                        package_classes=roles | {'pn-oracle-consumer': 'production'})
+        self.assertEqual(selection_role('pn-oracle-consumer', (), classes, roles),
+                         'production')
+
     def test_build_edge(self):
         self.refused('development-only package reached: pn-testkit', requested=('build',))
 

@@ -17,6 +17,18 @@ from contextlib import contextmanager
 HANG_SECONDS = 600
 POSTGRESQL_PORTS = range(22100, 22120)
 ELEMENTS_PORTS = range(22120, 22160)
+MOCK_CASES = (
+    'oracle-mock-movements', 'oracle-mock-selection-shapes', 'oracle-mock-locked-carrier',
+    'oracle-mock-base-conflict', 'oracle-mock-frontier', 'oracle-mock-concurrent',
+    'oracle-mock-bounds', 'oracle-mock-catalogue', 'oracle-mock-key-membership',
+    'oracle-mock-values', 'oracle-mock-observation', 'oracle-mock-chaotic',
+    'oracle-mock-catalogue-missing-relation', 'oracle-mock-catalogue-wrong-column',
+    'oracle-mock-catalogue-missing-constraint', 'oracle-mock-catalogue-wrong-identity',
+    'oracle-mock-catalogue-extra-runtime-grant',
+    'oracle-mock-catalogue-column-runtime-grant',
+    'oracle-mock-chaotic-a', 'oracle-mock-chaotic-b',
+    'oracle-mock-example',
+)
 
 
 def check_ports(ports, proc=Path('/proc/sys/net/ipv4')):
@@ -192,8 +204,14 @@ def start(root):
             command([binary_directory()/'pg_ctl','-D',root/'data','-l',root/'server.log','-w','start'],log)
         env = dict(os.environ, PGPASSWORD=password)
         command([binary_directory()/'createdb','-h',directory,'-p',port,'-U','private_role_fixture_731','private_database_fixture_731'],log,env)
+        command([binary_directory()/'psql','-h',directory,'-p',port,'-U',
+                 'private_role_fixture_731','-d','postgres','-v','ON_ERROR_STOP=1',
+                 '-c',"CREATE ROLE pn_mock_runtime LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD 'public-mock-role-fixture'"],log,env)
         for suffix in ('storage-tree-trace-initial','storage-tree-trace-default','storage-tree-trace-trace','storage-tree-reads','storage-tree-audit','storage-reader-trace-initial','storage-reader-trace-default','storage-reader-trace-trace','storage-tree-schema','storage-tree-foreign','storage-tree-bounds','storage','storage-role','storage-race','storage-rebuild','storage-schema','storage-restart','storage-constants','storage-scaling','storage-tamper','storage-growth','storage-trace-initial','storage-trace-default','storage-trace-trace',*(f'workload-storage-{n}' for n in (1,2,4,8,16,32,64,128,256))):
             command([binary_directory()/'createdb','-h',directory,'-p',port,'-U','private_role_fixture_731','private_'+suffix.replace('-','_')+'_731'],log,env)
+        for suffix in MOCK_CASES:
+            command([binary_directory()/'createdb','-h',directory,'-p',port,'-U',
+                     'private_role_fixture_731','private_'+suffix.replace('-','_')+'_731'],log,env)
     base = dict(transport='unix',endpoint=str(socket_path(directory, port)),port=str(port),user='private_role_fixture_731',password=password,database='private_database_fixture_731')
     configurations = {
         'unix':base,
@@ -209,6 +227,11 @@ def start(root):
         'unreachable-host':dict(base,transport='tcp',endpoint='127.0.0.3'),
     }
     configurations.update({suffix:dict(base,database='private_'+suffix.replace('-','_')+'_731') for suffix in ('storage-tree-trace-initial','storage-tree-trace-default','storage-tree-trace-trace','storage-tree-reads','storage-tree-audit','storage-reader-trace-initial','storage-reader-trace-default','storage-reader-trace-trace','storage-tree-schema','storage-tree-foreign','storage-tree-bounds','storage','storage-role','storage-race','storage-rebuild','storage-schema','storage-restart','storage-constants','storage-scaling','storage-tamper','storage-growth','storage-trace-initial','storage-trace-default','storage-trace-trace',*(f'workload-storage-{n}' for n in (1,2,4,8,16,32,64,128,256)))})
+    configurations.update({suffix:dict(base,database='private_'+suffix.replace('-','_')+'_731')
+                           for suffix in MOCK_CASES})
+    configurations.update({suffix+'-runtime':dict(base,
+        database='private_'+suffix.replace('-','_')+'_731',
+        user='pn_mock_runtime',password='public-mock-role-fixture') for suffix in MOCK_CASES})
     for name, data in configurations.items():
         path = root/(name+'.json')
         path.write_text(json.dumps(data))

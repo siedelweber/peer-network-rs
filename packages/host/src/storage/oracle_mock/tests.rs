@@ -1,0 +1,493 @@
+//! Pure codec and assertion controls; PostgreSQL cases live in verification.
+
+use super::{
+    codec, exact_reuse, fold,
+    meter::Meter,
+    state::{AcceptancePlan, PreparedView, ReusedBinding},
+};
+use pn_hash::{Blake3Hasher, Hasher};
+use pn_oracle_consumer::{
+    Actor, Allowance, Amount, Base, Changes, InputRefusal, Interpretation, KeySet, PositionId, Revision, Row, ScopeId, Unable,
+    Word,
+};
+
+fn allowance() -> Allowance {
+    Allowance {
+        rows: 100_000,
+        work: 100_000_000,
+        allocation: 100_000_000,
+        delivery: 100_000_000,
+    }
+}
+
+fn independent_child(
+    scope: ScopeId,
+    interpretation: Interpretation,
+    parent: PositionId,
+    word: Word,
+    actor: Actor,
+) -> (PositionId, Vec<u8>) {
+    let mut bytes = b"PN-oracle-mock-position-v0\0".to_vec();
+    bytes.extend_from_slice(&scope.0);
+    bytes.extend_from_slice(&interpretation.0);
+    bytes.push(1);
+    bytes.extend_from_slice(&parent.0);
+    bytes.extend_from_slice(&word.0);
+    bytes.extend_from_slice(&0_u32.to_be_bytes());
+    bytes.extend_from_slice(&1_u32.to_be_bytes());
+    bytes.extend_from_slice(&actor.0);
+    bytes.extend_from_slice(&1_u32.to_be_bytes());
+    bytes.push(2);
+    bytes.extend_from_slice(&0_u32.to_be_bytes());
+    let mut hasher = Blake3Hasher::new();
+    hasher.write(&bytes);
+    (PositionId(hasher.finish()), bytes)
+}
+
+fn check_position_size_boundary(scope: ScopeId, interpretation: Interpretation, meter: &mut Meter) {
+    let rows = |last_width| Changes {
+        new_rows: (0_u8..16)
+            .map(|index| Row {
+                actor: Actor([index + 1; 32]),
+                gross: Amount::from_be_bytes(&vec![1; if index == 15 { last_width } else { 4096 }]).unwrap(),
+                keys: vec![],
+            })
+            .collect(),
+        increments: vec![],
+        replacements: vec![],
+    };
+    let exact = fold::normalize(&rows(3320), meter).unwrap();
+    let one_over = fold::normalize(&rows(3321), meter).unwrap();
+    assert_eq!(
+        codec::encode(scope, interpretation, None, Word([0; 32]), &exact, meter)
+            .unwrap()
+            .1
+            .len(),
+        65_536
+    );
+    assert_eq!(
+        codec::encode(scope, interpretation, None, Word([0; 32]), &one_over, meter),
+        Err(fold::Failure::Refused(InputRefusal::BoundExceeded))
+    );
+}
+
+fn check_actor_and_set_boundaries(meter: &mut Meter) {
+    let rows = |count| {
+        (0_u16..count)
+            .map(|number| {
+                let mut identity = [0; 32];
+                identity[..2].copy_from_slice(&number.to_be_bytes());
+                Row {
+                    actor: Actor(identity),
+                    gross: Amount::from_be_bytes(&[1]).unwrap(),
+                    keys: vec![],
+                }
+            })
+            .collect::<Vec<_>>()
+    };
+    let with_rows = |new_rows| Changes {
+        new_rows,
+        increments: vec![],
+        replacements: vec![],
+    };
+    assert_eq!(fold::normalize(&with_rows(rows(4096)), meter).unwrap().new_rows.len(), 4096);
+    assert_eq!(
+        fold::normalize(&with_rows(rows(4097)), meter),
+        Err(fold::Failure::Refused(InputRefusal::BoundExceeded))
+    );
+
+    let sets = |count| {
+        (0_u16..count)
+            .map(|number| {
+                let mut identity = [0; 32];
+                identity[..2].copy_from_slice(&number.to_be_bytes());
+                KeySet(vec![Word(identity)])
+            })
+            .collect::<Vec<_>>()
+    };
+    let with_sets = |keys| {
+        with_rows(vec![Row {
+            actor: Actor([1; 32]),
+            gross: Amount::from_be_bytes(&[1]).unwrap(),
+            keys,
+        }])
+    };
+    assert_eq!(
+        fold::normalize(&with_sets(sets(256)), meter).unwrap().new_rows[0].keys.len(),
+        256
+    );
+    assert_eq!(
+        fold::normalize(&with_sets(sets(257)), meter),
+        Err(fold::Failure::Refused(InputRefusal::BoundExceeded))
+    );
+}
+
+fn check_effect_boundaries(meter: &mut Meter) {
+    let increments = |count| {
+        (0_u16..count)
+            .map(|number| {
+                let mut identity = [0; 32];
+                identity[..2].copy_from_slice(&number.to_be_bytes());
+                pn_oracle_consumer::Increment {
+                    actor: Actor(identity),
+                    amount: Amount::from_be_bytes(&[1]).unwrap(),
+                }
+            })
+            .collect::<Vec<_>>()
+    };
+    let with_increments = |increments| Changes {
+        new_rows: vec![],
+        increments,
+        replacements: vec![],
+    };
+    assert_eq!(
+        fold::normalize(&with_increments(increments(4096)), meter)
+            .unwrap()
+            .increments
+            .len(),
+        4096
+    );
+    assert_eq!(
+        fold::normalize(&with_increments(increments(4097)), meter),
+        Err(fold::Failure::Refused(InputRefusal::BoundExceeded))
+    );
+    let sized_increment = |width| {
+        with_increments(vec![pn_oracle_consumer::Increment {
+            actor: Actor([1; 32]),
+            amount: Amount::from_be_bytes(&vec![1; width]).unwrap(),
+        }])
+    };
+    assert_eq!(fold::normalize(&sized_increment(4096), meter).unwrap().increments.len(), 1);
+    assert_eq!(
+        fold::normalize(&sized_increment(4097), meter),
+        Err(fold::Failure::Refused(InputRefusal::BoundExceeded))
+    );
+
+    let replacements = |count| {
+        (0_u16..count)
+            .map(|number| {
+                let mut identity = [0; 32];
+                identity[..2].copy_from_slice(&number.to_be_bytes());
+                pn_oracle_consumer::Replacement {
+                    actor: Actor(identity),
+                    keys: vec![],
+                }
+            })
+            .collect::<Vec<_>>()
+    };
+    let with_replacements = |replacements| Changes {
+        new_rows: vec![],
+        increments: vec![],
+        replacements,
+    };
+    assert_eq!(
+        fold::normalize(&with_replacements(replacements(4096)), meter)
+            .unwrap()
+            .replacements
+            .len(),
+        4096
+    );
+    assert_eq!(
+        fold::normalize(&with_replacements(replacements(4097)), meter),
+        Err(fold::Failure::Refused(InputRefusal::BoundExceeded))
+    );
+}
+
+fn check_normalization_order(meter: &mut Meter) {
+    let set = |words: Vec<u8>| KeySet(words.into_iter().map(|value| Word([value; 32])).collect());
+    let row = |keys| Row {
+        actor: Actor([1; 32]),
+        gross: Amount::from_be_bytes(&[1]).unwrap(),
+        keys,
+    };
+    let changes = |keys| Changes {
+        new_rows: vec![row(keys)],
+        increments: vec![],
+        replacements: vec![],
+    };
+    let unsorted = changes(vec![set(vec![3, 1]), set(vec![2])]);
+    let sorted = changes(vec![set(vec![2]), set(vec![1, 3])]);
+    assert_eq!(fold::normalize(&unsorted, meter), fold::normalize(&sorted, meter));
+    let duplicate = Changes {
+        new_rows: vec![row(vec![]), row(vec![])],
+        increments: vec![],
+        replacements: vec![],
+    };
+    assert_eq!(
+        fold::normalize(&duplicate, meter),
+        Err(fold::Failure::Refused(InputRefusal::DuplicateActor))
+    );
+}
+
+/// Claim: The complete normalized position preimage defines its address and refuses a different retained body at one address.
+/// ´claim:history:mock-identity´
+/// ´test:unit:identity-vectors´
+#[test]
+fn identity_vectors() {
+    assert_eq!(codec::POSITION_RECIPE, "pn-host/oracle-mock-position/v0");
+    let scope = ScopeId([1; 32]);
+    let interpretation = Interpretation([2; 32]);
+    let actor = Actor([3; 32]);
+    let key = Word([4; 32]);
+    let changes = Changes {
+        new_rows: vec![Row {
+            actor,
+            gross: Amount::from_be_bytes(&[10]).unwrap(),
+            keys: vec![KeySet(vec![key, key])],
+        }],
+        increments: vec![],
+        replacements: vec![],
+    };
+    let mut meter = Meter::new(allowance());
+    let normalized = fold::normalize(&changes, &mut meter).unwrap();
+    let (position, encoded) = codec::encode(scope, interpretation, None, Word([0; 32]), &normalized, &mut meter).unwrap();
+    // Independent literal framing: prefix, scope, interpretation, absent parent,
+    // zero word, one row, one magnitude, one set and one deduplicated key.
+    let mut literal = b"PN-oracle-mock-position-v0\0".to_vec();
+    literal.extend_from_slice(&[1; 32]);
+    literal.extend_from_slice(&[2; 32]);
+    literal.push(0);
+    literal.extend_from_slice(&[0; 32]);
+    literal.extend_from_slice(&1_u32.to_be_bytes());
+    literal.extend_from_slice(&[3; 32]);
+    literal.extend_from_slice(&1_u32.to_be_bytes());
+    literal.push(10);
+    literal.extend_from_slice(&1_u32.to_be_bytes());
+    literal.extend_from_slice(&1_u32.to_be_bytes());
+    literal.extend_from_slice(&[4; 32]);
+    literal.extend_from_slice(&0_u32.to_be_bytes());
+    literal.extend_from_slice(&0_u32.to_be_bytes());
+    assert_eq!(encoded, literal);
+    let mut independent = Blake3Hasher::new();
+    independent.write(&literal);
+    assert_eq!(position, PositionId(independent.finish()));
+    assert_eq!(exact_reuse(&literal, &encoded), Ok(()));
+    let mut tampered = literal.clone();
+    tampered[40] ^= 1;
+    assert_eq!(exact_reuse(&tampered, &encoded), Err(Unable::CorruptHistory));
+    let (same, _) = codec::encode(scope, interpretation, None, Word([0; 32]), &normalized, &mut meter).unwrap();
+    assert_eq!(same, position);
+    check_identity_variants(scope, interpretation, actor, position, &normalized, &mut meter);
+    check_order_and_grouping(scope, interpretation, actor, key, position, &mut meter);
+    check_position_size_boundary(scope, interpretation, &mut meter);
+    check_actor_and_set_boundaries(&mut meter);
+    check_effect_boundaries(&mut meter);
+    check_normalization_order(&mut meter);
+    check_word_boundary(actor, &mut meter);
+}
+
+fn check_identity_variants(
+    scope: ScopeId,
+    interpretation: Interpretation,
+    actor: Actor,
+    position: PositionId,
+    normalized: &fold::CanonicalChanges,
+    meter: &mut Meter,
+) {
+    for changed in [(Interpretation([9; 32]), None), (interpretation, Some(PositionId([7; 32])))] {
+        let (other, _) = codec::encode(scope, changed.0, changed.1, Word([0; 32]), normalized, meter).unwrap();
+        assert_ne!(other, position);
+    }
+    let (other_scope, _) = codec::encode(ScopeId([9; 32]), interpretation, None, Word([0; 32]), normalized, meter).unwrap();
+    assert_ne!(other_scope, position);
+    let (other_word, _) = codec::encode(scope, interpretation, None, Word([9; 32]), normalized, meter).unwrap();
+    assert_ne!(other_word, position);
+    let child_changes = Changes {
+        new_rows: vec![],
+        increments: vec![pn_oracle_consumer::Increment {
+            actor,
+            amount: Amount::from_be_bytes(&[2]).unwrap(),
+        }],
+        replacements: vec![],
+    };
+    let child = fold::normalize(&child_changes, meter).unwrap();
+    let (child_position, child_bytes) =
+        codec::encode(scope, interpretation, Some(position), Word([5; 32]), &child, meter).unwrap();
+    assert_eq!(
+        (child_position, child_bytes),
+        independent_child(scope, interpretation, position, Word([5; 32]), actor)
+    );
+    let (changed_parent, _) =
+        codec::encode(scope, interpretation, Some(PositionId([7; 32])), Word([5; 32]), &child, meter).unwrap();
+    let (changed_word, _) = codec::encode(scope, interpretation, Some(position), Word([6; 32]), &child, meter).unwrap();
+    assert_ne!(changed_parent, child_position);
+    assert_ne!(changed_word, child_position);
+}
+
+fn check_order_and_grouping(
+    scope: ScopeId,
+    interpretation: Interpretation,
+    actor: Actor,
+    key: Word,
+    position: PositionId,
+    meter: &mut Meter,
+) {
+    let unsorted = Changes {
+        new_rows: vec![
+            Row {
+                actor: Actor([8; 32]),
+                gross: Amount::from_be_bytes(&[2]).unwrap(),
+                keys: vec![],
+            },
+            Row {
+                actor,
+                gross: Amount::from_be_bytes(&[10]).unwrap(),
+                keys: vec![KeySet(vec![key])],
+            },
+        ],
+        increments: vec![],
+        replacements: vec![],
+    };
+    let sorted = Changes {
+        new_rows: vec![
+            Row {
+                actor,
+                gross: Amount::from_be_bytes(&[10]).unwrap(),
+                keys: vec![KeySet(vec![key])],
+            },
+            Row {
+                actor: Actor([8; 32]),
+                gross: Amount::from_be_bytes(&[2]).unwrap(),
+                keys: vec![],
+            },
+        ],
+        increments: vec![],
+        replacements: vec![],
+    };
+    let unsorted = fold::normalize(&unsorted, meter).unwrap();
+    let sorted = fold::normalize(&sorted, meter).unwrap();
+    assert_eq!(unsorted, sorted);
+    let (different_effect, _) = codec::encode(scope, interpretation, None, Word([0; 32]), &unsorted, meter).unwrap();
+    assert_ne!(different_effect, position);
+    let grouped = Changes {
+        new_rows: vec![Row {
+            actor,
+            gross: Amount::from_be_bytes(&[10]).unwrap(),
+            keys: vec![KeySet(vec![Word([2; 32])]), KeySet(vec![Word([1; 32])])],
+        }],
+        increments: vec![],
+        replacements: vec![],
+    };
+    let joined = Changes {
+        new_rows: vec![Row {
+            actor,
+            gross: Amount::from_be_bytes(&[10]).unwrap(),
+            keys: vec![KeySet(vec![Word([2; 32]), Word([1; 32])])],
+        }],
+        increments: vec![],
+        replacements: vec![],
+    };
+    let empty_keys = Changes {
+        new_rows: vec![Row {
+            actor,
+            gross: Amount::from_be_bytes(&[10]).unwrap(),
+            keys: vec![],
+        }],
+        increments: vec![],
+        replacements: vec![],
+    };
+    let grouped = fold::normalize(&grouped, meter).unwrap();
+    let joined = fold::normalize(&joined, meter).unwrap();
+    let empty_keys = fold::normalize(&empty_keys, meter).unwrap();
+    let grouped_id = codec::encode(scope, interpretation, None, Word([0; 32]), &grouped, meter)
+        .unwrap()
+        .0;
+    let joined_id = codec::encode(scope, interpretation, None, Word([0; 32]), &joined, meter)
+        .unwrap()
+        .0;
+    let empty_id = codec::encode(scope, interpretation, None, Word([0; 32]), &empty_keys, meter)
+        .unwrap()
+        .0;
+    assert_ne!(grouped_id, joined_id);
+    assert_ne!(grouped_id, empty_id);
+}
+
+fn check_word_boundary(actor: Actor, meter: &mut Meter) {
+    let distinct = (0_u16..=4096)
+        .map(|number| {
+            let mut bytes = [0; 32];
+            bytes[..2].copy_from_slice(&number.to_be_bytes());
+            Word(bytes)
+        })
+        .collect::<Vec<_>>();
+    let bounded = |words: Vec<Word>| Changes {
+        new_rows: vec![Row {
+            actor,
+            gross: Amount::from_be_bytes(&[1]).unwrap(),
+            keys: vec![KeySet(words)],
+        }],
+        increments: vec![],
+        replacements: vec![],
+    };
+    assert_eq!(
+        fold::normalize(&bounded(distinct[..4096].to_vec()), meter).unwrap().new_rows[0].keys[0].len(),
+        4096
+    );
+    assert_eq!(
+        fold::normalize(&bounded(distinct), meter),
+        Err(fold::Failure::Refused(InputRefusal::BoundExceeded))
+    );
+}
+
+/// Claim: Private mutated plans reach the three debug assertion sites for complete publication, retained basis and one selected view.
+/// ´claim:history:mock-assertion-sites´
+/// ´test:unit:invariant-sites´
+#[cfg(debug_assertions)]
+#[test]
+fn invariant_sites() {
+    let scope = ScopeId([1; 32]);
+    let base = Base {
+        scope,
+        interpretation: Interpretation([2; 32]),
+        position: PositionId([3; 32]),
+    };
+    let plan = AcceptancePlan {
+        scope,
+        offered: base,
+        binding_base: base,
+        word: Word([4; 32]),
+        child_word: Word([4; 32]),
+        establishing: Revision(2),
+        planned_revision: Revision(2),
+        insert_scopes: [scope; 3],
+    };
+    plan.assert_complete();
+    let mut missing_binding = plan;
+    assert!(
+        std::panic::catch_unwind(move || {
+            missing_binding.test_handoff_with(|value| value.insert_scopes[1] = ScopeId([9; 32]));
+        })
+        .is_err()
+    );
+    let retained = ReusedBinding {
+        recorded: base,
+        offered: base,
+        outgoing: base,
+        established: Revision(2),
+        outgoing_established: Revision(2),
+    };
+    retained.assert_preserved();
+    let mut later_carrier = retained;
+    assert!(
+        std::panic::catch_unwind(move || {
+            later_carrier.test_handoff_with(|value| value.outgoing_established = Revision(3));
+        })
+        .is_err()
+    );
+    let view = PreparedView {
+        resolved_revision: Revision(2),
+        returned_revision: Revision(2),
+        resolved_through: base.position,
+        returned_through: base.position,
+        resolved_next: Some(PositionId([5; 32])),
+        returned_next: Some(PositionId([5; 32])),
+    };
+    view.assert_same_snapshot();
+    let mut mixed = view;
+    assert!(
+        std::panic::catch_unwind(move || {
+            mixed.test_handoff_with(|value| value.returned_revision = Revision(3));
+        })
+        .is_err()
+    );
+}

@@ -134,7 +134,9 @@ class Registry:
                 raise StructuralError('missing level: ' + suite['name'])
             if suite.get('implementation') not in self.implementations:
                 raise StructuralError('unregistered implementation: ' + suite['name'])
-            if suite.get('budget') not in declared or declared[suite['budget']]['category'] != 'suite' or not isinstance(suite.get('cases'), list) or not suite['cases']:
+            if (suite.get('budget') not in declared or declared[suite['budget']]['category'] != 'suite'
+                    or not isinstance(suite.get('cases'), list)
+                    or not (suite['cases'] or suite.get('configurations'))):
                 raise StructuralError('suite needs budget and nonempty case roster')
             evidence = self.implementations[suite['implementation']]['evidence']
             if self.tiers[suite['tier']]['status'] != 'active':
@@ -368,9 +370,10 @@ class Registry:
         return result
 
 
-def load():
+def load(*, selected_service=False):
     from properties import declarations
-    return Registry(read_fragments(ROOT, 'harness-registry')['rows'], budgets(ROOT/'docs/inputs/devperf-budgets.toml'), declarations())
+    properties = {} if selected_service else declarations()
+    return Registry(read_fragments(ROOT, 'harness-registry')['rows'], budgets(ROOT/'docs/inputs/devperf-budgets.toml'), properties)
 
 
 def passing_editions(matrix):

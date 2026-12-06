@@ -46,6 +46,9 @@ def case_cpu_environment(env, directory):
     """Use a distinct meter for this invocation without replacing calibration."""
     if 'PN_CALIBRATION_CASE_CPU' in env:
         return None
+    helper = Path(__file__).with_name('case_cpu.sh')
+    if not helper.is_file():
+        return None
     directory = directory.resolve()
     directory.mkdir(exist_ok=True)
     for path in directory.glob('*.cpu'): path.unlink()
@@ -53,7 +56,7 @@ def case_cpu_environment(env, directory):
     if env.get(runner_key):
         raise StructuralError('case CPU cannot replace an existing target runner')
     env['PN_GATE_CASE_CPU'] = str(directory)
-    env[runner_key] = shlex.join(['bash', str(Path(__file__).with_name('case_cpu.sh').resolve())])
+    env[runner_key] = shlex.join(['bash', str(helper.resolve())])
     return directory
 
 
@@ -299,15 +302,19 @@ def package_selection_flags(selection):
     return flags
 
 
-def package_selections(run, registry, source):
-    """Build, inventory and execute each declared package selection in isolation."""
+def package_selections(run, registry, source, only=None, test_target=None):
+    """Build, inventory and execute declared package selections in isolation."""
     import re
     policy = Path(__file__).with_name('nextest.toml')
+    policy_flags = ['--config-file', str(policy)] if policy.is_file() else []
     results = []
-    for name, selection in sorted(registry.configurations.items()):
+    selected = ((name, value) for name, value in sorted(registry.configurations.items())
+                if only is None or name in only)
+    for name, selection in selected:
         directory = run/'configurations'/re.sub(r'[^a-zA-Z0-9-]', '-', name)
         directory.mkdir(parents=True, exist_ok=True)
-        flags = package_selection_flags(selection)
+        tree_flags = package_selection_flags(selection)
+        flags = [*tree_flags, *(['--test', test_target] if test_target else [])]
         env = {**{key: value for key, value in os.environ.items() if not key.startswith('PROPTEST_')},
                'CARGO_NET_OFFLINE': 'true', 'NEXTEST_EXPERIMENTAL_LIBTEST_JSON': '1',
                'PN_HARNESS_SOURCE': source, 'PN_HARNESS_CONFIGURATION': name,
@@ -327,13 +334,13 @@ def package_selections(run, registry, source):
                                  f'exit:{process.returncode}', source, name))
             return process.returncode
         build = ['cargo', 'nextest', 'list', *flags, '--locked', '--offline', '--cargo-profile', selection['profile'],
-                 '--config-file', str(policy), '--profile', 'default', '--user-config-file', 'none',
+                 *policy_flags, '--profile', 'default', '--user-config-file', 'none',
                  '--list-type', 'binaries-only', '--message-format', 'json']
         status = execute('build', build)
         if status:
             raise StructuralError('package selection build failed: '+name)
         inventory_command = ['cargo', 'nextest', 'list', '--binaries-metadata', str(directory/'build.stdout'),
-                             '--config-file', str(policy), '--profile', 'default', '--user-config-file', 'none',
+                             *policy_flags, '--profile', 'default', '--user-config-file', 'none',
                              '--message-format', 'json']
         status = execute('inventory', inventory_command)
         if status:
@@ -343,11 +350,14 @@ def package_selections(run, registry, source):
             raise StructuralError('package selection contains another package: '+name)
         registry.roster('nextest', [f'{binary}::{case}' for binary, suite in inventory['rust-suites'].items()
                                    for case in suite['testcases']], name)
-        config_path = directory/'nextest.toml'
-        config_path.write_text(policy.read_text().replace('dir = ".lane/nextest"',
-                                                         'dir = '+json.dumps(str(directory.resolve()/'nextest'))))
+        runner_policy = policy_flags
+        if policy.is_file():
+            config_path = directory/'nextest.toml'
+            config_path.write_text(policy.read_text().replace('dir = ".lane/nextest"',
+                                                             'dir = '+json.dumps(str(directory.resolve()/'nextest'))))
+            runner_policy = ['--config-file', str(config_path)]
         cpu_directory = case_cpu_environment(env, directory/'case-cpu')
-        runner = ['cargo', 'nextest', 'run', '--config-file', str(config_path), '--user-config-file', 'none',
+        runner = ['cargo', 'nextest', 'run', *runner_policy, '--user-config-file', 'none',
                   '--profile', 'default', '--retries', '0', '--no-fail-fast', '--ignore-default-filter',
                   '--run-ignored', 'default', '--message-format', 'libtest-json-plus',
                   '--message-format-version', '0.1', '--binaries-metadata', str(directory/'build.stdout')]
@@ -357,29 +367,36 @@ def package_selections(run, registry, source):
             join_case_cpu(cases, cpu_directory, source)
         if any(row['outcome'] != 'passed' for row in cases):
             raise StructuralError('package selection omitted or failed a required case: '+name)
-        tree_command = ['cargo', 'tree', '--offline', '--locked', *flags, '-e', 'normal,build']
+        tree_command = ['cargo', 'tree', '--offline', '--locked', *tree_flags, '-e', 'normal,build']
         if execute('tree', tree_command):
             raise StructuralError('package selection resolution failed: '+name)
-        executable_command = ['cargo', 'build', '--offline', '--locked', '--profile', selection['profile'],
-                              *flags, '--bin', selection['package'], '--message-format=json']
-        if execute('executable', executable_command):
-            raise StructuralError('package selection executable build failed: '+name)
-        artifacts = [item for line in (directory/'executable.stdout').read_text().splitlines()
-                     if (item := json.loads(line)).get('reason') == 'compiler-artifact'
-                     and item.get('target', {}).get('name') == selection['package']
-                     and item.get('target', {}).get('kind') == ['bin'] and item.get('executable')]
-        if len(artifacts) != 1:
-            raise StructuralError('package selection needs one executable artifact: '+name)
-        binary_path = Path(artifacts[0]['executable']).resolve(strict=True)
-        binary = binary_path.read_bytes()
-        retained_binary = directory/'executable.bin'
-        retained_binary.write_bytes(binary)
         tree = (directory/'tree.stdout').read_text()
-        manual_absence = dict(tree=str(directory/'tree.stdout'), executable=str(retained_binary),
-                              method='package-scoped normal/build tree plus isolated executable byte-marker inspection',
-                              tree_has_fixture='pn-fixtures v' in tree,
-                              executable_has_fixture_marker=b'pn_fixtures' in binary,
-                              limits='Tree proves selected resolution; marker absence is not a proof of absent optimized code or installed service.')
+        if test_target or selection['package'] == 'pn-oracle-consumer':
+            manual_absence = dict(tree=str(directory/'tree.stdout'), executable=None,
+                                  method='package-scoped normal/build tree for a library or service test target',
+                                  tree_has_fixture='pn-fixtures v' in tree,
+                                  executable_has_fixture_marker=None,
+                                  limits='No executable absence is claimed by a library or service test selection.')
+        else:
+            executable_command = ['cargo', 'build', '--offline', '--locked', '--profile', selection['profile'],
+                                  *flags, '--bin', selection['package'], '--message-format=json']
+            if execute('executable', executable_command):
+                raise StructuralError('package selection executable build failed: '+name)
+            artifacts = [item for line in (directory/'executable.stdout').read_text().splitlines()
+                         if (item := json.loads(line)).get('reason') == 'compiler-artifact'
+                         and item.get('target', {}).get('name') == selection['package']
+                         and item.get('target', {}).get('kind') == ['bin'] and item.get('executable')]
+            if len(artifacts) != 1:
+                raise StructuralError('package selection needs one executable artifact: '+name)
+            binary_path = Path(artifacts[0]['executable']).resolve(strict=True)
+            binary = binary_path.read_bytes()
+            retained_binary = directory/'executable.bin'
+            retained_binary.write_bytes(binary)
+            manual_absence = dict(tree=str(directory/'tree.stdout'), executable=str(retained_binary),
+                                  method='package-scoped normal/build tree plus isolated executable byte-marker inspection',
+                                  tree_has_fixture='pn-fixtures v' in tree,
+                                  executable_has_fixture_marker=b'pn_fixtures' in binary,
+                                  limits='Tree proves selected resolution; marker absence is not a proof of absent optimized code or installed service.')
         build_bytes = (directory/'build.stdout').read_bytes()
         inventory_bytes = (directory/'inventory.stdout').read_bytes()
         receipt = dict(source=source, invocation=os.environ.get('PN_BUILDGRAPH_RUN'), configuration=name,
@@ -434,7 +451,9 @@ def split_main(action):
         return result.returncode
     if action == 'package-selections':
         run.mkdir(parents=True, exist_ok=True)
-        package_selections(run, registry, source)
+        package_selections(run, registry, source,
+            only={name for name, row in registry.configurations.items()
+                  if row['package'] in {'pn', 'pn-oracle-consumer'}})
         return 0
     if action == 'prepare':
         run.mkdir(parents=True, exist_ok=True)
@@ -491,7 +510,9 @@ def split_main(action):
                 raise StructuralError('stale or mismatched required tier')
             status |= result['status']
             records += result['records']
-        records += package_selections(run, registry, source)
+        records += package_selections(run, registry, source,
+            only={name for name, row in registry.configurations.items()
+                  if row['package'] in {'pn', 'pn-oracle-consumer'}})
         cases = [row for row in records if row.get('scope') == 'case']
         workspace_cases = [row for row in cases if row['configuration'] == CONFIGURATION]
         registry.roster('nextest', [row['operation'] for row in workspace_cases if registry.cases[row['operation']]['runner'] == 'nextest'])

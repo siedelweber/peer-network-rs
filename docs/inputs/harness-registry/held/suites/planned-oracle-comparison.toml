@@ -1,0 +1,8 @@
+kind = "suite"
+name = "planned-oracle-comparison"
+status = "held"
+tier = "service"
+implementation = ""
+cases = []
+contract = "complete oracle four-comparison contract"
+reason = "Naming, supplied-opening and source-coverage preparation are not admitted; mock-values does not establish this contract."

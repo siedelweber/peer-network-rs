@@ -12,7 +12,7 @@ consumer = "pn-replay"
 [[rows]]
 name = "infrastructure"
 status = "accepted"
-host_dependencies = ["reviewed PostgreSQL client", "pn-wallet (optional development-network feature)", "pn-credential-derivation"]
+host_dependencies = ["reviewed PostgreSQL client", "pn-wallet (optional development-network feature)", "pn-credential-derivation", "pn-oracle-consumer (optional development-only oracle-mock feature)", "pn-hash/blake3 (optional development-only oracle-mock feature)"]
 added_crates = [
   { name = "pn-credential-generator", role = "Terminal protected credential generation and named delivery", dependencies = ["pn-secret-home", "cli-common", "clap", "tracing"], optional = [] },
   { name = "pn-credential-derivation", role = "Shared borrowed salted-challenge primitives and verifier formatting", dependencies = ["reviewed hmac", "reviewed pbkdf2", "reviewed sha2", "reviewed base64", "tracing"], optional = [] },
@@ -22,6 +22,8 @@ added_crates = [
   { name = "pn-command", role = "Node and client JSON command presentation", dependencies = ["pn-client", "pn", "cli-common"], optional = [] },
   { name = "pn-testkit", role = "Development-only generic runners, models and mocks from pinned pn-common; no production imports", dependencies = [], optional = [] },
   { name = "pn-environment-context", role = "Host-environment selection and guarded values from pinned pn-common; private completion after full parsing", dependencies = ["serde_core with alloc"], optional = ["clap (parse feature)"] },
+  { name = "pn-oracle-consumer", role = "Oracle-free plain-value reading port and local mock-values comparison; full oracle assessment held", dependencies = ["tracing"], optional = [] },
+  { name = "pn-oracle-mock", role = "Development-only facade over the host's closed PostgreSQL mock-state operations", dependencies = ["pn-oracle-consumer", "pn-host/oracle-mock", "cli-common", "tracing"], optional = [] },
 ]
 refinements = [
   { bite = 0, work = "Foundation before bite 1: observability, claims, pn-testkit, harness and performance gates" },

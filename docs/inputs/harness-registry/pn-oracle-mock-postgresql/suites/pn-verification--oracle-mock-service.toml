@@ -1,0 +1,11 @@
+kind = "suite"
+name = "pn-verification::oracle_mock_service"
+status = "active"
+runner = "nextest"
+level = "integration"
+implementation = "pn-oracle-mock-postgresql"
+tier = "service"
+budget = "mock-suite"
+cases = []
+[configurations]
+"pn-verification/gate/oracle-mock-service" = ["pn-verification::oracle_mock_service::oracle_movements", "pn-verification::oracle_mock_service::selection_shapes", "pn-verification::oracle_mock_service::locked_carrier", "pn-verification::oracle_mock_service::base_conflict", "pn-verification::oracle_mock_service::frontier_and_bare_select", "pn-verification::oracle_mock_service::concurrent_completion", "pn-verification::oracle_mock_service::bounded_refusals", "pn-verification::oracle_mock_service::catalogue_and_privileges", "pn-verification::oracle_mock_service::prepared_key_membership", "pn-verification::oracle_mock_service::value_questions", "pn-verification::oracle_mock_service::observation", "pn-verification::oracle_mock_service::chaotic_readings"]

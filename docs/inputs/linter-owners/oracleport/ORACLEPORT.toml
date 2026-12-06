@@ -1,0 +1,4 @@
+name = "ORACLEPORT"
+position = 25
+partitions = [{ position = 29, value = { name = "oracle-consumer-package", owner = "ORACLEPORT", pattern = '%s"packages/oracle-consumer/" *VCHAR' } }]
+may_cite = [{ position = 106, value = { owner = "ORACLEPORT", target = "PEERNETWORK" } }]

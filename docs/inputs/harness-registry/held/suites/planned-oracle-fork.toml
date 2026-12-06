@@ -1,0 +1,8 @@
+kind = "suite"
+name = "planned-oracle-fork"
+status = "held"
+tier = "service"
+implementation = ""
+cases = []
+contract = "production consumer fork response"
+reason = "Successor result-position projection, actual consumer and admitted store interface are missing; EpochBaseConflict alone proves no admitted alternative result."

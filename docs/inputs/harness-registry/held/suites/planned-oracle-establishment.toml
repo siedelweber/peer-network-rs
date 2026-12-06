@@ -1,0 +1,8 @@
+kind = "suite"
+name = "planned-oracle-establishment"
+status = "held"
+tier = "service"
+implementation = ""
+cases = []
+contract = "real reading establishment"
+reason = "Native source stops and routed NoMovement establishment, real operand preparation and retained-host-basis lookup/enforcement await their adapters; the pure NoMovement stub is not their evidence."

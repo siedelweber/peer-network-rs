@@ -1,0 +1,5 @@
+kind = "implementation"
+name = "pn-oracle-mock-postgresql"
+evidence = "mock"
+contract = "mock-state and mock-values local substitute"
+edition = "1"

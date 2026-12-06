@@ -51,6 +51,63 @@ def isolated_host(module):
                             ('host-statement-compile-fail.log',))
 
 
+def oracle_mock_service():
+    """Run the selected Rust service suite in one isolated PostgreSQL fixture."""
+    from build_graph import cancellable
+    from host_postgresql import start, stop
+    if os.environ.get('PN_ORACLE_MOCK_ISOLATED') == '1':
+        from run_tests import package_selections
+        fixture = Path(os.environ['PN_HOST_TEST_ROOT'])
+        started = time.monotonic()
+        try:
+            start(fixture)
+            registry = load(selected_service=True)
+            cases = package_selections(Path('.lane/oracle-mock-service'), registry, source_id(),
+                only={'pn-verification/gate/oracle-mock-service'}, test_target='oracle_mock_service')
+            example = cancellable(['cargo', 'run', '-p', 'pn-verification', '--example',
+                                   'reading_movements', '--no-default-features',
+                                   '--features', 'oracle-mock-service', '--offline', '--locked',
+                                   '--profile', 'gate'])
+            if example.returncode:
+                raise StructuralError('oracle mock service example failed')
+            receipt = dict(source=source_id(), configuration='pn-verification/gate/oracle-mock-service',
+                fixture='pn-host/oracle-mock/v1; runtime=pn_mock_runtime; owner=separate',
+                example='reading_movements:passed',
+                wall_ms=(time.monotonic() - started) * 1000,
+                unavailable=['per-case CPU', 'retired nextest policy'],
+                cases=[dict(name=case['operation'], outcome=case['outcome'],
+                            duration_ms=case['duration_ms'], budget=case['budget'],
+                            source=case['source'], configuration=case['configuration'])
+                       for case in cases])
+            Path('.lane/oracle-mock-service-receipt.json').write_text(
+                json.dumps(receipt, sort_keys=True, indent=2)+'\n')
+            print('ORACLE-MOCK-SERVICE-RECEIPT '+json.dumps(receipt, sort_keys=True), flush=True)
+            return 0
+        finally:
+            stop(fixture)
+    from isolation import workspace, cargo_environment
+    root = Path.cwd()
+    source = source_id()
+    with workspace(root, 'oracle-mock-service', source) as (tree, target):
+        env = dict(os.environ, CARGO_TARGET_DIR=str(target),
+                   PN_HOST_TEST_ROOT=str(tree/'.lane/pg'), PN_ORACLE_MOCK_ISOLATED='1')
+        env.update(cargo_environment(tree))
+        try:
+            result = cancellable([sys.executable, '-B', 'ci/run_ci.py', 'oracle-mock-service'],
+                                 cwd=tree, env=env)
+        finally:
+            if (Path(env['PN_HOST_TEST_ROOT'])/'data/postmaster.pid').exists():
+                stopped = cancellable([sys.executable, '-B', 'ci/host_postgresql.py', 'stop',
+                                       '--root', env['PN_HOST_TEST_ROOT']], cwd=tree, env=env)
+                if stopped.returncode:
+                    raise StructuralError('isolated oracle mock service cleanup failed')
+        path = tree/'.lane/oracle-mock-service-receipt.json'
+        if path.exists():
+            publish_wallet(path, root/'.lane/oracle-mock-service-receipt.json')
+        print(f'ISOLATED-SUITE source={source} inputs=commit clean=true target=separate handback=atomic', flush=True)
+        return result.returncode
+
+
 def isolated_runtime(module, name, marker, logs):
     """Run a required suite from commit objects and publish its owned outputs."""
     from isolation import import_base, workspace
@@ -220,6 +277,8 @@ def run_suite(module):
 
 if __name__ == '__main__':
     try:
+        if sys.argv[1] == 'oracle-mock-service':
+            sys.exit(oracle_mock_service())
         if sys.argv[1] == 'test_host_runtime' and os.environ.get('PN_HOST_RUNTIME_ISOLATED') == '1':
             from host_postgresql import start, stop
             from build_graph import cancellable

@@ -1,0 +1,5 @@
+kind = "implementation"
+name = "pn-oracle-consumer-rust"
+evidence = "pure"
+contract = "mock-values plain-value boundary"
+edition = "1"

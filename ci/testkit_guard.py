@@ -18,7 +18,8 @@ FEATURE_CLASSES = {
     'pn-epoch': {'default': 'production', 'test-support': 'development-only'},
     'pn-fixtures': {},
     'pn-graph': {},
-    'pn-host': {'default': 'production', 'development-network': 'production'},
+    'pn-host': {'default': 'production', 'development-network': 'production',
+                'oracle-mock': 'development-only'},
     'pn-interchange': {},
     'pn-hash': {'default': 'production', 'blake3': 'production', 'std-adapter': 'production'},
     'pn-cbor-serde': {'default': 'production', 'alloc': 'production', 'serde': 'production', 'derive': 'production', 'value': 'production', 'test-support': 'development-only'},
@@ -28,7 +29,8 @@ FEATURE_CLASSES = {
     'pn-domain-types': {},
     'pn-cddl-serde': {},
     'pn-records': {'test-support': 'development-only'},
-    'pn-secret-home': {}, 'pn-verification': {},
+    'pn-oracle-consumer': {}, 'pn-oracle-mock': {},
+    'pn-secret-home': {}, 'pn-verification': {'oracle-mock-service': 'development-only'},
     'pn-wallet': {'default': 'production', 'fuzzing': 'development-only'},
 }
 
@@ -50,6 +52,7 @@ PACKAGE_CLASSES = {
     'pn-document': 'production', 'pn-envelope': 'production',
     'pn-domain-types': 'production', 'pn-cddl-serde': 'production',
     'pn-records': 'production', 'pn-secret-home': 'production',
+    'pn-oracle-consumer': 'production', 'pn-oracle-mock': 'development-only',
     'pn-verification': 'development-only', 'pn-wallet': 'production',
 }
 EXTERNAL_SUPPORT_CLASSES = {'pn-testkit': 'development-only'}

@@ -1,0 +1,7 @@
+kind = "configuration"
+name = "pn-host/gate/oracle-mock"
+package = "pn-host"
+target = "package-tests"
+default_features = false
+features = ["oracle-mock"]
+profile = "gate"

@@ -1,0 +1,12 @@
+name = "PEERNETWORK::inv:storage:mock-selected-view"
+witnessed_labels = []
+path = "adr/015-durable-storage.md"
+status = "held"
+claims = ["HOST::claim:history:mock-assertion-sites", "VERIFICATION::claim:oracle:mock-movements", "VERIFICATION::claim:oracle:mock-frontier-retry"]
+realizers = []
+hold = "PEERNETWORK::open:testing:obligation-evidence"
+owner = "Mock storage implementer and service reviewer"
+missing = "Reviewed source-matched service receipt for pn-verification/gate/oracle-mock-service and host pure assertion evidence for pn-host/gate/oracle-mock."
+closing_condition = "One named revision determines every returned row, frontier and accepted path despite later selections."
+closing_step = "Mock-state service evidence review"
+premises = "The local mock scope is read under one PostgreSQL snapshot; no native source assessment is inferred."

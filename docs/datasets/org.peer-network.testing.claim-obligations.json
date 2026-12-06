@@ -2564,6 +2564,60 @@
       "witnessed_labels": []
     },
     {
+      "claims": [
+        "HOST::claim:history:mock-assertion-sites",
+        "VERIFICATION::claim:oracle:mock-completion",
+        "VERIFICATION::claim:oracle:mock-frontier-retry"
+      ],
+      "closing_condition": "The complete accepted selection and binding effect, known refusal without new effects and unknown completion without asserted rollback are shown at the named sites in their declared configurations.",
+      "closing_step": "Mock-state service evidence review",
+      "hold": "PEERNETWORK::open:testing:obligation-evidence",
+      "missing": "Reviewed source-matched service receipt for pn-verification/gate/oracle-mock-service and host pure assertion evidence for pn-host/gate/oracle-mock; production result persistence remains outside this mock obligation.",
+      "name": "PEERNETWORK::inv:storage:mock-acceptance-publication",
+      "owner": "Mock storage implementer and service reviewer",
+      "path": "adr/015-durable-storage.md",
+      "premises": "The local mock scope uses its closed PostgreSQL catalogue and fixture grant profile; no real oracle or production result store is selected.",
+      "realizers": [],
+      "status": "held",
+      "witnessed_labels": []
+    },
+    {
+      "claims": [
+        "HOST::claim:history:mock-assertion-sites",
+        "VERIFICATION::claim:oracle:mock-locked-carrier",
+        "VERIFICATION::claim:oracle:mock-base-conflict"
+      ],
+      "closing_condition": "An accepted word retains its original reading identity, interpretation, maps and establishing revision across later carrier and selection changes.",
+      "closing_step": "Mock-state service evidence review",
+      "hold": "PEERNETWORK::open:testing:obligation-evidence",
+      "missing": "Reviewed source-matched service receipt for pn-verification/gate/oracle-mock-service and host pure assertion evidence for pn-host/gate/oracle-mock.",
+      "name": "PEERNETWORK::inv:storage:mock-epoch-basis",
+      "owner": "Mock storage implementer and service reviewer",
+      "path": "adr/015-durable-storage.md",
+      "premises": "The local mock scope and its immutable PostgreSQL records are the subject; real source truth is outside scope.",
+      "realizers": [],
+      "status": "held",
+      "witnessed_labels": []
+    },
+    {
+      "claims": [
+        "HOST::claim:history:mock-assertion-sites",
+        "VERIFICATION::claim:oracle:mock-movements",
+        "VERIFICATION::claim:oracle:mock-frontier-retry"
+      ],
+      "closing_condition": "One named revision determines every returned row, frontier and accepted path despite later selections.",
+      "closing_step": "Mock-state service evidence review",
+      "hold": "PEERNETWORK::open:testing:obligation-evidence",
+      "missing": "Reviewed source-matched service receipt for pn-verification/gate/oracle-mock-service and host pure assertion evidence for pn-host/gate/oracle-mock.",
+      "name": "PEERNETWORK::inv:storage:mock-selected-view",
+      "owner": "Mock storage implementer and service reviewer",
+      "path": "adr/015-durable-storage.md",
+      "premises": "The local mock scope is read under one PostgreSQL snapshot; no native source assessment is inferred.",
+      "realizers": [],
+      "status": "held",
+      "witnessed_labels": []
+    },
+    {
       "claims": [],
       "closing_condition": "The historical-read cut consumes the published selection and witnesses DefaultTipUnspecified and MissingTip separately without inferring a branch from store placement.",
       "closing_step": "One historical public read, before serving retained result bytes.",
@@ -3164,6 +3218,57 @@
       "realizers": [
         "PEERNETWORK::verif:testing:foundation-admissions"
       ],
+      "status": "held",
+      "witnessed_labels": []
+    },
+    {
+      "claims": [
+        "VERIFICATION::claim:oracle:mock-base-conflict",
+        "VERIFICATION::claim:oracle:mock-completion"
+      ],
+      "closing_condition": "The same word and base replay; a different base refuses without rebinding or in-place repair.",
+      "closing_step": "Mock-state service evidence review",
+      "hold": "PEERNETWORK::open:testing:obligation-evidence",
+      "missing": "Reviewed source-matched service receipt for pn-verification/gate/oracle-mock-service; production fork response remains held separately.",
+      "name": "PEERNETWORK::rule:api:mock-same-word-admission",
+      "owner": "Mock consumer and service reviewer",
+      "path": "adr/018-public-api.md",
+      "premises": "Only a supplied mock scope, position and interpretation are compared, without native source establishment.",
+      "realizers": [],
+      "status": "held",
+      "witnessed_labels": []
+    },
+    {
+      "claims": [
+        "VERIFICATION::claim:oracle:mock-generated-order"
+      ],
+      "closing_condition": "The finite generated calls remain in recorded per-caller order with the controlled interleaving and refused commands retained.",
+      "closing_step": "Mock-state generated-order evidence review",
+      "hold": "PEERNETWORK::open:testing:obligation-evidence",
+      "missing": "Reviewed source-matched service receipt for pn-verification/gate/oracle-mock-service with its bounded generated schedule and retained original order.",
+      "name": "PEERNETWORK::rule:harness:generated-order",
+      "owner": "Mock service and harness reviewer",
+      "path": "adr/020-testing-harness.md",
+      "premises": "The bounded mock schedule is a reproducible finite corpus, not evidence for every concurrent history.",
+      "realizers": [],
+      "status": "held",
+      "witnessed_labels": []
+    },
+    {
+      "claims": [
+        "VERIFICATION::claim:oracle:mock-selection-shapes",
+        "VERIFICATION::claim:oracle:mock-completion",
+        "VERIFICATION::claim:oracle:mock-value-questions"
+      ],
+      "closing_condition": "Each outcome retains its stage and subject, with refusal, inability and unknown effect distinct from acceptance and failed comparison.",
+      "closing_step": "Mock-value and mock-state service evidence review",
+      "hold": "PEERNETWORK::open:testing:obligation-evidence",
+      "missing": "Reviewed source-matched service receipt for pn-verification/gate/oracle-mock-service; real source and production result evidence remain held.",
+      "name": "PEERNETWORK::rule:harness:mock-outcomes-evidence",
+      "owner": "Mock service and harness reviewer",
+      "path": "adr/020-testing-harness.md",
+      "premises": "Only local mock readings and the supplied plain-value comparison contract are assessed.",
+      "realizers": [],
       "status": "held",
       "witnessed_labels": []
     },

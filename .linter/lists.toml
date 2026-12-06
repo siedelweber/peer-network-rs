@@ -873,3 +873,69 @@ allowances = []
 
 [DOMAIN."profile.tests-conform"]
 allowances = []
+
+[ORACLEPORT."labels.citations-import-form"]
+allowances = []
+
+[ORACLEPORT."labels.citations-imported-resolve"]
+allowances = []
+
+[ORACLEPORT."labels.citations-layer-conform"]
+allowances = []
+
+[ORACLEPORT."labels.citations-local-resolve"]
+allowances = []
+
+[ORACLEPORT."labels.generated-regions-conform"]
+allowances = []
+
+[ORACLEPORT."labels.heads-conform"]
+allowances = []
+
+[ORACLEPORT."labels.mints-kind-conform"]
+allowances = []
+
+[ORACLEPORT."labels.mints-unique"]
+allowances = []
+
+[ORACLEPORT."labels.mints-well-formed"]
+allowances = []
+
+[ORACLEPORT."labels.outlines-conform"]
+allowances = []
+
+[ORACLEPORT."profile.tests-conform"]
+allowances = []
+
+[ORACLEMOCK."labels.citations-import-form"]
+allowances = []
+
+[ORACLEMOCK."labels.citations-imported-resolve"]
+allowances = []
+
+[ORACLEMOCK."labels.citations-layer-conform"]
+allowances = []
+
+[ORACLEMOCK."labels.citations-local-resolve"]
+allowances = []
+
+[ORACLEMOCK."labels.generated-regions-conform"]
+allowances = []
+
+[ORACLEMOCK."labels.heads-conform"]
+allowances = []
+
+[ORACLEMOCK."labels.mints-kind-conform"]
+allowances = []
+
+[ORACLEMOCK."labels.mints-unique"]
+allowances = []
+
+[ORACLEMOCK."labels.mints-well-formed"]
+allowances = []
+
+[ORACLEMOCK."labels.outlines-conform"]
+allowances = []
+
+[ORACLEMOCK."profile.tests-conform"]
+allowances = []

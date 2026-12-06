@@ -129,6 +129,22 @@
       "version": "0.1.0"
     },
     {
+      "features": [],
+      "license": "AGPL-3.0-only",
+      "name": "pn-oracle-consumer",
+      "role": "plain-value reading consumer port",
+      "source": "workspace package manifest and locked resolution; oracle-free plain-value port",
+      "version": "0.1.0"
+    },
+    {
+      "features": [],
+      "license": "AGPL-3.0-only",
+      "name": "pn-oracle-mock",
+      "role": "development-only persistent oracle reading mock",
+      "source": "workspace package manifest and locked resolution; development-only PostgreSQL mock",
+      "version": "0.1.0"
+    },
+    {
       "features": [
         "bit-set",
         "default",

@@ -1,0 +1,380 @@
+//! Scoped mock-state subjects and the supported plain-value questions.
+//! (´[PEERNETWORK-def:api:mock-state-port]´) (´[PEERNETWORK-def:api:mock-value-questions]´)
+
+use std::future::Future;
+
+macro_rules! identifier {
+    ($name:ident) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        pub struct $name(pub [u8; 32]);
+        impl $name {
+            #[must_use]
+            pub const fn as_bytes(&self) -> &[u8; 32] {
+                &self.0
+            }
+        }
+    };
+}
+
+identifier!(ScopeId);
+identifier!(Interpretation);
+identifier!(PositionId);
+identifier!(Actor);
+identifier!(Word);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Revision(pub u64);
+
+/// A canonical unsigned big-endian magnitude. Zero is one zero byte.
+/// (´[PEERNETWORK-def:api:mock-value-questions]´)
+#[derive(Debug, PartialEq, Eq)]
+pub struct Amount(Vec<u8>);
+impl Amount {
+    /// Validate and own the exact canonical representation.
+    /// (´[PEERNETWORK-def:api:mock-value-questions]´)
+    /// # Errors
+    /// Refuses empty, nonminimal or unallocatable bytes.
+    // Justified: The complete fixed conflict cause stays inline and avoids allocating on a refusal.
+    #[expect(clippy::result_large_err)]
+    #[tracing::instrument(name = "oracle-amount", fields(execution_owner = "ORACLEPORT"))]
+    pub fn from_be_bytes(bytes: &[u8]) -> Result<Self, ValueError> {
+        if bytes.is_empty() || (bytes.len() > 1 && bytes[0] == 0) {
+            return Err(ValueError::Input(InputRefusal::InvalidAmount));
+        }
+        let mut owned = Vec::new();
+        owned.try_reserve_exact(bytes.len()).map_err(|_| ValueError::Allocation)?;
+        owned.extend_from_slice(bytes);
+        Ok(Self(owned))
+    }
+
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct KeySet(pub Vec<Word>);
+#[derive(Debug, PartialEq, Eq)]
+pub struct Row {
+    pub actor: Actor,
+    pub gross: Amount,
+    pub keys: Vec<KeySet>,
+}
+#[derive(Debug, PartialEq, Eq)]
+pub struct Increment {
+    pub actor: Actor,
+    pub amount: Amount,
+}
+#[derive(Debug, PartialEq, Eq)]
+pub struct Replacement {
+    pub actor: Actor,
+    pub keys: Vec<KeySet>,
+}
+#[derive(Debug, PartialEq, Eq)]
+pub struct Changes {
+    pub new_rows: Vec<Row>,
+    pub increments: Vec<Increment>,
+    pub replacements: Vec<Replacement>,
+}
+#[derive(Debug, PartialEq, Eq)]
+pub struct FailedRequirement(pub String);
+#[derive(Debug, PartialEq, Eq)]
+pub enum Target {
+    Position(PositionId),
+    Empty,
+    Error {
+        failed: Vec<FailedRequirement>,
+        preceding: Option<PositionId>,
+    },
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Subject {
+    Carried { revision: Revision, index: u32 },
+    Proposed { revision: Revision, word: Word },
+    Accepted { word: Word },
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SelectionRequest {
+    Current,
+    At(Revision),
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Allowance {
+    pub rows: u64,
+    pub work: u64,
+    pub allocation: u64,
+    pub delivery: u64,
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Usage {
+    pub rows: u64,
+    pub work: u64,
+    pub allocation: u64,
+    pub delivery: u64,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Base {
+    pub scope: ScopeId,
+    pub interpretation: Interpretation,
+    pub position: PositionId,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Binding {
+    pub word: Word,
+    pub base: Base,
+    pub established: Revision,
+    pub index: u32,
+}
+#[derive(Debug, PartialEq, Eq)]
+pub struct Selection {
+    pub revision: Revision,
+    pub target: Target,
+    pub frontier: Revision,
+    pub accepted: Vec<Binding>,
+}
+#[derive(Debug, PartialEq, Eq)]
+pub struct Prepared {
+    pub scope: ScopeId,
+    pub interpretation: Interpretation,
+    pub revision: Revision,
+    pub index: u32,
+    pub through: PositionId,
+    pub next: Option<PositionId>,
+    pub word: Word,
+    pub rows: Vec<Row>,
+}
+#[derive(Debug, PartialEq, Eq)]
+pub enum Question {
+    WordEquals(Word),
+    GrossEquals { actor: Actor, amount: Amount },
+    AnyKey { actor: Actor, candidates: Vec<Word> },
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Truth {
+    Holds,
+    Violated,
+    NotEvaluated,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+// Justified: Inline fixed refusal context remains available when the allocation allowance is exhausted.
+#[expect(clippy::large_enum_variant)]
+pub enum ValueError {
+    Input(InputRefusal),
+    Allocation,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+// Justified: Both complete bases are a fixed, allocation-free retry subject.
+#[expect(clippy::large_enum_variant)]
+pub enum InputRefusal {
+    InvalidAmount,
+    InvalidWord,
+    InvalidOrigin,
+    DuplicateActor,
+    InvalidChanges,
+    InvalidKeySet,
+    InvalidError,
+    UnknownScope,
+    UnknownPosition,
+    UnknownRevision,
+    IncompatibleInterpretation,
+    InvalidSelectedTip,
+    TransitionConflict,
+    EpochBaseConflict { word: Word, recorded: Base, offered: Base },
+    BoundExceeded,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unable {
+    AllowanceSpent,
+    Allocation,
+    StorageUnavailable,
+    CorruptHistory,
+}
+#[derive(Debug, PartialEq, Eq)]
+// Justified: A read refusal retains its complete fixed cause without another allocation.
+#[expect(clippy::large_enum_variant)]
+pub enum Read<T> {
+    Ready(T),
+    NoReading,
+    Refused(InputRefusal),
+    Unable(Unable),
+}
+#[derive(Debug, PartialEq, Eq)]
+// Justified: A write refusal retains its complete fixed cause even after allocation failure.
+#[expect(clippy::large_enum_variant)]
+pub enum Write<T> {
+    Success(T),
+    Refused(InputRefusal),
+    Unable(Unable),
+    UnknownEffect,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AcceptanceSuccess {
+    pub position: PositionId,
+    pub revision: Revision,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Operation {
+    Append,
+    Select,
+    AcceptEpoch,
+    Selection,
+    Prepare,
+    Compare,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stage {
+    Input,
+    Scope,
+    Resolve,
+    Normalize,
+    Reserve,
+    Evaluate,
+    Establish,
+    Complete,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Context {
+    pub scope: ScopeId,
+    pub interpretation: Interpretation,
+    pub operation: Operation,
+    pub revision: Option<Revision>,
+    pub position: Option<PositionId>,
+    pub word: Option<Word>,
+    pub subject: Option<Subject>,
+}
+#[derive(Debug, PartialEq, Eq)]
+pub struct Report<T> {
+    pub context: Context,
+    pub stage: Stage,
+    pub outcome: T,
+    pub usage: Usage,
+}
+
+/// A plain reading port, without source establishment or a database capability.
+/// (´[PEERNETWORK-def:api:mock-state-port]´)
+pub trait ReadingPort {
+    fn selection(&mut self, request: SelectionRequest, allowance: Allowance) -> impl Future<Output = Report<Read<Selection>>>;
+    fn prepare(&mut self, subject: Subject, allowance: Allowance) -> impl Future<Output = Report<Read<Prepared>>>;
+    fn compare(&self, prepared: &Prepared, questions: &[Question], allowance: Allowance) -> Report<Read<Vec<Truth>>>;
+}
+
+fn canonical_rows(rows: &[Row]) -> bool {
+    let mut previous_actor = None;
+    for row in rows {
+        if previous_actor.is_some_and(|actor| actor >= row.actor) {
+            return false;
+        }
+        previous_actor = Some(row.actor);
+        let mut previous_set: Option<&[Word]> = None;
+        for set in &row.keys {
+            if set.0.is_empty() || set.0.windows(2).any(|pair| pair[0] >= pair[1]) {
+                return false;
+            }
+            if previous_set.is_some_and(|words| words >= set.0.as_slice()) {
+                return false;
+            }
+            previous_set = Some(&set.0);
+        }
+    }
+    true
+}
+
+/// Evaluate the supported value questions over a complete, validated reading.
+/// (´[PEERNETWORK-def:api:mock-value-questions]´)
+#[must_use]
+#[tracing::instrument(name = "oracle-values", fields(execution_owner = "ORACLEPORT"))]
+pub fn compare_values(
+    context: Context,
+    prepared: &Prepared,
+    questions: &[Question],
+    allowance: Allowance,
+) -> Report<Read<Vec<Truth>>> {
+    let mut usage = Usage::default();
+    let mut stage = Stage::Reserve;
+    let visits = prepared.rows.iter().try_fold(0_u64, |total, row| {
+        row.keys.iter().try_fold(total.checked_add(1)?, |count, set| {
+            count.checked_add(u64::try_from(set.0.len()).ok()?.checked_add(1)?)
+        })
+    });
+    let candidates = questions.iter().try_fold(0_u64, |total, question| {
+        let more = match question {
+            Question::AnyKey { candidates, .. } => u64::try_from(candidates.len()).ok()?,
+            Question::WordEquals(_) | Question::GrossEquals { .. } => 0,
+        };
+        total.checked_add(more)
+    });
+    let needed = visits.zip(candidates).and_then(|(visits, candidates)| {
+        u64::try_from(questions.len())
+            .ok()
+            .and_then(|count| count.checked_add(1))
+            .and_then(|count| count.checked_mul(visits.checked_mul(candidates.checked_add(1)?)?.checked_add(1)?))
+            .and_then(|count| count.checked_mul(64))
+    });
+    let output = questions.len().checked_mul(std::mem::size_of::<Truth>());
+    let outcome = match (needed, output.and_then(|size| u64::try_from(size).ok())) {
+        (Some(work), Some(allocation))
+            if work <= allowance.work
+                && allocation <= allowance.allocation
+                && allocation
+                    .checked_add(512)
+                    .is_some_and(|delivery| delivery <= allowance.delivery) =>
+        {
+            usage.work = work;
+            usage.allocation = allocation;
+            usage.delivery = allocation + 512;
+            if canonical_rows(&prepared.rows) {
+                let mut results = Vec::new();
+                if results.try_reserve_exact(questions.len()).is_err() {
+                    Read::Unable(Unable::Allocation)
+                } else {
+                    let actual = results.capacity().saturating_mul(std::mem::size_of::<Truth>());
+                    if actual > usize::try_from(allowance.allocation).unwrap_or(usize::MAX) {
+                        return Report {
+                            context,
+                            stage: Stage::Reserve,
+                            outcome: Read::Unable(Unable::AllowanceSpent),
+                            usage,
+                        };
+                    }
+                    usage.allocation = u64::try_from(actual).unwrap_or(allowance.allocation);
+                    let mut preceding_violated = false;
+                    for question in questions {
+                        let truth = if preceding_violated {
+                            Truth::NotEvaluated
+                        } else {
+                            let holds = match question {
+                                Question::WordEquals(candidate_word) => prepared.word == *candidate_word,
+                                Question::GrossEquals { actor, amount } => prepared
+                                    .rows
+                                    .iter()
+                                    .find(|row| row.actor == *actor)
+                                    .is_some_and(|row| row.gross == *amount),
+                                Question::AnyKey { actor, candidates } => {
+                                    prepared.rows.iter().find(|row| row.actor == *actor).is_some_and(|row| {
+                                        row.keys.iter().any(|set| set.0.iter().any(|word| candidates.contains(word)))
+                                    })
+                                }
+                            };
+                            if holds { Truth::Holds } else { Truth::Violated }
+                        };
+                        preceding_violated |= truth == Truth::Violated;
+                        results.push(truth);
+                    }
+                    stage = Stage::Complete;
+                    Read::Ready(results)
+                }
+            } else {
+                stage = Stage::Normalize;
+                Read::Refused(InputRefusal::InvalidChanges)
+            }
+        }
+        _ => Read::Unable(Unable::AllowanceSpent),
+    };
+    Report {
+        context,
+        stage,
+        outcome,
+        usage,
+    }
+}

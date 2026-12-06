@@ -2211,7 +2211,9 @@ dependencies = [
  "pn-document",
  "pn-domain-types",
  "pn-epoch",
+ "pn-hash",
  "pn-interchange",
+ "pn-oracle-consumer",
  "pn-records",
  "pn-testkit",
  "pn-wallet",
@@ -2237,6 +2239,23 @@ dependencies = [
  "serde_json",
  "thiserror",
  "toml",
+ "tracing",
+]
+
+[[package]]
+name = "pn-oracle-consumer"
+version = "0.1.0"
+dependencies = [
+ "tracing",
+]
+
+[[package]]
+name = "pn-oracle-mock"
+version = "0.1.0"
+dependencies = [
+ "cli-common",
+ "pn-host",
+ "pn-oracle-consumer",
  "tracing",
 ]
 
@@ -2281,10 +2300,19 @@ dependencies = [
 name = "pn-verification"
 version = "0.1.0"
 dependencies = [
+ "cli-common",
+ "pn-act-authentication",
+ "pn-document",
+ "pn-domain-types",
  "pn-graph",
+ "pn-host",
+ "pn-oracle-consumer",
+ "pn-oracle-mock",
  "pn-records",
  "pn-testkit",
  "serde_json",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

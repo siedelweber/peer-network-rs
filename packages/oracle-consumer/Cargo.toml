@@ -1,0 +1,18 @@
+[package]
+name = "pn-oracle-consumer"
+description = "Oracle-free plain reading and value comparison port"
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+version.workspace = true
+
+[dependencies]
+tracing.workspace = true
+
+[lints]
+workspace = true
+
+[[test]]
+name = "values"
+path = "tests/values.rs"

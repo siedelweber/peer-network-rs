@@ -433,6 +433,58 @@
         {
           "owner": "HOST",
           "target": "DOCMODEL"
+        },
+        {
+          "owner": "HOST",
+          "target": "ORACLEPORT"
+        },
+        {
+          "owner": "HOST",
+          "target": "HASH"
+        },
+        {
+          "owner": "ORACLEPORT",
+          "target": "PEERNETWORK"
+        },
+        {
+          "owner": "ORACLEMOCK",
+          "target": "PEERNETWORK"
+        },
+        {
+          "owner": "ORACLEMOCK",
+          "target": "HOST"
+        },
+        {
+          "owner": "ORACLEMOCK",
+          "target": "ORACLEPORT"
+        },
+        {
+          "owner": "ORACLEMOCK",
+          "target": "CLICOMMON"
+        },
+        {
+          "owner": "VERIFICATION",
+          "target": "ORACLEPORT"
+        },
+        {
+          "owner": "VERIFICATION",
+          "target": "ORACLEMOCK"
+        },
+        {
+          "owner": "VERIFICATION",
+          "target": "ACTAUTH"
+        },
+        {
+          "owner": "VERIFICATION",
+          "target": "DOCMODEL"
+        },
+        {
+          "owner": "VERIFICATION",
+          "target": "DOMAIN"
+        },
+        {
+          "owner": "VERIFICATION",
+          "target": "HOST"
         }
       ],
       "name": "declaration",
@@ -461,7 +513,9 @@
         "DOCMODEL",
         "ENVELOPE",
         "DOCDERIVE",
-        "DOMAIN"
+        "DOMAIN",
+        "ORACLEPORT",
+        "ORACLEMOCK"
       ],
       "partitions": [
         {
@@ -608,6 +662,16 @@
           "name": "domain-types-package",
           "owner": "DOMAIN",
           "pattern": "%s\"packages/domain-types/\" *VCHAR"
+        },
+        {
+          "name": "oracle-consumer-package",
+          "owner": "ORACLEPORT",
+          "pattern": "%s\"packages/oracle-consumer/\" *VCHAR"
+        },
+        {
+          "name": "oracle-mock-package",
+          "owner": "ORACLEMOCK",
+          "pattern": "%s\"packages/oracle-mock/\" *VCHAR"
         }
       ],
       "root_owner": "PEERNETWORK"

@@ -1,0 +1,12 @@
+name = "PEERNETWORK::inv:storage:mock-epoch-basis"
+witnessed_labels = []
+path = "adr/015-durable-storage.md"
+status = "held"
+claims = ["HOST::claim:history:mock-assertion-sites", "VERIFICATION::claim:oracle:mock-locked-carrier", "VERIFICATION::claim:oracle:mock-base-conflict"]
+realizers = []
+hold = "PEERNETWORK::open:testing:obligation-evidence"
+owner = "Mock storage implementer and service reviewer"
+missing = "Reviewed source-matched service receipt for pn-verification/gate/oracle-mock-service and host pure assertion evidence for pn-host/gate/oracle-mock."
+closing_condition = "An accepted word retains its original reading identity, interpretation, maps and establishing revision across later carrier and selection changes."
+closing_step = "Mock-state service evidence review"
+premises = "The local mock scope and its immutable PostgreSQL records are the subject; real source truth is outside scope."

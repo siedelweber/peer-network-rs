@@ -1,0 +1,17 @@
+[package]
+name = "pn-oracle-mock"
+description = "Development-only persistent oracle reading mock"
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+version.workspace = true
+
+[dependencies]
+pn-oracle-consumer.workspace = true
+pn-host = { path = "../host", default-features = false, features = ["oracle-mock"] }
+tracing.workspace = true
+cli-common.workspace = true
+
+[lints]
+workspace = true

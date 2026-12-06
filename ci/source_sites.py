@@ -14,7 +14,7 @@ import tomllib
 from devperf import StructuralError
 
 OWNERS = {'node':'NODE','credential-generator':'GENERATOR','credential-derivation':'DERIVATION','act-authentication':'ACTAUTH','secret-home': 'SECRETHOME', 'interchange': 'INTERCHANGE',
-          'execwrap': 'EXECWRAP', 'documents': 'DOCUMENTS', 'act-profile': 'ACTPROFILE', 'epoch': 'EPOCH', 'graph': 'GRAPH', 'wallet': 'WALLET', 'host': 'HOST', 'records': 'RECORDS', 'fixtures': 'FIXTURES', 'verification': 'VERIFICATION'}
+          'execwrap': 'EXECWRAP', 'documents': 'DOCUMENTS', 'act-profile': 'ACTPROFILE', 'epoch': 'EPOCH', 'graph': 'GRAPH', 'wallet': 'WALLET', 'host': 'HOST', 'records': 'RECORDS', 'fixtures': 'FIXTURES', 'verification': 'VERIFICATION', 'oracle-consumer': 'ORACLEPORT', 'oracle-mock': 'ORACLEMOCK'}
 RAW_STRING = re.compile(r'(?:br|r)(#*)"')
 CHAR_LITERAL = re.compile(r"'(?:\\(?:u\{[0-9a-fA-F]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\n])'")
 DOC_ATTRIBUTE = re.compile(r'#\[doc\s*=\s*("(?:[^"\\]|\\.)*")\s*\]')
@@ -151,6 +151,10 @@ def module_sources(root, entry):
     reached = set()
     while pending:
         parent = pending.pop()
+        # The operation catalogue is generated outside every crate's source tree.
+        # It contains declarations, not executable test sites.
+        if parent == source_root.parents[2]/'ci/generated/records_operations.rs':
+            continue
         if not parent.is_relative_to(source_root) or not parent.is_file():
             raise StructuralError(f'{parent}: declared module source is outside src or absent')
         if parent in reached:

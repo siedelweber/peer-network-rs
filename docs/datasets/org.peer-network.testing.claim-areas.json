@@ -509,6 +509,27 @@
       "owner": "ENVELOPE",
       "register": "ENVELOPE::sec:envelope:area-theories",
       "stake": "If theory claims fail, registered schema identity and validation can diverge."
+    },
+    {
+      "area": "oracle",
+      "contract": "ORACLEPORT::def:oracle:port",
+      "owner": "ORACLEPORT",
+      "register": "ORACLEPORT::sec:oracle:claims",
+      "stake": "An incorrect plain reading value or retained subject can make a consumer accept a comparison that the supplied reading does not support."
+    },
+    {
+      "area": "oracle",
+      "contract": "ORACLEMOCK::def:oracle:mock",
+      "owner": "ORACLEMOCK",
+      "register": "ORACLEMOCK::sec:oracle:claims",
+      "stake": "A mixed revision, wrong base or incomplete local reading can give a consumer the wrong mock answer."
+    },
+    {
+      "area": "oracle",
+      "contract": "VERIFICATION::def:oracle:mock-cases",
+      "owner": "VERIFICATION",
+      "register": "VERIFICATION::sec:oracle:claims",
+      "stake": "A service fixture that joins the wrong scope, word or revision can appear to support a reading it never established."
     }
   ]
 }

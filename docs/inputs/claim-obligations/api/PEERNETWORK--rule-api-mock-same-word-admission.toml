@@ -1,0 +1,12 @@
+name = "PEERNETWORK::rule:api:mock-same-word-admission"
+witnessed_labels = []
+path = "adr/018-public-api.md"
+status = "held"
+claims = ["VERIFICATION::claim:oracle:mock-base-conflict", "VERIFICATION::claim:oracle:mock-completion"]
+realizers = []
+hold = "PEERNETWORK::open:testing:obligation-evidence"
+owner = "Mock consumer and service reviewer"
+missing = "Reviewed source-matched service receipt for pn-verification/gate/oracle-mock-service; production fork response remains held separately."
+closing_condition = "The same word and base replay; a different base refuses without rebinding or in-place repair."
+closing_step = "Mock-state service evidence review"
+premises = "Only a supplied mock scope, position and interpretation are compared, without native source establishment."

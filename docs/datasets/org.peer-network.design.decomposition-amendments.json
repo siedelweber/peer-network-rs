@@ -99,12 +99,33 @@
             "clap (parse feature)"
           ],
           "role": "Host-environment selection and guarded values from pinned pn-common; private completion after full parsing"
+        },
+        {
+          "dependencies": [
+            "tracing"
+          ],
+          "name": "pn-oracle-consumer",
+          "optional": [],
+          "role": "Oracle-free plain-value reading port and local mock-values comparison; full oracle assessment held"
+        },
+        {
+          "dependencies": [
+            "pn-oracle-consumer",
+            "pn-host/oracle-mock",
+            "cli-common",
+            "tracing"
+          ],
+          "name": "pn-oracle-mock",
+          "optional": [],
+          "role": "Development-only facade over the host's closed PostgreSQL mock-state operations"
         }
       ],
       "host_dependencies": [
         "reviewed PostgreSQL client",
         "pn-wallet (optional development-network feature)",
-        "pn-credential-derivation"
+        "pn-credential-derivation",
+        "pn-oracle-consumer (optional development-only oracle-mock feature)",
+        "pn-hash/blake3 (optional development-only oracle-mock feature)"
       ],
       "name": "infrastructure",
       "refinements": [

@@ -1,0 +1,12 @@
+name = "PEERNETWORK::inv:storage:mock-acceptance-publication"
+witnessed_labels = []
+path = "adr/015-durable-storage.md"
+status = "held"
+claims = ["HOST::claim:history:mock-assertion-sites", "VERIFICATION::claim:oracle:mock-completion", "VERIFICATION::claim:oracle:mock-frontier-retry"]
+realizers = []
+hold = "PEERNETWORK::open:testing:obligation-evidence"
+owner = "Mock storage implementer and service reviewer"
+missing = "Reviewed source-matched service receipt for pn-verification/gate/oracle-mock-service and host pure assertion evidence for pn-host/gate/oracle-mock; production result persistence remains outside this mock obligation."
+closing_condition = "The complete accepted selection and binding effect, known refusal without new effects and unknown completion without asserted rollback are shown at the named sites in their declared configurations."
+closing_step = "Mock-state service evidence review"
+premises = "The local mock scope uses its closed PostgreSQL catalogue and fixture grant profile; no real oracle or production result store is selected."

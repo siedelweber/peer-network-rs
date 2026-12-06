@@ -8,6 +8,9 @@ use std::collections::BTreeMap;
 
 pub use crate::admitted_result::{AdmittedEpoch, CarrierError, DebitKey, DebitVintage, DeclarationUse, EpochKey, EpochScope};
 
+#[cfg(feature = "oracle-mock")]
+pub mod oracle_mock;
+
 /// Permanent public payload recipe, distinct from the disclosure commitment domain.
 /// (´def:host:effective-storage´)
 pub const PAYLOAD_RECIPE: &str = "pn-host/storage-payload/v1";
@@ -532,6 +535,58 @@ type StatementParameter<'a> = &'a (dyn tokio_postgres::types::ToSql + Sync);
 
 #[derive(Clone, Copy)]
 enum Statement {
+    #[cfg(feature = "oracle-mock")]
+    MockIdentity,
+    #[cfg(feature = "oracle-mock")]
+    MockTablesState,
+    #[cfg(feature = "oracle-mock")]
+    MockCreate,
+    #[cfg(feature = "oracle-mock")]
+    MockGrantRuntime,
+    #[cfg(feature = "oracle-mock")]
+    MockDamageMissingRelation,
+    #[cfg(feature = "oracle-mock")]
+    MockDamageWrongColumn,
+    #[cfg(feature = "oracle-mock")]
+    MockDamageMissingConstraint,
+    #[cfg(feature = "oracle-mock")]
+    MockDamageWrongIdentity,
+    #[cfg(feature = "oracle-mock")]
+    MockDamageExtraRuntimeGrant,
+    #[cfg(feature = "oracle-mock")]
+    MockDamageColumnRuntimeGrant,
+    #[cfg(feature = "oracle-mock")]
+    MockCreateHostProbe,
+    #[cfg(feature = "oracle-mock")]
+    MockProbeUpdate,
+    #[cfg(feature = "oracle-mock")]
+    MockProbeDelete,
+    #[cfg(feature = "oracle-mock")]
+    MockProbeHostRow,
+    #[cfg(feature = "oracle-mock")]
+    MockVerifyCatalogue,
+    #[cfg(feature = "oracle-mock")]
+    MockLock,
+    #[cfg(feature = "oracle-mock")]
+    MockReadScope,
+    #[cfg(feature = "oracle-mock")]
+    MockInsertScope,
+    #[cfg(feature = "oracle-mock")]
+    MockCurrentRevision,
+    #[cfg(feature = "oracle-mock")]
+    MockRevisionByNumber,
+    #[cfg(feature = "oracle-mock")]
+    MockTransitionByExpected,
+    #[cfg(feature = "oracle-mock")]
+    MockPositionById,
+    #[cfg(feature = "oracle-mock")]
+    MockAcceptanceByWord,
+    #[cfg(feature = "oracle-mock")]
+    MockInsertPosition,
+    #[cfg(feature = "oracle-mock")]
+    MockInsertRevision,
+    #[cfg(feature = "oracle-mock")]
+    MockInsertAcceptance,
     AuditStoreIdentity,
     AuditAdmissionGenerations,
     AuditKeyMultiplicityAdmissionGenerations,
@@ -617,6 +672,80 @@ impl Statement {
     #[expect(clippy::too_many_lines)]
     const fn sql(self) -> &'static str {
         match self {
+            #[cfg(feature = "oracle-mock")]
+            Self::MockIdentity => r"SELECT identity FROM public.pn_mock_identity WHERE singleton=1",
+            #[cfg(feature = "oracle-mock")]
+            Self::MockTablesState => {
+                r"SELECT to_regclass('public.pn_mock_identity') IS NOT NULL,to_regclass('public.pn_mock_scopes') IS NOT NULL,to_regclass('public.pn_mock_positions') IS NOT NULL,to_regclass('public.pn_mock_revisions') IS NOT NULL,to_regclass('public.pn_mock_acceptances') IS NOT NULL"
+            }
+            #[cfg(feature = "oracle-mock")]
+            Self::MockCreate => oracle_mock::catalogue::CREATE,
+            #[cfg(feature = "oracle-mock")]
+            Self::MockGrantRuntime => oracle_mock::catalogue::GRANT_RUNTIME,
+            #[cfg(feature = "oracle-mock")]
+            Self::MockDamageMissingRelation => r"DROP TABLE public.pn_mock_acceptances",
+            #[cfg(feature = "oracle-mock")]
+            Self::MockDamageWrongColumn => r"ALTER TABLE public.pn_mock_scopes ADD COLUMN stray text",
+            #[cfg(feature = "oracle-mock")]
+            Self::MockDamageMissingConstraint => {
+                r"ALTER TABLE public.pn_mock_acceptances DROP CONSTRAINT pn_mock_acceptances_nonzero"
+            }
+            #[cfg(feature = "oracle-mock")]
+            Self::MockDamageWrongIdentity => {
+                r"ALTER TABLE public.pn_mock_identity DROP CONSTRAINT pn_mock_identity_identity_check; UPDATE public.pn_mock_identity SET identity='wrong' WHERE singleton=1"
+            }
+            #[cfg(feature = "oracle-mock")]
+            Self::MockDamageExtraRuntimeGrant => r"GRANT UPDATE ON public.pn_mock_scopes TO pn_mock_runtime",
+            #[cfg(feature = "oracle-mock")]
+            Self::MockDamageColumnRuntimeGrant => r"GRANT UPDATE (profile) ON public.pn_mock_scopes TO pn_mock_runtime",
+            #[cfg(feature = "oracle-mock")]
+            Self::MockCreateHostProbe => {
+                r"CREATE TABLE public.pn_store_identity(identity text NOT NULL); INSERT INTO public.pn_store_identity(identity) VALUES ('owner-only')"
+            }
+            #[cfg(feature = "oracle-mock")]
+            Self::MockProbeUpdate => r"UPDATE public.pn_mock_scopes SET profile=profile WHERE false",
+            #[cfg(feature = "oracle-mock")]
+            Self::MockProbeDelete => r"DELETE FROM public.pn_mock_scopes WHERE false",
+            #[cfg(feature = "oracle-mock")]
+            Self::MockProbeHostRow => r"SELECT identity FROM public.pn_store_identity",
+            #[cfg(feature = "oracle-mock")]
+            Self::MockVerifyCatalogue => oracle_mock::catalogue::VERIFY,
+            #[cfg(feature = "oracle-mock")]
+            Self::MockLock => r"LOCK TABLE public.pn_mock_scopes IN SHARE ROW EXCLUSIVE MODE",
+            #[cfg(feature = "oracle-mock")]
+            Self::MockReadScope => r"SELECT interpretation,profile FROM public.pn_mock_scopes WHERE scope=$1",
+            #[cfg(feature = "oracle-mock")]
+            Self::MockInsertScope => r"INSERT INTO public.pn_mock_scopes(scope,interpretation,profile) VALUES($1,$2,1)",
+            #[cfg(feature = "oracle-mock")]
+            Self::MockCurrentRevision => {
+                r"SELECT revision,expected,frontier,target FROM public.pn_mock_revisions WHERE scope=$1 ORDER BY revision DESC LIMIT 1"
+            }
+            #[cfg(feature = "oracle-mock")]
+            Self::MockRevisionByNumber => {
+                r"SELECT revision,expected,frontier,target FROM public.pn_mock_revisions WHERE scope=$1 AND revision=$2"
+            }
+            #[cfg(feature = "oracle-mock")]
+            Self::MockTransitionByExpected => {
+                r"SELECT revision,frontier,target FROM public.pn_mock_revisions WHERE scope=$1 AND expected=$2"
+            }
+            #[cfg(feature = "oracle-mock")]
+            Self::MockPositionById => r"SELECT parent,depth,content FROM public.pn_mock_positions WHERE scope=$1 AND position=$2",
+            #[cfg(feature = "oracle-mock")]
+            Self::MockAcceptanceByWord => {
+                r"SELECT base,established,base_index FROM public.pn_mock_acceptances WHERE scope=$1 AND word=$2"
+            }
+            #[cfg(feature = "oracle-mock")]
+            Self::MockInsertPosition => {
+                r"INSERT INTO public.pn_mock_positions(scope,position,parent,depth,content) VALUES($1,$2,$3,$4,$5)"
+            }
+            #[cfg(feature = "oracle-mock")]
+            Self::MockInsertRevision => {
+                r"INSERT INTO public.pn_mock_revisions(scope,revision,expected,frontier,target) VALUES($1,$2,$3,$4,$5)"
+            }
+            #[cfg(feature = "oracle-mock")]
+            Self::MockInsertAcceptance => {
+                r"INSERT INTO public.pn_mock_acceptances(scope,word,base,established,base_index) VALUES($1,$2,$3,$4,$5)"
+            }
             Self::AuditStoreIdentity => {
                 r"SELECT count(*)::bigint,CASE WHEN count(*)=1 THEN CASE WHEN max(octet_length(identity))<=28 THEN min(identity) ELSE '' END ELSE NULL END,CASE WHEN count(*)=1 THEN max(octet_length(identity))::bigint ELSE NULL END FROM public.pn_store_identity"
             }

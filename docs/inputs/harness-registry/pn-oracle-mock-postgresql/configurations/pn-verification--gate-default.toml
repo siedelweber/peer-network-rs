@@ -1,0 +1,7 @@
+kind = "configuration"
+name = "pn-verification/gate/default"
+package = "pn-verification"
+target = "package-tests"
+default_features = true
+features = []
+profile = "gate"

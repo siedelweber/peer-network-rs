@@ -1,0 +1,12 @@
+name = "PEERNETWORK::rule:harness:mock-outcomes-evidence"
+witnessed_labels = []
+path = "adr/020-testing-harness.md"
+status = "held"
+claims = ["VERIFICATION::claim:oracle:mock-selection-shapes", "VERIFICATION::claim:oracle:mock-completion", "VERIFICATION::claim:oracle:mock-value-questions"]
+realizers = []
+hold = "PEERNETWORK::open:testing:obligation-evidence"
+owner = "Mock service and harness reviewer"
+missing = "Reviewed source-matched service receipt for pn-verification/gate/oracle-mock-service; real source and production result evidence remain held."
+closing_condition = "Each outcome retains its stage and subject, with refusal, inability and unknown effect distinct from acceptance and failed comparison."
+closing_step = "Mock-value and mock-state service evidence review"
+premises = "Only local mock readings and the supplied plain-value comparison contract are assessed."

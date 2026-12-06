@@ -106,6 +106,22 @@ source = "pn-common public Git package manifest at 887b5d9d01ed853dc193c90a52143
 role = "development-only support"
 
 [[rows]]
+name = "pn-oracle-consumer"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+features = []
+source = "workspace package manifest and locked resolution; oracle-free plain-value port"
+role = "plain-value reading consumer port"
+
+[[rows]]
+name = "pn-oracle-mock"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+features = []
+source = "workspace package manifest and locked resolution; development-only PostgreSQL mock"
+role = "development-only persistent oracle reading mock"
+
+[[rows]]
 name = "proptest"
 version = "1.12.0"
 license = "MIT OR Apache-2.0"

@@ -166,7 +166,7 @@ step() {
     printf ' OWN_USER_S=%s OWN_SYS_S=%s\n' "${own_user:-unavailable}" "${own_sys:-unavailable}"
 }
 
-first_party=(pn pn-credential-generator pn-interchange documents execwrap pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde pn-cddl-serde pn-document pn-envelope pn-document-derive pn-domain-types)
+first_party=(pn pn-credential-generator pn-interchange documents execwrap pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde pn-cddl-serde pn-document pn-envelope pn-document-derive pn-domain-types pn-oracle-consumer pn-oracle-mock)
 package_args=()
 for package in "${first_party[@]}"; do package_args+=(-p "$package"); done
 PN_TEST_WORKSPACE_METADATA=$(mktemp "${TMPDIR:-/tmp}/pn-workspace-metadata.XXXXXX") || exit 2
@@ -221,6 +221,13 @@ failed=$tree_failed
 step members-declared guard_members
 step format cargo fmt "${package_args[@]}" -- --check
 step lint-workspace cargo clippy --workspace --exclude regexml --all-targets \
+    --no-deps --offline --locked --profile gate -- -D warnings
+step lint-oracle-consumer cargo clippy -p pn-oracle-consumer --all-targets --no-deps \
+    --offline --locked --profile gate -- -D warnings
+step lint-oracle-mock cargo clippy -p pn-oracle-mock --all-targets --no-deps \
+    --offline --locked --profile gate -- -D warnings
+step lint-oracle-service cargo clippy -p pn-verification --test oracle_mock_service \
+    --example reading_movements --no-default-features --features oracle-mock-service \
     --no-deps --offline --locked --profile gate -- -D warnings
 step lint-generator-debug cargo clippy -p pn-credential-generator --all-targets --no-deps \
     --features debug-observation --offline --locked --profile gate -- -D warnings
@@ -295,6 +302,8 @@ step tests-host-read-end cargo test -p pn-host --lib storage::store_error_tests 
 step tests-host-database-observation cargo test -p pn-host --lib database_observation::tests \
     --offline --locked --profile gate
 step tests-host-public cargo test -p pn-host --test public --offline --locked --profile gate --no-fail-fast
+step test-host-mock-pure cargo test -p pn-host --lib storage::oracle_mock::tests \
+    --no-default-features --features oracle-mock --offline --locked --profile gate
 step tests-wallet-direct cargo test -p pn-wallet --lib --test layout --test wire --test allocation \
     --offline --locked --profile gate --no-fail-fast
 step tests-node-no-default cargo test -p pn --no-default-features --offline --locked --profile gate --no-fail-fast

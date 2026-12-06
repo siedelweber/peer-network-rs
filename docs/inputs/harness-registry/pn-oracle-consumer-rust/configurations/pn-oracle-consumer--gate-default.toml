@@ -1,0 +1,7 @@
+kind = "configuration"
+name = "pn-oracle-consumer/gate/default"
+package = "pn-oracle-consumer"
+target = "package-tests"
+default_features = true
+features = []
+profile = "gate"

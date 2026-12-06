@@ -7,11 +7,33 @@ license.workspace = true
 publish = false
 version.workspace = true
 
+[features]
+oracle-mock-service = ["dep:pn-oracle-mock", "dep:pn-oracle-consumer"]
+
+[dependencies]
+pn-oracle-mock = { workspace = true, optional = true }
+pn-oracle-consumer = { workspace = true, optional = true }
+
 [dev-dependencies]
 pn-graph = { path = "../graph" }
 pn-records = { path = "../records", features = ["test-support"] }
 pn-testkit.workspace = true
 serde_json.workspace = true
+pn-host = { path = "../host", default-features = false }
+pn-domain-types.workspace = true
+pn-act-authentication = { path = "../act-authentication" }
+pn-document.workspace = true
+tokio = { version = "=1.54.1", default-features = false, features = ["rt-multi-thread", "sync", "time"] }
+cli-common = { workspace = true, features = ["observation-test-hook"] }
+tracing.workspace = true
+
+[[test]]
+name = "oracle_mock_service"
+required-features = ["oracle-mock-service"]
+
+[[example]]
+name = "reading_movements"
+required-features = ["oracle-mock-service"]
 
 [lints]
 workspace = true

@@ -424,6 +424,8 @@ fn validate_output(document: &str, vendors: &[PathBuf]) -> Result<()> {
                 | "packages/node/README.md"
                 | "packages/credential-generator/README.md"
                 | "packages/act-authentication/README.md"
+                | "packages/oracle-consumer/README.md"
+                | "packages/oracle-mock/README.md"
                 | ".linter/environments.toml"
                 | ".linter/owners.toml"
                 | ".linter/policies.toml"

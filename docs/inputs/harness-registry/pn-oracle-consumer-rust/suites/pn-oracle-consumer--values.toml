@@ -1,0 +1,11 @@
+kind = "suite"
+name = "pn-oracle-consumer::values"
+status = "active"
+runner = "nextest"
+level = "public-surface"
+implementation = "pn-oracle-consumer-rust"
+tier = "fast"
+budget = "pure-suite"
+cases = ["pn-oracle-consumer::values::canonical_values", "pn-oracle-consumer::values::no_movement_boundary", "pn-oracle-consumer::values::plain_value_comparison"]
+[configurations]
+"pn-oracle-consumer/gate/default" = ["pn-oracle-consumer::values::canonical_values", "pn-oracle-consumer::values::no_movement_boundary", "pn-oracle-consumer::values::plain_value_comparison"]

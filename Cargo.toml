@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 exclude = ["packages/interchange/fuzz", "packages/wallet/fuzz", "vendor/bitcoin", "vendor/elements", "vendor/secp256k1", "vendor/secp256k1-sys", "vendor/secp256k1-zkp", "vendor/secp256k1-zkp-sys"]
-members = ["packages/node", "packages/credential-generator", "packages/interchange", "vendor/regexml", "packages/documents", "packages/execwrap", "packages/records", "packages/verification", "packages/host", "packages/wallet", "packages/graph", "packages/epoch", "packages/act-profile", "packages/secret-home", "packages/act-authentication", "packages/credential-derivation", "packages/fixtures", "packages/hash", "packages/cbor-serde", "packages/cddl-serde", "packages/document", "packages/envelope", "packages/document-derive", "packages/domain-types"]
+members = ["packages/node", "packages/credential-generator", "packages/interchange", "vendor/regexml", "packages/documents", "packages/execwrap", "packages/records", "packages/verification", "packages/host", "packages/wallet", "packages/graph", "packages/epoch", "packages/act-profile", "packages/secret-home", "packages/act-authentication", "packages/credential-derivation", "packages/fixtures", "packages/hash", "packages/cbor-serde", "packages/cddl-serde", "packages/document", "packages/envelope", "packages/document-derive", "packages/domain-types", "packages/oracle-consumer", "packages/oracle-mock"]
 
 [workspace.package]
 authors = ["Peer Network contributors"]
@@ -38,6 +38,8 @@ pn-envelope = { path = "packages/envelope" }
 pn-document-derive = { path = "packages/document-derive" }
 pn-domain-types = { path = "packages/domain-types" }
 pn-hash = { path = "packages/hash" }
+pn-oracle-consumer = { path = "packages/oracle-consumer" }
+pn-oracle-mock = { path = "packages/oracle-mock" }
 # Measurement only; plotting and parallel analysis are unnecessary for owned smoke runs.
 criterion = { version = "0.8", default-features = false }
 cli-common = { git = "https://github.com/siedelweber/pn-common", rev = "887b5d9d01ed853dc193c90a5214309453603b68", version = "0.1.0" }
