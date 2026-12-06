@@ -233,25 +233,25 @@ regressions = "packages/interchange/proptest-regressions"
 case_count_kind = "configured-successful-cases; persisted regressions run additionally"
 
 [[rows]]
-name = "pn-interchange::cddl::tests::the_two_label_recognizers_agree"
+name = "pn-envelope::theory::tests::the_two_label_recognizers_agree"
 seed_policy = "source-v1"
 cases = 256
 algorithm = "cc"
-generator = "packages/interchange/src/cddl/mod.rs"
+generator = "packages/envelope/src/theory/mod.rs"
 edition = "existing-generator-and-shrinker-1"
 dependency = "proptest 1.12.0"
-regressions = "packages/interchange/proptest-regressions"
+regressions = "packages/envelope/proptest-regressions"
 case_count_kind = "configured-successful-cases; persisted regressions run additionally"
 
 [[rows]]
-name = "pn-interchange::cddl::tests::the_pattern_matches_every_label_the_scanner_accepts"
+name = "pn-envelope::theory::tests::the_pattern_matches_every_label_the_scanner_accepts"
 seed_policy = "source-v1"
 cases = 256
 algorithm = "cc"
-generator = "packages/interchange/src/cddl/mod.rs"
+generator = "packages/envelope/src/theory/mod.rs"
 edition = "existing-generator-and-shrinker-1"
 dependency = "proptest 1.12.0"
-regressions = "packages/interchange/proptest-regressions"
+regressions = "packages/envelope/proptest-regressions"
 case_count_kind = "configured-successful-cases; persisted regressions run additionally"
 
 [[rows]]

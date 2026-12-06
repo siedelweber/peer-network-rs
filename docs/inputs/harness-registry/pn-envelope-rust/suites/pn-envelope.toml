@@ -1,0 +1,9 @@
+kind = "suite"
+name = "pn-envelope"
+status = "active"
+runner = "nextest"
+level = "unit"
+implementation = "pn-envelope-rust"
+tier = "fast"
+budget = "pure-suite"
+cases = ["pn-envelope::theory::tests::a_malformed_pattern_is_refused_at_parse", "pn-envelope::theory::tests::a_pattern_reached_through_a_rule_reference_is_compiled", "pn-envelope::theory::tests::an_unevaluable_operator_below_a_content_key_is_still_refused", "pn-envelope::theory::tests::every_operator_of_the_subset_is_admitted", "pn-envelope::theory::tests::the_base_theory_carries_the_conventions_pattern", "pn-envelope::theory::tests::the_base_theory_goes_through_the_pipeline", "pn-envelope::theory::tests::the_base_theory_is_not_in_the_assignable_fragment", "pn-envelope::theory::tests::the_operators_outside_the_subset_are_refused", "pn-envelope::theory::tests::the_pattern_matches_every_label_the_scanner_accepts", "pn-envelope::theory::tests::the_pattern_matches_labels_the_scanner_accepts_by_hand", "pn-envelope::theory::tests::the_two_label_recognizers_agree"]

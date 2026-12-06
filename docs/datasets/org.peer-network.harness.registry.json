@@ -76,6 +76,13 @@
       "name": "pn-credential-generator-rust"
     },
     {
+      "contract": "current package surface",
+      "edition": "0.1",
+      "evidence": "pure",
+      "kind": "implementation",
+      "name": "pn-envelope-rust"
+    },
+    {
       "contract": "boundary compiler parameters, final ledger, declared conserved numeric procedures and finite candidate admission/closure",
       "edition": "0.1",
       "evidence": "pure",
@@ -1431,6 +1438,29 @@
       "kind": "suite",
       "level": "unit",
       "name": "pn-credential-generator::unit",
+      "runner": "nextest",
+      "status": "active",
+      "tier": "fast"
+    },
+    {
+      "budget": "pure-suite",
+      "cases": [
+        "pn-envelope::theory::tests::a_malformed_pattern_is_refused_at_parse",
+        "pn-envelope::theory::tests::a_pattern_reached_through_a_rule_reference_is_compiled",
+        "pn-envelope::theory::tests::an_unevaluable_operator_below_a_content_key_is_still_refused",
+        "pn-envelope::theory::tests::every_operator_of_the_subset_is_admitted",
+        "pn-envelope::theory::tests::the_base_theory_carries_the_conventions_pattern",
+        "pn-envelope::theory::tests::the_base_theory_goes_through_the_pipeline",
+        "pn-envelope::theory::tests::the_base_theory_is_not_in_the_assignable_fragment",
+        "pn-envelope::theory::tests::the_operators_outside_the_subset_are_refused",
+        "pn-envelope::theory::tests::the_pattern_matches_every_label_the_scanner_accepts",
+        "pn-envelope::theory::tests::the_pattern_matches_labels_the_scanner_accepts_by_hand",
+        "pn-envelope::theory::tests::the_two_label_recognizers_agree"
+      ],
+      "implementation": "pn-envelope-rust",
+      "kind": "suite",
+      "level": "unit",
+      "name": "pn-envelope",
       "runner": "nextest",
       "status": "active",
       "tier": "fast"
@@ -3181,17 +3211,6 @@
         "pn-interchange::cddl::restraint::tests::the_freely_admitted_simple_values_are_not_restrained",
         "pn-interchange::cddl::restraint::tests::the_prelude_float_names_pin_their_widths",
         "pn-interchange::cddl::restraint::tests::the_prelude_tag_names_pin_their_numbers",
-        "pn-interchange::cddl::tests::a_malformed_pattern_is_refused_at_parse",
-        "pn-interchange::cddl::tests::a_pattern_reached_through_a_rule_reference_is_compiled",
-        "pn-interchange::cddl::tests::an_unevaluable_operator_below_a_content_key_is_still_refused",
-        "pn-interchange::cddl::tests::every_operator_of_the_subset_is_admitted",
-        "pn-interchange::cddl::tests::the_base_theory_carries_the_conventions_pattern",
-        "pn-interchange::cddl::tests::the_base_theory_goes_through_the_pipeline",
-        "pn-interchange::cddl::tests::the_base_theory_is_not_in_the_assignable_fragment",
-        "pn-interchange::cddl::tests::the_operators_outside_the_subset_are_refused",
-        "pn-interchange::cddl::tests::the_pattern_matches_every_label_the_scanner_accepts",
-        "pn-interchange::cddl::tests::the_pattern_matches_labels_the_scanner_accepts_by_hand",
-        "pn-interchange::cddl::tests::the_two_label_recognizers_agree",
         "pn-interchange::regexp::tests::a_clone_matches_what_the_original_matched",
         "pn-interchange::regexp::tests::alternation_reaches_its_second_branch",
         "pn-interchange::regexp::tests::an_escaped_dollar_is_refused",
