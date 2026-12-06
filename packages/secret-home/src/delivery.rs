@@ -7,7 +7,7 @@ use std::os::fd::{AsRawFd, OwnedFd};
 use std::os::unix::fs::{FileTypeExt, MetadataExt};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use super::Credential;
+use super::OperationsCredential;
 use rustix::process::{PidfdFlags, PidfdGetfdFlags};
 
 static ATTEMPTED: AtomicBool = AtomicBool::new(false);
@@ -196,7 +196,7 @@ impl std::fmt::Display for DeliveryError {
 
 impl std::error::Error for DeliveryError {}
 
-impl Credential {
+impl OperationsCredential {
     /// Consume only the password receiver and deliver the exact protected password.
     /// (´def:home:named-delivery´)
     /// # Errors
@@ -207,7 +207,7 @@ impl Credential {
             execution_owner = "SECRETHOME",
             claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:secret-home",
-            source_item = "delivery::Credential::deliver_password"
+            source_item = "delivery::OperationsCredential::deliver_password"
         ),
         ret
     )]
@@ -233,7 +233,7 @@ impl Credential {
             execution_owner = "SECRETHOME",
             claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:secret-home",
-            source_item = "delivery::Credential::deliver_verifier"
+            source_item = "delivery::OperationsCredential::deliver_verifier"
         ),
         ret
     )]

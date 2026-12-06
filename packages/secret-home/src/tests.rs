@@ -19,7 +19,7 @@ thread_local! {
     static CORRUPT_CREDENTIAL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-pub(super) fn corrupt_credential(credential: &mut Credential) {
+pub(super) fn corrupt_credential(credential: &mut OperationsCredential) {
     if let Some(offset) = CORRUPT_REGION.get() {
         credential.verifier.checked_bytes().unwrap()[offset] ^= 1;
     }
@@ -28,7 +28,7 @@ pub(super) fn corrupt_credential(credential: &mut Credential) {
     }
 }
 
-pub(crate) fn fixture_credential(protection: &Protection, vector: &HomeVector) -> Result<Credential, CredentialError> {
+pub(crate) fn fixture_credential(protection: &Protection, vector: &HomeVector) -> Result<OperationsCredential, CredentialError> {
     let mut calls = 0;
     let result = protection.credential_with(|bytes| {
         calls += 1;
@@ -41,6 +41,25 @@ pub(crate) fn fixture_credential(protection: &Protection, vector: &HomeVector) -
     });
     assert_eq!(calls, 2, "separate password and salt requests");
     result
+}
+
+/// Internal mechanism acquisition refuses undeclared zero and conflicting
+/// budgets, and consumes fixture staging without exposing a byte accessor.
+/// ´claim:crypto:home-public-boundary-requires-declared-budget´
+/// ´test:unit:declared-budget´
+#[test]
+fn declared_budget() {
+    let Some(_) = child_case("tests::declared_budget", &["budget"]) else {
+        return;
+    };
+    let _serial = SERIAL.lock().unwrap();
+    assert_eq!(Protection::establish(0).unwrap_err(), Error::Budget);
+    let protection = Protection::establish(65_536).unwrap();
+    assert_eq!(Protection::establish(32_768).unwrap_err(), Error::Budget);
+    let mut bytes = [0x92; 32];
+    let home = protection.import(&mut Staging::acquire(&mut bytes)).unwrap();
+    assert_eq!(bytes, [0; 32]);
+    assert_eq!(format!("{home:?}"), "Home([REDACTED])");
 }
 
 /// Three distinct unsorted public entropy inputs match independent password/verifier
@@ -56,7 +75,7 @@ fn credential_vectors() {
     let _serial = SERIAL.lock().unwrap();
     let protection = protection();
     assert_eq!(
-        std::mem::size_of::<Credential>(),
+        std::mem::size_of::<OperationsCredential>(),
         2 * std::mem::size_of::<Home>(),
         "only two owning handles retained"
     );
@@ -243,7 +262,7 @@ fn credential_region_case(protection: &Protection, case: &str) {
     );
 }
 
-/// Credential carriers have no implicit copy or byte view; actual wrong-pairing
+/// `OperationsCredential` carriers have no implicit copy or byte view; actual wrong-pairing
 /// errors and tracing contain no fixture password or verifier, only fixed classes.
 /// ´claim:crypto:protected-credential-errors-and-traces-contain-no-private-bytes´
 /// ´test:unit:credential-diagnostics´
@@ -261,7 +280,7 @@ fn credential_diagnostics() {
         return;
     };
     let _serial = SERIAL.lock().unwrap();
-    let _ = <Credential as Ambiguous<_>>::probe;
+    let _ = <OperationsCredential as Ambiguous<_>>::probe;
     let protection = protection();
     let trace = Arc::new(std::sync::Mutex::new(String::new()));
     CORRUPT_CREDENTIAL.set(true);

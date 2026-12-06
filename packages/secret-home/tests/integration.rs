@@ -1,4 +1,4 @@
-use pn_secret_home::{Error, Protection};
+use pn_secret_home::{CredentialError, Error, OperationsProtection};
 use rustix::process::{Resource, Rlimit};
 
 /// An isolated child lowers the kernel memlock limit after bootstrap: acquisition
@@ -9,7 +9,7 @@ use rustix::process::{Resource, Rlimit};
 #[test]
 fn kernel_limits() {
     if std::env::var_os("PN_SECRET_HOME_LIMIT_CHILD").is_some() {
-        let protection = Protection::establish(65_536).unwrap();
+        let protection = OperationsProtection::for_credential().unwrap();
         rustix::process::setrlimit(
             Resource::Memlock,
             Rlimit {
@@ -18,8 +18,8 @@ fn kernel_limits() {
             },
         )
         .unwrap();
-        assert_eq!(protection.generate(32).unwrap_err(), Error::Lock);
-        assert_eq!(Protection::establish(65_536).unwrap_err(), Error::Budget);
+        assert_eq!(protection.credential().unwrap_err(), CredentialError::Home(Error::Lock));
+        assert_eq!(OperationsProtection::for_credential().unwrap_err(), Error::Budget);
         return;
     }
     let output = std::process::Command::new(std::env::current_exe().unwrap())

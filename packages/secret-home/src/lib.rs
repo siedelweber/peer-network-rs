@@ -1,5 +1,79 @@
 //! A private owning mapping; no byte export or signing operation is admitted.
 //! (´[PEERNETWORK-amend:crypto:secret-home]´)
+//!
+//! The operations route has one typed protection and credential pair:
+//!
+//! ```
+//! use pn_secret_home::{CredentialError, OperationsCredential, OperationsProtection, PasswordReceiver, VerifierReceiver};
+//! fn construct() -> Result<OperationsCredential, CredentialError> {
+//!     OperationsProtection::for_credential().map_err(CredentialError::Home)?.credential()
+//! }
+//! fn deliver(credential: &mut OperationsCredential, password: PasswordReceiver, verifier: VerifierReceiver) {
+//!     let _ = credential.deliver_password(password);
+//!     let _ = credential.deliver_verifier(verifier);
+//! }
+//! fn finish(credential: OperationsCredential) { let _ = credential.complete(); }
+//! ```
+//!
+//! The generic mechanism and its former entry points are private:
+//!
+//! ```compile_fail,E0603
+//! use pn_secret_home::Protection;
+//! ```
+//!
+//! ```compile_fail,E0603
+//! use pn_secret_home::Home;
+//! ```
+//!
+//! ```compile_fail,E0432
+//! use pn_secret_home::Staging;
+//! ```
+//!
+//! ```compile_fail,E0603
+//! use pn_secret_home::CompletionError;
+//! ```
+//!
+//! ```compile_fail,E0599
+//! use pn_secret_home::OperationsProtection;
+//! fn arbitrary() { let _ = OperationsProtection::establish(4096); }
+//! ```
+//!
+//! ```compile_fail,E0599
+//! use pn_secret_home::OperationsProtection;
+//! fn arbitrary(protection: &OperationsProtection) { let _ = protection.generate(32); }
+//! ```
+//!
+//! ```compile_fail,E0599
+//! use pn_secret_home::OperationsProtection;
+//! fn arbitrary(protection: &OperationsProtection) { let _ = protection.import(&mut [0_u8; 32]); }
+//! ```
+//!
+//! ```compile_fail,E0423
+//! use pn_secret_home::OperationsProtection;
+//! fn forge(protection: OperationsProtection) -> OperationsProtection { OperationsProtection(protection.0) }
+//! ```
+//!
+//! Receiver types cannot be exchanged or converted to each other:
+//!
+//! ```compile_fail,E0308
+//! use pn_secret_home::{OperationsCredential, VerifierReceiver};
+//! fn wrong(credential: &mut OperationsCredential, verifier: VerifierReceiver) { let _ = credential.deliver_password(verifier); }
+//! ```
+//!
+//! ```compile_fail,E0308
+//! use pn_secret_home::{OperationsCredential, PasswordReceiver};
+//! fn wrong(credential: &mut OperationsCredential, password: PasswordReceiver) { let _ = credential.deliver_verifier(password); }
+//! ```
+//!
+//! ```compile_fail,E0277
+//! use pn_secret_home::{OperationsCredential, VerifierReceiver};
+//! fn wrong(credential: &mut OperationsCredential, verifier: VerifierReceiver) { let _ = credential.deliver_password(verifier.into()); }
+//! ```
+//!
+//! ```compile_fail,E0277
+//! use pn_secret_home::{OperationsCredential, PasswordReceiver};
+//! fn wrong(credential: &mut OperationsCredential, password: PasswordReceiver) { let _ = credential.deliver_verifier(password.into()); }
+//! ```
 #![deny(unsafe_op_in_unsafe_fn)]
 
 use rustix::mm::{Advice, MapFlags, ProtFlags};
@@ -80,7 +154,7 @@ impl ProcessIdentity {
 
 /// Process-start protection and the declared total mapping budget.
 /// (´[PEERNETWORK-amend:crypto:secret-home]´)
-pub struct Protection {
+struct Protection {
     page: usize,
     budget: usize,
     process: ProcessIdentity,
@@ -93,23 +167,74 @@ impl std::fmt::Debug for Protection {
     }
 }
 
+/// The closed operations credential protection surface.
+/// (´[PEERNETWORK-amend:decomposition:secret-home-roles]´)
+pub struct OperationsProtection(Protection);
+
+impl std::fmt::Debug for OperationsProtection {
+    /// Justified: The operations carrier reports only its type.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("OperationsProtection")
+    }
+}
+
+impl OperationsProtection {
+    /// Establish the credential process's exact two-page budget.
+    /// # Errors
+    /// Refuses any failed process-protection or budget check.
+    #[tracing::instrument(
+        name = "amend:crypto:secret-home",
+        fields(
+            execution_owner = "SECRETHOME",
+            claim_owner = "PEERNETWORK",
+            claim_label = "amend:crypto:secret-home",
+            source_item = "OperationsProtection::for_credential"
+        ),
+        ret
+    )]
+    pub fn for_credential() -> Result<Self, Error> {
+        Protection::for_credential().map(Self)
+    }
+
+    /// Construct the existing independently generated password/verifier pair.
+    /// # Errors
+    /// Refuses failed acquisition, derivation or pairing.
+    #[tracing::instrument(
+        name = "amend:crypto:secret-home",
+        fields(
+            execution_owner = "SECRETHOME",
+            claim_owner = "PEERNETWORK",
+            claim_label = "amend:crypto:secret-home",
+            source_item = "OperationsProtection::credential"
+        ),
+        ret
+    )]
+    pub fn credential(&self) -> Result<OperationsCredential, CredentialError> {
+        self.0.credential()
+    }
+}
+
+#[cfg(test)]
 /// A borrowed import buffer with constant diagnostics and erasure on drop.
 /// The caller's earlier copies remain its responsibility.
 /// (´[PEERNETWORK-amend:crypto:secret-home]´)
-pub struct Staging<'a>(&'a mut [u8]);
+struct Staging<'a>(&'a mut [u8]);
 
+#[cfg(test)]
 impl<'a> Staging<'a> {
     /// Justified: Bootstrap borrows caller staging without copying or observing its bytes, before the labelled import operation.
-    pub fn acquire(bytes: &'a mut [u8]) -> Self {
+    fn acquire(bytes: &'a mut [u8]) -> Self {
         Self(bytes)
     }
 }
+#[cfg(test)]
 impl std::fmt::Debug for Staging<'_> {
     /// Justified: Import staging diagnostics emit one constant without reading its bytes.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("Staging([REDACTED])")
     }
 }
+#[cfg(test)]
 impl Drop for Staging<'_> {
     /// Justified: Borrowed staging destruction erases the caller buffer without observation.
     fn drop(&mut self) {
@@ -122,17 +247,7 @@ impl Protection {
     /// (´def:home:named-delivery´)
     /// # Errors
     /// Refuses an unavailable page size or any process-protection refusal.
-    #[tracing::instrument(
-        name = "amend:crypto:secret-home",
-        fields(
-            execution_owner = "SECRETHOME",
-            claim_owner = "PEERNETWORK",
-            claim_label = "amend:crypto:secret-home",
-            source_item = "Protection::for_credential"
-        ),
-        ret
-    )]
-    pub fn for_credential() -> Result<Self, Error> {
+    fn for_credential() -> Result<Self, Error> {
         let page = (*PAGE_SIZE.get_or_init(page_size))?;
         Self::establish(page.checked_mul(2).ok_or(Error::Budget)?)
     }
@@ -153,7 +268,7 @@ impl Protection {
         ),
         ret
     )]
-    pub fn establish(budget: usize) -> Result<Self, Error> {
+    fn establish(budget: usize) -> Result<Self, Error> {
         if !cfg!(all(target_os = "linux", target_arch = "x86_64")) {
             return Err(Error::Platform);
         }
@@ -199,7 +314,8 @@ impl Protection {
         ),
         ret
     )]
-    pub fn generate(&self, size: usize) -> Result<Home, Error> {
+    #[cfg(test)]
+    fn generate(&self, size: usize) -> Result<Home, Error> {
         self.generate_with(size, |bytes| getrandom::fill(bytes).map_err(|_| Error::Entropy))
     }
 
@@ -218,7 +334,8 @@ impl Protection {
         ),
         ret
     )]
-    pub fn import(&self, staging: &mut Staging<'_>) -> Result<Home, Error> {
+    #[cfg(test)]
+    fn import(&self, staging: &mut Staging<'_>) -> Result<Home, Error> {
         let result = self.generate_with(staging.0.len(), |bytes| {
             bytes.copy_from_slice(staging.0);
             Ok(())
@@ -296,7 +413,7 @@ fn page_size() -> Result<usize, Error> {
 /// A non-copying owner, with no public byte view or implicit cloning/formatting.
 /// Only moves of this pointer-bearing handle are allowed; mapping bytes stay put.
 /// (´[PEERNETWORK-amend:crypto:secret-home]´)
-pub struct Home {
+struct Home {
     pointer: *mut c_void,
     len: usize,
     process: ProcessIdentity,
@@ -446,7 +563,7 @@ mod tests;
 /// Content-free completion failure; both cleanup results remain distinguishable.
 /// (´[PEERNETWORK-amend:crypto:secret-home]´)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CompletionError {
+enum CompletionError {
     Ownership,
     Cleanup { unlock: bool, unmap: bool },
 }
@@ -479,7 +596,7 @@ impl Home {
         ),
         ret
     )]
-    pub fn complete(mut self) -> Result<(), CompletionError> {
+    fn complete(mut self) -> Result<(), CompletionError> {
         #[cfg(test)]
         tests::CHECKED_COMPLETIONS.with(|count| count.set(count.get() + 1));
         self.finish()
@@ -543,7 +660,7 @@ pub enum CredentialError {
 }
 
 impl std::fmt::Display for CredentialError {
-    /// Justified: Credential diagnostics contain only constant failure classes.
+    /// Justified: `CredentialError` diagnostics contain only constant failure classes.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::Home(_) => "credential home refused",
@@ -559,15 +676,15 @@ impl std::error::Error for CredentialError {}
 /// One role's password and matching verifier, retained only in two protected homes.
 /// No byte accessor, output capability or implicit copy is admitted.
 /// (´def:home:protected-verifier´)
-pub struct Credential {
+pub struct OperationsCredential {
     password: Home,
     verifier: Home,
 }
 
-impl std::fmt::Debug for Credential {
+impl std::fmt::Debug for OperationsCredential {
     /// Justified: The credential reports its role without reading either mapping.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Credential([REDACTED])")
+        f.write_str("OperationsCredential([REDACTED])")
     }
 }
 
@@ -577,22 +694,15 @@ impl Protection {
     /// (´def:home:protected-verifier´)
     /// # Errors
     /// Refuses insufficient budget, protection or entropy failure, derivation or pairing failure.
-    #[tracing::instrument(
-        name = "amend:crypto:secret-home",
-        fields(
-            execution_owner = "SECRETHOME",
-            claim_owner = "PEERNETWORK",
-            claim_label = "amend:crypto:secret-home",
-            source_item = "Protection::credential"
-        ),
-        ret
-    )]
-    pub fn credential(&self) -> Result<Credential, CredentialError> {
+    fn credential(&self) -> Result<OperationsCredential, CredentialError> {
         self.credential_with(|bytes| getrandom::fill(bytes).map_err(|_| Error::Entropy))
     }
 
     // Justified: The private entropy seam fills only protected destinations; production selects the OS and tests supply public fixtures.
-    fn credential_with(&self, mut entropy: impl FnMut(&mut [u8]) -> Result<(), Error>) -> Result<Credential, CredentialError> {
+    fn credential_with(
+        &self,
+        mut entropy: impl FnMut(&mut [u8]) -> Result<(), Error>,
+    ) -> Result<OperationsCredential, CredentialError> {
         if WORKSPACE_LENGTH > self.page || PASSWORD_LENGTH > self.page || self.budget / self.page < 2 {
             return Err(CredentialError::Home(Error::Budget));
         }
@@ -611,7 +721,7 @@ impl Protection {
         let verifier = self
             .generate_with(WORKSPACE_LENGTH, |bytes| entropy(&mut bytes[135..151]))
             .map_err(CredentialError::Home)?;
-        let mut credential = Credential { password, verifier };
+        let mut credential = OperationsCredential { password, verifier };
         credential.populate()?;
         #[cfg(test)]
         tests::corrupt_credential(&mut credential);
@@ -620,7 +730,7 @@ impl Protection {
     }
 }
 
-impl Credential {
+impl OperationsCredential {
     /// Erase and complete both homes, attempting both even when one refuses.
     /// (´def:home:protected-verifier´)
     /// # Errors
@@ -631,7 +741,7 @@ impl Credential {
             execution_owner = "SECRETHOME",
             claim_owner = "PEERNETWORK",
             claim_label = "amend:crypto:secret-home",
-            source_item = "Credential::complete"
+            source_item = "OperationsCredential::complete"
         ),
         ret
     )]

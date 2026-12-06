@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 use std::process::ExitCode;
 
 use pn_secret_home::{
-    AcquisitionError, Credential, CredentialError, DeliveryError, PasswordReceiver, Protection, VerifierReceiver,
+    AcquisitionError, CredentialError, DeliveryError, OperationsCredential, OperationsProtection, PasswordReceiver,
+    VerifierReceiver,
 };
 
 /// Only the shared public debug option is accepted; private values never enter argv.
@@ -21,7 +22,7 @@ fn main() -> ExitCode {
     cli_common::select_observation_policy_or_exit("pn-credential-generator");
     cli_common::install_json_panic_hook("pn-credential-generator");
     let receivers = pn_secret_home::acquire_receivers();
-    let protection = receivers.as_ref().ok().map(|_| Protection::for_credential());
+    let protection = receivers.as_ref().ok().map(|_| OperationsProtection::for_credential());
     let args = match cli_common::parse_args_from::<Args, _, _>(std::env::args_os()) {
         Ok(args) => args,
         Err(exit) => {
@@ -63,7 +64,7 @@ fn main() -> ExitCode {
 )]
 fn entry(
     receivers: Result<(PasswordReceiver, VerifierReceiver), AcquisitionError>,
-    protection: Option<Result<Protection, pn_secret_home::Error>>,
+    protection: Option<Result<OperationsProtection, pn_secret_home::Error>>,
 ) -> Result<BTreeMap<&'static str, usize>, Failure> {
     let environment = cli_common::observation::EnvironmentSelection::denied();
     tracing::info!(address = ?environment.value(std::env::var_os("LISTEN_PID")), count = ?environment.value(std::env::var_os("LISTEN_FDS")), names = ?environment.value(std::env::var_os("LISTEN_FDNAMES")), identity = ?environment.value(std::env::var_os("LISTEN_PIDFDID")), "public receiver convention");
@@ -144,10 +145,10 @@ fn terminal(stages: &mut impl Stages) -> Result<BTreeMap<&'static str, usize>, F
 }
 
 struct Production {
-    protection: Protection,
+    protection: OperationsProtection,
     password: Option<PasswordReceiver>,
     verifier: Option<VerifierReceiver>,
-    credential: Option<Credential>,
+    credential: Option<OperationsCredential>,
 }
 
 impl Stages for Production {

@@ -318,7 +318,7 @@ def source_findings(path, source, mode, forced_test=False, forced_support=False)
 
 
 def credential_receiver_findings(sources):
-    """Confine foreign-number access to the closed, first-entry self-duplication route."""
+    """Confine acquisition and the operations-only public home surface."""
     home = pathlib.Path('packages/secret-home/src/delivery.rs')
     findings = []
     calls = []
@@ -395,6 +395,50 @@ def credential_receiver_findings(sources):
         prefix = 'fnmain()->ExitCode{cli_common::select_observation_policy_or_exit();cli_common::install_json_panic_hook();letreceivers=pn_secret_home::acquire_receivers();'
         if prefix not in entry:
             findings.append('generator acquisition lacks its closed non-descriptor prefix')
+    root = sources.get(lib, '')
+    root_code = rust_code(root)
+    public = re.findall(r'\bpub(?:\([^)]*\))?\s+(?:(?:async|const|unsafe)\s+)?(?:(?:fn|struct|enum|type|mod|use|static|const|trait)\s+)?(\w+)', root_code)
+    expected_public = ('delivery', 'Error', 'OperationsProtection', 'for_credential', 'credential',
+                       'CredentialError', 'OperationsCredential', 'complete')
+    if sorted(public) != sorted(expected_public):
+        findings.append('secret home root public item roster differs from operations-only surface')
+    expected_reexport = 'pub use delivery::{AcquisitionError, DeliveryError, DeliveryFailure, PasswordReceiver, VerifierReceiver, acquire_receivers};'
+    if root.count(expected_reexport) != 1 or len(re.findall(r'\bpub\s+use\b', root_code)) != 1:
+        findings.append('secret home public receiver/error re-export differs')
+    if not re.search(r'pub\s+struct\s+OperationsProtection\s*\(\s*Protection\s*\)\s*;', root_code):
+        findings.append('operations protection requires one private mechanism field')
+    carrier = re.search(r'pub\s+struct\s+OperationsCredential\s*\{[^}]*\}', root_code)
+    if carrier is None or re.search(r'\bpub\s+', carrier.group()[carrier.group().index('{'):]):
+        findings.append('operations credential fields must remain private')
+
+    def public_methods(code, name):
+        methods = []
+        for match in re.finditer(r'\bimpl\s+' + name + r'\s*\{', code):
+            body = code[match.start():item_end(code, match.start())]
+            methods.extend(re.findall(r'\bpub\s+fn\s+(\w+)\s*\(', body))
+        return methods
+
+    if sorted(public_methods(root_code, 'OperationsProtection')) != ['credential', 'for_credential']:
+        findings.append('operations protection public method roster differs')
+    operations_methods = public_methods(root_code, 'OperationsCredential') + public_methods(module_code, 'OperationsCredential')
+    if sorted(operations_methods) != ['complete', 'deliver_password', 'deliver_verifier']:
+        findings.append('operations credential public method roster differs')
+    for name in ('Protection', 'Home', 'Staging'):
+        if public_methods(root_code, name):
+            findings.append(f'generic {name} has a public method')
+    for pattern, description in (
+            (r'#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]\s*struct\s+Staging\b', 'staging'),
+            (r'#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]\s*fn\s+generate\b', 'arbitrary generation'),
+            (r'#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]\s*fn\s+import\b', 'fixture import')):
+        if len(re.findall(pattern, root_code)) != 1:
+            findings.append(f'generic {description} must be exact-test-only')
+    if re.search(r'\bimpl\s+(?:From|Into|TryFrom|TryInto|Deref|DerefMut|AsRef|AsMut|Borrow|BorrowMut|Clone|Copy)\b[^{}]*\b(?:OperationsProtection|OperationsCredential)\b', root_code):
+        findings.append('operations carrier conversion or extraction implementation refuses')
+    for path, source in sources.items():
+        if path.is_relative_to(lib.parent.parent) or path == generator or path in home_tests:
+            continue
+        if re.search(r'\b(?:OperationsProtection|OperationsCredential)\b', rust_code(source)):
+            findings.append(f'{path}: operations home reference outside its owning package or generator')
     return findings
 
 

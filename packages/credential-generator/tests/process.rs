@@ -107,7 +107,7 @@ try:
                 try: event=json.loads(line)
                 except ValueError: continue
                 detail=event.get('detail',{})
-                if detail.get('arguments',{}).get('source_item')=='Protection::credential':
+                if detail.get('arguments',{}).get('source_item')=='OperationsProtection::credential':
                     construction=event.get('operation_id')
                 if construction is not None and event.get('operation_id')==construction and event.get('event_kind')=='completion' and detail.get('outcome')=='success':
                     ready=True
