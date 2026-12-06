@@ -1,11 +1,14 @@
 #[path = "support/observe.rs"]
 mod observe_support;
 use observe_support::RefusalCapture;
-use pn_document::{__private::pn_cbor_serde::Limits as CodecLimits, FieldError, InstanceLimits, ShapeCause, ShapeKind};
+use pn_document::{
+    __private::pn_cbor_serde::Limits as CodecLimits, FieldError, InstanceLimits, NameRecipe, ShapeCause, ShapeKind,
+};
 #[cfg(not(debug_assertions))]
 use pn_domain_types::ActDocV1;
-use pn_domain_types::{ActDoc, ActName, WitnessOpenError, WitnessedActDoc};
+use pn_domain_types::{ActDoc, ActName, ActRecipe, ActsRecipe, FrameRecipe, WitnessOpenError, WitnessRecipe, WitnessedActDoc};
 use pn_envelope::DeclaredReadError;
+use pn_hash::Hasher;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex};
 use tracing::Level;
@@ -90,6 +93,30 @@ fn common_zero_bytes() {
             assert_eq!(doc.name().as_bytes(), &expected);
             let read = WitnessedActDoc::read(&bytes, limits()).unwrap();
             assert_eq!(read.bytes().as_ref(), bytes);
+        }
+    }
+}
+
+/// Each compiled role recipe agrees with an independent literal-preimage fixture.
+/// ´test:integration:declared-recipe-bindings´
+#[test]
+fn declared_recipe_bindings() {
+    fn check<Q: NameRecipe>(row: &serde_json::Value, id: &str) {
+        assert_eq!(Q::ID, id);
+        assert_eq!(row["recipe"], id);
+        let mut state = Q::start();
+        state.write(&hex(row["canonical"].as_str().expect("canonical")));
+        assert_eq!(state.finish(), word(row["name"].as_str().expect("name")));
+    }
+    let values = fixture();
+    for row in values["cases"].as_array().expect("cases") {
+        match row["role"].as_str().expect("role") {
+            "act" => check::<ActRecipe>(row, "pn-act-authentication/common-act/v0"),
+            "witness" => check::<WitnessRecipe>(row, "pn-act-authentication/witnessed-act/v0"),
+            "acts" => check::<ActsRecipe>(row, "pn-epoch/acts-document/v0"),
+            "frame" => check::<FrameRecipe>(row, "pn-epoch/frame-document/v0"),
+            "epoch" => {}
+            role => panic!("unexpected fixture role: {role}"),
         }
     }
 }

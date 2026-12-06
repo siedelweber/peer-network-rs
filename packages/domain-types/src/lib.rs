@@ -21,15 +21,79 @@ mod key;
 mod observe;
 mod witness;
 
-pub use act::{ActDoc, ActDocV1, ActName, ActNamespace, ActRole};
-pub use acts::{Acts, ActsDoc, ActsDocV1, ActsName, ActsNamespace, ActsOpenError, ActsRole};
+pub use act::{ActDoc, ActDocV1, ActName, ActNamespace, ActRecipe, ActRole};
+pub use acts::{Acts, ActsDoc, ActsDocV1, ActsName, ActsNamespace, ActsOpenError, ActsRecipe, ActsRole};
 pub use epoch::{Epoch, EpochDoc, EpochDocV1, EpochNamespace, EpochOpenError};
-pub use frame::{Frame, FrameDoc, FrameDocV1, FrameName, FrameNamespace, FrameRole, GrossAmount};
-pub use key::{Key, KeyDoc, KeyDocV1, KeyDocumentName, KeyNamespace, KeyRole};
+pub use frame::{Frame, FrameDoc, FrameDocV1, FrameName, FrameNamespace, FrameRecipe, FrameRole, GrossAmount};
+pub use key::{Key, KeyDoc, KeyDocV1, KeyDocumentName, KeyNamespace, KeyRecipe, KeyRole};
 pub use pn_envelope::DeclaredReadError;
 pub use witness::{
-    WitnessNamespace, WitnessOpenError, WitnessRole, WitnessedAct, WitnessedActDoc, WitnessedActDocV1, WitnessedActName,
+    WitnessNamespace, WitnessOpenError, WitnessRecipe, WitnessRole, WitnessedAct, WitnessedActDoc, WitnessedActDocV1,
+    WitnessedActName,
 };
+
+/// Bounded-slice ordinary BLAKE3 state for declared document recipes.
+#[derive(Debug)]
+pub struct DeclaredBlake3State(pn_hash::Blake3Hasher);
+
+const DECLARED_BLAKE3_SLICE_BYTES: usize = 1024;
+// A call of at most one 1024-byte chunk never enters update_with_join's > CHUNK_LEN subtree loop, even after filling a partial chunk. The reached ChunkState::update and Output::root_hash use compress_in_place; x86-64 SSE2, SSE4.1, AVX2 through SSE4.1, and AVX-512 compression entries have no stack frame, while portable compression uses two 64-byte word arrays. The retained state owns the CV stack; iterative merge and finish hold only fixed Output values and a 64-byte parent block. Four KiB exceeds their explicit workspace and bounded slice bookkeeping.
+pub(crate) const DECLARED_BLAKE3_AUXILIARY_BYTES: usize = 4096;
+
+impl DeclaredBlake3State {
+    /// Begin an empty ordinary BLAKE3 input.
+    #[must_use]
+    #[tracing::instrument(
+        name = "rule:identity:recipe-permanence",
+        fields(
+            execution_owner = "DOMAIN",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:identity:recipe-permanence",
+            source_item = "DeclaredBlake3State::new"
+        ),
+        ret
+    )]
+    pub fn new() -> Self {
+        Self(pn_hash::Blake3Hasher::new())
+    }
+}
+
+impl Default for DeclaredBlake3State {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl pn_hash::Hasher for DeclaredBlake3State {
+    #[tracing::instrument(
+        name = "rule:identity:recipe-permanence",
+        fields(
+            execution_owner = "DOMAIN",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:identity:recipe-permanence",
+            source_item = "DeclaredBlake3State::write"
+        )
+    )]
+    fn write(&mut self, bytes: &[u8]) {
+        for slice in bytes.chunks(DECLARED_BLAKE3_SLICE_BYTES) {
+            pn_hash::Hasher::write(&mut self.0, slice);
+        }
+    }
+
+    #[tracing::instrument(
+        name = "rule:identity:recipe-permanence",
+        fields(
+            execution_owner = "DOMAIN",
+            claim_owner = "PEERNETWORK",
+            claim_label = "rule:identity:recipe-permanence",
+            source_item = "DeclaredBlake3State::finish"
+        ),
+        ret
+    )]
+    fn finish(&self) -> [u8; 32] {
+        pn_hash::Hasher::finish(&self.0)
+    }
+}
 
 use pn_envelope::{CaseSpec, Operation, Version};
 

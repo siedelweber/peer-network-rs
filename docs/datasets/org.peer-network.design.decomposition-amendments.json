@@ -265,6 +265,7 @@
             "pn-document",
             "pn-envelope (derive, naming)",
             "pn-cddl-serde",
+            "pn-hash/blake3",
             "tracing"
           ],
           "name": "pn-domain-types",

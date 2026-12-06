@@ -42,7 +42,7 @@ pub use namespace_literal::{DeclaredDocument, Namespace, NamespaceLiteral};
 pub use pn_cbor_serde::value::{Map, Text, Value};
 #[cfg(feature = "naming")]
 pub use pn_document::{
-    Cancellation, SealError, SealStore, SealTransaction, SequenceSource, SourceClaim, StoredDoc, StreamLimits,
+    Cancellation, DeclaredNameRole, SealError, SealStore, SealTransaction, SequenceSource, SourceClaim, StoredDoc, StreamLimits,
 };
 pub use pn_document::{Name, NameRole};
 #[cfg(feature = "derive")]

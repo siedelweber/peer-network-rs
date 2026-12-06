@@ -28,6 +28,8 @@ pub use binding::{
 pub use evaluation::{MismatchKind, PrepareError, PreparedTheory, RegexpError};
 pub use internal::budget::ResourceFailure;
 #[cfg(feature = "naming")]
+pub use name::DeclaredNameRole;
+#[cfg(feature = "naming")]
 #[doc(hidden)]
 pub use name::NameCell;
 pub use name::{Name, NameRole};

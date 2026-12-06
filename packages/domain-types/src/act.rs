@@ -4,8 +4,8 @@
 use crate::CommonOperation;
 #[cfg(all(debug_assertions, not(doc)))]
 use crate::FIXED_READ_LIMITS;
-use crate::{CASES, CommonCase};
-use pn_document::{ByteLease, InstanceLimits, Name, NameRole};
+use crate::{CASES, CommonCase, DECLARED_BLAKE3_AUXILIARY_BYTES, DeclaredBlake3State};
+use pn_document::{ByteLease, DeclaredNameRole, InstanceLimits, Name, NameRecipe, NameRole};
 use pn_envelope::{DeclaredConstructError, DeclaredReadError, LabelScanError, Namespace, NamespaceLiteral, envelope};
 
 /// The act document's fixed namespace.
@@ -19,6 +19,33 @@ impl Namespace for ActNamespace {
 #[derive(Debug)]
 pub struct ActRole;
 impl NameRole for ActRole {}
+impl DeclaredNameRole for ActRole {
+    type Recipe = ActRecipe;
+}
+
+/// Ordinary complete-byte recipe of an act document.
+#[derive(Debug)]
+pub struct ActRecipe;
+impl NameRecipe for ActRecipe {
+    type State = DeclaredBlake3State;
+    const ID: &'static str = "pn-act-authentication/common-act/v0";
+    const WORK_PER_BYTE: usize = 2;
+    const FIXED_WORK: usize = 1;
+    const AUXILIARY_BYTES: usize = DECLARED_BLAKE3_AUXILIARY_BYTES;
+    #[tracing::instrument(
+        name = "def:identity:common-document-replacements",
+        fields(
+            execution_owner = "DOMAIN",
+            claim_owner = "PEERNETWORK",
+            claim_label = "def:identity:common-document-replacements",
+            source_item = "ActRecipe::start"
+        ),
+        ret
+    )]
+    fn start() -> Self::State {
+        DeclaredBlake3State::new()
+    }
+}
 
 /// A name of an act document, never a name of another family.
 pub type ActName = Name<ActRole>;

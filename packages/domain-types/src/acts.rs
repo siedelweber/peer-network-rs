@@ -6,10 +6,12 @@
 //! let _ = ActsDocV1 { pairs: Vec::new() };
 //! ```
 
-use crate::{CASES, CommonCase, WitnessedAct};
+use crate::{CASES, CommonCase, DECLARED_BLAKE3_AUXILIARY_BYTES, DeclaredBlake3State, WitnessedAct};
 #[cfg(all(debug_assertions, not(doc)))]
 use crate::{CommonOperation, FIXED_READ_LIMITS};
-use pn_document::{ByteLease, InstanceLimits, Name, NameRole, PredicateFailure, PredicateWork, Rows};
+use pn_document::{
+    ByteLease, DeclaredNameRole, InstanceLimits, Name, NameRecipe, NameRole, PredicateFailure, PredicateWork, Rows,
+};
 use pn_envelope::{DeclaredConstructError, DeclaredReadError, LabelScanError, Namespace, NamespaceLiteral, envelope};
 
 /// The acts-list document's fixed namespace.
@@ -23,6 +25,33 @@ impl Namespace for ActsNamespace {
 #[derive(Debug)]
 pub struct ActsRole;
 impl NameRole for ActsRole {}
+impl DeclaredNameRole for ActsRole {
+    type Recipe = ActsRecipe;
+}
+
+/// Ordinary complete-byte recipe of an acts-list document.
+#[derive(Debug)]
+pub struct ActsRecipe;
+impl NameRecipe for ActsRecipe {
+    type State = DeclaredBlake3State;
+    const ID: &'static str = "pn-epoch/acts-document/v0";
+    const WORK_PER_BYTE: usize = 2;
+    const FIXED_WORK: usize = 1;
+    const AUXILIARY_BYTES: usize = DECLARED_BLAKE3_AUXILIARY_BYTES;
+    #[tracing::instrument(
+        name = "def:identity:common-document-replacements",
+        fields(
+            execution_owner = "DOMAIN",
+            claim_owner = "PEERNETWORK",
+            claim_label = "def:identity:common-document-replacements",
+            source_item = "ActsRecipe::start"
+        ),
+        ret
+    )]
+    fn start() -> Self::State {
+        DeclaredBlake3State::new()
+    }
+}
 /// A name of a complete acts-list document.
 /// Distinct name roles cannot be exchanged by a caller.
 /// ```compile_fail

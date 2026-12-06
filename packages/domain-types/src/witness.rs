@@ -4,8 +4,8 @@
 use crate::CommonOperation;
 #[cfg(all(debug_assertions, not(doc)))]
 use crate::FIXED_READ_LIMITS;
-use crate::{ActDoc, ActName, CASES, CommonCase};
-use pn_document::{ByteLease, InstanceLimits, Name, NameRole};
+use crate::{ActDoc, ActName, CASES, CommonCase, DECLARED_BLAKE3_AUXILIARY_BYTES, DeclaredBlake3State};
+use pn_document::{ByteLease, DeclaredNameRole, InstanceLimits, Name, NameRecipe, NameRole};
 use pn_envelope::{DeclaredConstructError, DeclaredReadError, LabelScanError, Namespace, NamespaceLiteral, envelope};
 
 /// The witnessed-act document's fixed namespace.
@@ -19,6 +19,33 @@ impl Namespace for WitnessNamespace {
 #[derive(Debug)]
 pub struct WitnessRole;
 impl NameRole for WitnessRole {}
+impl DeclaredNameRole for WitnessRole {
+    type Recipe = WitnessRecipe;
+}
+
+/// Ordinary complete-byte recipe of a witnessed act document.
+#[derive(Debug)]
+pub struct WitnessRecipe;
+impl NameRecipe for WitnessRecipe {
+    type State = DeclaredBlake3State;
+    const ID: &'static str = "pn-act-authentication/witnessed-act/v0";
+    const WORK_PER_BYTE: usize = 2;
+    const FIXED_WORK: usize = 1;
+    const AUXILIARY_BYTES: usize = DECLARED_BLAKE3_AUXILIARY_BYTES;
+    #[tracing::instrument(
+        name = "def:identity:common-document-replacements",
+        fields(
+            execution_owner = "DOMAIN",
+            claim_owner = "PEERNETWORK",
+            claim_label = "def:identity:common-document-replacements",
+            source_item = "WitnessRecipe::start"
+        ),
+        ret
+    )]
+    fn start() -> Self::State {
+        DeclaredBlake3State::new()
+    }
+}
 
 /// A name of a witnessed-act document.
 pub type WitnessedActName = Name<WitnessRole>;

@@ -1,9 +1,10 @@
 use pn_document::{
     __private::pn_cbor_serde::{DecodeError, Limits as CodecLimits},
-    InstanceLimits, ResourceFailure,
+    InstanceLimits, NameRecipe, ResourceFailure,
 };
-use pn_domain_types::{DeclaredReadError, KeyDoc};
+use pn_domain_types::{DeclaredReadError, KeyDoc, KeyRecipe};
 use pn_envelope::{PairFault, Version};
+use pn_hash::Hasher;
 
 fn limits() -> InstanceLimits {
     InstanceLimits::new(
@@ -56,6 +57,11 @@ fn key_bytes_and_name() {
     )
     .unwrap();
     let canonical = decode(row["canonical"].as_str().unwrap());
+    assert_eq!(KeyRecipe::ID, "pn-domain-types/key-document/v0");
+    assert_eq!(row["recipe"], KeyRecipe::ID);
+    let mut recipe = KeyRecipe::start();
+    recipe.write(&canonical);
+    assert_eq!(recipe.finish(), word(row["name"].as_str().unwrap()));
     assert_eq!(canonical.len(), 104);
     assert_eq!(doc.bytes().as_ref(), canonical);
     assert_eq!(

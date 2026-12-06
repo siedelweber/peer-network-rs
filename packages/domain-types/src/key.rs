@@ -1,9 +1,9 @@
 //! The initial complete key document.
 
-use crate::{CASES, CommonCase};
+use crate::{CASES, CommonCase, DECLARED_BLAKE3_AUXILIARY_BYTES, DeclaredBlake3State};
 #[cfg(all(debug_assertions, not(doc)))]
 use crate::{CommonOperation, FIXED_READ_LIMITS};
-use pn_document::{ByteLease, InstanceLimits, Name, NameRole};
+use pn_document::{ByteLease, DeclaredNameRole, InstanceLimits, Name, NameRecipe, NameRole};
 use pn_envelope::{DeclaredConstructError, DeclaredReadError, LabelScanError, Namespace, NamespaceLiteral, envelope};
 
 /// The key document's fixed namespace.
@@ -17,6 +17,33 @@ impl Namespace for KeyNamespace {
 #[derive(Debug)]
 pub struct KeyRole;
 impl NameRole for KeyRole {}
+impl DeclaredNameRole for KeyRole {
+    type Recipe = KeyRecipe;
+}
+
+/// Ordinary complete-byte recipe of a key document.
+#[derive(Debug)]
+pub struct KeyRecipe;
+impl NameRecipe for KeyRecipe {
+    type State = DeclaredBlake3State;
+    const ID: &'static str = "pn-domain-types/key-document/v0";
+    const WORK_PER_BYTE: usize = 2;
+    const FIXED_WORK: usize = 1;
+    const AUXILIARY_BYTES: usize = DECLARED_BLAKE3_AUXILIARY_BYTES;
+    #[tracing::instrument(
+        name = "def:identity:key-document-recipe",
+        fields(
+            execution_owner = "DOMAIN",
+            claim_owner = "PEERNETWORK",
+            claim_label = "def:identity:key-document-recipe",
+            source_item = "KeyRecipe::start"
+        ),
+        ret
+    )]
+    fn start() -> Self::State {
+        DeclaredBlake3State::new()
+    }
+}
 /// A name of a complete key document.
 pub type KeyDocumentName = Name<KeyRole>;
 

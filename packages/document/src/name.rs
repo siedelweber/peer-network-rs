@@ -18,12 +18,12 @@ use pn_hash::{Blake3Hasher, Hasher};
 /// The compiler does not enforce this, so review checks it whenever a declared Doc selects its name role, including a role defined in another crate (´[PEERNETWORK-sig:xchg:native-naming]´).
 pub trait NameRole {}
 
-/// A fixed complete native naming recipe selected by a role.
+/// A fixed complete-byte naming recipe selected by a role.
 ///
 /// Its state must be an infallible, allocation-free, fixed-workspace 32-byte adapter.
 /// Writes append independently of chunking; finish is stable, does not reset,
 /// and allows later writes. The declared costs include initialization and finish.
-/// A recipe's identity includes its native preimage and output-byte convention.
+/// A recipe's identity includes its route, complete preimage construction and output-byte convention.
 #[cfg(feature = "hash-protocol")]
 pub trait NameRecipe {
     /// State of a fresh invocation of this recipe.
@@ -38,6 +38,14 @@ pub trait NameRecipe {
     const AUXILIARY_BYTES: usize;
     /// Create a newly initialized state.
     fn start() -> Self::State;
+}
+
+/// A declared document role with one compiled recipe over its complete canonical bytes.
+/// (´[PEERNETWORK-sig:xchg:declared-naming]´)
+#[cfg(feature = "naming")]
+pub trait DeclaredNameRole: NameRole {
+    /// The role's sole declared naming recipe in this build.
+    type Recipe: NameRecipe;
 }
 
 /// A native role with one compiled recipe; the declared-route exclusion on `NameRole` is a review duty.

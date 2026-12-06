@@ -14,10 +14,10 @@ workspace = true
 pn-document.workspace = true
 pn-envelope = { workspace = true, features = ["derive", "naming"] }
 pn-cddl-serde.workspace = true
+pn-hash = { workspace = true, features = ["blake3"] }
 tracing.workspace = true
 
 [dev-dependencies]
-pn-hash = { workspace = true, features = ["blake3"] }
 serde_json.workspace = true
 
 [[example]]
