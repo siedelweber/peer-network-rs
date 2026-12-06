@@ -34,6 +34,15 @@ pub enum PairFault {
     UnofferedCase,
 }
 
+/// A declaration's compiled relation between its nominal major and offered stamp.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StampRelation {
+    /// Only a stamp with the nominal major is paired.
+    SameMajor,
+    /// The nominal major also pairs with exact 0.0.0 when it is one.
+    InitialReleasePair,
+}
+
 /// Construction refusal before a stamped document escapes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -122,8 +131,9 @@ pub fn declared_header<'a>(
     namespace: &str,
     major: u64,
     minor: u64,
+    relation: StampRelation,
 ) -> Result<DeclaredHeader<'a>, DeclaredReadError> {
-    declared_header_inner(root, namespace, major, minor, None)
+    declared_header_inner(root, namespace, major, minor, relation, None)
 }
 
 /// Select a header with traversal charged to the current validation operation.
@@ -136,9 +146,10 @@ pub fn declared_header_with_work<'a>(
     namespace: &str,
     major: u64,
     minor: u64,
+    relation: StampRelation,
     work: &mut pn_document::PredicateWork,
 ) -> Result<DeclaredHeader<'a>, DeclaredReadError> {
-    declared_header_inner(root, namespace, major, minor, Some(work))
+    declared_header_inner(root, namespace, major, minor, relation, Some(work))
 }
 
 fn declared_header_inner<'a>(
@@ -146,6 +157,7 @@ fn declared_header_inner<'a>(
     namespace: &str,
     major: u64,
     minor: u64,
+    relation: StampRelation,
     mut work: Option<&mut pn_document::PredicateWork>,
 ) -> Result<DeclaredHeader<'a>, DeclaredReadError> {
     if let Some(meter) = work.as_deref_mut() {
@@ -231,7 +243,7 @@ fn declared_header_inner<'a>(
             .ok_or(DeclaredReadError::Header(HeaderFault::Version))
     };
     let stamp = Version::new(component()?, component()?, component()?);
-    if !declared_pair_accepts(major, stamp) {
+    if !declared_pair_accepts(major, stamp, relation) {
         return Err(DeclaredReadError::Pair(PairFault::Major));
     }
     if stamp.minor() != minor {
@@ -256,13 +268,13 @@ pub fn advance_declared(current: Stage, next: Stage) -> Stage {
     next
 }
 
-/// A nominal major permits itself, and major one may carry the initial 0.0.0 stamp.
-/// A fixed declaration with an unrelated nominal major is rejected at compile time:
+/// A selected initial-release relation pairs nominal major one with exact 0.0.0.
+/// A declaration without an initial-release selection cannot pair nominal one with 0.0.0:
 ///
 /// ```compile_fail,E0080
 /// use pn_envelope::Version;
 /// const _: () = assert!(
-///     pn_envelope::__private::declared_pair_accepts(2, Version::new(0, 0, 0)),
+///     pn_envelope::__private::declared_pair_accepts(1, Version::new(0, 0, 0), pn_envelope::StampRelation::SameMajor),
 ///     "inv:xchg:declared-envelope-pair: offered stamp belongs to the nominal major",
 /// );
 /// ```
@@ -316,7 +328,7 @@ const EVIDENCE: pn_document::internal::limits::ReadLimits = pn_document::interna
         allocation_bytes: 4096, evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 4096, work: 4096 } },
 };
 fn wrong(values: &[FieldValue<'_>], _: &mut PredicateWork) -> Result<bool, PredicateFailure> { Ok(values.is_empty()) }
-#[envelope(owner = "ENVELOPE", namespace = Ns, major = 0, cases = CASES, schemas = SCHEMAS,
+#[envelope(owner = "ENVELOPE", namespace = Ns, major = 0, stamp_relation = pn_envelope::StampRelation::InitialReleasePair, cases = CASES, schemas = SCHEMAS,
     case_type = Case, operation = Op, assignment = assignment, evidence = EVIDENCE)]
 #[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = wrong)]
 struct Doc {
@@ -366,7 +378,7 @@ const EVIDENCE: pn_document::internal::limits::ReadLimits = pn_document::interna
         allocation_bytes: 4096, evaluation: pn_document::internal::limits::EvalLimits { scratch_bytes: 4096, work: 4096 } },
 };
 fn right(_: Rows<'_>, _: &mut PredicateWork) -> Result<bool, PredicateFailure> { Ok(true) }
-#[envelope(owner = "ENVELOPE", namespace = Ns, major = 0, cases = CASES, schemas = SCHEMAS,
+#[envelope(owner = "ENVELOPE", namespace = Ns, major = 0, stamp_relation = pn_envelope::StampRelation::InitialReleasePair, cases = CASES, schemas = SCHEMAS,
     case_type = Case, operation = Op, assignment = assignment, evidence = EVIDENCE)]
 #[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = right)]
 struct Doc {
@@ -379,8 +391,13 @@ fn main() {}
 )]
 #[doc(hidden)]
 #[must_use]
-pub const fn declared_pair_accepts(major: u64, stamp: Version) -> bool {
-    stamp.major() == major || (major == 1 && stamp.major() == 0 && stamp.minor() == 0 && stamp.patch() == 0)
+pub const fn declared_pair_accepts(major: u64, stamp: Version, relation: StampRelation) -> bool {
+    stamp.major() == major
+        || (matches!(relation, StampRelation::InitialReleasePair)
+            && major == 1
+            && stamp.major() == 0
+            && stamp.minor() == 0
+            && stamp.patch() == 0)
 }
 
 /// An exact selected stamp is all three components, including patch.
@@ -393,10 +410,10 @@ pub const fn exact_stamp(received: Version, held: Version) -> bool {
 /// Assert the fixed pair again at the point where a declared instance escapes.
 #[cfg(debug_assertions)]
 #[doc(hidden)]
-pub fn assert_declared_pair(major: u64, stamp: Version) {
+pub fn assert_declared_pair(major: u64, stamp: Version, relation: StampRelation) {
     // (´[PEERNETWORK-inv:xchg:declared-envelope-pair]´) The sealed instance's complete stamp belongs to its nominal pair.
     debug_assert!(
-        declared_pair_accepts(major, stamp),
+        declared_pair_accepts(major, stamp, relation),
         "inv:xchg:declared-envelope-pair: sealed pair"
     );
 }
@@ -411,7 +428,8 @@ pub fn assert_exact_stamp(received: Version, held: Version) {
 
 #[cfg(test)]
 mod stage_tests {
-    use super::{Stage, advance_declared};
+    use super::{Stage, StampRelation, advance_declared, declared_pair_accepts};
+    use crate::Version;
 
     #[test]
     /// ´test:unit:stage-sequence-advances´
@@ -426,18 +444,40 @@ mod stage_tests {
     fn materialized_before_patch() {
         let _ = advance_declared(Stage::Instance, Stage::Materialize);
     }
+
+    #[test]
+    /// ´test:unit:declared-stamp-relation-matrix´
+    fn declared_stamp_relation_matrix() {
+        let zero = Version::new(0, 0, 0);
+        let one = Version::new(1, 0, 0);
+        assert!(!declared_pair_accepts(1, zero, StampRelation::SameMajor));
+        assert!(declared_pair_accepts(1, zero, StampRelation::InitialReleasePair));
+        assert!(declared_pair_accepts(1, one, StampRelation::InitialReleasePair));
+        assert!(!declared_pair_accepts(
+            1,
+            Version::new(0, 0, 1),
+            StampRelation::InitialReleasePair
+        ));
+        assert!(!declared_pair_accepts(
+            1,
+            Version::new(0, 1, 0),
+            StampRelation::InitialReleasePair
+        ));
+        assert!(!declared_pair_accepts(2, zero, StampRelation::InitialReleasePair));
+        assert!(declared_pair_accepts(2, Version::new(2, 4, 9), StampRelation::SameMajor));
+    }
 }
 
 #[cfg(all(test, debug_assertions))]
 mod seal_tests {
-    use super::{assert_declared_pair, assert_exact_stamp};
+    use super::{StampRelation, assert_declared_pair, assert_exact_stamp};
     use crate::Version;
 
     #[test]
     #[should_panic(expected = "inv:xchg:declared-envelope-pair: sealed pair")]
     /// ´test:unit:changed-pair-at-seal´
     fn changed_pair_at_seal() {
-        assert_declared_pair(1, Version::new(2, 0, 0));
+        assert_declared_pair(1, Version::new(2, 0, 0), StampRelation::InitialReleasePair);
     }
 
     #[test]

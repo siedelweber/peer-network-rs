@@ -105,8 +105,8 @@
 | pn-credential-generator::unit | active | unit | pn-credential-generator-rust | fast | 1 |
 | pn-document | active | unit | pn-document-rust | fast | 32 |
 | pn-document-doctests | active | doctest | pn-document-rust | fast | 1 |
-| pn-envelope | active | unit | pn-envelope-rust | fast | 57 |
-| pn-envelope-doctests | active | doctest | pn-envelope-rust | fast | 123 |
+| pn-envelope | active | unit | pn-envelope-rust | fast | 58 |
+| pn-envelope-doctests | active | doctest | pn-envelope-rust | fast | 127 |
 | pn-envelope::inclusion | active | integration | pn-envelope-rust | fast | 27 |
 | pn-epoch-doctests | active | doctest | pn-epoch-rust | fast | 4 |
 | pn-epoch::admission | active | public-surface | pn-epoch-rust | fast | 6 |

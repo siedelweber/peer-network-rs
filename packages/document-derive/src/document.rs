@@ -1789,6 +1789,7 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
     let case_type = &context.settings.case_type;
     let namespace = &context.settings.namespace;
     let major = context.settings.major;
+    let stamp_relation = &context.settings.stamp_relation;
     let cases = &context.settings.cases;
     let schemas = &context.settings.schemas;
     let assignment = &context.settings.assignment;
@@ -2004,8 +2005,12 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
                 ::core::result::Result::Err(_) => ::core::panic!("invalid declared namespace"),
             };
         const #case_binding: ::pn_envelope::CaseSpec<#case_type> = #cases[0];
+        impl #name {
+            /// The one exact case and stamp offered by this declaration.
+            pub const OFFERED_CASE: ::pn_envelope::CaseSpec<#case_type> = #case_binding;
+        }
         const _: () = assert!(
-            ::pn_envelope::__private::declared_pair_accepts(#major, #case_binding.stamp),
+            ::pn_envelope::__private::declared_pair_accepts(#major, #case_binding.stamp, #stamp_relation),
             "inv:xchg:declared-envelope-pair: offered stamp belongs to the nominal major",
         );
         const _: () = assert!(
@@ -2027,6 +2032,7 @@ fn emit_envelope_descriptor(context: &EnvelopeContext) -> TokenStream {
                 profile: <#body_static_profile_type as ::pn_envelope::__private::pn_cbor_serde::CodecProfile>::PROFILE,
                 namespace: #namespace_binding,
                 major: #major,
+                stamp_relation: #stamp_relation,
                 case: &#case_binding,
                 operation: &#operation_binding,
                 schemas: #schemas_binding,
@@ -2128,6 +2134,7 @@ fn emit_envelope_constructor(context: &EnvelopeContext) -> TokenStream {
     let case_binding = &context.case_binding;
     let namespace_binding = &context.namespace_binding;
     let major = context.settings.major;
+    let stamp_relation = &context.settings.stamp_relation;
     let evidence_spec_binding = &context.evidence_spec_binding;
     let fields = context.members.iter().map(|member| &member.ident).collect::<Vec<_>>();
     let field_types = context.members.iter().map(|member| &member.field.ty).collect::<Vec<_>>();
@@ -2208,7 +2215,7 @@ fn emit_envelope_constructor(context: &EnvelopeContext) -> TokenStream {
                 )?;
                 let #publication = ::pn_envelope::__private::Publication::reserve(#plan)?;
                 #[cfg(all(debug_assertions, not(doc)))]
-                ::pn_envelope::__private::assert_declared_pair(#major, #stamp);
+                ::pn_envelope::__private::assert_declared_pair(#major, #stamp, #stamp_relation);
                 ::core::result::Result::Ok(Self {
                     #(#fields: #arguments,)* __case: case, __version: #stamp, __publication: #publication,
                     #name_cell
@@ -2242,6 +2249,7 @@ fn emit_sequence_constructor(context: &EnvelopeContext) -> TokenStream {
     let wire = &context.wire;
     let accounting = &context.accounting;
     let major = context.settings.major;
+    let stamp_relation = &context.settings.stamp_relation;
     let name_cell = context
         .settings
         .name_role
@@ -2291,7 +2299,7 @@ fn emit_sequence_constructor(context: &EnvelopeContext) -> TokenStream {
                 #work.admit_scratch_bytes(#plan.frame_bytes()?)?;
                 let #publication = ::pn_envelope::__private::Publication::reserve_in(#plan, #work.ledger())?;
                 #[cfg(all(debug_assertions, not(doc)))]
-                ::pn_envelope::__private::assert_declared_pair(#major, #stamp);
+                ::pn_envelope::__private::assert_declared_pair(#major, #stamp, #stamp_relation);
                 Ok(Self { #field: #words, __case: #case, __version: #stamp, __publication: #publication,
                     #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: #limits })
             }
@@ -2322,6 +2330,7 @@ fn emit_map_constructor(context: &EnvelopeContext) -> TokenStream {
     let wire = &context.wire;
     let accounting = &context.accounting;
     let major = context.settings.major;
+    let stamp_relation = &context.settings.stamp_relation;
     let case = generated_local("__case");
     let entries = generated_local("__entries");
     let limits = generated_local("__limits");
@@ -2371,7 +2380,7 @@ fn emit_map_constructor(context: &EnvelopeContext) -> TokenStream {
                 #work.admit_scratch_bytes(#plan.frame_bytes()?)?;
                 let #publication = ::pn_envelope::__private::Publication::reserve_in(#plan, #work.ledger())?;
                 #[cfg(all(debug_assertions, not(doc)))]
-                ::pn_envelope::__private::assert_declared_pair(#major, #stamp);
+                ::pn_envelope::__private::assert_declared_pair(#major, #stamp, #stamp_relation);
                 Ok(Self { #field: #entries, __case: #case, __version: #stamp, __publication: #publication,
                     #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: #limits })
             }
@@ -2404,6 +2413,7 @@ fn emit_rows_constructor(context: &EnvelopeContext) -> TokenStream {
     let wire = &context.wire;
     let accounting = &context.accounting;
     let major = context.settings.major;
+    let stamp_relation = &context.settings.stamp_relation;
     let name_cell = context
         .settings
         .name_role
@@ -2466,7 +2476,7 @@ fn emit_rows_constructor(context: &EnvelopeContext) -> TokenStream {
                 #work.admit_scratch_bytes(#plan.frame_bytes()?)?;
                 let #publication = ::pn_envelope::__private::Publication::reserve_in(#plan, #work.ledger())?;
                 #[cfg(all(debug_assertions, not(doc)))]
-                ::pn_envelope::__private::assert_declared_pair(#major, #stamp);
+                ::pn_envelope::__private::assert_declared_pair(#major, #stamp, #stamp_relation);
                 ::core::result::Result::Ok(Self {
                     #field: #pairs, __case: #case, __version: #stamp, __publication: #publication,
                     #name_cell #[cfg(all(debug_assertions, not(doc)))] __limits: #limits,
@@ -2671,6 +2681,7 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
         .as_ref()
         .map(|_| quote!(__pn_name: ::pn_envelope::__private::NameCell::new(),));
     let major = context.settings.major;
+    let stamp_relation = &context.settings.stamp_relation;
     let wire = &context.wire;
     let accounting = &context.accounting;
     let case_binding = &context.case_binding;
@@ -2749,7 +2760,7 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
                 let #root = #view.root().unwrap_or_else(|_| ::core::unreachable!("complete canonical validation gives one root"));
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Header);
                 let #header = ::pn_envelope::__private::declared_header(
-                    #root, #namespace_binding.as_str(), #major, #case_binding.stamp.minor(),
+                    #root, #namespace_binding.as_str(), #major, #case_binding.stamp.minor(), #stamp_relation,
                 )?;
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Minor);
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Shape);
@@ -2792,7 +2803,7 @@ fn emit_envelope_reading(context: &EnvelopeContext) -> TokenStream {
                 let (#(#arguments,)*) = #fields_value;
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Sealed);
                 #[cfg(all(debug_assertions, not(doc)))] {
-                    ::pn_envelope::__private::assert_declared_pair(#major, #header.stamp);
+                    ::pn_envelope::__private::assert_declared_pair(#major, #header.stamp, #stamp_relation);
                     ::pn_envelope::__private::assert_exact_stamp(#header.stamp, #case_binding.stamp);
                 }
                 let _ = #stage;
@@ -2817,6 +2828,7 @@ fn emit_sequence_reading(context: &EnvelopeContext) -> TokenStream {
     let wire = &context.wire;
     let accounting = &context.accounting;
     let major = context.settings.major;
+    let stamp_relation = &context.settings.stamp_relation;
     let namespace_binding = &context.namespace_binding;
     let case_binding = &context.case_binding;
     let evidence_spec_binding = &context.evidence_spec_binding;
@@ -2873,7 +2885,7 @@ fn emit_sequence_reading(context: &EnvelopeContext) -> TokenStream {
                 let #root = #view.root().unwrap_or_else(|_| unreachable!("validated root"));
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Header);
                 let #header = ::pn_envelope::__private::declared_header_with_work(#root, #namespace_binding.as_str(), #major,
-                    #case_binding.stamp.minor(), &mut #work)?;
+                    #case_binding.stamp.minor(), #stamp_relation, &mut #work)?;
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Minor);
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Shape);
                 let #candidate = ::pn_envelope::__private::borrowed_sequence::<#width>(#header.body, #nonempty, 0, &mut #work)
@@ -2913,7 +2925,7 @@ fn emit_sequence_reading(context: &EnvelopeContext) -> TokenStream {
                 )?;
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Sealed);
                 #[cfg(all(debug_assertions, not(doc)))] {
-                    ::pn_envelope::__private::assert_declared_pair(#major, #header.stamp);
+                    ::pn_envelope::__private::assert_declared_pair(#major, #header.stamp, #stamp_relation);
                     ::pn_envelope::__private::assert_exact_stamp(#header.stamp, #case_binding.stamp);
                 }
                 let _ = #stage;
@@ -2936,6 +2948,7 @@ fn emit_map_reading(context: &EnvelopeContext) -> TokenStream {
     let wire = &context.wire;
     let accounting = &context.accounting;
     let major = context.settings.major;
+    let stamp_relation = &context.settings.stamp_relation;
     let namespace_binding = &context.namespace_binding;
     let case_binding = &context.case_binding;
     let evidence_spec_binding = &context.evidence_spec_binding;
@@ -2993,7 +3006,7 @@ fn emit_map_reading(context: &EnvelopeContext) -> TokenStream {
                 let #root = #view.root().unwrap_or_else(|_| unreachable!("validated root"));
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Header);
                 let #header = ::pn_envelope::__private::declared_header_with_work(#root, #namespace_binding.as_str(), #major,
-                    #case_binding.stamp.minor(), &mut #work)?;
+                    #case_binding.stamp.minor(), #stamp_relation, &mut #work)?;
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Minor);
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Shape);
                 let #candidate = ::pn_envelope::__private::borrowed_byte_map::<#key, #value>(#header.body, 0, &mut #work)
@@ -3036,7 +3049,7 @@ fn emit_map_reading(context: &EnvelopeContext) -> TokenStream {
                 )?;
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Sealed);
                 #[cfg(all(debug_assertions, not(doc)))] {
-                    ::pn_envelope::__private::assert_declared_pair(#major, #header.stamp);
+                    ::pn_envelope::__private::assert_declared_pair(#major, #header.stamp, #stamp_relation);
                     ::pn_envelope::__private::assert_exact_stamp(#header.stamp, #case_binding.stamp);
                 }
                 let _ = #stage;
@@ -3052,6 +3065,7 @@ fn emit_rows_reading_finish(context: &EnvelopeContext) -> TokenStream {
     let wire = &context.wire;
     let accounting = &context.accounting;
     let major = context.settings.major;
+    let stamp_relation = &context.settings.stamp_relation;
     let case_binding = &context.case_binding;
     let name_cell = context
         .settings
@@ -3092,7 +3106,7 @@ fn emit_rows_reading_finish(context: &EnvelopeContext) -> TokenStream {
         )?;
         #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Sealed);
         #[cfg(all(debug_assertions, not(doc)))] {
-            ::pn_envelope::__private::assert_declared_pair(#major, #header.stamp);
+            ::pn_envelope::__private::assert_declared_pair(#major, #header.stamp, #stamp_relation);
             ::pn_envelope::__private::assert_exact_stamp(#header.stamp, #case_binding.stamp);
         }
         let _ = #stage;
@@ -3113,6 +3127,7 @@ fn emit_rows_reading(context: &EnvelopeContext) -> TokenStream {
     let owner = &context.settings.owner;
     let wire = &context.wire;
     let major = context.settings.major;
+    let stamp_relation = &context.settings.stamp_relation;
     let namespace_binding = &context.namespace_binding;
     let case_binding = &context.case_binding;
     let evidence_spec_binding = &context.evidence_spec_binding;
@@ -3157,7 +3172,7 @@ fn emit_rows_reading(context: &EnvelopeContext) -> TokenStream {
                 let #root = #view.root().unwrap_or_else(|_| ::core::unreachable!("complete canonical validation gives one root"));
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Header);
                 let #header = ::pn_envelope::__private::declared_header_with_work(
-                    #root, #namespace_binding.as_str(), #major, #case_binding.stamp.minor(), &mut #work,
+                    #root, #namespace_binding.as_str(), #major, #case_binding.stamp.minor(), #stamp_relation, &mut #work,
                 )?;
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Minor);
                 #stage = ::pn_envelope::__private::advance_declared(#stage, ::pn_envelope::__private::Stage::Shape);

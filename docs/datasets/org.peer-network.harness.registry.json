@@ -1842,7 +1842,8 @@
         "pn-envelope::theory::restraint::tests::a_mixed_prelude_name_admits_something_plain_as_well",
         "pn-envelope::theory::restraint::tests::the_freely_admitted_simple_values_are_not_restrained",
         "pn-envelope::theory::restraint::tests::the_prelude_float_names_pin_their_widths",
-        "pn-envelope::theory::restraint::tests::the_prelude_tag_names_pin_their_numbers"
+        "pn-envelope::theory::restraint::tests::the_prelude_tag_names_pin_their_numbers",
+        "pn-envelope::declaration::stage_tests::declared_stamp_relation_matrix"
       ],
       "implementation": "pn-envelope-rust",
       "kind": "suite",
@@ -1977,7 +1978,11 @@
         "doctest::packages/envelope/src/version.rs - version::Version::minor [example 1]",
         "doctest::packages/envelope/src/version.rs - version::Version::new [example 1]",
         "doctest::packages/envelope/src/version.rs - version::Version::patch [example 1]",
-        "doctest::packages/envelope/src/version.rs - version::Version::to_value [example 1]"
+        "doctest::packages/envelope/src/version.rs - version::Version::to_value [example 1]",
+        "doctest::packages/envelope/src/declaration.rs - declaration::declared_pair_accepts [example 1]",
+        "doctest::packages/envelope/src/declaration.rs - declaration::declared_pair_accepts [example 2]",
+        "doctest::packages/envelope/src/declaration.rs - declaration::declared_pair_accepts [example 3]",
+        "doctest::packages/envelope/src/declaration.rs - declaration::declared_pair_accepts [example 4]"
       ],
       "implementation": "pn-envelope-rust",
       "kind": "suite",

@@ -10,6 +10,7 @@ pub(super) struct Settings {
     pub(super) owner: syn::LitStr,
     pub(super) namespace: Path,
     pub(super) major: u64,
+    pub(super) stamp_relation: Path,
     pub(super) cases: Path,
     pub(super) schemas: Path,
     pub(super) case_type: Type,
@@ -30,12 +31,23 @@ fn path(value: &Expr, name: &str) -> syn::Result<Path> {
     }
 }
 
+fn owner_string(value: &Expr) -> syn::Result<syn::LitStr> {
+    let Expr::Lit(ExprLit {
+        lit: Lit::Str(value), ..
+    }) = value
+    else {
+        return Err(syn::Error::new_spanned(value, "envelope attribute owner must be a string"));
+    };
+    Ok(value.clone())
+}
+
 fn settings(args: TokenStream) -> syn::Result<Settings> {
     let entries = Punctuated::<Meta, Token![,]>::parse_terminated.parse2(args)?;
     let (
         mut owner,
         mut namespace,
         mut major,
+        mut stamp_relation,
         mut cases,
         mut schemas,
         mut case_type,
@@ -43,22 +55,13 @@ fn settings(args: TokenStream) -> syn::Result<Settings> {
         mut assignment,
         mut evidence,
         mut name_role,
-    ) = (None, None, None, None, None, None, None, None, None, None);
+    ) = (None, None, None, None, None, None, None, None, None, None, None);
     for entry in entries {
         let Meta::NameValue(pair) = entry else {
             return Err(syn::Error::new_spanned(entry, "envelope attribute expects named settings"));
         };
         if pair.path.is_ident("owner") {
-            let Expr::Lit(ExprLit {
-                lit: Lit::Str(value), ..
-            }) = &pair.value
-            else {
-                return Err(syn::Error::new_spanned(
-                    &pair.value,
-                    "envelope attribute owner must be a string",
-                ));
-            };
-            if owner.replace(value.clone()).is_some() {
+            if owner.replace(owner_string(&pair.value)?).is_some() {
                 return Err(syn::Error::new_spanned(pair, "envelope attribute repeats owner"));
             }
         } else if pair.path.is_ident("major") {
@@ -76,9 +79,18 @@ fn settings(args: TokenStream) -> syn::Result<Settings> {
             }
         } else {
             let name = &pair.path;
-            let value = path(&pair.value, "setting")?;
+            let value = path(
+                &pair.value,
+                if name.is_ident("stamp_relation") {
+                    "stamp_relation"
+                } else {
+                    "setting"
+                },
+            )?;
             let slot = if name.is_ident("namespace") {
                 &mut namespace
+            } else if name.is_ident("stamp_relation") {
+                &mut stamp_relation
             } else if name.is_ident("cases") {
                 &mut cases
             } else if name.is_ident("schemas") {
@@ -109,6 +121,7 @@ fn settings(args: TokenStream) -> syn::Result<Settings> {
         owner: owner.ok_or_else(|| syn::Error::new(Span::call_site(), "envelope attribute requires owner"))?,
         namespace: needed(namespace, "namespace")?,
         major: major.ok_or_else(|| syn::Error::new(Span::call_site(), "envelope attribute requires major"))?,
+        stamp_relation: stamp_relation.unwrap_or_else(|| syn::parse_quote!(::pn_envelope::StampRelation::SameMajor)),
         cases: needed(cases, "cases")?,
         schemas: needed(schemas, "schemas")?,
         case_type: Type::Path(syn::TypePath {
@@ -240,8 +253,8 @@ fn expand_checked(args: TokenStream, item: TokenStream) -> syn::Result<TokenStre
 
 #[cfg(test)]
 mod tests {
-    use super::expand_checked;
-    use quote::{format_ident, quote};
+    use super::{expand_checked, settings};
+    use quote::{ToTokens, format_ident, quote};
 
     #[test]
     /// ´test:unit:rows-declaration-errors´
@@ -307,6 +320,29 @@ mod tests {
             assignment = assignment,
             evidence = EVIDENCE
         )
+    }
+
+    #[test]
+    /// ´test:unit:envelope-stamp-relation-operand´
+    fn envelope_stamp_relation_operand() {
+        let args = envelope_args();
+        let default = settings(args.clone()).unwrap_or_else(|error| panic!("default relation: {error}"));
+        assert_eq!(
+            default.stamp_relation.to_token_stream().to_string(),
+            ":: pn_envelope :: StampRelation :: SameMajor"
+        );
+        let malformed = settings(quote!(#args, stamp_relation = 7))
+            .err()
+            .expect("refuse malformed relation");
+        assert_eq!(malformed.to_string(), "envelope attribute stamp_relation must be a path");
+        let duplicate = settings(quote!(#args, stamp_relation = Relation::SameMajor, stamp_relation = Relation::SameMajor))
+            .err()
+            .expect("refuse repeated relation");
+        assert_eq!(duplicate.to_string(), "envelope attribute repeats a setting");
+        let unknown = settings(quote!(#args, stamp_policy = Relation::SameMajor))
+            .err()
+            .expect("refuse unknown setting");
+        assert_eq!(unknown.to_string(), "envelope attribute has an unknown setting");
     }
 
     /// ´test:unit:flat-sequence-envelope-diagnostics´
@@ -649,6 +685,8 @@ mod tests {
         .to_string();
         assert!(tokens.contains("offered stamp belongs to the nominal major"));
         assert!(tokens.contains("pre-v1 declaration offers 0.0.0"));
+        assert!(tokens.contains("OFFERED_CASE"));
+        assert!(tokens.contains("StampRelation :: SameMajor"));
         let reservation = tokens.find("Publication :: reserve").expect("constructor reserves");
         let pair_seal = tokens.find("assert_declared_pair").expect("constructor asserts pair");
         assert!(reservation < pair_seal);

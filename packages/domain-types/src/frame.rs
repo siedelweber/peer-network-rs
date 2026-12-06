@@ -82,7 +82,7 @@ const SCHEMAS: &[pn_envelope::CaseEvidence<CommonCase>] = &[pn_envelope::CaseEvi
 #[cfg(all(debug_assertions, not(doc)))]
 const EVIDENCE: pn_document::internal::limits::ReadLimits = FIXED_READ_LIMITS;
 
-#[envelope(owner = "DOMAIN", namespace = FrameNamespace, major = 1, cases = CASES, schemas = SCHEMAS,
+#[envelope(owner = "DOMAIN", namespace = FrameNamespace, major = 1, stamp_relation = crate::DECLARED_STAMP_RELATION, cases = CASES, schemas = SCHEMAS,
     case_type = CommonCase, operation = CommonOperation, assignment = crate::held_assignment,
     evidence = EVIDENCE, name_role = FrameRole)]
 pub struct FrameDocV1 {

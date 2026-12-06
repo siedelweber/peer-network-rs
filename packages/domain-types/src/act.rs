@@ -58,7 +58,7 @@ const SCHEMAS: &[pn_envelope::CaseEvidence<CommonCase>] = &[pn_envelope::CaseEvi
 #[cfg(all(debug_assertions, not(doc)))]
 const EVIDENCE: pn_document::internal::limits::ReadLimits = FIXED_READ_LIMITS;
 
-#[envelope(owner = "DOMAIN", namespace = ActNamespace, major = 1, cases = CASES, schemas = SCHEMAS,
+#[envelope(owner = "DOMAIN", namespace = ActNamespace, major = 1, stamp_relation = crate::DECLARED_STAMP_RELATION, cases = CASES, schemas = SCHEMAS,
     case_type = CommonCase, operation = CommonOperation, assignment = crate::held_assignment,
     evidence = EVIDENCE, name_role = ActRole)]
 pub struct ActDocV1 {
@@ -206,7 +206,7 @@ mod accounting_tests {
         const LABEL: Result<NamespaceLiteral, LabelScanError> = NamespaceLiteral::checked("org.peer-network.test.act");
     }
 
-    #[envelope(owner = "DOMAIN", namespace = BareActNamespace, major = 1, cases = CASES, schemas = SCHEMAS,
+    #[envelope(owner = "DOMAIN", namespace = BareActNamespace, major = 1, stamp_relation = crate::DECLARED_STAMP_RELATION, cases = CASES, schemas = SCHEMAS,
         case_type = CommonCase, operation = CommonOperation, assignment = crate::held_assignment,
         evidence = EVIDENCE)]
     struct BareActDocV1 {

@@ -32,7 +32,7 @@ pub use accept::{Instrument, Rejection, RejectionCause, Under, Verdict, accept, 
 #[cfg(debug_assertions)]
 pub use case::{AssignmentEvidenceError, CaseEvidence};
 pub use case::{CaseSpec, Operation};
-pub use declaration::{DeclaredConstructError, DeclaredReadError, HeaderFault, PairFault};
+pub use declaration::{DeclaredConstructError, DeclaredReadError, HeaderFault, PairFault, StampRelation};
 pub use envelope::{Content, ContentKey, Document, Envelope, MAX_ENVELOPE_PREFIX};
 pub use error::{AcquireError, EnvelopeError, LabelError, TheoryError};
 pub use label::LabelScanError;

@@ -95,7 +95,10 @@ impl pn_hash::Hasher for DeclaredBlake3State {
     }
 }
 
-use pn_envelope::{CaseSpec, Operation, Version};
+use pn_envelope::{CaseSpec, Operation, StampRelation, Version};
+
+/// The first family's explicit nominal-major relation.
+pub(crate) const DECLARED_STAMP_RELATION: StampRelation = StampRelation::InitialReleasePair;
 
 /// The one offered semantic case of the first family.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

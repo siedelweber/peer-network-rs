@@ -1,7 +1,8 @@
 //! Debug-only evidence for a fixed declared envelope.
 
 use crate::{
-    AssignmentEvidenceError, CaseEvidence, CaseSpec, Coordinate, NamespaceLabel, NamespaceLiteral, Operation, Registry, Version,
+    AssignmentEvidenceError, CaseEvidence, CaseSpec, Coordinate, NamespaceLabel, NamespaceLiteral, Operation, Registry,
+    StampRelation, Version,
 };
 use pn_cbor_serde::Profile;
 use pn_cddl_serde::{CommentPosition, CommentValue};
@@ -44,6 +45,8 @@ pub struct EnvelopeEvidenceSpec<'a, C, O> {
     pub namespace: NamespaceLiteral,
     /// Nominal major of this declaration.
     pub major: u64,
+    /// The declaration's compiled nominal-major relation.
+    pub stamp_relation: StampRelation,
     /// Its single case and offered stamp.
     pub case: &'a CaseSpec<C>,
     /// Its fixed read and write operation.
@@ -152,6 +155,7 @@ fn collect<C: Copy + Eq, O: Operation<C>>(
         profile,
         namespace,
         major,
+        stamp_relation,
         case,
         operation,
         schemas,
@@ -169,7 +173,7 @@ fn collect<C: Copy + Eq, O: Operation<C>>(
     if found_namespace != namespace.as_str() {
         return Err(EnvelopeEvidenceFailure::Namespace);
     }
-    if found_stamp.major() != *major && !(*major == 1 && found_stamp == Version::new(0, 0, 0)) {
+    if !crate::declaration::declared_pair_accepts(*major, found_stamp, *stamp_relation) {
         return Err(EnvelopeEvidenceFailure::Major);
     }
     if found_stamp != case.stamp {
@@ -443,6 +447,7 @@ mod tests {
                 profile: profile(),
                 namespace,
                 major: 0,
+                stamp_relation: crate::StampRelation::SameMajor,
                 case: &CASE,
                 operation: &Policy,
                 schemas: &schemas,

@@ -73,7 +73,7 @@ fn distinct_first(rows: Rows<'_>, work: &mut PredicateWork) -> Result<bool, Pred
     rows.unique_first_references(work)
 }
 
-#[envelope(owner = "DOMAIN", namespace = ActsNamespace, major = 1, cases = CASES, schemas = SCHEMAS,
+#[envelope(owner = "DOMAIN", namespace = ActsNamespace, major = 1, stamp_relation = crate::DECLARED_STAMP_RELATION, cases = CASES, schemas = SCHEMAS,
     case_type = CommonCase, operation = CommonOperation, assignment = crate::held_assignment,
     evidence = EVIDENCE, name_role = ActsRole)]
 #[body_rule(label = "rule:identity:common-document-reading", fields(pairs), check = distinct_first)]
