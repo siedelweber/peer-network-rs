@@ -1430,6 +1430,10 @@ mod sequence_seal_controls {
         assert!(records.contains("event StorageReservation::prepare return=StorageReservation"));
         assert!(span_has("StorageAdmission::request", "self=StorageAdmission"));
         assert!(records.contains("event StorageAdmission::request return=StorageRequest"));
+        assert!(span_has("StorageReservation::request", "self=StorageReservation"));
+        assert!(records.contains("event StorageReservation::request return=StorageRequest"));
+        assert!(span_has("StorageReservation::quote", "self=StorageReservation"));
+        assert!(records.contains("event StorageReservation::quote return=StorageQuote"));
         assert!(span_has("StorageReservation::admit", "self=StorageReservation"));
         assert!(span_has("StorageReservation::admit", "cancel=Cancel"));
         assert!(span_has("StorageReservation::admit", "store_role=transaction_adapter"));

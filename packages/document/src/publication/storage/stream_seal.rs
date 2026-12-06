@@ -586,7 +586,7 @@ where
         StreamAccount::charge(&mut stage.account.hash_work, received, limits.hash_work)
             .map_err(|error| resource(phase, error))?;
         fresh.write(&transfer[..received]);
-        // The read contract has received <= requested <= extent - offset, so the new offset is at most extent.
+        // The refusal above has received <= requested, and requested <= extent - offset, so the new offset is at most extent.
         offset += received;
     }
     if cancel.is_cancelled() {
