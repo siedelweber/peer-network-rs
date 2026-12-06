@@ -153,7 +153,9 @@ build_mock = { package = "pn-testkit", path = "../mock", optional = true }
                         package_sources=sources | {'pn-oracle-consumer': port_source},
                         feature_classes=classes | {'pn-oracle-consumer': {}},
                         package_classes=roles | {'pn-oracle-consumer': 'production'})
-        self.assertEqual(selection_role('pn-oracle-consumer', (), classes, roles),
+        self.assertEqual(selection_role('pn-oracle-consumer', (),
+                                        classes | {'pn-oracle-consumer': {}},
+                                        roles | {'pn-oracle-consumer': 'production'}),
                          'production')
 
     def test_build_edge(self):
