@@ -3,6 +3,7 @@ name = "pn-interchange-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2024"
+license = "AGPL-3.0-only"
 
 # Detached from the crate's workspace: the fuzz crate builds only on the
 # nightly cargo-fuzz lane, never as a member of the version-1 tree, and

@@ -11,7 +11,6 @@
       "license": "Apache-2.0 OR MIT",
       "minimal_features": [],
       "name": "atomic-waker",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "1.1.2"
     },
@@ -27,7 +26,6 @@
         "std"
       ],
       "name": "bytes",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "1.12.1"
     },
@@ -39,7 +37,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "errno",
-      "notice": "Existing workspace dependency notices",
       "scope": "HTTP runtime closure plus existing unified workspace features; absent from minimal probe",
       "version": "0.3.14"
     },
@@ -56,7 +53,6 @@
         "std"
       ],
       "name": "futures-core",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "0.3.34"
     },
@@ -73,7 +69,6 @@
         "std"
       ],
       "name": "futures-sink",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "0.3.34"
     },
@@ -88,7 +83,6 @@
         "std"
       ],
       "name": "http",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "1.5.0"
     },
@@ -97,7 +91,6 @@
       "license": "MIT",
       "minimal_features": [],
       "name": "http-body",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "1.1.0"
     },
@@ -106,7 +99,6 @@
       "license": "MIT",
       "minimal_features": [],
       "name": "http-body-util",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "0.1.5"
     },
@@ -121,7 +113,6 @@
         "std"
       ],
       "name": "httparse",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "1.10.1"
     },
@@ -138,7 +129,6 @@
         "http1"
       ],
       "name": "hyper",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "1.12.0"
     },
@@ -151,7 +141,6 @@
         "tokio"
       ],
       "name": "hyper-util",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "0.1.21"
     },
@@ -160,7 +149,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "itoa",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "1.0.18"
     },
@@ -172,7 +160,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "libc",
-      "notice": "Existing workspace dependency notices",
       "scope": "HTTP runtime closure plus existing unified workspace features; absent from minimal probe",
       "version": "0.2.191"
     },
@@ -185,7 +172,6 @@
       "license": "MIT",
       "minimal_features": [],
       "name": "mio",
-      "notice": "Existing workspace dependency notices",
       "scope": "HTTP runtime closure plus existing unified workspace features; absent from minimal probe",
       "version": "1.2.4"
     },
@@ -204,7 +190,6 @@
         "std"
       ],
       "name": "once_cell",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "1.21.4"
     },
@@ -213,7 +198,6 @@
       "license": "Apache-2.0 OR MIT",
       "minimal_features": [],
       "name": "pin-project-lite",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "0.2.17"
     },
@@ -226,7 +210,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "proc-macro2",
-      "notice": "Existing workspace dependency notices",
       "scope": "HTTP runtime closure plus existing unified workspace features; absent from minimal probe",
       "version": "1.0.107"
     },
@@ -238,7 +221,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "quote",
-      "notice": "Existing workspace dependency notices",
       "scope": "HTTP runtime closure plus existing unified workspace features; absent from minimal probe",
       "version": "1.0.47"
     },
@@ -247,7 +229,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "signal-hook-registry",
-      "notice": "docs/NODE-NOTICES",
       "scope": "HTTP runtime closure plus process adapter signal wakeup; absent from minimal probe",
       "version": "1.4.8"
     },
@@ -262,7 +243,6 @@
         "const_new"
       ],
       "name": "smallvec",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "1.16.3"
     },
@@ -273,7 +253,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "socket2",
-      "notice": "Existing workspace dependency notices",
       "scope": "HTTP runtime closure plus existing unified workspace features; absent from minimal probe",
       "version": "0.6.5"
     },
@@ -294,7 +273,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "syn",
-      "notice": "Existing workspace dependency notices",
       "scope": "HTTP runtime closure plus existing unified workspace features; absent from minimal probe",
       "version": "2.0.119"
     },
@@ -323,7 +301,6 @@
         "time"
       ],
       "name": "tokio",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "1.54.1"
     },
@@ -336,7 +313,6 @@
       "license": "MIT",
       "minimal_features": [],
       "name": "tokio-util",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "0.7.20"
     },
@@ -359,7 +335,6 @@
         "tracing"
       ],
       "name": "tower",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "0.5.3"
     },
@@ -368,7 +343,6 @@
       "license": "MIT",
       "minimal_features": [],
       "name": "tower-layer",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "0.3.3"
     },
@@ -377,7 +351,6 @@
       "license": "MIT",
       "minimal_features": [],
       "name": "tower-service",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "0.3.3"
     },
@@ -393,7 +366,6 @@
         "std"
       ],
       "name": "tracing",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "0.1.44"
     },
@@ -402,7 +374,6 @@
       "license": "MIT",
       "minimal_features": [],
       "name": "tracing-attributes",
-      "notice": "Existing workspace dependency notices",
       "scope": "HTTP runtime closure plus existing unified workspace features; absent from minimal probe",
       "version": "0.1.31"
     },
@@ -418,7 +389,6 @@
         "std"
       ],
       "name": "tracing-core",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "0.1.36"
     },
@@ -427,7 +397,6 @@
       "license": "MIT",
       "minimal_features": [],
       "name": "try-lock",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "0.2.5"
     },
@@ -436,7 +405,6 @@
       "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
       "minimal_features": [],
       "name": "unicode-ident",
-      "notice": "Existing workspace dependency notices",
       "scope": "HTTP runtime closure plus existing unified workspace features; absent from minimal probe",
       "version": "1.0.27"
     },
@@ -448,7 +416,6 @@
       "license": "MIT",
       "minimal_features": [],
       "name": "valuable",
-      "notice": "Existing workspace dependency notices",
       "scope": "HTTP runtime closure plus existing unified workspace features; absent from minimal probe",
       "version": "0.1.1"
     },
@@ -457,7 +424,6 @@
       "license": "MIT",
       "minimal_features": [],
       "name": "want",
-      "notice": "docs/HTTP-NOTICES",
       "scope": "HTTP runtime closure plus existing unified workspace features",
       "version": "0.3.2"
     },
@@ -469,7 +435,6 @@
       "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
       "minimal_features": [],
       "name": "wasi",
-      "notice": "Existing workspace dependency notices",
       "scope": "HTTP runtime closure plus existing unified workspace features; absent from minimal probe",
       "version": "0.11.1+wasi-snapshot-preview1"
     },
@@ -478,7 +443,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "windows-link",
-      "notice": "Existing workspace dependency notices",
       "scope": "HTTP runtime closure plus existing unified workspace features; absent from minimal probe",
       "version": "0.2.1"
     },
@@ -517,7 +481,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "windows-sys",
-      "notice": "Existing workspace dependency notices",
       "scope": "HTTP runtime closure plus existing unified workspace features; absent from minimal probe",
       "version": "0.61.2"
     },
@@ -532,7 +495,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "serde",
-      "notice": "Existing workspace dependency notices",
       "scope": "Existing HTTP edges with node reader workspace feature unification",
       "version": "1.0.229"
     },
@@ -545,7 +507,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "serde_core",
-      "notice": "Existing workspace dependency notices",
       "scope": "Existing HTTP edges with node reader workspace feature unification",
       "version": "1.0.229"
     },
@@ -556,7 +517,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "serde_derive",
-      "notice": "Existing workspace dependency notices",
       "scope": "Existing HTTP edges with node reader workspace feature unification",
       "version": "1.0.229"
     },
@@ -577,7 +537,6 @@
       "license": "MIT OR Apache-2.0",
       "minimal_features": [],
       "name": "syn",
-      "notice": "Existing workspace dependency notices",
       "scope": "Existing HTTP edges with node reader workspace feature unification",
       "version": "3.0.10"
     }

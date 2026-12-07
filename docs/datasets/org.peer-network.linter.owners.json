@@ -564,7 +564,7 @@
         {
           "name": "root",
           "owner": "PEERNETWORK",
-          "pattern": "( %s\".cargo/config.toml\" / %s\"clippy.toml\" / %s\".gitignore\" / %s\"Cargo.toml\" / %s\"Cargo.lock\" / %s\"rust-toolchain.toml\" / %s\"rustfmt.toml\" / %s\"LICENSE-CODE\" / %s\"LICENSE-DOCS\" / %s\"CONTRIBUTING.md\" / %s\"README.md\" )"
+          "pattern": "( %s\".cargo/config.toml\" / %s\"clippy.toml\" / %s\".gitignore\" / %s\"Cargo.toml\" / %s\"Cargo.lock\" / %s\"about.toml\" / %s\"deny.toml\" / %s\"rust-toolchain.toml\" / %s\"rustfmt.toml\" / %s\"LICENSE-CODE\" / %s\"LICENSE-DOCS\" / %s\"CONTRIBUTING.md\" / %s\"README.md\" )"
         },
         {
           "name": "interchange",

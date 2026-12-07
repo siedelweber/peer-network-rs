@@ -40,6 +40,16 @@ if [[ ! -x $LINTER_BIN ]]; then
     printf 'ENTRY-REFUSAL LINTER_BIN is not executable: %s\n' "$LINTER_BIN" >&2
     exit 2
 fi
+for tool_variable in CARGO_ABOUT_BIN CARGO_DENY_BIN; do
+    if [[ -z ${!tool_variable:-} ]]; then
+        printf 'ENTRY-REFUSAL missing %s\n' "$tool_variable" >&2
+        exit 2
+    fi
+    if [[ ! -x ${!tool_variable} ]]; then
+        printf 'ENTRY-REFUSAL %s is not executable: %s\n' "$tool_variable" "${!tool_variable}" >&2
+        exit 2
+    fi
+done
 
 export RUSTC
 RUSTC=$(command -v rustc)
@@ -222,6 +232,89 @@ check_domain_publications() {
     cargo run --offline --locked --profile gate -p pn-domain-types --example common_schema -- --check || return $?
     cargo run --offline --locked --profile gate -p pn-domain-types --example common_documents -- --check
 }
+check_dependency_notices() {
+    local manifest output tmp status
+    for scope in root wallet-fuzz interchange-fuzz; do
+        case $scope in
+            root) manifest=Cargo.toml; output=docs/DEPENDENCY-NOTICES ;;
+            wallet-fuzz) manifest=packages/wallet/fuzz/Cargo.toml; output=packages/wallet/fuzz/NOTICE-DEPENDENCIES ;;
+            interchange-fuzz) manifest=packages/interchange/fuzz/Cargo.toml; output=packages/interchange/fuzz/NOTICE-DEPENDENCIES ;;
+        esac
+        tmp=$(mktemp "${TMPDIR:-/tmp}/pn-notices.XXXXXX") || return 2
+        if [[ $scope == root ]]; then
+            "$CARGO_ABOUT_BIN" generate --frozen --all-features --workspace \
+                --manifest-path "$manifest" --config about.toml --fail \
+                --output-file "$tmp" docs/dependency-notices.hbs
+        else
+            "$CARGO_ABOUT_BIN" generate --frozen --all-features \
+                --manifest-path "$manifest" --config about.toml --fail \
+                --output-file "$tmp" docs/dependency-notices.hbs
+        fi
+        status=$?
+        if ((status == 0)) && ! cmp -s "$tmp" "$output"; then
+            printf 'NOTICE-FIXED-POINT refusal=%s\n' "$output" >&2
+            status=1
+        fi
+        rm -f "$tmp"
+        if ((status != 0)); then return "$status"; fi
+        printf 'NOTICE-FIXED-POINT scope=%s file=%s status=equal\n' "$scope" "$output"
+    done
+    PYTHONPATH=ci python3 -B - <<'PY'
+from pathlib import Path
+import re
+
+from provision_vendor import git, selected_lock_packages
+
+root = Path.cwd()
+commit = git(root, 'rev-parse', 'HEAD').decode().strip()
+selected = {(row['name'], row['version']) for row in selected_lock_packages(root, commit, offline=True)}
+credited = set()
+for path in (
+    'docs/DEPENDENCY-NOTICES',
+    'packages/wallet/fuzz/NOTICE-DEPENDENCIES',
+    'packages/interchange/fuzz/NOTICE-DEPENDENCIES',
+):
+    for line in (root / path).read_text().splitlines():
+        if line == '## Licence texts and source notices':
+            break
+        match = re.fullmatch(r'## (\S+) (\S+)', line)
+        if match:
+            credited.add(match.groups())
+missing = sorted(selected - credited)
+if missing:
+    raise SystemExit(f'NOTICE-COVERAGE refusal=uncredited-selected-sources missing={missing}')
+print(f'NOTICE-COVERAGE selected={len(selected)} credited={len(credited & selected)} status=covered')
+PY
+}
+require_dependency_license_summary() {
+    local graph=$1 output=$2
+    if ! grep -Fxq 'licenses ok, sources ok' <<< "$output"; then
+        printf 'DEPENDENCY-LICENSES refusal=missing-licenses-or-sources-ok graph=%s\n' "$graph" >&2
+        return 1
+    fi
+}
+check_dependency_licenses() {
+    local graph manifest output status
+    for graph in root wallet-fuzz interchange-fuzz; do
+        case $graph in
+            root) manifest=Cargo.toml ;;
+            wallet-fuzz) manifest=packages/wallet/fuzz/Cargo.toml ;;
+            interchange-fuzz) manifest=packages/interchange/fuzz/Cargo.toml ;;
+        esac
+        if [[ $graph == root ]]; then
+            output=$("$CARGO_DENY_BIN" --config deny.toml --manifest-path "$manifest" --workspace \
+                --all-features --frozen check licenses sources 2>&1)
+        else
+            output=$("$CARGO_DENY_BIN" --config deny.toml --manifest-path "$manifest" \
+                --all-features --frozen check licenses sources 2>&1)
+        fi
+        status=$?
+        printf '%s\n' "$output"
+        if ((status != 0)); then return "$status"; fi
+        require_dependency_license_summary "$graph" "$output" || return $?
+        printf 'DEPENDENCY-LICENSES graph=%s status=accepted\n' "$graph"
+    done
+}
 
 step compiler-identity bash ci/check.sh --identity
 tree_failed=$failed
@@ -307,6 +400,8 @@ step unsafe-sites python3 -B ci/discipline.py suppressions
 step protected-packages python3 -B ci/protected_packages.py --tests
 step cargo-config python3 -B ci/discipline.py cargo-config
 step vendor-set python3 -B ci/discipline.py vendor-set
+step dependency-notices check_dependency_notices
+step dependency-licenses check_dependency_licenses
 step feature-classification python3 -B ci/testkit_guard.py --tests
 step observation-vocabulary python3 -B ci/observe.py --check-operation-vocabulary
 step tests-no-services cargo test --workspace --exclude pn-host --exclude pn-wallet \

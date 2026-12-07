@@ -8,7 +8,6 @@ license = "Apache-2.0 OR MIT"
 features = []
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "bytes"
@@ -17,7 +16,6 @@ license = "MIT"
 features = ["default", "serde", "std"]
 minimal_features = ["default", "std"]
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "errno"
@@ -26,7 +24,6 @@ license = "MIT OR Apache-2.0"
 features = ["default", "std"]
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features; absent from minimal probe"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "futures-core"
@@ -35,7 +32,6 @@ license = "MIT OR Apache-2.0"
 features = ["alloc", "default", "std"]
 minimal_features = ["alloc", "default", "std"]
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "futures-sink"
@@ -44,7 +40,6 @@ license = "MIT OR Apache-2.0"
 features = ["alloc", "default", "std"]
 minimal_features = ["alloc", "default", "std"]
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "http"
@@ -53,7 +48,6 @@ license = "MIT OR Apache-2.0"
 features = ["default", "std"]
 minimal_features = ["default", "std"]
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "http-body"
@@ -62,7 +56,6 @@ license = "MIT"
 features = []
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "http-body-util"
@@ -71,7 +64,6 @@ license = "MIT"
 features = []
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "httparse"
@@ -80,7 +72,6 @@ license = "MIT OR Apache-2.0"
 features = ["default", "std"]
 minimal_features = ["default", "std"]
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "hyper"
@@ -89,7 +80,6 @@ license = "MIT"
 features = ["client", "default", "http1"]
 minimal_features = ["client", "default", "http1"]
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "hyper-util"
@@ -98,7 +88,6 @@ license = "MIT"
 features = ["tokio"]
 minimal_features = ["tokio"]
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "itoa"
@@ -107,7 +96,6 @@ license = "MIT OR Apache-2.0"
 features = []
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "libc"
@@ -116,7 +104,6 @@ license = "MIT OR Apache-2.0"
 features = ["default", "std"]
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features; absent from minimal probe"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "mio"
@@ -125,7 +112,6 @@ license = "MIT"
 features = ["net", "os-ext", "os-poll"]
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features; absent from minimal probe"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "once_cell"
@@ -134,7 +120,6 @@ license = "MIT OR Apache-2.0"
 features = ["alloc", "default", "race", "std"]
 minimal_features = ["alloc", "default", "race", "std"]
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "pin-project-lite"
@@ -143,7 +128,6 @@ license = "Apache-2.0 OR MIT"
 features = []
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "proc-macro2"
@@ -152,7 +136,6 @@ license = "MIT OR Apache-2.0"
 features = ["default", "proc-macro", "span-locations"]
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features; absent from minimal probe"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "quote"
@@ -161,7 +144,6 @@ license = "MIT OR Apache-2.0"
 features = ["default", "proc-macro"]
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features; absent from minimal probe"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "signal-hook-registry"
@@ -170,7 +152,6 @@ license = "MIT OR Apache-2.0"
 features = []
 minimal_features = []
 scope = "HTTP runtime closure plus process adapter signal wakeup; absent from minimal probe"
-notice = "docs/NODE-NOTICES"
 
 [[rows]]
 name = "smallvec"
@@ -179,7 +160,6 @@ license = "MIT OR Apache-2.0"
 features = ["const_generics", "const_new"]
 minimal_features = ["const_generics", "const_new"]
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "socket2"
@@ -188,7 +168,6 @@ license = "MIT OR Apache-2.0"
 features = ["all"]
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features; absent from minimal probe"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "syn"
@@ -197,7 +176,6 @@ license = "MIT OR Apache-2.0"
 features = ["clone-impls", "default", "derive", "extra-traits", "fold", "full", "parsing", "printing", "proc-macro", "visit", "visit-mut"]
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features; absent from minimal probe"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "tokio"
@@ -206,7 +184,6 @@ license = "MIT"
 features = ["bytes", "default", "io-util", "libc", "mio", "net", "rt", "rt-multi-thread", "signal", "signal-hook-registry", "socket2", "sync", "time", "windows-sys"]
 minimal_features = ["default", "rt", "sync", "time"]
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "tokio-util"
@@ -215,7 +192,6 @@ license = "MIT"
 features = ["codec", "default", "libc"]
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "tower"
@@ -224,7 +200,6 @@ license = "MIT"
 features = ["limit", "pin-project-lite", "timeout", "tokio", "tokio-util", "tracing"]
 minimal_features = ["limit", "pin-project-lite", "timeout", "tokio", "tokio-util", "tracing"]
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "tower-layer"
@@ -233,7 +208,6 @@ license = "MIT"
 features = []
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "tower-service"
@@ -242,7 +216,6 @@ license = "MIT"
 features = []
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "tracing"
@@ -251,7 +224,6 @@ license = "MIT"
 features = ["attributes", "default", "std", "tracing-attributes"]
 minimal_features = ["std"]
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "tracing-attributes"
@@ -260,7 +232,6 @@ license = "MIT"
 features = []
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features; absent from minimal probe"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "tracing-core"
@@ -269,7 +240,6 @@ license = "MIT"
 features = ["default", "once_cell", "std"]
 minimal_features = ["once_cell", "std"]
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "try-lock"
@@ -278,7 +248,6 @@ license = "MIT"
 features = []
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "unicode-ident"
@@ -287,7 +256,6 @@ license = "(MIT OR Apache-2.0) AND Unicode-3.0"
 features = []
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features; absent from minimal probe"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "valuable"
@@ -296,7 +264,6 @@ license = "MIT"
 features = ["alloc", "std"]
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features; absent from minimal probe"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "want"
@@ -305,7 +272,6 @@ license = "MIT"
 features = []
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features"
-notice = "docs/HTTP-NOTICES"
 
 [[rows]]
 name = "wasi"
@@ -314,7 +280,6 @@ license = "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
 features = ["default", "std"]
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features; absent from minimal probe"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "windows-link"
@@ -323,7 +288,6 @@ license = "MIT OR Apache-2.0"
 features = []
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features; absent from minimal probe"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "windows-sys"
@@ -332,7 +296,6 @@ license = "MIT OR Apache-2.0"
 features = ["Wdk", "Wdk_Foundation", "Wdk_Storage", "Wdk_Storage_FileSystem", "Wdk_System", "Wdk_System_IO", "Win32", "Win32_Foundation", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_Diagnostics", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI", "Win32_UI_Input", "Win32_UI_Input_KeyboardAndMouse", "default"]
 minimal_features = []
 scope = "HTTP runtime closure plus existing unified workspace features; absent from minimal probe"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "serde"
@@ -341,7 +304,6 @@ license = "MIT OR Apache-2.0"
 features = ["alloc", "default", "derive", "serde_derive", "std"]
 minimal_features = []
 scope = "Existing HTTP edges with node reader workspace feature unification"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "serde_core"
@@ -350,7 +312,6 @@ license = "MIT OR Apache-2.0"
 features = ["alloc", "result", "std"]
 minimal_features = []
 scope = "Existing HTTP edges with node reader workspace feature unification"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "serde_derive"
@@ -359,7 +320,6 @@ license = "MIT OR Apache-2.0"
 features = ["default"]
 minimal_features = []
 scope = "Existing HTTP edges with node reader workspace feature unification"
-notice = "Existing workspace dependency notices"
 
 [[rows]]
 name = "syn"
@@ -368,4 +328,3 @@ license = "MIT OR Apache-2.0"
 features = ["clone-impls", "default", "derive", "extra-traits", "fold", "full", "parsing", "printing", "proc-macro", "visit", "visit-mut"]
 minimal_features = []
 scope = "Existing HTTP edges with node reader workspace feature unification"
-notice = "Existing workspace dependency notices"
