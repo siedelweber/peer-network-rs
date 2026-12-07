@@ -700,126 +700,6 @@ def vendor_members(root):
     return sorted((row['path'], row['name']) for row in vendor_packages(root) if row['mode'] == 'member')
 
 
-def run_clippy(root, advisory=False):
-    command = ["cargo", "clippy", "--workspace"]
-    if "gate" in tomllib.loads((root / "Cargo.toml").read_text()).get("profile", {}):
-        command.extend(["--profile", "gate"])
-    # Declared vendor members keep their upstream Clippy policies.
-    for _, package in vendor_members(root):
-        command.extend(["--exclude", package])
-    command.extend(["--all-targets", "--no-deps", "--locked", "--message-format=json"])
-    # Both reporting roles consume one compiler configuration and one target.
-    target = pathlib.Path(os.environ.get('CARGO_TARGET_DIR', str(root/'target'))).resolve()
-    target = target/'lint-combined'
-    target.mkdir(parents=True, exist_ok=True)
-    command.extend(['--target-dir', str(target)])
-    command.extend(["--", "-D", "warnings", "--force-warn", "clippy::nursery"])
-    pathlib.Path(".lane").mkdir(exist_ok=True)
-    # The two gate adapters may arrive concurrently. Only this invocation's
-    # nonce permits reuse; standalone and mutable compiler fixtures never reuse.
-    nonce = os.environ.get('PN_BUILDGRAPH_RUN') if root.resolve() == pathlib.Path.cwd().resolve() else None
-    import fcntl
-    import resource
-    from isolation import allocated
-    (root/'.lane').mkdir(exist_ok=True)
-    with (root/'.lane/lint-pass.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        receipt = root/'.lane/lint-pass.json'
-        retained = json.loads(receipt.read_text()) if nonce and receipt.exists() else {}
-        identity = [nonce, os.environ.get('PN_GATE_SOURCE'), str(root.resolve()), command]
-        if nonce and retained.get('identity') == identity:
-            result = subprocess.CompletedProcess(command, retained['status'], retained['stdout'], '')
-            print('LINT-PASS reused=true compiled_cpu_s=0')
-            print('LINT-CACHE invocation_hit=true artifact_hits=0 artifact_misses=0 scope=no-replayed-compilation')
-        else:
-            start = time.monotonic()
-            before = resource.getrusage(resource.RUSAGE_CHILDREN)
-            result = subprocess.run(command, cwd=root, capture_output=True, text=True)
-            after = resource.getrusage(resource.RUSAGE_CHILDREN)
-            print(f'LINT-PASS reused=false wall_s={time.monotonic()-start:.6f} own_cpu_s={after.ru_utime+after.ru_stime-before.ru_utime-before.ru_stime:.6f}')
-            counted = [json.loads(line) for line in result.stdout.splitlines() if json.loads(line).get('reason') == 'compiler-artifact']
-            print(f'LINT-CACHE invocation_hit=false artifact_hits={sum(row.get("fresh") is True for row in counted)} artifact_misses={sum(row.get("fresh") is False for row in counted)}')
-            if nonce:
-                # Replayed diagnostics must not replay compilation receipts.
-                diagnostics = ''.join(line+'\n' for line in result.stdout.splitlines()
-                                      if json.loads(line).get('reason') == 'compiler-message')
-                artifacts = [json.loads(line) for line in result.stdout.splitlines()
-                             if json.loads(line).get('reason') == 'compiler-artifact']
-                receipt.write_text(json.dumps(dict(identity=identity, status=result.returncode, stdout=diagnostics,
-                                                   artifacts=artifacts, step=os.environ.get('PN_GATE_STEP'))))
-        print(f'LINT-TARGET bytes={allocated([target])} scope=shared-profile-ceiling path={target}')
-    pathlib.Path(".lane/" + ("nursery" if advisory else "clippy") + "-diagnostics.jsonl").write_text(result.stdout)
-    count = 0
-    for line in result.stdout.splitlines():
-        record = json.loads(line)
-        if record.get("reason") == "compiler-message":
-            message = record["message"]
-            if message.get("level") == "warning" and (message.get("code") or {}).get("code", "").startswith("clippy::"):
-                count += 1
-            print(message.get("rendered", ""), end="")
-    print(result.stderr, end="")
-    return result, count
-
-
-def lint_selection_command(selection, target):
-    """Give one declared package selection its own test-target lint invocation."""
-    if selection['target'] != 'package-tests' or selection['profile'] != 'gate':
-        raise ValueError('unsupported conditional lint target or profile')
-    command = ['cargo', 'clippy', '--offline', '--locked', '--profile', selection['profile'],
-               '-p', selection['package'], '--all-targets']
-    if not selection['default_features']:
-        command.append('--no-default-features')
-    if selection['features']:
-        command.extend(['--features', ','.join(selection['features'])])
-    command.extend(['--no-deps', '--message-format=json', '--target-dir', str(target), '--', '-D', 'warnings'])
-    return command
-
-
-def validate_lint_receipts(selections, receipts, source, invocation):
-    """A missing or denied conditional compiler selection cannot be a lint pass."""
-    if len(receipts) != len(selections) or {row.get('configuration') for row in receipts} != set(selections):
-        raise ValueError('conditional lint selection missing or duplicated')
-    for row in receipts:
-        selection = selections[row['configuration']]
-        if (row.get('source') != source or row.get('invocation') != invocation
-                or any(row.get(key) != selection[key] for key in
-                       ('package', 'target', 'default_features', 'features', 'profile'))
-                or row.get('status') != 0):
-            raise ValueError('conditional lint selection stale, foreign or denied')
-
-
-def run_conditional_clippy(root):
-    import re
-    from harness import load as load_registry
-    selections = load_registry().configurations
-    source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-    invocation = os.environ.get('PN_BUILDGRAPH_RUN')
-    directory = root/'.lane/lint-configurations'
-    directory.mkdir(parents=True, exist_ok=True)
-    target = pathlib.Path(os.environ.get('CARGO_TARGET_DIR', str(root/'target'))).resolve()/'lint-conditional'
-    receipts = []
-    for name, selection in sorted(selections.items()):
-        command = lint_selection_command(selection, target)
-        started = time.monotonic()
-        result = subprocess.run(command, cwd=root, capture_output=True, text=True)
-        slug = re.sub(r'[^a-zA-Z0-9-]', '-', name)
-        (directory/(slug+'.stdout')).write_text(result.stdout)
-        (directory/(slug+'.stderr')).write_text(result.stderr)
-        receipt = dict(source=source, invocation=invocation, configuration=name,
-                       **{key: selection[key] for key in ('package', 'target', 'default_features', 'features', 'profile')},
-                       status=result.returncode, command=command)
-        (directory/(slug+'.json')).write_text(json.dumps(receipt, indent=2)+'\n')
-        receipts.append(receipt)
-        print(f'FEATURE-CLIPPY configuration={name} status={result.returncode} wall={time.monotonic()-started:.6f}s artifact={directory/(slug+".json")}', flush=True)
-        if result.returncode:
-            for line in result.stdout.splitlines():
-                message = json.loads(line)
-                if message.get('reason') == 'compiler-message':
-                    print(message['message'].get('rendered', ''), end='')
-            print(result.stderr, end='')
-    validate_lint_receipts(selections, receipts, source, invocation)
-
-
 def cargo_config_findings(value):
     if isinstance(value, dict):
         if any(key in value for key in ('source', 'patch', 'paths')):
@@ -917,9 +797,6 @@ def main():
     mode = sys.argv[1]
     if mode == "observation-recipe":
         return build_observation_recipe(sys.argv[2], sys.argv[3])
-    if mode == "tests":
-        from run_tests import main as run_tests
-        return run_tests("fast") if os.environ.get("PN_GATE_PARALLEL") == "1" else run_tests()
     if mode == "fmt":
         command = ["cargo", "fmt"]
         vendors = {name for _, name in vendor_members(pathlib.Path.cwd())}
@@ -972,22 +849,6 @@ def main():
         print(f"MEMBER-LINTS={len(manifests)}")
         check_http_admission(pathlib.Path.cwd())
         return 0
-    if mode in {"clippy", "nursery"}:
-        result, count = run_clippy(pathlib.Path.cwd(), advisory=mode == "nursery")
-        if mode == "nursery":
-            print(f"NURSERY-FINDINGS={count} COMMAND-STATUS={result.returncode} ADVISORY=true")
-            return 0
-        if result.returncode:
-            return result.returncode
-        for package in ('pn-credential-generator', 'documents'):
-            command = ['cargo', 'clippy', '--offline', '--locked', '--profile', 'gate', '-p', package,
-                       '--all-targets', '--features', 'debug-observation', '--no-deps', '--', '-D', 'warnings']
-            checked = subprocess.run(command, cwd=pathlib.Path.cwd())
-            print(f'FEATURE-CLIPPY package={package} status={checked.returncode}', flush=True)
-            if checked.returncode:
-                return checked.returncode
-        run_conditional_clippy(pathlib.Path.cwd())
-        return 0
     if mode == "toolchain":
         revision = git("rev-parse", "HEAD")
         revision.check_returncode()
@@ -1015,9 +876,15 @@ def main():
                     raise ValueError(f"{path}: tracked Cargo configuration may not carry rustflags, lint flags, source replacement, patch tables or paths overrides")
         return 0
     if mode == "vendor-set":
-        from provision_vendor import check_installation_notices
-        check_installation_notices(pathlib.Path.cwd())
-        vendors = sorted((row['path'], row['name']) for row in vendor_packages(pathlib.Path.cwd()))
+        from wallet_crypto import check_vendor_contents
+        root = pathlib.Path.cwd()
+        reviewed = {(row['name'], row['version']): row['checksum']
+                    for row in tomllib.loads((root / 'docs/inputs/wallet-dependencies.toml').read_text())['rows']
+                    if row.get('checksum')}
+        for declaration in vendor_packages(root):
+            if declaration['mode'] == 'patch':
+                check_vendor_contents(root, declaration, reviewed)
+        vendors = sorted((row['path'], row['name']) for row in vendor_packages(root))
         terms = [f'%s"{path}/" *VCHAR' for path, _ in vendors]
         terms += [f'%s"{row["patch_file"]}"' for row in vendor_packages(pathlib.Path.cwd()) if row.get('patch_file')]
         expected = "( " + " / ".join(terms) + " )"
@@ -1026,21 +893,6 @@ def main():
         if declared != [expected]:
             raise ValueError(f".linter/owners.toml: VENDOR partition differs from workspace members: expected {expected}")
         print("VENDOR-MEMBERS=" + json.dumps(vendors))
-        return 0
-    if mode == "diagnostics":
-        for name in ["clippy", "tests", "minimal", "datasets", "documents", "linter", "design-tests", "discipline-tests"]:
-            lines = pathlib.Path(f".lane/gate-{name}.log").read_text().splitlines()
-            if name in {"design-tests", "discipline-tests"}:
-                print(name + ":\n" + "\n".join(lines)[-3000:])
-                continue
-            selected = []
-            for index, line in enumerate(lines):
-                if line.startswith("error") or '"level":"ERROR"' in line or line == "failures:" or "Blocking waiting" in line:
-                    selected.extend(lines[index:index + 9])
-                elif line.startswith("test result:"):
-                    selected.append(line)
-            if selected:
-                print(name + ":\n" + "\n".join(selected)[:2600])
         return 0
     if mode == "token":
         status = absent(["<" + "char" + ">"], [])

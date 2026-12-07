@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tomllib
 
-from devperf import StructuralError
+from source_sites import StructuralError
 
 
 # Complete first-party feature classification; spelling is not a policy rule.

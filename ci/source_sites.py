@@ -11,7 +11,9 @@ from pathlib import Path
 import re
 import tomllib
 
-from devperf import StructuralError
+
+class StructuralError(ValueError):
+    """Invalid checked source or dependency structure."""
 
 OWNERS = {'node':'NODE','credential-generator':'GENERATOR','credential-derivation':'DERIVATION','act-authentication':'ACTAUTH','secret-home': 'SECRETHOME', 'interchange': 'INTERCHANGE', 'envelope': 'ENVELOPE',
           'execwrap': 'EXECWRAP', 'documents': 'DOCUMENTS', 'act-profile': 'ACTPROFILE', 'epoch': 'EPOCH', 'graph': 'GRAPH', 'wallet': 'WALLET', 'host': 'HOST', 'records': 'RECORDS', 'fixtures': 'FIXTURES', 'verification': 'VERIFICATION', 'oracle-consumer': 'ORACLEPORT', 'oracle-mock': 'ORACLEMOCK'}

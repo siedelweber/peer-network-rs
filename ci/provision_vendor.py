@@ -6,19 +6,40 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import tomllib
 import urllib.request
 from discipline import vendor_packages
-from installation_inventory import catalogue, committed_lock, git, lock_packages, locked_git_directory, require_coverage
 
 COMMAND = 'python3 -B ci/provision_vendor.py'
 
 
-def check_installation_notices(root):
-    """Keep the locked fetch and tracked path closure covered before any import pays."""
-    commit = git(root, 'rev-parse', 'HEAD').decode().strip()
-    reviewed = require_coverage(root, catalogue(root, commit=commit), commit)
-    print(f'INSTALLATION-NOTICES reviewed={len(reviewed)} status=covered', flush=True)
-    return reviewed
+def git(repo, *args):
+    environment = dict(os.environ, GIT_NO_REPLACE_OBJECTS='1', GIT_NO_LAZY_FETCH='1')
+    completed = subprocess.run(['git', '-C', str(repo), *args], check=True, stdout=subprocess.PIPE, env=environment)
+    return completed.stdout
+
+
+def committed_lock(root, commit, path='Cargo.lock'):
+    return git(root, 'show', f'{commit}:{path}')
+
+
+def lock_packages(data):
+    packages = tomllib.loads(data.decode())['package']
+    identities = set()
+    for package in packages:
+        key = (package['name'], package['version'], package.get('source', 'path'))
+        if key in identities:
+            raise ValueError('duplicate locked package identity')
+        identities.add(key)
+    return packages
+
+
+def locked_git_directory(base, location, revision):
+    """Select one offline object store by the lock's full locator and revision."""
+    if not location.startswith('https://') or not re.fullmatch(r'[0-9a-f]{40}', revision):
+        raise ValueError('locked Git source has an unsupported locator')
+    key = hashlib.sha256((location + '\n' + revision).encode()).hexdigest()[:24]
+    return Path(base) / f'{key}.git'
 
 
 def archive_directory(root):
@@ -100,19 +121,52 @@ def provision_git_objects(root, packages):
         except (OSError, subprocess.CalledProcessError) as error:
             raise ValueError(f'locked Git object missing: {revision}; reprovision PN_INSTALLATION_GIT_OBJECTS') from error
         print(f'GIT-PROVISION revision={revision} directory={destination} status=verified', flush=True)
-    fetched = subprocess.run(['cargo', 'fetch', '--locked'], cwd=root, capture_output=True, text=True, check=False)
-    if fetched.returncode != 0:
-        raise ValueError(f'Cargo-ready locked source fetch failed: status={fetched.returncode}: {fetched.stderr.strip()}')
-    checked = subprocess.run(['cargo', 'metadata', '--offline', '--locked', '--format-version', '1'],
-                             cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, check=False)
-    if checked.returncode != 0:
-        raise ValueError(f'offline locked metadata failed after provisioning: status={checked.returncode}: {checked.stderr.strip()}')
-    print(f'GIT-PROVISION sources={len(sources)} cargo-offline=ready', flush=True)
+    print(f'GIT-PROVISION sources={len(sources)} status=verified', flush=True)
+
+
+GRAPHS = (
+    ('Cargo.toml', 'Cargo.lock', True),
+    ('packages/wallet/fuzz/Cargo.toml', 'packages/wallet/fuzz/Cargo.lock', False),
+    ('packages/interchange/fuzz/Cargo.toml', 'packages/interchange/fuzz/Cargo.lock', False),
+)
+
+
+def selected_lock_packages(root, commit, *, offline=False):
+    """Use Cargo's all-feature, all-target graph to select provisioned identities."""
+    locked = {}
+    selected = set()
+    for manifest, lock_path, workspace in GRAPHS:
+        for package in lock_packages(committed_lock(root, commit, lock_path)):
+            key = package['name'], package['version']
+            old = locked.setdefault(key, package)
+            if (old.get('source'), old.get('checksum')) != (package.get('source'), package.get('checksum')):
+                raise ValueError(f'locked identity differs across graphs: {key}')
+        command = ['cargo', 'tree', '--manifest-path', manifest, '--all-features',
+                   '--target', 'all', '--prefix', 'none', '--locked']
+        if offline:
+            command.append('--offline')
+        if workspace:
+            command.append('--workspace')
+        result = subprocess.run(command, cwd=root, capture_output=True, text=True, check=False)
+        if result.returncode:
+            raise ValueError(f'Cargo graph selection failed for {manifest}: {result.stderr.strip()}')
+        graph = set()
+        for line in result.stdout.splitlines():
+            match = re.match(r'^([^ ]+) v([^ ]+)(?: |$)', line)
+            if match:
+                graph.add(match.groups())
+        if not graph or graph - locked.keys():
+            raise ValueError(f'Cargo graph selection has unknown or empty identity: {manifest}')
+        selected.update(graph)
+        print(f'VENDOR-GRAPH manifest={manifest} selected={len(graph)} status=resolved', flush=True)
+    omitted = sorted(locked.keys() - selected)
+    print(f'VENDOR-SELECTION locked={len(locked)} selected={len(selected)} omitted={omitted}', flush=True)
+    return [locked[key] for key in sorted(selected)]
 
 
 def provision(root):
-    """Provision the complete locked registry closure outside an offline gate."""
-    packages = lock_packages(committed_lock(root, git(root, 'rev-parse', 'HEAD').decode().strip()))
+    """Provision the three selected graphs outside the offline entry."""
+    packages = selected_lock_packages(root, git(root, 'rev-parse', 'HEAD').decode().strip())
     rows = {(item['name'], item['version'], item['checksum']) for item in packages
             if item.get('source', '').startswith('registry+')}
     for row in vendor_packages(root):
@@ -133,6 +187,16 @@ def provision(root):
         print(f'VENDOR-ARCHIVE name={name} version={version} checksum={checksum} path={path} status=verified', flush=True)
     print(f'VENDOR-PROVISION archives={len(rows)} directory={archive_directory(root)} status=verified', flush=True)
     provision_git_objects(root, packages)
+    for manifest, _lock, workspace in GRAPHS:
+        command = ['cargo', 'tree', '--manifest-path', manifest, '--all-features',
+                   '--target', 'all', '--prefix', 'none', '--offline', '--locked']
+        if workspace:
+            command.append('--workspace')
+        checked = subprocess.run(command, cwd=root, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.PIPE, text=True, check=False)
+        if checked.returncode:
+            raise ValueError(f'offline graph unavailable after provisioning: {manifest}: {checked.stderr.strip()}')
+    print('VENDOR-PROVISION offline-graphs=ready', flush=True)
 
 
 if __name__ == '__main__':

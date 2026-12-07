@@ -7,7 +7,7 @@ import tomllib
 import unittest
 import re
 
-from devperf import StructuralError
+from source_sites import StructuralError
 from testkit_guard import (EXTERNAL_SUPPORT_FEATURES, PN_COMMON_SOURCE,
                            REGISTRY_DEVELOPMENT,
                            check_resolved_selections, check_selection,

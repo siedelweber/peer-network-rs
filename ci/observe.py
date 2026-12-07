@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-from devperf import StructuralError
+from source_sites import StructuralError
 from registry_fragments import read as read_fragments
 
 def operation_vocabulary(registry):

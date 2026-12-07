@@ -301,12 +301,12 @@ step build-node-fixture-debug cargo build -p pn --no-default-features \
 step check-no-default cargo check "${package_args[@]}" --no-default-features --offline --locked --profile gate
 step check-epoch-test-support cargo check -p pn-epoch --lib --no-default-features \
     --features test-support --offline --locked --profile gate
-# These retained checks import ci/devperf.py, ci/harness.py and ci/registry_fragments.py
-# and read docs/inputs/harness-dependencies.toml; keep or move those helpers before removal.
+# The feature guard reads the reviewed dependency rows, and the operation
+# vocabulary reads the indexed observation declarations.
 step unsafe-sites python3 -B ci/discipline.py suppressions
 step protected-packages python3 -B ci/protected_packages.py --tests
 step cargo-config python3 -B ci/discipline.py cargo-config
-step notice-coverage python3 -B ci/discipline.py vendor-set
+step vendor-set python3 -B ci/discipline.py vendor-set
 step feature-classification python3 -B ci/testkit_guard.py --tests
 step observation-vocabulary python3 -B ci/observe.py --check-operation-vocabulary
 step tests-no-services cargo test --workspace --exclude pn-host --exclude pn-wallet \
