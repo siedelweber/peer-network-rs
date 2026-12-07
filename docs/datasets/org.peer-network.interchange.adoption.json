@@ -10,7 +10,7 @@
       "decode_fuzz_millions": 6,
       "name": "implementation",
       "package": "pn-interchange",
-      "path": "https://github.com/siedelweber/pn-transport/tree/5a063b7c1c248af6df0b4e36de07034f5cc05dec/packages/interchange"
+      "path": "https://github.com/siedelweber/pn-transport/tree/9a38f4143c5d9624a0a874ab1ebe54e224c15ed2/packages/interchange"
     }
   ]
 }
