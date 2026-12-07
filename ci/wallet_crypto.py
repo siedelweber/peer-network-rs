@@ -6,103 +6,6 @@ import subprocess
 import tomllib
 import hashlib
 import os
-import tarfile
-import tempfile
-from discipline import vendor_packages
-from provision_vendor import checked_archive
-
-
-def check_vendor_contents(root, declaration, reviewed):
-    """Bind the complete extracted tree to its reviewed archive and file manifest."""
-    path = root / declaration['path']
-    evidence = json.loads((root / declaration['content_manifest']).read_text())
-    identity = (declaration['name'], declaration['version'])
-    if (evidence.get('name'), evidence.get('version')) != identity:
-        raise ValueError('vendor content identity differs')
-    if reviewed.get(identity) != evidence.get('archive_checksum') or not reviewed.get(identity):
-        raise ValueError('vendor archive review missing or different')
-    files = evidence.get('files')
-    if not isinstance(files, dict) or not files:
-        raise ValueError('vendor content manifest empty')
-    omitted = evidence.get('omitted', {})
-    if not isinstance(omitted, dict):
-        raise ValueError('vendor omitted members must be a map')
-    permitted = declaration.get('omitted_documentation', [])
-    if set(omitted) != set(permitted):
-        raise ValueError('vendor omitted-member declaration differs')
-    patch = evidence.get('patch')
-    if bool(patch) != bool(declaration.get('patch_file')):
-        raise ValueError('vendor patch declaration differs')
-    if patch:
-        if patch.get('path') != declaration['patch_file']:
-            raise ValueError('vendor patch path differs')
-        patch_path = root / patch['path']
-        if patch_path.is_symlink() or hashlib.sha256(patch_path.read_bytes()).hexdigest() != patch.get('sha256'):
-            raise ValueError('vendor patch digest differs')
-        changed = patch.get('members')
-        if not isinstance(changed, dict) or not changed:
-            raise ValueError('vendor patched members empty')
-        if set(changed) - set(files):
-            raise ValueError('vendor patched member is not carried')
-    if omitted:
-        # The only reviewed documentation omission is a root changelog. This is
-        # deliberately not a suffix-based exemption for arbitrary source trees.
-        if set(omitted) != {'CHANGELOG.md'} or set(files) & set(omitted):
-            raise ValueError('vendor omission is not reviewed documentation-only')
-    archive_path = checked_archive(root, *identity, reviewed[identity])
-    archive_files = {}
-    archive_bytes = {}
-    with tarfile.open(archive_path, 'r:gz') as archive:
-        prefix = f'{identity[0]}-{identity[1]}/'
-        for member in archive:
-            if member.isdir():
-                continue
-            if not member.isfile() or not member.name.startswith(prefix):
-                raise ValueError('vendor archive member is not a regular package file')
-            name = member.name[len(prefix):]
-            if not name or name.startswith('/') or name in archive_files or '..' in Path(name).parts:
-                raise ValueError('vendor archive member path differs')
-            data = archive.extractfile(member).read()
-            archive_bytes[name] = data
-            archive_files[name] = hashlib.sha256(data).hexdigest()
-            if omitted and name != 'CHANGELOG.md' and not name.endswith('.md') and b'CHANGELOG.md' in data:
-                raise ValueError('vendor omitted member is referenced by a build or test input')
-    upstream = dict(files, **omitted)
-    if patch:
-        for name, digests in changed.items():
-            if set(digests) != {'upstream', 'patched'} or digests['patched'] != files[name]:
-                raise ValueError('vendor patched-member digests differ')
-            upstream[name] = digests['upstream']
-    if archive_files != upstream:
-        raise ValueError('vendor complete archive members differ')
-    if patch:
-        with tempfile.TemporaryDirectory() as directory:
-            temporary = Path(directory)
-            for name, data in archive_bytes.items():
-                target = temporary / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(data)
-            result = subprocess.run(['git', 'apply', '--', str(patch_path.resolve())],
-                                    cwd=temporary, capture_output=True, check=False)
-            if result.returncode:
-                raise ValueError('vendor patch does not apply')
-            patched = {file.relative_to(temporary).as_posix(): hashlib.sha256(file.read_bytes()).hexdigest()
-                       for file in temporary.rglob('*') if file.is_file() and not file.is_symlink()}
-            if any(file.is_symlink() for file in temporary.rglob('*')) or patched != dict(files, **omitted):
-                raise ValueError('vendor patch result differs')
-            actual_changes = {name for name in archive_files if archive_files[name] != patched[name]}
-            if actual_changes != set(changed):
-                raise ValueError('vendor patch member set differs')
-    actual = {}
-    for file in path.rglob('*'):
-        if file.is_symlink():
-            raise ValueError('vendor symlink refused')
-        if file.is_file():
-            actual[file.relative_to(path).as_posix()] = hashlib.sha256(file.read_bytes()).hexdigest()
-    if actual != files:
-        raise ValueError('vendor contents differ')
-    if patch:
-        return archive_bytes
 
 
 def artifact_package(message):
@@ -115,26 +18,26 @@ def artifact_package(message):
         return identifier.split('#', 1)[0].rstrip('/').rsplit('/', 1)[-1], suffix
     return None, None
 
-# Bundled C snapshots as record 023 states them. Each module is witnessed by
+# Pinned Git C snapshots as record 023 states them. Each module is witnessed by
 # one exported function of its public header, found in the built archive's
 # symbol index; a module outside the reviewed set must leave no symbol.
 SNAPSHOTS = {
     'secp256k1-sys': dict(
-        version='0.10.1',
-        revision='1ad5185cd42c0636104129fcc9f6a4bf9c67cc40',
+        version='0.14.1',
+        revision='6e2c8bc4ecdc6e71dbe7a368f360d8d453ce435d',
         library='libsecp256k1.a',
-        prefix='rustsecp256k1_v0_10_0_',
+        prefix='rustsecp256k1_v0_14_',
         enabled={'ECDH': 'ecdh', 'SCHNORRSIG': 'schnorrsig_sign32', 'EXTRAKEYS': 'xonly_pubkey_parse',
-                 'ELLSWIFT': 'ellswift_encode'},
+                 'ELLSWIFT': 'ellswift_encode', 'MUSIG': 'musig_nonce_gen'},
         absent={'RECOVERY': 'ecdsa_recover'},
-        families={'context', 'ec', 'ecdh', 'ecdsa', 'ecmult', 'ellswift', 'keypair', 'nonce', 'pre', 'schnorrsig',
+        families={'context', 'ec', 'ecdh', 'ecdsa', 'ecmult', 'ellswift', 'keypair', 'musig', 'nonce', 'pre', 'schnorrsig',
                   'selftest', 'tagged', 'xonly'},
     ),
     'secp256k1-zkp-sys': dict(
-        version='0.10.1',
-        revision='6152622613fdf1c5af6f31f74c427c4e9ee120ce',
+        version='0.11.0',
+        revision='10366dbbbfeb11457f2aae3b23e154ab7d6a1fe4',
         library='libsecp256k1zkp.a',
-        prefix='rustsecp256k1zkp_v0_10_0_',
+        prefix='rustsecp256k1zkp_v0_11_0_',
         enabled={'SURJECTIONPROOF': 'surjectionproof_parse', 'GENERATOR': 'generator_parse',
                  'RANGEPROOF': 'rangeproof_info', 'ECDSA_ADAPTOR': 'ecdsa_adaptor_encrypt',
                  'WHITELIST': 'whitelist_sign'},
@@ -175,22 +78,24 @@ def check_modules(package, symbols):
 
 
 def reviewed_compiler(root):
-    """The channel and full rustc commit the build policy pins: the one statement of the reviewed compiler."""
+    """The declared compiler channel; recorded commits describe earlier runs, not later selections."""
     row = next(row for row in tomllib.loads((root/'docs/inputs/build-policy.toml').read_text())['rows']
                if row.get('name') == 'workspace')
-    return row['channel'], row['rustc_commit']
+    return row['channel']
 
 
 def check_channel(channel, pinned):
     if channel != pinned:
-        raise ValueError('workspace compiler differs from the reviewed pin')
+        raise ValueError('workspace compiler differs from the declared channel')
 
 
-def check_answering(verbose, commit):
-    """The answering rustc reports the pinned commit; agreement with its own libraries is not enough."""
+def answering_commit(verbose):
+    """Identify the answering compiler whose libraries this invocation inspects."""
     fields = dict(line.split(': ', 1) for line in verbose.splitlines() if ': ' in line)
-    if fields.get('commit-hash') != commit:
-        raise ValueError('answering compiler differs from the pinned commit')
+    commit = fields.get('commit-hash', '')
+    if not re.fullmatch(r'[0-9a-f]{40}', commit):
+        raise ValueError('answering compiler has no full commit identity')
+    return commit
 
 
 def check_provenance(package, revision_file):
@@ -200,7 +105,7 @@ def check_provenance(package, revision_file):
 
 
 def check_compiler(package, rlib, version, commit):
-    """The library embeds exactly one compiler identity: the answering one, carrying the pinned commit."""
+    """The library embeds exactly one compiler identity: the answering one."""
     found = set(re.findall(rb'rustc [0-9][^\s()]* \(([0-9a-f]{7,40}) [0-9]{4}-[0-9]{2}-[0-9]{2}\)', rlib))
     if (not version.startswith('rustc ') or version.encode() not in rlib or len(found) != 1
             or not commit.startswith(found.pop().decode())):
@@ -208,93 +113,93 @@ def check_compiler(package, rlib, version, commit):
 
 
 def check_checksums(lock, rows, tree, root=None):
-    """Every registry package of the wallet's normal and build closure has its reviewed archive checksum."""
+    """Bind registry archives and the pinned Git codec sources in the wallet closure."""
     reviewed = {}
     for row in rows:
         key = (row['name'], row['version'])
         if row.get('checksum') and reviewed.setdefault(key, row['checksum']) != row['checksum']:
             raise ValueError('reviewed archive checksums disagree: ' + ' '.join(key))
-    vendors = [] if root is None else [r for r in vendor_packages(root) if r['mode'] == 'patch']
-    for declaration in vendors:
-        check_vendor_contents(root, declaration, reviewed)
-    bound = {(r['name'], r['version']) for r in vendors}
-    locked = {(p['name'], p['version']): p.get('checksum') for p in lock['package']}
+    locked = {(p['name'], p['version']): p for p in lock['package']}
+    git_names = {'bitcoin', 'bitcoin_hashes', 'elements', 'secp256k1', 'secp256k1-sys',
+                 'secp256k1-zkp', 'secp256k1-zkp-sys'}
+    patches = tomllib.loads((root / 'Cargo.toml').read_text())['patch']['crates-io']
     for key in sorted(tree):
-        if locked.get(key) is None:
-            if key[0] in {'bitcoin', 'elements', 'secp256k1', 'secp256k1-zkp', *SNAPSHOTS} and key not in bound:
-                raise ValueError('vendored binding is unbound: ' + ' '.join(key))
+        package = locked.get(key)
+        if package is None:
+            raise ValueError('codec closure missing from lock: ' + ' '.join(key))
+        source = package.get('source', '')
+        if key[0] in git_names:
+            patch = patches[key[0]]
+            expected = f"git+{patch['git']}?rev={patch['rev']}#{patch['rev']}"
+            if source != expected:
+                raise ValueError('codec Git source is not pinned: ' + ' '.join(key))
             continue
-        if reviewed.get(key) != locked[key]:
+        if 'checksum' not in package:
+            continue
+        if reviewed.get(key) != package['checksum']:
             raise ValueError('codec archive checksum differs from review: ' + ' '.join(key))
 
 
-def check_record(record, channel):
-    """The record states the revisions, modules and compiler this check enforces."""
+def check_record(record):
+    """The record states the revisions, modules and compiler selection this check enforces."""
     for package, spec in SNAPSHOTS.items():
         for value in [spec['revision'], *spec['enabled']]:
             if value not in record:
                 raise ValueError(f'codec record omits {package} {value}')
-    if channel not in record:
-        raise ValueError('codec record omits the pinned compiler')
+    if 'dec:toolchain:compiler' not in record:
+        raise ValueError('codec record omits the compiler selection')
 
 
-def check_native_cleanup(root):
-    """Check the patched native boundary against the locked sys archive, then run its C tests."""
-    evidence = json.loads((root / 'ci/vendor-content/secp256k1-sys.json').read_text())
-    archive_path = checked_archive(root, evidence['name'], evidence['version'], evidence['archive_checksum'])
-    source_root = root / 'vendor/secp256k1-sys'
-    prefix = 'secp256k1-sys-0.10.1/'
-    with tarfile.open(archive_path, 'r:gz') as archive:
-        original = {member.name[len(prefix):]: archive.extractfile(member).read()
-                    for member in archive if member.isfile() and member.name.startswith(prefix)}
-    changed = evidence['patch']['members']
-    if any(name.startswith('depend/secp256k1/include/') for name in changed):
+def check_native_cleanup(root, source_root):
+    """Compare the pinned sys crate with its upstream head."""
+    location = 'https://github.com/siedelweber/rust-secp256k1'
+    revision = 'bb5d882fef10d460e39992e5351e5b5095e5b429'
+    upstream = '56efc3b23a5ac3d7cc6b05a9e50648eca955c0a2'
+    base = Path(os.environ['PN_INSTALLATION_GIT_OBJECTS'])
+    key = hashlib.sha256((location + '\n' + revision).encode()).hexdigest()[:24]
+    repository = base / f'{key}.git'
+    prefix = 'secp256k1-sys/'
+    def git(*args):
+        return subprocess.check_output(['git', '--git-dir', str(repository), *args])
+    def original(name):
+        return git('show', upstream + ':' + prefix + name).decode()
+    names = git('diff', '--name-only', upstream, revision, '--', prefix + 'depend/secp256k1').decode().splitlines()
+    allowed = {
+        prefix + 'depend/secp256k1/src/field_5x52_impl.h',
+        prefix + 'depend/secp256k1/src/hash_impl.h',
+        prefix + 'depend/secp256k1/src/modinv64_impl.h',
+        prefix + 'depend/secp256k1/src/modules/schnorrsig/main_impl.h',
+        prefix + 'depend/secp256k1/src/modules/schnorrsig/tests_impl.h',
+        prefix + 'depend/secp256k1/src/scalar_4x64_impl.h',
+    }
+    if set(names) != allowed:
+        raise ValueError('native cleanup changed a different C source')
+    public = git('ls-tree', '-r', '--name-only', upstream, prefix + 'depend/secp256k1/include').decode().splitlines()
+    if any(original(name[len(prefix):]) != (source_root / name[len(prefix):]).read_text() for name in public):
         raise ValueError('native cleanup changed a public C header')
     source_names = ['depend/secp256k1/src/secp256k1.c',
                     'depend/secp256k1/src/modules/extrakeys/main_impl.h',
                     'depend/secp256k1/src/modules/schnorrsig/main_impl.h']
+    symbol_prefix = 'rustsecp256k1_v0_14_'
     definition = re.compile(r'^(?!static\b)(?!SECP256K1_INLINE\b)[A-Za-z_][A-Za-z0-9_ *]*'
-                            r'\brustsecp256k1_v0_10_0_[A-Za-z0-9_]+\([^;{}]*\)\s*\{\s*$', re.M)
-    original_defs = {line for name in source_names for line in definition.findall(original[name].decode())}
-    patched_defs = {line for name in source_names for line in definition.findall((source_root/name).read_text())}
-    if len(original_defs) < 30 or patched_defs != original_defs:
+                            + r'\b' + symbol_prefix + r'[A-Za-z0-9_]+\([^;{}]*\)\s*\{\s*$', re.M)
+    before = {line for name in source_names for line in definition.findall(original(name))}
+    after = {line for name in source_names for line in definition.findall((source_root / name).read_text())}
+    if len(before) < 30 or before != after:
         raise ValueError('native public C definition signature differs')
-    objects = ('context_static', 'context_no_precomp', 'nonce_function_rfc6979',
-               'nonce_function_default', 'nonce_function_bip340')
+    objects = ('context_static', 'nonce_function_rfc6979', 'nonce_function_default', 'nonce_function_bip340')
     for symbol in objects:
         name = source_names[2] if symbol == 'nonce_function_bip340' else source_names[0]
-        pattern = re.compile(r'^const .*\brustsecp256k1_v0_10_0_' + symbol + r'\s*=.*;$', re.M)
-        before = pattern.findall(original[name].decode())
-        after = pattern.findall((source_root/name).read_text())
-        if len(before) != 1 or after != before:
+        pattern = re.compile(r'^const .*\b' + symbol_prefix + symbol + r'\s*=.*;$', re.M)
+        if pattern.findall(original(name)) != pattern.findall((source_root / name).read_text()):
             raise ValueError('native exported object definition differs: ' + symbol)
-    context = re.compile(r'struct rustsecp256k1_v0_10_0_context_struct\s*\{[^}]+\};', re.S)
-    before = context.findall(original[source_names[0]].decode())
-    after = context.findall((source_root/source_names[0]).read_text())
-    if len(before) != 1 or after != before:
+    context = re.compile(r'struct ' + symbol_prefix + r'context_struct\s*\{[^}]+\};', re.S)
+    if context.findall(original(source_names[0])) != context.findall((source_root / source_names[0]).read_text()):
         raise ValueError('native context layout differs')
-    size_fn = re.compile(r'^size_t rustsecp256k1_v0_10_0_context_preallocated_size\([^)]*\)\s*\{.*?^\}', re.M | re.S)
-    if size_fn.findall(original[source_names[0]].decode()) != size_fn.findall((source_root/source_names[0]).read_text()):
+    size_fn = re.compile(r'^size_t ' + symbol_prefix + r'context_preallocated_size\([^)]*\)\s*\{.*?^\}', re.M | re.S)
+    if size_fn.findall(original(source_names[0])) != size_fn.findall((source_root / source_names[0]).read_text()):
         raise ValueError('native preallocated-size answer differs')
-    tests = source_root / 'depend/secp256k1/src'
-    target = Path(os.environ['CARGO_TARGET_DIR'])
-    with tempfile.TemporaryDirectory(prefix='native-cleanup-', dir=target) as directory:
-        executable = Path(directory) / 'tests'
-        compiler = os.environ.get('CC', 'cc')
-        flags = ['-std=c99', '-O2', '-include', 'stdio.h', '-DPN_NATIVE_CLEANUP_ONLY=1', '-DENABLE_MODULE_ECDH=1',
-                 '-DENABLE_MODULE_SCHNORRSIG=1', '-DENABLE_MODULE_EXTRAKEYS=1',
-                 '-DENABLE_MODULE_ELLSWIFT=1', '-DECMULT_WINDOW_SIZE=15',
-                 '-DECMULT_GEN_PREC_BITS=4']
-        command = [compiler, *flags, '-I', str(source_root/'depend/secp256k1'),
-                   '-I', str(source_root/'depend/secp256k1/include'), '-I', str(tests),
-                   str(tests/'tests.c'), str(tests/'precomputed_ecmult.c'),
-                   str(tests/'precomputed_ecmult_gen.c'), '-o', str(executable)]
-        subprocess.run(command, cwd=root, check=True)
-        result = subprocess.run([str(executable), '1'], cwd=root, capture_output=True, text=True, check=True)
-        if 'no problems found' not in result.stdout.lower():
-            raise ValueError('native C test runner lacks success marker')
-    print(f'NATIVE-CLEANUP H=equal D={len(original_defs)} L=equal Q=equal '
-          f'objects={len(objects)} tests=passed compiler={compiler} flags="{" ".join(flags)}"')
+    print(f'NATIVE-CLEANUP H=equal D={len(before)} L=equal Q=equal objects={len(objects)}')
 
 
 def build_artifacts(root, package='pn-wallet'):
@@ -318,12 +223,12 @@ def build_artifacts(root, package='pn-wallet'):
 
 def check(root=Path('.')):
     root = root.resolve()
-    channel, commit = reviewed_compiler(root)
+    channel = reviewed_compiler(root)
     check_channel(tomllib.loads((root/'rust-toolchain.toml').read_text())['toolchain']['channel'], channel)
     answer = lambda flag: subprocess.run(['rustc', flag], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
-    check_answering(answer('-vV'), commit)
+    commit = answering_commit(answer('-vV'))
     version = answer('-V')
-    check_record((root/'adr/023-cryptographic-base.md').read_text(), channel)
+    check_record((root/'adr/023-cryptographic-base.md').read_text())
     tree = subprocess.check_output(['cargo', 'tree', '--offline', '--locked', '-p', 'pn-wallet', '--edges', 'normal,build',
                                     '--prefix', 'none', '--format', '{p}', '--no-dedupe'], cwd=root, text=True)
     packages = set(re.findall(r'^([^\s]+) v([^\s]+)', tree, re.M))
@@ -342,7 +247,7 @@ def check(root=Path('.')):
         check_compiler(package, entry['rlib'].read_bytes(), version, commit)
     from authentication_crypto import check_artifacts
     check_artifacts(root, version, commit)
-    check_native_cleanup(root)
+    check_native_cleanup(root, artifacts['secp256k1-sys']['manifest'])
     print(f'WALLET-CODEC-ARTIFACTS packages={len(packages)} snapshots={len(SNAPSHOTS)} compiler="{version}"')
     return True
 

@@ -6,18 +6,11 @@ pub(crate) enum Stage {
     Verify,
 }
 thread_local! { static VISITS: std::cell::RefCell<Vec<Stage>> = const { std::cell::RefCell::new(Vec::new()) }; }
-thread_local! { static CONTEXT_UNAVAILABLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 pub(crate) fn visit(stage: Stage) {
     VISITS.with_borrow_mut(|v| v.push(stage));
 }
 fn take() -> Vec<Stage> {
     VISITS.with_borrow_mut(std::mem::take)
-}
-pub(crate) fn context_unavailable() -> bool {
-    CONTEXT_UNAVAILABLE.with(std::cell::Cell::get)
-}
-pub(crate) fn set_context_unavailable(value: bool) {
-    CONTEXT_UNAVAILABLE.with(|cell| cell.set(value));
 }
 fn hex(text: &str) -> Vec<u8> {
     text.as_bytes()
@@ -67,8 +60,7 @@ fn verification_length_order() {
     assert_eq!(take(), vec![Stage::Verify]);
 }
 
-/// A refused association never reaches native verification, while a context
-/// inability remains distinct after the recorded key is parsed.
+/// A refused association never reaches native verification.
 /// ´claim:authentication:common-act-approval-order´
 /// ´test:unit:complete-act-native-order´
 #[test]
@@ -118,13 +110,6 @@ fn complete_act_native_order() {
     let wrong_key = WitnessedActDoc::try_new(name, [0; 32], [0; 32], [0; 32], limits).unwrap();
     assert_eq!(verify_act_approval(&wrong_key.open(&act).unwrap()), Err(ApprovalError::Key));
     assert_eq!(take(), vec![Stage::Parse]);
-    set_context_unavailable(true);
-    assert_eq!(
-        verify_act_approval(&witness.open(&act).unwrap()),
-        Err(ApprovalError::VerificationContext)
-    );
-    set_context_unavailable(false);
-    assert_eq!(take(), vec![Stage::Parse, Stage::Verify]);
     assert_eq!(
         verify_act_approval(&witness.open(&act).unwrap()),
         Err(ApprovalError::Signature)

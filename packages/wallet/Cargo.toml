@@ -14,7 +14,7 @@ fuzzing = []
 [dependencies]
 pn-act-authentication = { path = "../act-authentication" }
 pn-environment-context.workspace = true
-elements = { version = "=0.27.0", default-features = false }
+elements = { version = "=0.27.0", git = "https://github.com/siedelweber/rust-elements", rev = "d3829e738ed174a8a5bf313b177fb9ef5f1e534b", default-features = false }
 tracing.workspace = true
 secrecy.workspace = true
 serde.workspace = true

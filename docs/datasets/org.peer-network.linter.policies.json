@@ -55,18 +55,6 @@
       "policy": "profile.tests-conform"
     },
     {
-      "owner": "VENDOR",
-      "policy": "labels.mints-well-formed"
-    },
-    {
-      "owner": "VENDOR",
-      "policy": "labels.mints-unique"
-    },
-    {
-      "owner": "VENDOR",
-      "policy": "labels.citations-local-resolve"
-    },
-    {
       "owner": "PEERNETWORK",
       "policy": "labels.citations-import-form"
     },

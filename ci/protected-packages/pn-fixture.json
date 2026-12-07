@@ -678,6 +678,16 @@
       "checksum": "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
     },
     {
+      "name": "hex-conservative",
+      "version": "1.3.0",
+      "features": [
+        "alloc",
+        "std"
+      ],
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "271e0d19bcb473b6675739a2b536076b24a082316cb5199ad918edce10c599e8"
+    },
+    {
       "name": "hmac",
       "version": "0.13.0",
       "features": [
@@ -1672,42 +1682,42 @@
     },
     {
       "name": "secp256k1",
-      "version": "0.29.1",
+      "version": "0.33.1",
       "features": [
         "alloc",
-        "default",
+        "getrandom",
         "std"
       ],
-      "source": "workspace:vendor/secp256k1",
+      "source": "git+https://github.com/siedelweber/rust-secp256k1?rev=bb5d882fef10d460e39992e5351e5b5095e5b429#bb5d882fef10d460e39992e5351e5b5095e5b429",
       "checksum": null
     },
     {
       "name": "secp256k1-sys",
-      "version": "0.10.1",
+      "version": "0.14.1",
       "features": [
         "alloc",
-        "default",
         "std"
       ],
-      "source": "workspace:vendor/secp256k1-sys",
+      "source": "git+https://github.com/siedelweber/rust-secp256k1?rev=bb5d882fef10d460e39992e5351e5b5095e5b429#bb5d882fef10d460e39992e5351e5b5095e5b429",
       "checksum": null
     },
     {
       "name": "secp256k1-zkp",
-      "version": "0.11.2",
+      "version": "0.12.0",
       "features": [
+        "alloc",
         "std"
       ],
-      "source": "workspace:vendor/secp256k1-zkp",
+      "source": "git+https://github.com/siedelweber/rust-secp256k1-zkp?rev=82bf440ae43747589247e4e3c8e4e42e601e3add#82bf440ae43747589247e4e3c8e4e42e601e3add",
       "checksum": null
     },
     {
       "name": "secp256k1-zkp-sys",
-      "version": "0.10.1",
+      "version": "0.11.0",
       "features": [
-        "std"
+        "alloc"
       ],
-      "source": "workspace:vendor/secp256k1-zkp-sys",
+      "source": "git+https://github.com/siedelweber/rust-secp256k1-zkp?rev=82bf440ae43747589247e4e3c8e4e42e601e3add#82bf440ae43747589247e4e3c8e4e42e601e3add",
       "checksum": null
     },
     {

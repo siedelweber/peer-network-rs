@@ -5,7 +5,11 @@ use std::fs;
 use std::io::Write;
 use std::path::Path;
 
-use secp256k1_zkp::{Keypair, Message, Secp256k1, XOnlyPublicKey, ffi::types::AlignedType, schnorr::Signature};
+use secp256k1::{Secp256k1, ffi::types::AlignedType};
+use secp256k1_zkp::{
+    Keypair, XOnlyPublicKey,
+    schnorr::{self, Signature},
+};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -20,12 +24,6 @@ const PUBLICATION_DIGEST: [u8; 32] = [
 ];
 
 #[derive(Debug)]
-enum ContextStage {
-    Signing,
-    Verification,
-}
-
-#[derive(Debug)]
 enum FixtureError {
     Arguments,
     Read,
@@ -34,7 +32,7 @@ enum FixtureError {
     Width,
     SourceAssociation,
     Reservation,
-    ContextCapacity(ContextStage),
+    ContextCapacity,
     InvalidScalar,
     PublicKeyMismatch,
     KnownAnswerMismatch,
@@ -54,8 +52,7 @@ impl FixtureError {
             Self::Width => "width",
             Self::SourceAssociation => "source association",
             Self::Reservation => "reservation",
-            Self::ContextCapacity(ContextStage::Signing) => "signing context capacity",
-            Self::ContextCapacity(ContextStage::Verification) => "verification context capacity",
+            Self::ContextCapacity => "signing context capacity",
             Self::InvalidScalar => "invalid scalar",
             Self::PublicKeyMismatch => "public key mismatch",
             Self::KnownAnswerMismatch => "known answer mismatch",
@@ -165,29 +162,21 @@ fn run() -> Result<(), FixtureError> {
 
     let signing_size = Secp256k1::preallocate_signing_size();
     let mut signing_storage = reserve(signing_size)?;
-    let mut signing = Secp256k1::preallocated_signing_only(&mut signing_storage)
-        .map_err(|_| FixtureError::ContextCapacity(ContextStage::Signing))?;
+    let mut signing = Secp256k1::preallocated_signing_only(&mut signing_storage).map_err(|_| FixtureError::ContextCapacity)?;
     signing.seeded_randomize(&[1; 32]);
-    let mut verification_storage = reserve(64)?;
-    let verification = Secp256k1::preallocated_verification_only(&mut verification_storage)
-        .map_err(|_| FixtureError::ContextCapacity(ContextStage::Verification))?;
 
     let sign = |secret: [u8; 32], auxiliary: [u8; 32], message: [u8; 32], expected_key: [u8; 32]| {
-        let pair = Keypair::from_seckey_slice(&signing, &secret).map_err(|_| FixtureError::InvalidScalar)?;
+        let pair = Keypair::from_secret_bytes(secret).map_err(|_| FixtureError::InvalidScalar)?;
         let (public, _) = XOnlyPublicKey::from_keypair(&pair);
-        if public.serialize() != expected_key {
+        if public.to_byte_array() != expected_key {
             return Err(FixtureError::PublicKeyMismatch);
         }
-        let message = Message::from_digest(message);
-        let signature = signing
-            .try_sign_schnorr_with_aux_rand(&message, &pair, &auxiliary)
+        let signature = schnorr::try_sign_with_aux_rand_and_context(&signing, &message, &pair, &auxiliary)
             .map_err(|_| FixtureError::NativeSigning)?;
-        let bytes = signature.serialize();
-        let parsed = Signature::from_slice(&bytes).map_err(|_| FixtureError::NativeVerification)?;
-        let public = XOnlyPublicKey::from_slice(&expected_key).map_err(|_| FixtureError::PublicKeyMismatch)?;
-        verification
-            .verify_schnorr(&parsed, &message, &public)
-            .map_err(|_| FixtureError::NativeVerification)?;
+        let bytes = signature.to_byte_array();
+        let parsed = Signature::from_byte_array(bytes);
+        let public = XOnlyPublicKey::from_byte_array(expected_key).map_err(|_| FixtureError::PublicKeyMismatch)?;
+        schnorr::verify(&parsed, &message, &public).map_err(|_| FixtureError::NativeVerification)?;
         Ok::<[u8; 64], FixtureError>(bytes)
     };
 

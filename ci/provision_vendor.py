@@ -1,6 +1,5 @@
 """Provision locked public archives and Git objects separately from offline gates."""
 import hashlib
-import json
 import os
 from pathlib import Path
 import re
@@ -8,7 +7,6 @@ import subprocess
 import tempfile
 import tomllib
 import urllib.request
-from discipline import vendor_packages
 
 COMMAND = 'python3 -B ci/provision_vendor.py'
 
@@ -169,16 +167,6 @@ def provision(root):
     packages = selected_lock_packages(root, git(root, 'rev-parse', 'HEAD').decode().strip())
     rows = {(item['name'], item['version'], item['checksum']) for item in packages
             if item.get('source', '').startswith('registry+')}
-    for row in vendor_packages(root):
-        if row['mode'] != 'patch':
-            continue
-        evidence = json.loads((root / row['content_manifest']).read_text())
-        if (evidence['name'], evidence['version']) != (row['name'], row['version']):
-            raise ValueError('vendor archive provisioning identity differs')
-        checksum = evidence['archive_checksum']
-        if not re.fullmatch(r'[0-9a-f]{64}', checksum):
-            raise ValueError('invalid vendor archive checksum')
-        rows.add((row['name'], row['version'], checksum))
     for name, version, checksum in sorted(rows):
         try:
             path = checked_archive(root, name, version, checksum)

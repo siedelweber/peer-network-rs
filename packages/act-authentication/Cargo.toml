@@ -8,7 +8,8 @@ publish.workspace = true
 version.workspace = true
 
 [dependencies]
-secp256k1-zkp = { version = "=0.11.2", default-features = false, features = ["std"] }
+secp256k1-zkp = { version = "=0.12.0", git = "https://github.com/siedelweber/rust-secp256k1-zkp", rev = "82bf440ae43747589247e4e3c8e4e42e601e3add", default-features = false, features = ["std"] }
+secp256k1 = { version = "=0.33.1", git = "https://github.com/siedelweber/rust-secp256k1", rev = "bb5d882fef10d460e39992e5351e5b5095e5b429", default-features = false }
 
 pn-interchange = { path = "../interchange" }
 pn-records = { path = "../records" }

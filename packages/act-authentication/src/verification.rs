@@ -20,8 +20,6 @@ pub enum VerificationError {
     MessageLength,
     #[error("verification signature must contain exactly 64 bytes")]
     SignatureLength,
-    #[error("verification context exceeds fixed storage")]
-    ContextCapacity,
     #[error("signature verification failed")]
     InvalidSignature,
 }
@@ -35,7 +33,6 @@ pub(crate) enum FixedKeyError {
 /// The fixed-width signature path has no length refusal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum FixedSignatureError {
-    ContextCapacity,
     InvalidSignature,
 }
 
@@ -68,7 +65,7 @@ impl VerificationKey {
     /// Success attests only the supplied bytes. A proposal relation requires
     /// recomputation from its openings through the selected profile comparison.
     /// Role-typed verification belongs to the three-signature verifier, not this operation.
-    /// Length admission precedes context construction and every binding call.
+    /// Length admission precedes every binding call.
     /// (´def:authentication:verification-admission´)
     /// # Errors
     /// Refuses a wrong message or signature length, then an invalid signature.
@@ -86,10 +83,8 @@ impl VerificationKey {
     pub fn verify(&self, signature: &[u8], message: &[u8]) -> Result<(), VerificationError> {
         let message = message.try_into().map_err(|_| VerificationError::MessageLength)?;
         let signature = signature.try_into().map_err(|_| VerificationError::SignatureLength)?;
-        self.verify_fixed(signature, message).map_err(|error| match error {
-            FixedSignatureError::ContextCapacity => VerificationError::ContextCapacity,
-            FixedSignatureError::InvalidSignature => VerificationError::InvalidSignature,
-        })
+        self.verify_fixed(signature, message)
+            .map_err(|FixedSignatureError::InvalidSignature| VerificationError::InvalidSignature)
     }
 
     pub(crate) fn verify_fixed(&self, signature: &[u8; 64], message: &[u8; 32]) -> Result<(), FixedSignatureError> {

@@ -13,8 +13,6 @@ pub enum KeyDerivationError {
     InvalidBase,
     #[error("public tweak is out of range")]
     TweakRange,
-    #[error("verification context unavailable")]
-    VerificationContext,
     #[error("derived point is infinite")]
     Infinity,
     #[error("native result unavailable")]
@@ -55,7 +53,6 @@ impl WitnessKeyBinding {
 fn map_tweak(error: TweakError) -> KeyDerivationError {
     match error {
         TweakError::Range => KeyDerivationError::TweakRange,
-        TweakError::Context => KeyDerivationError::VerificationContext,
         TweakError::Infinity => KeyDerivationError::Infinity,
         TweakError::NativeResult => KeyDerivationError::NativeResult,
     }
@@ -63,7 +60,7 @@ fn map_tweak(error: TweakError) -> KeyDerivationError {
 
 /// Derive the public x-only key from the complete canonical document.
 /// # Errors
-/// Refuses an invalid base, out-of-range scalar, unavailable context, infinite sum or invalid native result.
+/// Refuses an invalid base, out-of-range scalar, infinite sum or invalid native result.
 #[tracing::instrument(
     name = "rule:identity:key-document-tweak",
     fields(
@@ -138,9 +135,6 @@ mod tests {
         ));
         assert!(matches!(backend::admit_tweak([255; 32]), Err(TweakError::Range)));
         assert!(backend::parse(&[0; 32]).is_err());
-        crate::verification::tests::set_context_unavailable(true);
-        assert_eq!(backend::add_tweak(&base, &zero), Err(TweakError::Context));
-        crate::verification::tests::set_context_unavailable(false);
         assert_eq!(map_tweak(TweakError::NativeResult), KeyDerivationError::NativeResult);
     }
 }

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-exclude = ["packages/interchange/fuzz", "packages/wallet/fuzz", "vendor/bitcoin", "vendor/elements", "vendor/secp256k1", "vendor/secp256k1-sys", "vendor/secp256k1-zkp", "vendor/secp256k1-zkp-sys"]
+exclude = ["packages/interchange/fuzz", "packages/wallet/fuzz"]
 members = ["packages/node", "packages/credential-generator", "packages/interchange", "packages/documents", "packages/execwrap", "packages/records", "packages/verification", "packages/host", "packages/wallet", "packages/graph", "packages/epoch", "packages/act-profile", "packages/secret-home", "packages/act-authentication", "packages/credential-derivation", "packages/fixtures", "packages/hash", "packages/cbor-serde", "packages/cddl-serde", "packages/document", "packages/envelope", "packages/document-derive", "packages/domain-types", "packages/oracle-consumer", "packages/oracle-mock"]
 
 [workspace.package]
@@ -119,9 +119,10 @@ debug-assertions = true
 overflow-checks = true
 
 [patch.crates-io]
-bitcoin = { path = "vendor/bitcoin" }
-elements = { path = "vendor/elements" }
-secp256k1 = { path = "vendor/secp256k1" }
-secp256k1-sys = { path = "vendor/secp256k1-sys" }
-secp256k1-zkp = { path = "vendor/secp256k1-zkp" }
-secp256k1-zkp-sys = { path = "vendor/secp256k1-zkp-sys" }
+bitcoin = { git = "https://github.com/siedelweber/rust-bitcoin", rev = "8322c5862025761c24e7108aa1564dcda9b7cfcc" }
+bitcoin_hashes = { git = "https://github.com/siedelweber/rust-bitcoin", rev = "8322c5862025761c24e7108aa1564dcda9b7cfcc" }
+elements = { git = "https://github.com/siedelweber/rust-elements", rev = "d3829e738ed174a8a5bf313b177fb9ef5f1e534b" }
+secp256k1 = { git = "https://github.com/siedelweber/rust-secp256k1", rev = "bb5d882fef10d460e39992e5351e5b5095e5b429" }
+secp256k1-sys = { git = "https://github.com/siedelweber/rust-secp256k1", rev = "bb5d882fef10d460e39992e5351e5b5095e5b429" }
+secp256k1-zkp = { git = "https://github.com/siedelweber/rust-secp256k1-zkp", rev = "82bf440ae43747589247e4e3c8e4e42e601e3add" }
+secp256k1-zkp-sys = { git = "https://github.com/siedelweber/rust-secp256k1-zkp", rev = "82bf440ae43747589247e4e3c8e4e42e601e3add" }

@@ -25,7 +25,6 @@ fn fixture() -> Result<tempfile::TempDir> {
     let directory = tempfile::tempdir()?;
     fs::write(directory.path().join("Cargo.toml"), "[workspace]\nmembers = []\n")?;
     fs::create_dir_all(directory.path().join("ci"))?;
-    fs::write(directory.path().join("ci/vendor-packages.toml"), "packages = []\n")?;
     git(directory.path(), &["init", "--quiet"])?;
     fs::create_dir_all(directory.path().join("docs/inputs"))?;
     fs::create_dir_all(directory.path().join("docs/templates/docs"))?;
@@ -630,7 +629,7 @@ fn declaration_authority() -> Result<()> {
     Ok(())
 }
 
-/// Claim: only declared document roots and registry outputs can be rendered; repository machinery and vendor members are protected.
+/// Claim: only declared document roots and registry outputs can be rendered; repository machinery is protected.
 /// ´claim:render:protected-outputs´
 /// ´test:integration:protected-outputs´
 #[test]
@@ -646,7 +645,6 @@ fn protected_outputs() -> Result<()> {
         "docs/inputs/records.toml",
         "docs/datasets/result.json",
         "docs/templates/docs/result.md.j2",
-        "vendor/new-member/README.md",
         ".git/config",
         "ci/gate.sh",
         "Cargo.toml",
@@ -656,11 +654,6 @@ fn protected_outputs() -> Result<()> {
     ] {
         let directory = fixture()?;
         let root = directory.path();
-        fs::write(root.join("Cargo.toml"), "[workspace]\nmembers = ['vendor/new-member']\n")?;
-        fs::write(
-            root.join("ci/vendor-packages.toml"),
-            "[[packages]]\npath = 'vendor/new-member'\n",
-        )?;
         fs::write(root.join("docs/templates/GUIDE.md.j2"), "root guide\n")?;
         documents::run(root, Operation::Render { check: false })?;
         assert_eq!(fs::read_to_string(root.join("GUIDE.md"))?, "root guide\n");
@@ -1533,39 +1526,6 @@ fn tracked_census() -> Result<()> {
     git(root, &["add", "docs/notes/target/stray.md"])?;
     let error = documents::run(root, Operation::Check).expect_err("tracked Markdown without template");
     assert!(error.to_string().contains("docs/notes/target/stray.md"));
-    Ok(())
-}
-
-/// Claim: the census excludes explicitly declared vendor package roots, including excluded patches, and refuses an undeclared Markdown file or a non-normalized vendor path.
-/// ´claim:render:vendor-census´
-/// ´test:integration:vendor-census´
-#[test]
-fn vendor_census() -> Result<()> {
-    let directory = fixture()?;
-    let root = directory.path();
-    fs::create_dir_all(root.join("vendor/new-member"))?;
-    fs::write(root.join("vendor/new-member/README.md"), "third-party\n")?;
-    fs::write(
-        root.join("Cargo.toml"),
-        "[workspace]\nmembers = []\nexclude = ['vendor/new-member']\n",
-    )?;
-    fs::write(
-        root.join("ci/vendor-packages.toml"),
-        "[[packages]]\npath = 'vendor/new-member'\nmode = 'patch'\n",
-    )?;
-    git(root, &["add", "-A"])?;
-    assert_eq!(documents::run(root, Operation::Check)?.findings, Vec::<Finding>::new());
-    fs::write(root.join("Cargo.toml"), "[workspace]\nmembers = ['vendor/new-member']\n")?;
-    assert_eq!(documents::run(root, Operation::Check)?.findings, Vec::<Finding>::new());
-    fs::write(root.join("ci/vendor-packages.toml"), "packages = []\n")?;
-    let error = documents::run(root, Operation::Check).expect_err("no longer a declared vendor");
-    assert!(error.to_string().contains("vendor/new-member/README.md"));
-    fs::write(
-        root.join("ci/vendor-packages.toml"),
-        "[[packages]]\npath = 'vendor/../docs'\n",
-    )?;
-    let error = documents::run(root, Operation::Check).expect_err("non-normalized vendor path");
-    assert!(error.to_string().contains("explicit and normalized"));
     Ok(())
 }
 

@@ -12,7 +12,6 @@ pub mod installation;
 mod numbers;
 mod registry;
 mod rendering;
-mod workspace;
 
 /// Install the panic hook shared by the command and its subprocess probe.
 /// Justified: This executable bootstrap or termination adapter surrounds installation and handoff to the labelled command boundary; pre-installation control records remain direct and process termination fabricates no completion.
@@ -391,7 +390,7 @@ fn package_pins(root: &Path, dataset: &envelope::Dataset) -> Result<Vec<(PathBuf
     Ok(projections)
 }
 
-fn validate_output(document: &str, vendors: &[PathBuf]) -> Result<()> {
+fn validate_output(document: &str) -> Result<()> {
     let path = Path::new(document);
     let root_markdown = path.components().count() == 1
         && matches!(path.components().next(), Some(std::path::Component::Normal(_)))
@@ -436,19 +435,17 @@ fn validate_output(document: &str, vendors: &[PathBuf]) -> Result<()> {
         || ["docs/inputs", "docs/datasets", "docs/templates", "docs/fragments"]
             .iter()
             .any(|directory| path.starts_with(directory))
-        || vendors.iter().any(|vendor| path.starts_with(vendor))
     {
         return Err(format!("{document}: protected rendering output path").into());
     }
     Ok(())
 }
 
-fn validate_templates(root: &Path, template_root: &Path, paths: &[PathBuf]) -> Result<()> {
-    let vendors = workspace::vendors(root)?;
+fn validate_templates(template_root: &Path, paths: &[PathBuf]) -> Result<()> {
     for path in paths {
         let name = relative(template_root, path)?;
         if let Some(document) = name.strip_suffix(".j2") {
-            validate_output(document, &vendors)?;
+            validate_output(document)?;
         }
     }
     Ok(())
@@ -477,7 +474,7 @@ pub fn run(root: &Path, operation: Operation) -> Result<Report> {
     {
         return Err(format!("{}: no text template", template_root.display()).into());
     }
-    validate_templates(root, &template_root, &template_paths)?;
+    validate_templates(&template_root, &template_paths)?;
     let mut report = Report::default();
     if let Operation::Generate { check } = operation {
         report.findings = generate(root, !check)?;

@@ -1,7 +1,11 @@
 //! Fixed public key-document tweak signatures for tests only.
 
 use pn_hash::{Blake3Hasher, Hasher};
-use secp256k1_zkp::{Keypair, Message, Scalar, Secp256k1, XOnlyPublicKey, ffi::types::AlignedType, schnorr::Signature};
+use secp256k1::{Secp256k1, ffi::types::AlignedType};
+use secp256k1_zkp::{
+    Keypair, Scalar, XOnlyPublicKey,
+    schnorr::{self, Signature},
+};
 use serde_json::json;
 use std::fs;
 use std::io::Write as _;
@@ -119,7 +123,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         return Err("act-a message differs".into());
     }
     let message = decode::<32>(MESSAGE)?;
-    let message_native = Message::from_digest(message);
     let size = Secp256k1::preallocate_size();
     let mut storage = Vec::new();
     storage.try_reserve_exact(size)?;
@@ -130,16 +133,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     for case in CASES {
         let mut secret = [0; 32];
         secret[31] = case.scalar;
-        let pair = Keypair::from_seckey_slice(&context, &secret)?;
+        let pair = Keypair::from_secret_bytes(secret)?;
         let (base, base_parity) = XOnlyPublicKey::from_keypair(&pair);
-        if base.serialize() != decode::<32>(case.base)? {
+        if base.to_byte_array() != decode::<32>(case.base)? {
             return Err("base key differs".into());
         }
         let mut blinder = [0; 32];
         blinder[31] = case.blinder;
         let mut document = Vec::from(DOCUMENT_PREFIX);
         document.extend_from_slice(&[0x58, 0x20]);
-        document.extend_from_slice(&base.serialize());
+        document.extend_from_slice(&base.to_byte_array());
         document.extend_from_slice(&[0x58, 0x20]);
         document.extend_from_slice(&blinder);
         if document.len() != 104 || hash(&document) != decode::<32>(case.name)? {
@@ -156,20 +159,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             return Err("tweak differs".into());
         }
         let tweak = Scalar::from_be_bytes(tweak_bytes).map_err(|_| "tweak range")?;
-        let pair = pair.add_xonly_tweak(&context, &tweak)?;
+        let pair = pair.add_xonly_tweak(&tweak)?;
         let (public, output_parity) = XOnlyPublicKey::from_keypair(&pair);
-        if public.serialize() != decode::<32>(case.key)? {
+        if public.to_byte_array() != decode::<32>(case.key)? {
             return Err("derived key differs".into());
         }
-        let signature = context
-            .try_sign_schnorr_with_aux_rand(&message_native, &pair, &[0; 32])
+        let signature = schnorr::try_sign_with_aux_rand_and_context(&context, &message, &pair, &[0; 32])
             .map_err(|_| "native signing failed")?
-            .serialize();
+            .to_byte_array();
         if signature != decode::<64>(case.signature)? {
             return Err("signature differs".into());
         }
-        let parsed = Signature::from_slice(&signature)?;
-        context.verify_schnorr(&parsed, &message_native, &public)?;
+        let parsed = Signature::from_byte_array(signature);
+        schnorr::verify(&parsed, &message, &public)?;
         let base_parity = format!("{base_parity:?}").to_lowercase();
         let output_parity = format!("{output_parity:?}").to_lowercase();
         if base_parity != case.base_parity || output_parity != case.output_parity {

@@ -1,4 +1,4 @@
 name = "ACTAUTH"
-position = 13
-partitions = [{ position = 17, value = { name = "act-authentication-package", owner = "ACTAUTH", pattern = '%s"packages/act-authentication/" *VCHAR' } }]
+position = 12
+partitions = [{ position = 16, value = { name = "act-authentication-package", owner = "ACTAUTH", pattern = '%s"packages/act-authentication/" *VCHAR' } }]
 may_cite = [{ position = 45, value = { owner = "ACTAUTH", target = "PEERNETWORK" } }, { position = 47, value = { owner = "ACTAUTH", target = "ACTPROFILE" } }, { position = 48, value = { owner = "ACTAUTH", target = "INTERCHANGE" } }, { position = 49, value = { owner = "ACTAUTH", target = "RECORDS" } }, { position = 97, value = { owner = "ACTAUTH", target = "DOMAIN" } }, { position = 99, value = { owner = "ACTAUTH", target = "DOCMODEL" } }, { position = 100, value = { owner = "ACTAUTH", target = "HASH" } }]

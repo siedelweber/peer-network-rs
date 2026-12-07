@@ -647,59 +647,6 @@ def secret_dependency_findings(metadata):
             (package["version"] != "0.10.3" or "serde" in nodes[package["id"]]["features"])]
 
 
-def vendor_packages(root):
-    """The declared vendor boundary includes members and excluded registry patches."""
-    manifest = tomllib.loads((root / 'Cargo.toml').read_text())
-    rows = tomllib.loads((root / 'ci/vendor-packages.toml').read_text())['packages']
-    members = manifest.get('workspace', {}).get('members', [])
-    excluded = manifest.get('workspace', {}).get('exclude', [])
-    patches = manifest.get('patch', {}).get('crates-io', {})
-    paths = set()
-    names = set()
-    sidecars = set()
-    for row in rows:
-        path, name = row['path'], row['name']
-        if not path.startswith('vendor/') or any(p in ('', '.', '..') for p in path.split('/')):
-            raise ValueError('vendor path must be normalized: ' + path)
-        if path in paths or name in names:
-            raise ValueError('duplicate vendor declaration')
-        paths.add(path); names.add(name)
-        package = tomllib.loads((root / path / 'Cargo.toml').read_text())['package']
-        if (package['name'], package['version']) != (name, row['version']):
-            raise ValueError('vendor package identity differs: ' + path)
-        if row['mode'] == 'member':
-            if path not in members:
-                raise ValueError('vendor member is not a member: ' + path)
-        elif row['mode'] == 'patch':
-            if path in members or path not in excluded:
-                raise ValueError('vendor patch must be excluded: ' + path)
-            if patches.get(name) != {'path': path}:
-                raise ValueError('vendor patch is not routed: ' + name)
-        else:
-            raise ValueError('unknown vendor mode')
-        if row.get('patch_file'):
-            if row['mode'] != 'patch' or row['patch_file'] != path + '.patch':
-                raise ValueError('vendor patch sidecar must be beside its package')
-            sidecars.add(root / row['patch_file'])
-    for name, patch in patches.items():
-        if isinstance(patch, dict) and patch.get('path', '').startswith('vendor/'):
-            if not any(r['name'] == name and r['path'] == patch['path'] and r['mode'] == 'patch' for r in rows):
-                raise ValueError('undeclared vendor patch: ' + name)
-    for path in members:
-        if path.startswith('vendor/') and path not in paths:
-            raise ValueError('undeclared vendor member: ' + path)
-    for path in (root / 'vendor').rglob('*'):
-        if path.is_symlink() or (path.is_file() and path not in sidecars and not any(path.is_relative_to(root / p) for p in paths)):
-            raise ValueError('undeclared vendor file: ' + str(path))
-    return rows
-
-
-def vendor_members(root):
-    if not (root / 'vendor').exists():
-        return []  # Standalone compiler probes have no vendor boundary.
-    return sorted((row['path'], row['name']) for row in vendor_packages(root) if row['mode'] == 'member')
-
-
 def cargo_config_findings(value):
     if isinstance(value, dict):
         if any(key in value for key in ('source', 'patch', 'paths')):
@@ -742,10 +689,7 @@ def validate_build_policy(root):
     manifest = tomllib.loads((root / "Cargo.toml").read_text())
     if "rust-version" in manifest["workspace"]["package"]:
         raise ValueError("pinned compiler declares no checked minimum compiler")
-    vendors = {path for path, _ in vendor_members(root)}
     for member in manifest["workspace"]["members"]:
-        if member in vendors:
-            continue
         if "rust-version" in tomllib.loads((root / member / "Cargo.toml").read_text())["package"]:
             raise ValueError(f"{member}: no minimum compiler declaration is checked")
     policy = tomllib.loads((root / "docs/inputs/build-policy.toml").read_text())["rows"]
@@ -799,18 +743,14 @@ def main():
         return build_observation_recipe(sys.argv[2], sys.argv[3])
     if mode == "fmt":
         command = ["cargo", "fmt"]
-        vendors = {name for _, name in vendor_members(pathlib.Path.cwd())}
         for package in workspace_packages():
-            if package["name"] not in vendors:
-                command.extend(["-p", package["name"]])
+            command.extend(["-p", package["name"]])
         return subprocess.run([*command, "--check"]).returncode
     if mode in {"minimal", "rustdoc"}:
         command = ["cargo", "check" if mode == "minimal" else "doc"]
-        vendors = {name for _, name in vendor_members(pathlib.Path.cwd())}
         packages = workspace_packages()
         for package in packages:
-            if package["name"] not in vendors:
-                command.extend(["-p", package["name"]])
+            command.extend(["-p", package["name"]])
         command.extend(["--no-default-features" if mode == "minimal" else "--no-deps", "--locked"])
         command.extend(["--profile", "gate"])
         result = subprocess.run(command).returncode
@@ -838,12 +778,8 @@ def main():
         manifests = {pathlib.Path(package["manifest_path"]) for package in workspace["packages"] if package["id"] in members}
         if not manifests:
             raise ValueError("workspace has no member manifests")
-        vendor_paths = {pathlib.Path.cwd() / row['path'] for row in vendor_packages(pathlib.Path.cwd()) if row['mode'] == 'member'}
         for path in sorted(manifests):
             manifest = tomllib.loads(path.read_text())
-            # The engine retains its upstream manifest and compiler policy.
-            if path.parent in vendor_paths:
-                continue
             if not inherits_lints(manifest):
                 raise ValueError(f"{path}: expected only [lints] workspace = true; local lint tables are forbidden")
         print(f"MEMBER-LINTS={len(manifests)}")
@@ -875,25 +811,6 @@ def main():
                 if cargo_config_findings(tomllib.loads(path.read_text())):
                     raise ValueError(f"{path}: tracked Cargo configuration may not carry rustflags, lint flags, source replacement, patch tables or paths overrides")
         return 0
-    if mode == "vendor-set":
-        from wallet_crypto import check_vendor_contents
-        root = pathlib.Path.cwd()
-        reviewed = {(row['name'], row['version']): row['checksum']
-                    for row in tomllib.loads((root / 'docs/inputs/wallet-dependencies.toml').read_text())['rows']
-                    if row.get('checksum')}
-        for declaration in vendor_packages(root):
-            if declaration['mode'] == 'patch':
-                check_vendor_contents(root, declaration, reviewed)
-        vendors = sorted((row['path'], row['name']) for row in vendor_packages(root))
-        terms = [f'%s"{path}/" *VCHAR' for path, _ in vendors]
-        terms += [f'%s"{row["patch_file"]}"' for row in vendor_packages(pathlib.Path.cwd()) if row.get('patch_file')]
-        expected = "( " + " / ".join(terms) + " )"
-        owners = tomllib.loads(pathlib.Path(".linter/owners.toml").read_text())
-        declared = [row["pattern"] for row in owners["partitions"] if row["owner"] == "VENDOR"]
-        if declared != [expected]:
-            raise ValueError(f".linter/owners.toml: VENDOR partition differs from workspace members: expected {expected}")
-        print("VENDOR-MEMBERS=" + json.dumps(vendors))
-        return 0
     if mode == "token":
         status = absent(["<" + "char" + ">"], [])
         tracked = git("ls-files", "-z")
@@ -907,27 +824,15 @@ def main():
     tracked = git("ls-files", "-z")
     tracked.check_returncode()
     sources = {}
-    vendor_sources = {}
-    workspace_members = None
     for raw_path in tracked.stdout.split(b"\0"):
         if not raw_path:
             continue
         path = pathlib.Path(os.fsdecode(raw_path))
-        if path.parts[0] != "vendor" and path.suffix == ".rs":
+        if path.suffix == ".rs":
             sources[path] = path.read_text()
-        elif mode == "suppressions" and path.suffix == ".rs":
-            if workspace_members is None:
-                workspace_members = tuple(pathlib.Path(member) for member in tomllib.loads(pathlib.Path('Cargo.toml').read_text())['workspace']['members'])
-            if any(path.is_relative_to(member) for member in workspace_members):
-                vendor_sources[path] = path.read_text()
     tests = test_sources(sources)
     support = test_sources(sources, include_support=True)
     failed = False
-    vendor_tests = test_sources(vendor_sources, include_support=True)
-    for path, source in vendor_sources.items():
-        for finding in compile_time_path_findings(path, source, path in vendor_tests):
-            print(f"{path}: {finding}")
-            failed = True
     exposures = []
     for path, source in sources.items():
         for finding in source_findings(path, source, mode, path in tests, path in support):

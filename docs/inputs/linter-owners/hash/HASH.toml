@@ -1,4 +1,4 @@
 name = "HASH"
-position = 18
-partitions = [{ position = 22, value = { name = "hash-package", owner = "HASH", pattern = '%s"packages/hash/" *VCHAR' } }]
+position = 17
+partitions = [{ position = 21, value = { name = "hash-package", owner = "HASH", pattern = '%s"packages/hash/" *VCHAR' } }]
 may_cite = [{ position = 72, value = { owner = "HASH", target = "PEERNETWORK" } }]

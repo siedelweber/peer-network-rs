@@ -1,4 +1,4 @@
 name = "DERIVATION"
-position = 14
-partitions = [{ position = 18, value = { name = "credential-derivation-package", owner = "DERIVATION", pattern = '%s"packages/credential-derivation/" *VCHAR' } }]
+position = 13
+partitions = [{ position = 17, value = { name = "credential-derivation-package", owner = "DERIVATION", pattern = '%s"packages/credential-derivation/" *VCHAR' } }]
 may_cite = [{ position = 53, value = { owner = "DERIVATION", target = "PEERNETWORK" } }]

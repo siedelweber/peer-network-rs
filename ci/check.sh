@@ -399,7 +399,6 @@ step check-epoch-test-support cargo check -p pn-epoch --lib --no-default-feature
 step unsafe-sites python3 -B ci/discipline.py suppressions
 step protected-packages python3 -B ci/protected_packages.py --tests
 step cargo-config python3 -B ci/discipline.py cargo-config
-step vendor-set python3 -B ci/discipline.py vendor-set
 step dependency-notices check_dependency_notices
 step dependency-licenses check_dependency_licenses
 step feature-classification python3 -B ci/testkit_guard.py --tests

@@ -566,7 +566,7 @@ pub fn codec_verdict(bytes: &[u8], block: bool, limits: Limits) -> Result<(Block
             fits &= input.script_sig.len() <= limits.script;
             // Decode only the codec's own serialized witness, never the input framing.
             let witness: InputWitness =
-                elements::bitcoin::consensus::deserialize(&serialize(&input.witness)).map_err(|_| Refusal::Codec)?;
+                elements::bitcoin::encoding::decode_from_slice(&serialize(&input.witness)).map_err(|_| Refusal::Codec)?;
             items += witness.2.len() + witness.3.len();
             fits &= witness.0.len() <= limits.witness && witness.1.len() <= limits.witness;
             fits &= witness.2.iter().chain(&witness.3).all(|v| v.len() <= limits.witness);
@@ -574,7 +574,7 @@ pub fn codec_verdict(bytes: &[u8], block: bool, limits: Limits) -> Result<(Block
         for output in &tx.output {
             fits &= output.script_pubkey.len() <= limits.script;
             let witness: (Vec<u8>, Vec<u8>) =
-                elements::bitcoin::consensus::deserialize(&serialize(&output.witness)).map_err(|_| Refusal::Codec)?;
+                elements::bitcoin::encoding::decode_from_slice(&serialize(&output.witness)).map_err(|_| Refusal::Codec)?;
             fits &= witness.0.len() <= limits.witness && witness.1.len() <= limits.witness;
         }
     }
@@ -673,33 +673,32 @@ mod owned {
         let _ = <bitcoin::bip32::Xpriv as AmbiguousIfDisplay<_>>::check;
         let _ = <bitcoin::key::TweakedKeypair as AmbiguousIfDisplay<_>>::check;
         let _ = <elements::schnorr::TweakedKeypair as AmbiguousIfDisplay<_>>::check;
-        let context = secp::Secp256k1::new();
         for byte in [1, 2] {
-            let key = secp::SecretKey::from_slice(&[byte; 32]).unwrap();
-            let pair = secp::Keypair::from_secret_key(&context, &key);
-            let shared = secp::ecdh::SharedSecret::from_bytes([byte; 32]);
+            let key = secp::SecretKey::from_secret_bytes([byte; 32]).unwrap();
+            let pair = secp::Keypair::from_secret_key(&key);
+            let shared = secp::ecdh::SharedSecret::from_secret_bytes([byte; 32]);
             let (): () = key.display_secret();
             let (): () = pair.display_secret();
             let (): () = shared.display_secret();
-            assert_eq!(format!("{key:?}"), "SecretKey([REDACTED])");
-            assert_eq!(format!("{pair:?}"), "Keypair([REDACTED])");
-            assert_eq!(format!("{shared:?}"), "SharedSecret([REDACTED])");
+            assert_eq!(format!("{key:?}"), "SecretKey(<redacted>)");
+            assert_eq!(format!("{pair:?}"), "Keypair(<redacted>)");
+            assert_eq!(format!("{shared:?}"), "SharedSecret(<redacted>)");
             let swift = secp::ellswift::ElligatorSwiftSharedSecret::from_secret_bytes([byte; 32]);
-            assert_eq!(format!("{swift:?}"), "ElligatorSwiftSharedSecret([REDACTED])");
-            let tweak = secp::SecretTweak::from_inner([byte; 32]).unwrap();
-            assert_eq!(format!("{tweak:?}"), "SecretTweak([REDACTED])");
+            assert_eq!(format!("{swift:?}"), "SharedSecret(<redacted>)");
+            let tweak = secp::SecretTweak::from_secret_bytes([byte; 32]).unwrap();
+            assert_eq!(format!("{tweak:?}"), "SecretTweak(<redacted>)");
             let asset = elements::confidential::AssetBlindingFactor::from_byte_array([byte; 32]).unwrap();
             let value = elements::confidential::ValueBlindingFactor::from_slice(&[byte; 32]).unwrap();
-            assert_eq!(format!("{asset:?}"), "BlindingFactor([REDACTED])");
-            assert_eq!(format!("{value:?}"), "BlindingFactor([REDACTED])");
-            let private = bitcoin::PrivateKey::new(key, bitcoin::NetworkKind::Test);
-            assert_eq!(format!("{private:?}"), "PrivateKey([REDACTED])");
-            let extended = bitcoin::bip32::Xpriv::new_master(bitcoin::NetworkKind::Test, &[byte; 32]).unwrap();
-            assert_eq!(format!("{extended:?}"), "Xpriv([REDACTED])");
-            let bitcoin_pair = bitcoin::key::TweakedKeypair::dangerous_assume_tweaked(pair.clone());
-            assert_eq!(format!("{bitcoin_pair:?}"), "TweakedKeypair([REDACTED])");
+            assert_eq!(format!("{asset:?}"), "AssetBlindingFactor(<redacted>)");
+            assert_eq!(format!("{value:?}"), "ValueBlindingFactor(<redacted>)");
+            let private = bitcoin::PrivateKey::from_secp(key);
+            assert_eq!(format!("{private:?}"), "PrivateKey(<redacted>)");
+            let extended = bitcoin::bip32::Xpriv::new_master(bitcoin::NetworkKind::Test, [byte; 32]);
+            assert_eq!(format!("{extended:?}"), "Xpriv(<redacted>)");
+            let bitcoin_pair = bitcoin::key::TweakedKeypair::dangerous_assume_tweaked(pair.clone().into());
+            assert_eq!(format!("{bitcoin_pair:?}"), "TweakedKeypair(Keypair(Keypair(<redacted>)))");
             let elements_pair = elements::schnorr::TweakedKeypair::dangerous_assume_tweaked(pair);
-            assert_eq!(format!("{elements_pair:?}"), "TweakedKeypair([REDACTED])");
+            assert_eq!(format!("{elements_pair:?}"), "TweakedKeypair(<redacted>)");
         }
     }
 }

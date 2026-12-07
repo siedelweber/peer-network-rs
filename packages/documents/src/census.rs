@@ -5,7 +5,6 @@ use crate::envelope::Dataset;
 use crate::{Rendering, Result};
 
 fn markdown(root: &Path) -> Result<BTreeSet<String>> {
-    let vendors = crate::workspace::vendors(root)?;
     let output = std::process::Command::new("git")
         .args(["ls-files", "-z", "--full-name"])
         .current_dir(root)
@@ -23,7 +22,7 @@ fn markdown(root: &Path) -> Result<BTreeSet<String>> {
     for bytes in output.stdout.split(|byte| *byte == 0).filter(|bytes| !bytes.is_empty()) {
         let name = std::str::from_utf8(bytes).map_err(|error| format!("git ls-files: non-UTF-8 path: {error}"))?;
         let path = Path::new(name);
-        if path.extension().is_some_and(|extension| extension == "md") && !vendors.iter().any(|vendor| path.starts_with(vendor)) {
+        if path.extension().is_some_and(|extension| extension == "md") {
             found.insert(name.to_owned());
         }
     }

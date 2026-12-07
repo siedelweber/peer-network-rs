@@ -37,15 +37,6 @@ allowances = []
 [PEERNETWORK."profile.tests-conform"]
 allowances = []
 
-[VENDOR."labels.mints-well-formed"]
-allowances = []
-
-[VENDOR."labels.mints-unique"]
-allowances = []
-
-[VENDOR."labels.citations-local-resolve"]
-allowances = []
-
 [PEERNETWORK."labels.citations-import-form"]
 allowances = []
 

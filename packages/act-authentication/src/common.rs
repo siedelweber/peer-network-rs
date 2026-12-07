@@ -10,9 +10,6 @@ pub enum ApprovalError {
     /// The witness's recorded verification key is invalid.
     #[error("recorded verification key is invalid")]
     Key,
-    /// The native verification context could not be acquired.
-    #[error("verification context unavailable")]
-    VerificationContext,
     /// The recorded signature did not verify for this act name and key.
     #[error("recorded signature is invalid")]
     Signature,
@@ -65,7 +62,7 @@ impl RecordedKeyApproval {
 /// membership, or the validity of any referenced body.
 ///
 /// # Errors
-/// Returns `Key`, then `VerificationContext` or `Signature`, in the primitive's order.
+/// Returns `Key`, then `Signature`, in the primitive's order.
 #[tracing::instrument(
     name = "amend:crypto:common-approval-fixtures",
     fields(
@@ -88,10 +85,7 @@ pub fn verify_act_approval(witness: &WitnessedAct<'_, '_>) -> Result<RecordedKey
         *target = *source;
     }
     key.verify_fixed(&signature, act_name.as_bytes())
-        .map_err(|error| match error {
-            FixedSignatureError::ContextCapacity => ApprovalError::VerificationContext,
-            FixedSignatureError::InvalidSignature => ApprovalError::Signature,
-        })?;
+        .map_err(|FixedSignatureError::InvalidSignature| ApprovalError::Signature)?;
     Ok(RecordedKeyApproval {
         act_name,
         key: *doc.key(),

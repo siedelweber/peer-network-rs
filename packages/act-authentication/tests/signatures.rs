@@ -63,7 +63,6 @@ fn signature_association() {
         VerificationError::InvalidKey,
         VerificationError::MessageLength,
         VerificationError::SignatureLength,
-        VerificationError::ContextCapacity,
         VerificationError::InvalidSignature,
     ] {
         assert!(!error.to_string().contains(rows[0][2]));
