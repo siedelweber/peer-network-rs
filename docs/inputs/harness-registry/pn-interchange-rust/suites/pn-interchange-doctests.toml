@@ -1,9 +1,0 @@
-kind = "suite"
-name = "pn-interchange-doctests"
-status = "active"
-runner = "doctest"
-level = "doctest"
-implementation = "pn-interchange-rust"
-tier = "fast"
-budget = "pure-suite"
-cases = ["doctest::packages/interchange/src/error.rs - error::Error [example 1]", "doctest::packages/interchange/src/lib.rs - <module> [example 1]", "doctest::packages/interchange/src/lib.rs - <module> [example 2]"]

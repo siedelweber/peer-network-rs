@@ -1,4 +1,0 @@
-name = "DOCDERIVE"
-position = 22
-partitions = [{ position = 26, value = { name = "document-derive-package", owner = "DOCDERIVE", pattern = '%s"packages/document-derive/" *VCHAR' } }]
-may_cite = [{ position = 88, value = { owner = "DOCDERIVE", target = "PEERNETWORK" } }]

@@ -1,9 +1,0 @@
-kind = "suite"
-name = "pn-cbor-serde"
-status = "active"
-runner = "nextest"
-level = "unit"
-implementation = "pn-cbor-serde-rust"
-tier = "fast"
-budget = "pure-suite"
-cases = ["pn-cbor-serde::encode::budget_tests::map_reservations_and_usage_overflow", "pn-cbor-serde::encode::budget_tests::scalar_counts_use_writers", "pn-cbor-serde::value::budget::tests::reserved_value_shared_meter", "pn-cbor-serde::value::budget::tests::reserved_value_disposal", "pn-cbor-serde::value::budget::tests::reserved_value_transfers", "pn-cbor-serde::value::text_tests::text_exact_storage", "pn-cbor-serde::encode::budget_tests::canonical_encoding_differential", "pn-cbor-serde::encode::budget_tests::canonical_encoding_length", "pn-cbor-serde::encode::budget_tests::canonical_encoding_callback", "pn-cbor-serde::encode::budget_tests::canonical_encoding_reservations", "pn-cbor-serde::decode::budget_tests::canonical_validation_obeys_shared_meter", "pn-cbor-serde::decode::budget_tests::canonical_validation_reserves_before_allocation"]

@@ -4,5 +4,5 @@ version = [1, 0, 0]
 [[rows]]
 name = "implementation"
 package = "pn-interchange"
-path = "packages/interchange"
+path = "https://github.com/siedelweber/pn-transport/tree/5a063b7c1c248af6df0b4e36de07034f5cc05dec/packages/interchange"
 decode_fuzz_millions = 6

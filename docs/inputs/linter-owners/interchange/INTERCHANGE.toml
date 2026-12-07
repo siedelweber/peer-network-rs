@@ -1,4 +1,0 @@
-"name" = "INTERCHANGE"
-"position" = 2
-"partitions" = [{ "position" = 7, "value" = { "name" = "interchange", "owner" = "INTERCHANGE", "pattern" = "%s\"packages/interchange/\" *VCHAR" } }]
-"may_cite" = [{ "position" = 26, "value" = { "owner" = "INTERCHANGE", "target" = "PEERNETWORK" } }, { "position" = 37, "value" = { "owner" = "INTERCHANGE", "target" = "TESTKIT" } }, { "position" = 38, "value" = { "owner" = "INTERCHANGE", "target" = "CLICOMMON" } }, { "position" = 76, "value" = { "owner" = "INTERCHANGE", "target" = "CBORSERDE" } }, { "position" = 82, "value" = { "owner" = "INTERCHANGE", "target" = "DOCMODEL" } }, { "position" = 87, "value" = { "owner" = "INTERCHANGE", "target" = "ENVELOPE" } }]

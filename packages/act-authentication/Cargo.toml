@@ -11,11 +11,11 @@ version.workspace = true
 secp256k1-zkp = { version = "=0.12.0", git = "https://github.com/siedelweber/rust-secp256k1-zkp", rev = "82bf440ae43747589247e4e3c8e4e42e601e3add", default-features = false, features = ["std"] }
 secp256k1 = { version = "=0.33.1", git = "https://github.com/siedelweber/rust-secp256k1", rev = "bb5d882fef10d460e39992e5351e5b5095e5b429", default-features = false }
 
-pn-interchange = { path = "../interchange" }
+pn-interchange.workspace = true
 pn-records = { path = "../records" }
 pn-act-profile = { path = "../act-profile" }
 pn-domain-types.workspace = true
-pn-hash = { path = "../hash", features = ["blake3"] }
+pn-hash = { workspace = true, features = ["blake3"] }
 sha2.workspace = true
 tracing.workspace = true
 thiserror.workspace = true

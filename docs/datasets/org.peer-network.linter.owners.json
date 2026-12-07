@@ -15,6 +15,34 @@
         {
           "owner": "TESTKIT",
           "registry": ".linter/imports/pn-common-testkit.toml"
+        },
+        {
+          "owner": "CBORSERDE",
+          "registry": ".linter/imports/pn-transport-cborserde.toml"
+        },
+        {
+          "owner": "CDDLSERDE",
+          "registry": ".linter/imports/pn-transport-cddlserde.toml"
+        },
+        {
+          "owner": "DOCMODEL",
+          "registry": ".linter/imports/pn-transport-docmodel.toml"
+        },
+        {
+          "owner": "DOCDERIVE",
+          "registry": ".linter/imports/pn-transport-docderive.toml"
+        },
+        {
+          "owner": "ENVELOPE",
+          "registry": ".linter/imports/pn-transport-envelope.toml"
+        },
+        {
+          "owner": "INTERCHANGE",
+          "registry": ".linter/imports/pn-transport-interchange.toml"
+        },
+        {
+          "owner": "HASH",
+          "registry": ".linter/imports/pn-transport-hash.toml"
         }
       ],
       "may_cite": [
@@ -123,10 +151,6 @@
           "target": "CLICOMMON"
         },
         {
-          "owner": "INTERCHANGE",
-          "target": "PEERNETWORK"
-        },
-        {
           "owner": "PEERNETWORK",
           "target": "INTERCHANGE"
         },
@@ -165,14 +189,6 @@
         {
           "owner": "PEERNETWORK",
           "target": "EXECWRAP"
-        },
-        {
-          "owner": "INTERCHANGE",
-          "target": "TESTKIT"
-        },
-        {
-          "owner": "INTERCHANGE",
-          "target": "CLICOMMON"
         },
         {
           "owner": "ACTPROFILE",
@@ -307,86 +323,6 @@
           "target": "HOST"
         },
         {
-          "owner": "HASH",
-          "target": "PEERNETWORK"
-        },
-        {
-          "owner": "CBORSERDE",
-          "target": "PEERNETWORK"
-        },
-        {
-          "owner": "CBORSERDE",
-          "target": "CLICOMMON"
-        },
-        {
-          "owner": "CBORSERDE",
-          "target": "TESTKIT"
-        },
-        {
-          "owner": "INTERCHANGE",
-          "target": "CBORSERDE"
-        },
-        {
-          "owner": "CDDLSERDE",
-          "target": "PEERNETWORK"
-        },
-        {
-          "owner": "DOCMODEL",
-          "target": "PEERNETWORK"
-        },
-        {
-          "owner": "DOCMODEL",
-          "target": "CBORSERDE"
-        },
-        {
-          "owner": "DOCMODEL",
-          "target": "CDDLSERDE"
-        },
-        {
-          "owner": "DOCMODEL",
-          "target": "TESTKIT"
-        },
-        {
-          "owner": "INTERCHANGE",
-          "target": "DOCMODEL"
-        },
-        {
-          "owner": "ENVELOPE",
-          "target": "PEERNETWORK"
-        },
-        {
-          "owner": "ENVELOPE",
-          "target": "CBORSERDE"
-        },
-        {
-          "owner": "ENVELOPE",
-          "target": "CDDLSERDE"
-        },
-        {
-          "owner": "ENVELOPE",
-          "target": "DOCMODEL"
-        },
-        {
-          "owner": "INTERCHANGE",
-          "target": "ENVELOPE"
-        },
-        {
-          "owner": "DOCDERIVE",
-          "target": "PEERNETWORK"
-        },
-        {
-          "owner": "CBORSERDE",
-          "target": "DOCDERIVE"
-        },
-        {
-          "owner": "DOCMODEL",
-          "target": "DOCDERIVE"
-        },
-        {
-          "owner": "ENVELOPE",
-          "target": "DOCDERIVE"
-        },
-        {
           "owner": "DOMAIN",
           "target": "PEERNETWORK"
         },
@@ -409,10 +345,6 @@
         {
           "owner": "ACTAUTH",
           "target": "DOMAIN"
-        },
-        {
-          "owner": "DOCMODEL",
-          "target": "HASH"
         },
         {
           "owner": "ACTAUTH",
@@ -489,17 +421,12 @@
         {
           "owner": "RECORDS",
           "target": "HASH"
-        },
-        {
-          "owner": "ENVELOPE",
-          "target": "HASH"
         }
       ],
       "name": "declaration",
       "owners": [
         "PEERNETWORK",
         "DOCUMENTS",
-        "INTERCHANGE",
         "EXECWRAP",
         "RECORDS",
         "VERIFICATION",
@@ -514,12 +441,6 @@
         "NODE",
         "GENERATOR",
         "FIXTURES",
-        "HASH",
-        "CBORSERDE",
-        "CDDLSERDE",
-        "DOCMODEL",
-        "ENVELOPE",
-        "DOCDERIVE",
         "DOMAIN",
         "ORACLEPORT",
         "ORACLEMOCK"
@@ -559,11 +480,6 @@
           "name": "root",
           "owner": "PEERNETWORK",
           "pattern": "( %s\".cargo/config.toml\" / %s\"clippy.toml\" / %s\".gitignore\" / %s\"Cargo.toml\" / %s\"Cargo.lock\" / %s\"about.toml\" / %s\"deny.toml\" / %s\"rust-toolchain.toml\" / %s\"rustfmt.toml\" / %s\"LICENSE-CODE\" / %s\"LICENSE-DOCS\" / %s\"CONTRIBUTING.md\" / %s\"README.md\" )"
-        },
-        {
-          "name": "interchange",
-          "owner": "INTERCHANGE",
-          "pattern": "%s\"packages/interchange/\" *VCHAR"
         },
         {
           "name": "documents",
@@ -629,36 +545,6 @@
           "name": "fixtures-package",
           "owner": "FIXTURES",
           "pattern": "%s\"packages/fixtures/\" *VCHAR"
-        },
-        {
-          "name": "hash-package",
-          "owner": "HASH",
-          "pattern": "%s\"packages/hash/\" *VCHAR"
-        },
-        {
-          "name": "cbor-serde-package",
-          "owner": "CBORSERDE",
-          "pattern": "%s\"packages/cbor-serde/\" *VCHAR"
-        },
-        {
-          "name": "cddl-serde-package",
-          "owner": "CDDLSERDE",
-          "pattern": "%s\"packages/cddl-serde/\" *VCHAR"
-        },
-        {
-          "name": "document-package",
-          "owner": "DOCMODEL",
-          "pattern": "%s\"packages/document/\" *VCHAR"
-        },
-        {
-          "name": "envelope-package",
-          "owner": "ENVELOPE",
-          "pattern": "%s\"packages/envelope/\" *VCHAR"
-        },
-        {
-          "name": "document-derive-package",
-          "owner": "DOCDERIVE",
-          "pattern": "%s\"packages/document-derive/\" *VCHAR"
         },
         {
           "name": "domain-types-package",

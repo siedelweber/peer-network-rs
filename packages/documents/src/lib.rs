@@ -401,14 +401,7 @@ fn validate_output(document: &str) -> Result<()> {
         || matches!(
             document,
             "packages/documents/README.md"
-                | "packages/interchange/README.md"
-                | "packages/hash/README.md"
-                | "packages/cbor-serde/README.md"
-                | "packages/cddl-serde/README.md"
-                | "packages/document/README.md"
-                | "packages/envelope/README.md"
                 | "packages/domain-types/README.md"
-                | "packages/document-derive/README.md"
                 | "packages/execwrap/README.md"
                 | "packages/records/README.md"
                 | "packages/verification/README.md"

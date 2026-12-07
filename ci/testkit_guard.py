@@ -20,37 +20,39 @@ FEATURE_CLASSES = {
     'pn-graph': {},
     'pn-host': {'default': 'production', 'development-network': 'production',
                 'oracle-mock': 'development-only'},
-    'pn-interchange': {},
-    'pn-hash': {'default': 'production', 'blake3': 'production', 'std-adapter': 'production'},
-    'pn-cbor-serde': {'default': 'production', 'alloc': 'production', 'serde': 'production', 'derive': 'production', 'value': 'production', 'test-support': 'development-only'},
-    'pn-document-derive': {'default': 'production'},
-    'pn-document': {'default': 'production', 'derive': 'production', 'hash-protocol': 'production', 'naming': 'production'},
-    'pn-envelope': {'default': 'production', 'derive': 'production', 'naming': 'production'},
     'pn-domain-types': {'default': 'production', 'pre-v1': 'production'},
-    'pn-cddl-serde': {},
     'pn-records': {'test-support': 'development-only'},
     'pn-oracle-consumer': {}, 'pn-oracle-mock': {},
     'pn-secret-home': {}, 'pn-verification': {'oracle-mock-service': 'development-only'},
     'pn-wallet': {'default': 'production', 'fuzzing': 'development-only'},
 }
 
-# The selected support source is external, but its development features remain
-# forbidden on normal and build edges of this workspace.
-EXTERNAL_SUPPORT_FEATURES = {
+# The selected external sources keep development features forbidden on normal
+# and build edges of this workspace.
+EXTERNAL_FEATURES = {
     'cli-common': {'debug-observation': 'production', 'observation-test-hook': 'development-only'},
     'pn-environment-context': {'default': 'production', 'parse': 'production', 'test-support': 'development-only'},
     'pn-testkit': {},
+    'pn-interchange': {},
+    'pn-hash': {'default': 'production', 'blake3': 'production', 'std-adapter': 'production'},
+    'pn-cbor-serde': {'default': 'production', 'alloc': 'production', 'serde': 'production', 'derive': 'production', 'value': 'production', 'test-support': 'development-only'},
+    'pn-document-derive': {'default': 'production'},
+    'pn-document': {'default': 'production', 'derive': 'production', 'hash-protocol': 'production', 'naming': 'production'},
+    'pn-envelope': {'default': 'production', 'derive': 'production', 'naming': 'production'},
+    'pn-cddl-serde': {},
 }
 PN_COMMON_SOURCE = 'git+https://github.com/siedelweber/pn-common?rev=887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68'
+PN_TRANSPORT_SOURCE = 'git+https://github.com/siedelweber/pn-transport?rev=5a063b7c1c248af6df0b4e36de07034f5cc05dec#5a063b7c1c248af6df0b4e36de07034f5cc05dec'
+EXTERNAL_SOURCES = {name: PN_COMMON_SOURCE for name in ('cli-common', 'pn-environment-context', 'pn-testkit')}
+EXTERNAL_SOURCES.update({name: PN_TRANSPORT_SOURCE for name in (
+    'pn-interchange', 'pn-hash', 'pn-cbor-serde', 'pn-document-derive',
+    'pn-document', 'pn-envelope', 'pn-cddl-serde')})
 PACKAGE_CLASSES = {
     'pn': 'production', 'documents': 'production', 'execwrap': 'production',
     'pn-act-authentication': 'production', 'pn-act-profile': 'production',
     'pn-credential-derivation': 'production', 'pn-credential-generator': 'production',
     'pn-epoch': 'production', 'pn-fixtures': 'production', 'pn-graph': 'production',
-    'pn-host': 'production', 'pn-interchange': 'production', 'pn-hash': 'production',
-    'pn-cbor-serde': 'production', 'pn-document-derive': 'production',
-    'pn-document': 'production', 'pn-envelope': 'production',
-    'pn-domain-types': 'production', 'pn-cddl-serde': 'production',
+    'pn-host': 'production', 'pn-domain-types': 'production',
     'pn-records': 'production', 'pn-secret-home': 'production',
     'pn-oracle-consumer': 'production', 'pn-oracle-mock': 'development-only',
     'pn-verification': 'development-only', 'pn-wallet': 'production',
@@ -156,7 +158,7 @@ def registry_development_packages(root, metadata, *, test_packages=REGISTRY_DEVE
 
 
 def validate(metadata, feature_classes=FEATURE_CLASSES, package_classes=PACKAGE_CLASSES,
-             external_feature_classes=EXTERNAL_SUPPORT_FEATURES,
+             external_feature_classes=EXTERNAL_FEATURES,
              external_package_classes=EXTERNAL_SUPPORT_CLASSES):
     first_party = first_party_packages(metadata)
     if set(first_party) != set(feature_classes):
@@ -172,10 +174,10 @@ def validate(metadata, feature_classes=FEATURE_CLASSES, package_classes=PACKAGE_
     external = {package['name']: package for package in external_rows}
     if (len(external_rows) != len(external_feature_classes) or
             set(external) != set(external_feature_classes) or any(
-                package.get('source') != PN_COMMON_SOURCE or
+                package.get('source') != EXTERNAL_SOURCES[name] or
                 set(package.get('features', {})) != set(external_feature_classes[name])
                 for name, package in external.items())):
-        raise StructuralError('pinned support feature inventory differs')
+        raise StructuralError('pinned external feature inventory differs')
     for name, package in first_party.items():
         actual, declared = set(package.get('features', {})), set(feature_classes[name])
         if actual-declared:
@@ -188,7 +190,7 @@ def validate(metadata, feature_classes=FEATURE_CLASSES, package_classes=PACKAGE_
 
 def check_selection(owner, defaults, requested, tree, *, package_sources,
                     feature_classes=FEATURE_CLASSES, package_classes=PACKAGE_CLASSES,
-                    external_feature_classes=EXTERNAL_SUPPORT_FEATURES,
+                    external_feature_classes=EXTERNAL_FEATURES,
                     external_package_classes=EXTERNAL_SUPPORT_CLASSES,
                     registry_classes=None):
     """Check one resolved normal/build closure against its root's role."""
@@ -209,7 +211,7 @@ def check_selection(owner, defaults, requested, tree, *, package_sources,
             raise StructuralError(f'{owner}: root source unmatched')
         if (name in external_feature_classes and
                 not source_matches(location, package_sources.get(name, ''))):
-            raise StructuralError(f'{owner}: pinned support source unmatched: {name}')
+            raise StructuralError(f'{owner}: pinned external source unmatched: {name}')
         if registry_classes and name in {key[0] for key in registry_classes}:
             if (name, version, location) not in registry_classes:
                 raise StructuralError(f'{owner}: classified registry source unmatched: {name}')
@@ -237,7 +239,7 @@ def check_resolved_selections(metadata, root=Path('.'), *, tree_reader=None,
                for name, package in first_party.items()}
     sources.update({package['name']: package['source']
                     for package in metadata['packages']
-                    if package['name'] in EXTERNAL_SUPPORT_FEATURES})
+                    if package['name'] in EXTERNAL_FEATURES})
     if registry_classes is None:
         registry_classes = registry_development_packages(root, metadata)
     checked = 0
@@ -295,7 +297,7 @@ def main():
             packages = [package for package in metadata['packages'] if package['name'] == declaration['name'] and package['version'] == declaration['version']]
             if len(packages) != 1 or packages[0].get('license') != declaration['license'] or features[packages[0]['id']] != sorted(declaration['features']):
                 raise StructuralError('dependency review differs: '+declaration['name'])
-        counts = {kind: sum(value == kind for rows in (FEATURE_CLASSES | EXTERNAL_SUPPORT_FEATURES).values() for value in rows.values())
+        counts = {kind: sum(value == kind for rows in (FEATURE_CLASSES | EXTERNAL_FEATURES).values() for value in rows.values())
                   for kind in ('production', 'development-only')}
         print('TESTKIT-GUARD production edges exclude pn-testkit and declared development-only features classification='+json.dumps(counts, sort_keys=True)+' production_roots_checked='+str(selections))
         return 0

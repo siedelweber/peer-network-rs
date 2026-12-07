@@ -26,7 +26,7 @@ pn-act-profile = { path = "../act-profile" }
 pn-act-authentication = { path = "../act-authentication" }
 pn-domain-types.workspace = true
 pn-document.workspace = true
-pn-interchange = { path = "../interchange" }
+pn-interchange.workspace = true
 pn-epoch = { path = "../epoch" }
 secrecy.workspace = true
 tokio-postgres = { version = "=0.7.18", default-features = false }

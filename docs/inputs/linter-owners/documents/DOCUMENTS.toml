@@ -1,4 +1,4 @@
 "name" = "DOCUMENTS"
 "position" = 1
-"partitions" = [{ "position" = 8, "value" = { "name" = "documents", "owner" = "DOCUMENTS", "pattern" = "%s\"packages/documents/\" *VCHAR" } }]
-"may_cite" = [{ "position" = 28, "value" = { "owner" = "DOCUMENTS", "target" = "PEERNETWORK" } }, { "position" = 30, "value" = { "owner" = "DOCUMENTS", "target" = "CLICOMMON" } }, { "position" = 51, "value" = { "owner" = "DOCUMENTS", "target" = "TESTKIT" } }]
+"partitions" = [{ "position" = 7, "value" = { "name" = "documents", "owner" = "DOCUMENTS", "pattern" = "%s\"packages/documents/\" *VCHAR" } }]
+"may_cite" = [{ "position" = 27, "value" = { "owner" = "DOCUMENTS", "target" = "PEERNETWORK" } }, { "position" = 29, "value" = { "owner" = "DOCUMENTS", "target" = "CLICOMMON" } }, { "position" = 48, "value" = { "owner" = "DOCUMENTS", "target" = "TESTKIT" } }]

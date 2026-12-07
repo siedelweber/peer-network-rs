@@ -1,5 +1,0 @@
-kind = "implementation"
-name = "pn-document-rust"
-evidence = "pure"
-contract = "current package surface"
-edition = "0.1"

@@ -8,7 +8,8 @@ import unittest
 import re
 
 from source_sites import StructuralError
-from testkit_guard import (EXTERNAL_SUPPORT_FEATURES, PN_COMMON_SOURCE,
+from testkit_guard import (EXTERNAL_SOURCES, EXTERNAL_FEATURES,
+                           PN_COMMON_SOURCE, PN_TRANSPORT_SOURCE,
                            REGISTRY_DEVELOPMENT,
                            check_resolved_selections, check_selection,
                            registry_development_packages, selection_role, validate)
@@ -28,9 +29,9 @@ def metadata():
     packages = [{'name': 'pn', 'id': 'pn',
                  'manifest_path': '/fixture/packages/pn/Cargo.toml',
                  'features': {'fixture': []}}]
-    packages.extend({'name': name, 'id': name, 'source': PN_COMMON_SOURCE,
+    packages.extend({'name': name, 'id': name, 'source': EXTERNAL_SOURCES[name],
                      'features': dict(features)}
-                    for name, features in EXTERNAL_SUPPORT_FEATURES.items())
+                    for name, features in EXTERNAL_FEATURES.items())
     return {'workspace_root': '/fixture', 'workspace_members': ['pn'],
             'packages': packages}
 
@@ -95,7 +96,7 @@ build_mock = { package = "pn-testkit", path = "../mock", optional = true }
     def refused(self, expected, *, defaults=False, requested=(),
                 package_classes=PACKAGES, external_feature_classes=None):
         if external_feature_classes is None:
-            external_feature_classes = EXTERNAL_SUPPORT_FEATURES
+            external_feature_classes = EXTERNAL_FEATURES
         with self.assertRaisesRegex(StructuralError, '^' + re.escape('pn: '+expected) + '$'):
             check_selection('pn', defaults, requested,
                             self.selection(defaults, requested),
@@ -191,11 +192,30 @@ build_mock = { package = "pn-testkit", path = "../mock", optional = true }
                             package_sources=sources, feature_classes=FEATURES,
                             package_classes=PACKAGES, external_feature_classes=support)
         with self.assertRaisesRegex(
-                StructuralError, '^pn: pinned support source unmatched: cli-common$'):
+                StructuralError, '^pn: pinned external source unmatched: cli-common$'):
             check_selection('pn', False, ('external',),
                             tree.replace(git_display, git_display[:-1] + '0'),
                             package_sources=sources, feature_classes=FEATURES,
                             package_classes=PACKAGES, external_feature_classes=support)
+
+    def test_external_transport_pin_and_test_support(self):
+        source, revision = PN_TRANSPORT_SOURCE.removeprefix('git+').rsplit('#', 1)
+        display = f'{source}#{revision[:8]}'
+        tree = (f'pn v0.1.0 ({self.sources["pn"]}) features=external\n'
+                f'pn-cbor-serde v0.1.0 ({display}) features=test-support\n')
+        sources = self.sources | {'pn-cbor-serde': PN_TRANSPORT_SOURCE}
+        with self.assertRaisesRegex(
+                StructuralError,
+                '^pn: development-only feature reached: pn-cbor-serde/test-support$'):
+            check_selection('pn', False, ('external',), tree,
+                            package_sources=sources, feature_classes=FEATURES,
+                            package_classes=PACKAGES)
+        with self.assertRaisesRegex(
+                StructuralError, '^pn: pinned external source unmatched: pn-cbor-serde$'):
+            check_selection('pn', False, ('external',),
+                            tree.replace(display, display[:-1] + '0'),
+                            package_sources=sources, feature_classes=FEATURES,
+                            package_classes=PACKAGES)
 
     def test_maximal_selection_and_minimal_refusal(self):
         root_source = str(self.root / 'packages/pn')

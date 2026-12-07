@@ -406,22 +406,22 @@ Authors: Peer Network contributors
 ## pn-cbor-serde 0.1.0
 
 License: AGPL-3.0-only
-Source: workspace path
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;5a063b7c1c248af6df0b4e36de07034f5cc05dec#5a063b7c1c248af6df0b4e36de07034f5cc05dec
 Authors: Peer Network contributors
 ## pn-cddl-serde 0.1.0
 
 License: AGPL-3.0-only
-Source: workspace path
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;5a063b7c1c248af6df0b4e36de07034f5cc05dec#5a063b7c1c248af6df0b4e36de07034f5cc05dec
 Authors: Peer Network contributors
 ## pn-document 0.1.0
 
 License: AGPL-3.0-only
-Source: workspace path
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;5a063b7c1c248af6df0b4e36de07034f5cc05dec#5a063b7c1c248af6df0b4e36de07034f5cc05dec
 Authors: Peer Network contributors
 ## pn-document-derive 0.1.0
 
 License: AGPL-3.0-only
-Source: workspace path
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;5a063b7c1c248af6df0b4e36de07034f5cc05dec#5a063b7c1c248af6df0b4e36de07034f5cc05dec
 Authors: Peer Network contributors
 ## pn-domain-types 0.1.0
 
@@ -431,7 +431,7 @@ Authors: Peer Network contributors
 ## pn-envelope 0.1.0
 
 License: AGPL-3.0-only
-Source: workspace path
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;5a063b7c1c248af6df0b4e36de07034f5cc05dec#5a063b7c1c248af6df0b4e36de07034f5cc05dec
 Authors: Peer Network contributors
 ## pn-environment-context 0.1.0
 
@@ -441,12 +441,12 @@ Authors: Peer Network contributors
 ## pn-hash 0.1.0
 
 License: AGPL-3.0-only
-Source: workspace path
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;5a063b7c1c248af6df0b4e36de07034f5cc05dec#5a063b7c1c248af6df0b4e36de07034f5cc05dec
 Authors: Peer Network contributors
 ## pn-interchange 0.1.0
 
 License: AGPL-3.0-only
-Source: workspace path
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;5a063b7c1c248af6df0b4e36de07034f5cc05dec#5a063b7c1c248af6df0b4e36de07034f5cc05dec
 ## pn-records 0.1.0
 
 License: AGPL-3.0-only
@@ -757,7 +757,7 @@ Authors: David Tolnay &lt;dtolnay@gmail.com&gt;
 
 ### GNU Affero General Public License v3.0 only
 
-Used by: nrz-accuracy 0.1.0, nrz-cas 0.1.0, nrz-scalar 0.1.0, pn-environment-context 0.1.0, pn-act-authentication 0.1.0, pn-act-profile 0.1.0, pn-cbor-serde 0.1.0, pn-cddl-serde 0.1.0, pn-document 0.1.0, pn-document-derive 0.1.0, pn-domain-types 0.1.0, pn-envelope 0.1.0, pn-hash 0.1.0, pn-interchange 0.1.0, pn-records 0.1.0, pn-wallet 0.1.0, pn-wallet-fuzz 0.0.0
+Used by: nrz-accuracy 0.1.0, nrz-cas 0.1.0, nrz-scalar 0.1.0, pn-environment-context 0.1.0, pn-cbor-serde 0.1.0, pn-cddl-serde 0.1.0, pn-document-derive 0.1.0, pn-document 0.1.0, pn-envelope 0.1.0, pn-hash 0.1.0, pn-interchange 0.1.0, pn-act-authentication 0.1.0, pn-act-profile 0.1.0, pn-domain-types 0.1.0, pn-records 0.1.0, pn-wallet 0.1.0, pn-wallet-fuzz 0.0.0
 
 The source declares AGPL-3.0-only. The canonical terms are at
 https://www.gnu.org/licenses/agpl-3.0.txt, as the repository's LICENSE-CODE states.

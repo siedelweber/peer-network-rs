@@ -650,6 +650,7 @@ fn protected_outputs() -> Result<()> {
         "Cargo.toml",
         "packages/documents/Cargo.toml",
         "packages/graph/Cargo.toml",
+        "packages/interchange/README.md",
         "Cargo.lock",
     ] {
         let directory = fixture()?;

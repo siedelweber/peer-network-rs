@@ -1,9 +1,0 @@
-kind = "suite"
-name = "pn-interchange"
-status = "active"
-runner = "nextest"
-level = "unit"
-implementation = "pn-interchange-rust"
-tier = "fast"
-budget = "pure-suite"
-cases = ["pn-interchange::encode::canonical_tests::ordinary_canonical_bytes_and_budget", "pn-interchange::encode::response_tests::response_order_preserved", "pn-interchange::encode::response_tests::response_duplicate_refuses", "pn-interchange::encode::response_tests::response_budget_precedes_reservation", "pn-interchange::encode::response_tests::response_vocabulary_refuses"]

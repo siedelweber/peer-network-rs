@@ -176,7 +176,7 @@ step() {
     printf ' OWN_USER_S=%s OWN_SYS_S=%s\n' "${own_user:-unavailable}" "${own_sys:-unavailable}"
 }
 
-first_party=(pn pn-credential-generator pn-interchange documents execwrap pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-hash pn-cbor-serde pn-cddl-serde pn-document pn-envelope pn-document-derive pn-domain-types pn-oracle-consumer pn-oracle-mock)
+first_party=(pn pn-credential-generator documents execwrap pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-domain-types pn-oracle-consumer pn-oracle-mock)
 package_args=()
 for package in "${first_party[@]}"; do package_args+=(-p "$package"); done
 PN_TEST_WORKSPACE_METADATA=$(mktemp "${TMPDIR:-/tmp}/pn-workspace-metadata.XXXXXX") || exit 2
@@ -234,11 +234,10 @@ check_domain_publications() {
 }
 check_dependency_notices() {
     local manifest output tmp status
-    for scope in root wallet-fuzz interchange-fuzz; do
+    for scope in root wallet-fuzz; do
         case $scope in
             root) manifest=Cargo.toml; output=docs/DEPENDENCY-NOTICES ;;
             wallet-fuzz) manifest=packages/wallet/fuzz/Cargo.toml; output=packages/wallet/fuzz/NOTICE-DEPENDENCIES ;;
-            interchange-fuzz) manifest=packages/interchange/fuzz/Cargo.toml; output=packages/interchange/fuzz/NOTICE-DEPENDENCIES ;;
         esac
         tmp=$(mktemp "${TMPDIR:-/tmp}/pn-notices.XXXXXX") || return 2
         if [[ $scope == root ]]; then
@@ -272,7 +271,6 @@ credited = set()
 for path in (
     'docs/DEPENDENCY-NOTICES',
     'packages/wallet/fuzz/NOTICE-DEPENDENCIES',
-    'packages/interchange/fuzz/NOTICE-DEPENDENCIES',
 ):
     for line in (root / path).read_text().splitlines():
         if line == '## Licence texts and source notices':
@@ -295,11 +293,10 @@ require_dependency_license_summary() {
 }
 check_dependency_licenses() {
     local graph manifest output status
-    for graph in root wallet-fuzz interchange-fuzz; do
+    for graph in root wallet-fuzz; do
         case $graph in
             root) manifest=Cargo.toml ;;
             wallet-fuzz) manifest=packages/wallet/fuzz/Cargo.toml ;;
-            interchange-fuzz) manifest=packages/interchange/fuzz/Cargo.toml ;;
         esac
         if [[ $graph == root ]]; then
             output=$("$CARGO_DENY_BIN" --config deny.toml --manifest-path "$manifest" --workspace \
@@ -347,37 +344,6 @@ step lint-node-fixture cargo clippy -p pn --all-targets --no-deps \
     --no-default-features --features fixture --offline --locked --profile gate -- -D warnings
 step lint-node-fixture-debug cargo clippy -p pn --all-targets --no-deps \
     --no-default-features --features debug-observation,fixture --offline --locked --profile gate -- -D warnings
-step lint-interchange-lib cargo clippy -p pn-interchange --lib --no-deps \
-    --offline --locked --profile gate -- -D warnings
-step lint-hash-bare cargo clippy -p pn-hash --all-targets --no-default-features --no-deps --offline --locked --profile gate -- -D warnings
-step lint-hash-backend cargo clippy -p pn-hash --all-targets --no-default-features --features blake3 --no-deps --offline --locked --profile gate -- -D warnings
-step lint-hash-adapter cargo clippy -p pn-hash --all-targets --no-default-features --features std-adapter --no-deps --offline --locked --profile gate -- -D warnings
-step test-hash-options cargo test -p pn-hash --no-default-features --features blake3,std-adapter --offline --locked --profile gate
-step lint-cbor-bare cargo clippy -p pn-cbor-serde --all-targets --no-default-features --no-deps --offline --locked --profile gate -- -D warnings
-step lint-cbor-alloc-bare cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features alloc --no-deps --offline --locked --profile gate -- -D warnings
-step lint-cbor-value cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features value --no-deps --offline --locked --profile gate -- -D warnings
-step lint-cddl-notation cargo clippy -p pn-cddl-serde --all-targets --no-deps --offline --locked --profile gate -- -D warnings
-step lint-cbor-serde cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features serde --no-deps --offline --locked --profile gate -- -D warnings
-step lint-cbor-alloc cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features serde,alloc --no-deps --offline --locked --profile gate -- -D warnings
-step lint-cbor-derive cargo clippy -p pn-cbor-serde --all-targets --no-default-features --features serde,derive --no-deps --offline --locked --profile gate -- -D warnings
-step test-cbor-serde-only cargo test -p pn-cbor-serde --no-default-features --features serde --test profiles --offline --locked --profile gate
-step test-cbor-profiles cargo test -p pn-cbor-serde --no-default-features --features serde,alloc,value,derive --offline --locked --profile gate
-step test-cbor-profiles-release cargo test -p pn-cbor-serde --no-default-features --features serde,alloc,value,derive --offline --locked --release
-step lint-document cargo clippy -p pn-document --all-targets --no-deps --offline --locked --profile gate -- -D warnings
-step lint-document-naming cargo clippy -p pn-document --all-targets --no-default-features --features naming --no-deps --offline --locked --profile gate -- -D warnings
-step lint-document-native cargo clippy -p pn-document --all-targets --no-default-features --features hash-protocol --no-deps --offline --locked --profile gate -- -D warnings
-step lint-document-derive cargo clippy -p pn-document --all-targets --features derive --no-deps --offline --locked --profile gate -- -D warnings
-step test-document-native cargo test -p pn-document --no-default-features --features hash-protocol --lib --test native --offline --locked --profile gate
-step test-document-native-release cargo test -p pn-document --no-default-features --features hash-protocol --lib --test native --offline --locked --release
-step test-document-native-doc cargo test -p pn-document --no-default-features --features hash-protocol --doc --offline --locked --profile gate
-step test-document-naming cargo test -p pn-document --no-default-features --features naming --lib --test native --offline --locked --profile gate
-step test-document-naming-doc cargo test -p pn-document --no-default-features --features naming --doc --offline --locked --profile gate
-step test-document-declarations cargo test -p pn-document --features derive --offline --locked --profile gate
-step test-document-declarations-release cargo test -p pn-document --features derive --test declarations --offline --locked --release
-step lint-envelope cargo clippy -p pn-envelope --all-targets --no-deps --offline --locked --profile gate -- -D warnings
-step lint-envelope-declarations cargo clippy -p pn-envelope --all-targets --no-default-features --features derive --no-deps --offline --locked --profile gate -- -D warnings
-step test-envelope-declarations cargo test -p pn-envelope --no-default-features --features derive,naming --offline --locked --profile gate
-step test-envelope-declarations-release cargo test -p pn-envelope --no-default-features --features derive,naming --offline --locked --release --test declarations_release --test declarations
 step test-domain-pre-v1-on cargo check -p pn-domain-types --lib --no-default-features --features pre-v1 --offline --locked --profile gate
 step test-domain-pre-v1-off check_domain_feature_off
 step test-domain-release cargo test -p pn-domain-types --release --offline --locked

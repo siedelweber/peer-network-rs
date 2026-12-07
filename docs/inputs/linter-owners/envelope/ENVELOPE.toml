@@ -1,4 +1,0 @@
-name = "ENVELOPE"
-position = 21
-partitions = [{ position = 25, value = { name = "envelope-package", owner = "ENVELOPE", pattern = '%s"packages/envelope/" *VCHAR' } }]
-may_cite = [{ position = 83, value = { owner = "ENVELOPE", target = "PEERNETWORK" } }, { position = 84, value = { owner = "ENVELOPE", target = "CBORSERDE" } }, { position = 85, value = { owner = "ENVELOPE", target = "CDDLSERDE" } }, { position = 86, value = { owner = "ENVELOPE", target = "DOCMODEL" } }, { position = 91, value = { owner = "ENVELOPE", target = "DOCDERIVE" } }, { position = 118, value = { owner = "ENVELOPE", target = "HASH" } }]

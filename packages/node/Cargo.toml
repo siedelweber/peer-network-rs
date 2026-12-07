@@ -18,7 +18,7 @@ async-graphql-value = { version = "=7.2.1", default-features = false }
 async-graphql-derive = { version = "=7.2.1", default-features = false }
 clap.workspace = true
 cli-common.workspace = true
-pn-interchange = { path = "../interchange" }
+pn-interchange.workspace = true
 pn-fixtures = { path = "../fixtures", optional = true }
 pn-host = { path = "../host", optional = true }
 secrecy.workspace = true

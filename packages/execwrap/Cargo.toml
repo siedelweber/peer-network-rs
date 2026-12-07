@@ -20,7 +20,7 @@ serde_json = { workspace = true }
 [dev-dependencies]
 pn-testkit.workspace = true
 cli-common = { workspace = true, features = ["observation-test-hook"] }
-pn-interchange = { path = "../interchange" }
+pn-interchange.workspace = true
 documents = { path = "../documents" }
 http.workspace = true
 bytes.workspace = true

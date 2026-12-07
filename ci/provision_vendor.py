@@ -125,7 +125,6 @@ def provision_git_objects(root, packages):
 GRAPHS = (
     ('Cargo.toml', 'Cargo.lock', True),
     ('packages/wallet/fuzz/Cargo.toml', 'packages/wallet/fuzz/Cargo.lock', False),
-    ('packages/interchange/fuzz/Cargo.toml', 'packages/interchange/fuzz/Cargo.lock', False),
 )
 
 
@@ -163,7 +162,7 @@ def selected_lock_packages(root, commit, *, offline=False):
 
 
 def provision(root):
-    """Provision the three selected graphs outside the offline entry."""
+    """Provision the two selected graphs outside the offline entry."""
     packages = selected_lock_packages(root, git(root, 'rev-parse', 'HEAD').decode().strip())
     rows = {(item['name'], item['version'], item['checksum']) for item in packages
             if item.get('source', '').startswith('registry+')}

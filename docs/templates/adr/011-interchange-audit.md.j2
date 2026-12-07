@@ -4,7 +4,7 @@
 
 _Phase 3 of this four-record structure: audit. Three adversarial review lanes over the merged crate, each a fresh reader, plus orchestrator reproduction of every Critical and Major._
 
-The crate closed its feature surface at slice 4. Three independent lanes then audited it — L1 spec conformance against RFC 8949, RFC 8610, and the interchange conventions; L2 hostile input and API misuse; L3 design fidelity, doc truthfulness, and code quality — none of them the author of the code they read. Every Critical and Major below was reproduced before it was recorded. These are historical audit results; the repository gate supplies the current verification evidence.
+The crate closed its feature surface at slice 4. Three independent lanes then audited it — L1 spec conformance against RFC 8949, RFC 8610, and the interchange conventions; L2 hostile input and API misuse; L3 design fidelity, doc truthfulness, and code quality — none of them the author of the code they read. Every Critical and Major below was reproduced before it was recorded. These are historical audit results; the selected pn-transport producer entry supplies current library verification, and this repository's gate supplies its consumer verification.
 
 ## What held · `sec:xchg:audit-what-held`
 
