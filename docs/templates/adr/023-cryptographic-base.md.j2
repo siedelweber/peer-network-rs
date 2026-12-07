@@ -121,8 +121,8 @@ The wallet cryptographic integration implementer named in (`amend:crypto:wallet-
 
 | Package | Version | Git revision | Licence |
 |---|---|---|---|
-| bitcoin | 0.33.0-beta | `8322c5862025761c24e7108aa1564dcda9b7cfcc` | CC0-1.0 |
-| elements | 0.27.0 | `d3829e738ed174a8a5bf313b177fb9ef5f1e534b` | CC0-1.0 |
+| bitcoin | 0.33.0-beta | `e78b19e36be6f198c117e174519edb9ac5e8592a` (`patch-37c15a24`) | CC0-1.0 |
+| elements | 0.27.0 | `18a37771e1dea2b008e752541afbac7aef7c614c` (`patch-1f720fe9`) | CC0-1.0 |
 | secp256k1 and secp256k1-sys | 0.33.1 and 0.14.1 | `bb5d882fef10d460e39992e5351e5b5095e5b429` | CC0-1.0 |
 | secp256k1-zkp and secp256k1-zkp-sys | 0.12.0 and 0.11.0 | `82bf440ae43747589247e4e3c8e4e42e601e3add` | CC0-1.0 |
 

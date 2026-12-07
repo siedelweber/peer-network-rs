@@ -119,9 +119,9 @@ debug-assertions = true
 overflow-checks = true
 
 [patch.crates-io]
-bitcoin = { git = "https://github.com/siedelweber/rust-bitcoin", rev = "8322c5862025761c24e7108aa1564dcda9b7cfcc" }
-bitcoin_hashes = { git = "https://github.com/siedelweber/rust-bitcoin", rev = "8322c5862025761c24e7108aa1564dcda9b7cfcc" }
-elements = { git = "https://github.com/siedelweber/rust-elements", rev = "d3829e738ed174a8a5bf313b177fb9ef5f1e534b" }
+bitcoin = { git = "https://github.com/siedelweber/rust-bitcoin", rev = "e78b19e36be6f198c117e174519edb9ac5e8592a" }
+bitcoin_hashes = { git = "https://github.com/siedelweber/rust-bitcoin", rev = "e78b19e36be6f198c117e174519edb9ac5e8592a" }
+elements = { git = "https://github.com/siedelweber/rust-elements", rev = "18a37771e1dea2b008e752541afbac7aef7c614c" }
 secp256k1 = { git = "https://github.com/siedelweber/rust-secp256k1", rev = "bb5d882fef10d460e39992e5351e5b5095e5b429" }
 secp256k1-sys = { git = "https://github.com/siedelweber/rust-secp256k1", rev = "bb5d882fef10d460e39992e5351e5b5095e5b429" }
 secp256k1-zkp = { git = "https://github.com/siedelweber/rust-secp256k1-zkp", rev = "82bf440ae43747589247e4e3c8e4e42e601e3add" }

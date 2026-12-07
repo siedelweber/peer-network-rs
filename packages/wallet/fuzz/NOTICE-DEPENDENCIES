@@ -30,7 +30,7 @@ Authors: Josh Stone &lt;cuviper@gmail.com&gt;
 ## base58ck 0.5.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
 ## bech32 0.11.1
 
@@ -40,72 +40,72 @@ Authors: Clark Moody; Andrew Poelstra; Tobin Harding
 ## bitcoin 0.33.0-beta
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
 ## bitcoin-addresses 0.0.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
 ## bitcoin-consensus-encoding 1.3.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;; Nick Johnson &lt;nick@yonson.dev&gt;; Tobin C. Harding &lt;me@tobin.cc&gt;
 ## bitcoin-crypto 0.4.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
 ## bitcoin-internals 0.8.2
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;; The Rust Bitcoin developers
 ## bitcoin-io 0.6.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Matt Corallo &lt;birchneutea@mattcorallo.com&gt;
 ## bitcoin-key-expression 0.1.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
 ## bitcoin-network-kind 1.0.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
 ## bitcoin-p2p-messages 0.1.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
 ## bitcoin-primitives 0.104.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;; Tobin C. Harding &lt;me@tobin.cc&gt;
 ## bitcoin-private 0.1.0
 
 License: CC0-1.0
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;; The Rust Bitcoin developers
-## bitcoin-taproot-primitives 0.1.0
+## bitcoin-taproot-primitives 0.2.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
 ## bitcoin-units 0.7.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;; Tobin C. Harding &lt;me@tobin.cc&gt;
 ## bitcoin_hashes 1.2.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;8322c5862025761c24e7108aa1564dcda9b7cfcc#8322c5862025761c24e7108aa1564dcda9b7cfcc
+Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
 ## blake3 1.8.8
 
@@ -159,7 +159,7 @@ Authors: Jane Lusby &lt;jlusby@yaah.dev&gt;
 ## elements 0.27.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-elements?rev&#x3D;d3829e738ed174a8a5bf313b177fb9ef5f1e534b#d3829e738ed174a8a5bf313b177fb9ef5f1e534b
+Source: git+https://github.com/siedelweber/rust-elements?rev&#x3D;18a37771e1dea2b008e752541afbac7aef7c614c#18a37771e1dea2b008e752541afbac7aef7c614c
 Authors: Andrew Poelstra &lt;apoelstra@blockstream.com&gt;
 ## enum_dispatch 0.3.13
 
@@ -3556,7 +3556,7 @@ limitations under the License.
 
 ### Creative Commons Zero v1.0 Universal
 
-Used by: base58ck 0.5.0, bitcoin-addresses 0.0.0, bitcoin-consensus-encoding 1.3.0, bitcoin-crypto 0.4.0, bitcoin-internals 0.8.2, bitcoin-io 0.6.0, bitcoin-key-expression 0.1.0, bitcoin-network-kind 1.0.0, bitcoin-p2p-messages 0.1.0, bitcoin-primitives 0.104.0, bitcoin-taproot-primitives 0.1.0, bitcoin-units 0.7.0, bitcoin 0.33.0-beta, bitcoin_hashes 1.2.0, bitcoin-private 0.1.0
+Used by: base58ck 0.5.0, bitcoin-addresses 0.0.0, bitcoin-consensus-encoding 1.3.0, bitcoin-crypto 0.4.0, bitcoin-internals 0.8.2, bitcoin-io 0.6.0, bitcoin-key-expression 0.1.0, bitcoin-network-kind 1.0.0, bitcoin-p2p-messages 0.1.0, bitcoin-primitives 0.104.0, bitcoin-taproot-primitives 0.2.0, bitcoin-units 0.7.0, bitcoin 0.33.0-beta, bitcoin_hashes 1.2.0, bitcoin-private 0.1.0
 
 
 Creative Commons Legal Code
