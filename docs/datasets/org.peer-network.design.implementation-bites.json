@@ -104,7 +104,7 @@
         "alg:design:schedules",
         "inv:design:atomic-admission"
       ],
-      "evidence": "Require the fixed floor, published controller and exact comparison procedure; verify both floor declarations, zero/empty width, deadband equality, signed caps, lead, input quarantine and numeraire covariance. Certify each epoch on its own width, exercise the reference final-set gate evidence and preserve atomic rejection. Keep economic and tracking holds explicit; do not infer compulsory or timed burn acceptance. Require common-marker evidence for every final-state gate; no later reader observation supplies burn membership.",
+      "evidence": "Require the fixed floor, published controller and exact comparison procedure; verify both floor declarations, zero/empty width, deadband equality, signed caps, lead, input quarantine and numeraire covariance. Certify each epoch on its own width, exercise the finite final-set gate fixtures and preserve atomic rejection. Keep economic and tracking holds explicit; do not infer compulsory or timed burn acceptance. Require common-marker evidence for every final-state gate; no later reader observation supplies burn membership.",
       "ordinal": 7,
       "requirements": [
         "admission",

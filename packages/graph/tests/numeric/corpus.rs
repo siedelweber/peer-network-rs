@@ -474,8 +474,8 @@ fn contributing_width(record: &pn_records::conserved::BoxMapRecord, wall: &str, 
 }
 
 // Exact declaration rows supplement the outward certificate rows.
-// Local numerical declaration; the complete-state comparison remains held by
-// (´[PEERNETWORK-open:design:reference-registration-base]´).
+// This local numerical declaration is scoped by
+// (´[PEERNETWORK-rec:design:pending-reference-corpus]´).
 fn declaration_rows(input: &pn_records::conserved::VerificationInput, budget: &mut Budget) -> Result<(), &'static str> {
     use NumberId as N;
     let coordinates = [

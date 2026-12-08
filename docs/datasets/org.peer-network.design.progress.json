@@ -10971,20 +10971,14 @@
       "category": "statement",
       "crate": "pn-epoch",
       "elsewhere": [],
-      "holds": [
-        {
-          "hold": "PEERNETWORK::open:design:reference-registration-base",
-          "record": "PEERNETWORK::open:design:reference-registration-base"
-        }
-      ],
+      "holds": [],
       "kind": "function",
       "label": "def:epoch:domain-weighted-base-allocation",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
       "records": [
-        "PEERNETWORK::alg:design:base",
-        "PEERNETWORK::open:design:reference-registration-base"
+        "PEERNETWORK::alg:design:base"
       ],
       "routes": [],
       "status": "designed",
@@ -11963,12 +11957,7 @@
       "category": "statement",
       "crate": "pn-epoch",
       "elsewhere": [],
-      "holds": [
-        {
-          "hold": "PEERNETWORK::open:design:reference-registration-base",
-          "record": "PEERNETWORK::open:design:reference-registration-base"
-        }
-      ],
+      "holds": [],
       "kind": "policy",
       "label": "rem:epoch:compiled-acts-fold-into-cells",
       "portions": [],
@@ -11976,8 +11965,7 @@
       "record_routes": [],
       "records": [
         "EPOCH::def:compiler:cell-coefficients",
-        "PEERNETWORK::amend:design:epoch-compiler-readings",
-        "PEERNETWORK::open:design:reference-registration-base"
+        "PEERNETWORK::amend:design:epoch-compiler-readings"
       ],
       "routes": [],
       "status": "designed",
@@ -14077,10 +14065,6 @@
           "record": "PEERNETWORK::dec:design:policy-schedules"
         },
         {
-          "hold": "PEERNETWORK::open:design:reference-registration-base",
-          "record": "PEERNETWORK::rec:design:bite-seven-checklist"
-        },
-        {
           "hold": "PEERNETWORK::open:testing:obligation-evidence",
           "record": "PEERNETWORK::req:vision:policy-schedules"
         }
@@ -14112,10 +14096,6 @@
         {
           "hold": "PEERNETWORK::open:testing:obligation-evidence",
           "record": "PEERNETWORK::dec:design:policy-schedules"
-        },
-        {
-          "hold": "PEERNETWORK::open:design:reference-registration-base",
-          "record": "PEERNETWORK::rec:design:bite-seven-checklist"
         },
         {
           "hold": "PEERNETWORK::open:testing:obligation-evidence",
@@ -14251,10 +14231,6 @@
           "record": "PEERNETWORK::dec:design:policy-schedules"
         },
         {
-          "hold": "PEERNETWORK::open:design:reference-registration-base",
-          "record": "PEERNETWORK::rec:design:bite-seven-checklist"
-        },
-        {
           "hold": "PEERNETWORK::open:testing:obligation-evidence",
           "record": "PEERNETWORK::req:vision:policy-schedules"
         }
@@ -14351,10 +14327,6 @@
         {
           "hold": "PEERNETWORK::open:testing:obligation-evidence",
           "record": "PEERNETWORK::dec:design:policy-schedules"
-        },
-        {
-          "hold": "PEERNETWORK::open:design:reference-registration-base",
-          "record": "PEERNETWORK::rec:design:bite-seven-checklist"
         },
         {
           "hold": "PEERNETWORK::open:testing:obligation-evidence",
@@ -27368,29 +27340,22 @@
       "tentative": 0
     },
     {
-      "bites": [
-        7
-      ],
+      "bites": [],
       "category": "statement",
       "crate": "pn-verification",
       "elsewhere": [],
-      "holds": [
-        {
-          "hold": "PEERNETWORK::open:design:reference-registration-base",
-          "record": "PEERNETWORK::open:design:reference-registration-base"
-        }
-      ],
+      "holds": [],
       "kind": "fixture",
       "label": "ver:epoch:computed-standing-stamps",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
       "records": [
-        "PEERNETWORK::open:design:reference-registration-base"
+        "PEERNETWORK::rec:design:pending-reference-corpus"
       ],
       "routes": [],
-      "status": "held",
-      "tentative": 0
+      "status": "designed",
+      "tentative": 1
     },
     {
       "bites": [],
@@ -27413,23 +27378,18 @@
       "category": "statement",
       "crate": "pn-verification",
       "elsewhere": [],
-      "holds": [
-        {
-          "hold": "PEERNETWORK::open:design:reference-registration-base",
-          "record": "PEERNETWORK::open:design:reference-registration-base"
-        }
-      ],
+      "holds": [],
       "kind": "fixture",
       "label": "ver:epoch:computed-backpressure",
       "portions": [],
       "record_granular": 0,
       "record_routes": [],
       "records": [
-        "PEERNETWORK::open:design:reference-registration-base"
+        "PEERNETWORK::rec:design:pending-reference-corpus"
       ],
       "routes": [],
-      "status": "held",
-      "tentative": 0
+      "status": "designed",
+      "tentative": 1
     },
     {
       "bites": [],
@@ -41162,15 +41122,15 @@
     },
     {
       "category": "bite",
-      "designed": 33,
+      "designed": 32,
       "held": 6,
       "name": "7",
       "number_forms": {
         "designed": {
-          "exact": "33",
+          "exact": "32",
           "exact_exact": true,
           "exact_relation": "=",
-          "num": "33",
+          "num": "32",
           "num_exact": true,
           "num_relation": "="
         },
@@ -41207,10 +41167,10 @@
           "num_relation": "="
         },
         "total": {
-          "exact": "40",
+          "exact": "39",
           "exact_exact": true,
           "exact_relation": "=",
-          "num": "40",
+          "num": "39",
           "num_exact": true,
           "num_relation": "="
         },
@@ -41256,7 +41216,7 @@
       "realized": 1,
       "record_granular": 2,
       "tentative": 0,
-      "total": 40,
+      "total": 39,
       "unassigned": 0
     },
     {
@@ -41657,15 +41617,15 @@
     },
     {
       "category": "bite",
-      "designed": 342,
+      "designed": 343,
       "held": 25,
       "name": "unlinked",
       "number_forms": {
         "designed": {
-          "exact": "342",
+          "exact": "343",
           "exact_exact": true,
           "exact_relation": "=",
-          "num": "342",
+          "num": "343",
           "num_exact": true,
           "num_relation": "="
         },
@@ -41694,18 +41654,18 @@
           "num_relation": "="
         },
         "tentative": {
-          "exact": "32",
+          "exact": "34",
           "exact_exact": true,
           "exact_relation": "=",
-          "num": "32",
+          "num": "34",
           "num_exact": true,
           "num_relation": "="
         },
         "total": {
-          "exact": "1 599",
+          "exact": "1 600",
           "exact_exact": true,
           "exact_relation": "=",
-          "num": "1 599",
+          "num": "1 600",
           "num_exact": true,
           "num_relation": "="
         },
@@ -41750,8 +41710,8 @@
       },
       "realized": 21,
       "record_granular": 17,
-      "tentative": 32,
-      "total": 1599,
+      "tentative": 34,
+      "total": 1600,
       "unassigned": 1211
     },
     {
