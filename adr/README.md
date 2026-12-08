@@ -11,11 +11,7 @@
 | Lint discipline | accepted | (`rec:lint:decision`) |
 | Identity adjudication | accepted | (`rec:identity:decision`) |
 | Crate decomposition | accepted | (`rec:decomposition:decision`) |
-| Interchange conventions | accepted | (`rec:interchange:decision`) |
-| Interchange concept | accepted | (`rec:xchg:concept-record`) |
-| Interchange design | accepted | (`rec:xchg:design-record`) |
-| Interchange audit | accepted | (`rec:xchg:audit-record`) |
-| Interchange commissioning | accepted | (`rec:xchg:commissioning-record`) |
+| Interchange consumer contract | accepted | (`rec:interchange:consumer-contract`) |
 | Toolchain and build profile | accepted | (`rec:toolchain:decision`) |
 | Forward-only development | accepted | (`rec:compatibility:decision`) |
 | Durable storage | accepted | (`rec:storage:decision`) |

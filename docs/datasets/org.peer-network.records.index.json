@@ -86,56 +86,12 @@
     },
     {
       "depends_on": [],
-      "does_not_establish": "Adoption assigns no namespace, theory or identity; pn-interchange implements the conventions without establishing an external consumer.",
-      "label": "rec:interchange:decision",
+      "does_not_establish": "The consumer contract alone assigns no namespace, theory or identity and establishes no external consumer.",
+      "label": "rec:interchange:consumer-contract",
       "path": "adr/008-interchange-conventions.md",
       "scope": "Documents emitted for consumption outside this repository.",
       "status": "accepted",
-      "title": "Interchange conventions"
-    },
-    {
-      "depends_on": [
-        "rec:interchange:decision"
-      ],
-      "does_not_establish": "Implementation readiness establishes no external consumer or namespace allocation.",
-      "label": "rec:xchg:concept-record",
-      "path": "adr/009-interchange-concept.md",
-      "scope": "The pn-interchange concept and its implementation obligations.",
-      "status": "accepted",
-      "title": "Interchange concept"
-    },
-    {
-      "depends_on": [
-        "rec:interchange:decision"
-      ],
-      "does_not_establish": "Implementation readiness establishes no external consumer or namespace allocation.",
-      "label": "rec:xchg:design-record",
-      "path": "adr/010-interchange-design.md",
-      "scope": "The pn-interchange design and its implementation obligations.",
-      "status": "accepted",
-      "title": "Interchange design"
-    },
-    {
-      "depends_on": [
-        "rec:interchange:decision"
-      ],
-      "does_not_establish": "Implementation readiness establishes no external consumer or namespace allocation.",
-      "label": "rec:xchg:audit-record",
-      "path": "adr/011-interchange-audit.md",
-      "scope": "The pn-interchange audit and its implementation obligations.",
-      "status": "accepted",
-      "title": "Interchange audit"
-    },
-    {
-      "depends_on": [
-        "rec:interchange:decision"
-      ],
-      "does_not_establish": "Implementation readiness establishes no external consumer or namespace allocation.",
-      "label": "rec:xchg:commissioning-record",
-      "path": "adr/012-interchange-commissioning.md",
-      "scope": "The pn-interchange commissioning and its implementation obligations.",
-      "status": "accepted",
-      "title": "Interchange commissioning"
+      "title": "Interchange consumer contract"
     },
     {
       "depends_on": [
@@ -150,7 +106,7 @@
     },
     {
       "depends_on": [
-        "rec:interchange:decision"
+        "rec:interchange:consumer-contract"
       ],
       "does_not_establish": "The policy establishes no implemented upgrade path or retrospective support for pre-1.0 stores.",
       "label": "rec:compatibility:decision",
@@ -201,8 +157,7 @@
     },
     {
       "depends_on": [
-        "rec:interchange:decision",
-        "rec:xchg:design-record",
+        "rec:interchange:consumer-contract",
         "rec:compatibility:decision",
         "rec:storage:decision",
         "rec:observe:decision",

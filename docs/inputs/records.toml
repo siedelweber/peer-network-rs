@@ -65,49 +65,13 @@ depends_on = ["rec:labels:decision", "rec:kinds:decision", "rec:render:decision"
 does_not_establish = "The decomposition establishes no implementation or proof of the inventoried mathematics."
 
 [[rows]]
-label = "rec:interchange:decision"
+label = "rec:interchange:consumer-contract"
 path = "adr/008-interchange-conventions.md"
 status = "accepted"
-title = "Interchange conventions"
+title = "Interchange consumer contract"
 scope = "Documents emitted for consumption outside this repository."
 depends_on = []
-does_not_establish = "Adoption assigns no namespace, theory or identity; pn-interchange implements the conventions without establishing an external consumer."
-
-[[rows]]
-label = "rec:xchg:concept-record"
-path = "adr/009-interchange-concept.md"
-status = "accepted"
-title = "Interchange concept"
-scope = "The pn-interchange concept and its implementation obligations."
-depends_on = ["rec:interchange:decision"]
-does_not_establish = "Implementation readiness establishes no external consumer or namespace allocation."
-
-[[rows]]
-label = "rec:xchg:design-record"
-path = "adr/010-interchange-design.md"
-status = "accepted"
-title = "Interchange design"
-scope = "The pn-interchange design and its implementation obligations."
-depends_on = ["rec:interchange:decision"]
-does_not_establish = "Implementation readiness establishes no external consumer or namespace allocation."
-
-[[rows]]
-label = "rec:xchg:audit-record"
-path = "adr/011-interchange-audit.md"
-status = "accepted"
-title = "Interchange audit"
-scope = "The pn-interchange audit and its implementation obligations."
-depends_on = ["rec:interchange:decision"]
-does_not_establish = "Implementation readiness establishes no external consumer or namespace allocation."
-
-[[rows]]
-label = "rec:xchg:commissioning-record"
-path = "adr/012-interchange-commissioning.md"
-status = "accepted"
-title = "Interchange commissioning"
-scope = "The pn-interchange commissioning and its implementation obligations."
-depends_on = ["rec:interchange:decision"]
-does_not_establish = "Implementation readiness establishes no external consumer or namespace allocation."
+does_not_establish = "The consumer contract alone assigns no namespace, theory or identity and establishes no external consumer."
 
 [[rows]]
 label = "rec:toolchain:decision"
@@ -124,7 +88,7 @@ path = "adr/014-forward-only-development.md"
 status = "accepted"
 title = "Forward-only development"
 scope = "Pre-1.0 change, assigned interchange majors and the transition to supported upgrades."
-depends_on = ["rec:interchange:decision"]
+depends_on = ["rec:interchange:consumer-contract"]
 does_not_establish = "The policy establishes no implemented upgrade path or retrospective support for pre-1.0 stores."
 
 [[rows]]
@@ -160,7 +124,7 @@ path = "adr/018-public-api.md"
 status = "accepted"
 title = "Public API"
 scope = "GraphQL queries and types carried as CBOR, exact document bytes, execution bounds and public API evidence."
-depends_on = ["rec:interchange:decision", "rec:xchg:design-record", "rec:compatibility:decision", "rec:storage:decision", "rec:observe:decision", "rec:testing:decision"]
+depends_on = ["rec:interchange:consumer-contract", "rec:compatibility:decision", "rec:storage:decision", "rec:observe:decision", "rec:testing:decision"]
 does_not_establish = "No server, schema artifact, dependency integration or executed API conformance is established; placement and dependency proposals require review."
 
 [[rows]]

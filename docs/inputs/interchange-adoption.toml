@@ -1,8 +1,0 @@
-namespace = "org.peer-network.interchange.adoption"
-version = [1, 0, 0]
-
-[[rows]]
-name = "implementation"
-package = "pn-interchange"
-path = "https://github.com/siedelweber/pn-transport/tree/9a38f4143c5d9624a0a874ab1ebe54e224c15ed2/packages/interchange"
-decode_fuzz_millions = 6

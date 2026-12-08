@@ -17,6 +17,10 @@
           "registry": ".linter/imports/pn-common-testkit.toml"
         },
         {
+          "owner": "PNTRANSPORT",
+          "registry": ".linter/imports/pn-transport.toml"
+        },
+        {
           "owner": "CBORSERDE",
           "registry": ".linter/imports/pn-transport-cborserde.toml"
         },
@@ -421,6 +425,14 @@
         {
           "owner": "RECORDS",
           "target": "HASH"
+        },
+        {
+          "owner": "PEERNETWORK",
+          "target": "PNTRANSPORT"
+        },
+        {
+          "owner": "EXECWRAP",
+          "target": "PNTRANSPORT"
         }
       ],
       "name": "declaration",

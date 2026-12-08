@@ -25,12 +25,12 @@ nrz-scalar = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentr
 nrz-accuracy = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum", rev = "2628abd36f8b700c60a35e5a9134b7f7c8ed2367" }
 nrz-cas = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum", rev = "2628abd36f8b700c60a35e5a9134b7f7c8ed2367" }
 pn-testkit = { git = "https://github.com/siedelweber/pn-common", rev = "887b5d9d01ed853dc193c90a5214309453603b68", version = "0.1.0" }
-pn-cddl-serde = { git = "https://github.com/siedelweber/pn-transport", rev = "9a38f4143c5d9624a0a874ab1ebe54e224c15ed2" }
-pn-document = { git = "https://github.com/siedelweber/pn-transport", rev = "9a38f4143c5d9624a0a874ab1ebe54e224c15ed2" }
-pn-envelope = { git = "https://github.com/siedelweber/pn-transport", rev = "9a38f4143c5d9624a0a874ab1ebe54e224c15ed2" }
-pn-interchange = { git = "https://github.com/siedelweber/pn-transport", rev = "9a38f4143c5d9624a0a874ab1ebe54e224c15ed2" }
+pn-cddl-serde = { git = "https://github.com/siedelweber/pn-transport", rev = "4120103cd273eddbb7844832fe165f92bc7203cf" }
+pn-document = { git = "https://github.com/siedelweber/pn-transport", rev = "4120103cd273eddbb7844832fe165f92bc7203cf" }
+pn-envelope = { git = "https://github.com/siedelweber/pn-transport", rev = "4120103cd273eddbb7844832fe165f92bc7203cf" }
+pn-interchange = { git = "https://github.com/siedelweber/pn-transport", rev = "4120103cd273eddbb7844832fe165f92bc7203cf" }
 pn-domain-types = { path = "packages/domain-types" }
-pn-hash = { git = "https://github.com/siedelweber/pn-transport", rev = "9a38f4143c5d9624a0a874ab1ebe54e224c15ed2" }
+pn-hash = { git = "https://github.com/siedelweber/pn-transport", rev = "4120103cd273eddbb7844832fe165f92bc7203cf" }
 pn-oracle-consumer = { path = "packages/oracle-consumer" }
 pn-oracle-mock = { path = "packages/oracle-mock" }
 # Measurement only; plotting and parallel analysis are unnecessary for owned smoke runs.
