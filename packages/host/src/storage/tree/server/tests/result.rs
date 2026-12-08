@@ -25,6 +25,35 @@ async fn write<'a>(store: &mut ServerTree, input: &'a crate::admitted_result::po
     result.unwrap()
 }
 
+/// Claim: A test-only permutation after a closed reference query reaches the ordinary server validator, which refuses it without returning a result or changing intact stored rows.
+/// ´claim:history:tree-server-delivery-damage´
+/// ´test:unit:tree-server-delivery-damage´
+#[test]
+fn tree_server_delivery_damage() {
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    runtime.block_on(async {
+        let f = forks();
+        let mut store = installed().await;
+        for input in &f.main {
+            write(&mut store, input).await;
+        }
+        let target = &f.main[3];
+        let before = complete_snapshot(&mut store).await;
+        let mut reader = store.reader(allowance()).await.unwrap();
+        assert!(reader.exact(target.event().0, *target.event().1).await.unwrap().is_some());
+        reader.end().await.unwrap();
+        swap_next_reference_delivery();
+        let mut reader = store.reader(allowance()).await.unwrap();
+        assert!(matches!(
+            reader.exact(target.event().0, *target.event().1).await,
+            Err(Error::Storage(StorageError::CorruptHistory))
+        ));
+        assert!(!DELIVERY_SWAP.get(), "the closed query reached the delivery seam");
+        assert!(reader.end().await.is_err());
+        assert_eq!(complete_snapshot(&mut store).await, before);
+    });
+}
+
 /// Claim: The shared result predicates preserve missing, unsupported and overlength label refusals before any allowance is charged, and admit the explicit unstable label on a valid carrier.
 /// ´claim:history:tree-server-result-input´
 /// ´test:unit:tree-server-result-input´

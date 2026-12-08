@@ -970,11 +970,20 @@ impl<'a> MemoryTree<'a> {
 
     fn installed(&self, scope: &EpochScope, meter: &mut Meter) -> Result<Option<&Installed<'a>>, Error> {
         meter.row(|| {
-            self.generations
-                .binary_search_by(|g| g.declaration.scope.cmp(scope))
-                .ok()
-                .map(|i| &self.generations[i])
-        })
+            let first = self.generations.partition_point(|g| g.declaration.scope < *scope);
+            let Some(found) = self.generations.get(first).filter(|g| g.declaration.scope == *scope) else {
+                return Ok(None);
+            };
+            if self
+                .generations
+                .get(first..)
+                .and_then(|remaining| remaining.get(1))
+                .is_some_and(|next| next.declaration.scope == *scope)
+            {
+                return Err(StorageError::CorruptHistory.into());
+            }
+            Ok(Some(found))
+        })?
     }
 }
 

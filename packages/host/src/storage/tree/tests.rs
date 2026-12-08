@@ -1287,6 +1287,97 @@ fn tree_read_index_damage() {
     }
 }
 
+/// Claim: Ten damaged content and membership shapes refuse on both exact and tip reads without a result or a retained-state change.
+/// ´claim:history:tree-read-content-damage´
+/// ´test:unit:tree-read-content-damage´
+#[test]
+fn tree_read_content_damage() {
+    use super::roster::{Contract, Damage};
+    let f = forks();
+    for damage in [
+        Damage::ResultBytes,
+        Damage::ResultChunks,
+        Damage::ResultReferences,
+        Damage::ResultDebits,
+        Damage::DebitLength,
+        Damage::DebitChunks,
+        Damage::EmptyChunk,
+        Damage::MissingMembership,
+        Damage::ReferenceOrder,
+        Damage::DuplicateMembership,
+    ] {
+        let target = match damage {
+            Damage::ResultDebits
+            | Damage::DebitLength
+            | Damage::DebitChunks
+            | Damage::MissingMembership
+            | Damage::DuplicateMembership => &f.main[2],
+            _ => &f.main[3],
+        };
+        let mut store = read_store();
+        store.damage(target, target, damage);
+        let before = snapshot(&store);
+        let (scope, identity, _, depth) = target.event();
+        assert_eq!(
+            store.reader(read_budget()).exact(scope, *identity),
+            Err(Error::Storage(StorageError::CorruptHistory)),
+            "exact read accepted {damage:?}"
+        );
+        assert_eq!(
+            store.reader(read_budget()).as_of(scope, *identity, depth),
+            Err(Error::Storage(StorageError::CorruptHistory)),
+            "tip read accepted {damage:?}"
+        );
+        assert_eq!(snapshot(&store), before, "damaged read changed retained state");
+    }
+}
+
+/// Claim: Damaged descriptors, cross-branch origins, duplicate ancestor acts, ineffective selections and unsupported stored laws refuse on exact and tip reads without a result or a retained-state change.
+/// ´claim:history:tree-read-structure-damage´
+/// ´test:unit:tree-read-structure-damage´
+#[test]
+fn tree_read_structure_damage() {
+    use super::roster::{Contract, Damage};
+    let f = forks();
+    for damage in [
+        Damage::MissingDescriptor,
+        Damage::WrongDescriptor,
+        Damage::WrongCutoff,
+        Damage::WrongForkParent,
+        Damage::CrossSiblingOrigin,
+        Damage::DuplicateAncestorAct,
+        Damage::IneffectiveSelection,
+        Damage::MissingLaw,
+        Damage::UnsupportedLaw,
+        Damage::SecondLaw,
+        Damage::SecondLawBefore,
+        Damage::WrongFirstLabel,
+        Damage::InvalidMinimum,
+    ] {
+        let target = &f.main[3];
+        let owner = if matches!(damage, Damage::DuplicateAncestorAct) {
+            &f.main[2]
+        } else {
+            target
+        };
+        let mut store = read_store();
+        store.damage(target, owner, damage);
+        let before = snapshot(&store);
+        let (scope, identity, _, depth) = target.event();
+        assert_eq!(
+            store.reader(read_budget()).exact(scope, *identity),
+            Err(Error::Storage(StorageError::CorruptHistory)),
+            "exact read accepted {damage:?}"
+        );
+        assert_eq!(
+            store.reader(read_budget()).as_of(scope, *identity, depth),
+            Err(Error::Storage(StorageError::CorruptHistory)),
+            "tip read accepted {damage:?}"
+        );
+        assert_eq!(snapshot(&store), before, "damaged read changed retained state");
+    }
+}
+
 fn read_limits(store: &MemoryTree<'_>, input: &Retained, depth: u64, expected_usage: Usage) {
     REQUESTS.with_borrow_mut(|a| *a = Some(Vec::new()));
     let mut reader = store.reader(read_budget());

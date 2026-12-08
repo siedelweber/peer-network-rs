@@ -1345,6 +1345,10 @@ async fn read_request(
     #[cfg(test)]
     tests::fetched();
     let result = observed(transaction.query(statement, params)).await?;
+    #[cfg(test)]
+    let mut result = result;
+    #[cfg(test)]
+    tests::deliver(statement, &mut result);
     if result.len() > limit {
         return Err(StorageError::CorruptHistory.into());
     }

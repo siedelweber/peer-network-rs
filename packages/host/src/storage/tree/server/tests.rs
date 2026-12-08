@@ -4,6 +4,15 @@ mod generation;
 mod plans;
 mod result;
 thread_local! {static FETCHES:std::cell::Cell<usize>=const {std::cell::Cell::new(0)};static EVENTS:std::cell::Cell<usize>=const {std::cell::Cell::new(0)};}
+thread_local! {static DELIVERY_SWAP:std::cell::Cell<bool>=const {std::cell::Cell::new(false)};}
+pub(in crate::storage::tree) fn deliver(statement: Statement, rows: &mut [StatementRow]) {
+    if matches!(statement, Statement::ReadEpochReferences) && DELIVERY_SWAP.replace(false) && rows.len() >= 2 {
+        rows.swap(0, 1);
+    }
+}
+fn swap_next_reference_delivery() {
+    DELIVERY_SWAP.set(true);
+}
 pub(super) fn validated_event() {
     EVENTS.set(EVENTS.get() + 1);
 }

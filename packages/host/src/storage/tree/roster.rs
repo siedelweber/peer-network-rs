@@ -70,66 +70,38 @@ impl<'a> Contract<'a> for MemoryTree<'a> {
         }
     }
     fn damage(&mut self, input: &'a Retained, parent: &'a Retained, damage: Damage) {
-        let (scope, identity, ancestor, depth) = input.event();
-        if matches!(
-            damage,
-            Damage::MissingPlacement | Damage::ForeignPlacement | Damage::MissingChild
-        ) {
-            let segment = self.results[&(scope, *identity)].segment;
-            match damage {
-                Damage::MissingPlacement => self.placements.erase(&(scope, segment, depth)),
-                Damage::ForeignPlacement => *self.placements.get_mut(&(scope, segment, depth)).unwrap() = *parent.event().1,
-                Damage::MissingChild => self.direct_children.erase(&(scope, ancestor.copied(), *identity)),
-                _ => unreachable!("index damage only"),
-            }
-            return;
-        }
-        if matches!(damage, Damage::Observation) {
-            let version = &input
-                .declarations()
-                .iter()
-                .find(|u| !super::unqualified(u.version.family))
-                .unwrap()
-                .version;
-            let slot = super::Index::prepare(
-                (version.family, version.key.as_str(), version.edition.as_str()),
-                &mut super::Meter {
-                    limit: budget(),
-                    used: Usage::default(),
-                },
-            )
-            .unwrap();
-            self.observations.publish(slot, version);
-            return;
-        }
-        let row = self.results.get_mut(&(parent.event().0, *parent.event().1)).unwrap();
         match damage {
-            Damage::ParentDepth => row.input = &forks().main[0],
-            Damage::InheritedUse | Damage::RetryUse => {
-                let selected = row
-                    .references
-                    .iter_mut()
-                    .find(|r| super::unqualified(r.use_.version.family))
-                    .unwrap();
-                let mut changed = selected.use_.clone();
-                changed.version.edition.push_str("-damaged");
-                selected.use_ = Box::leak(Box::new(changed));
+            Damage::MissingLaw
+            | Damage::WrongFirstLabel
+            | Damage::InvalidMinimum
+            | Damage::IneffectiveSelection
+            | Damage::SecondLaw
+            | Damage::SecondLawBefore => self.damage_law(input, damage),
+            Damage::MissingDescriptor | Damage::WrongDescriptor | Damage::WrongCutoff | Damage::WrongForkParent => {
+                self.damage_descriptor(input, parent, damage);
             }
-            Damage::DebitBytes => {
-                let introduction = row.introductions.first_mut().unwrap();
-                let mut bytes = introduction.vintage.bytes.clone();
-                *bytes.last_mut().unwrap() ^= 1;
-                introduction.chunks = vec![Box::leak(bytes.into_boxed_slice())];
-            }
-            Damage::DebitAct => {
-                let introduction = row.introductions.first_mut().unwrap();
-                let mut vintage = introduction.vintage.clone();
-                vintage.key.act.sequence += 50;
-                introduction.vintage = Box::leak(Box::new(vintage));
-            }
-            Damage::Observation | Damage::MissingPlacement | Damage::ForeignPlacement | Damage::MissingChild => {
-                unreachable!("handled before borrowing the result")
-            }
+            Damage::DuplicateAncestorAct
+            | Damage::MissingMembership
+            | Damage::MissingPlacement
+            | Damage::ForeignPlacement
+            | Damage::MissingChild
+            | Damage::Observation => self.damage_index(input, parent, damage),
+            Damage::ResultBytes
+            | Damage::ResultChunks
+            | Damage::ResultReferences
+            | Damage::ResultDebits
+            | Damage::DebitLength
+            | Damage::DebitChunks
+            | Damage::EmptyChunk
+            | Damage::ReferenceOrder
+            | Damage::DuplicateMembership
+            | Damage::CrossSiblingOrigin
+            | Damage::UnsupportedLaw
+            | Damage::ParentDepth
+            | Damage::InheritedUse
+            | Damage::RetryUse
+            | Damage::DebitBytes
+            | Damage::DebitAct => self.damage_result(parent, damage),
         }
     }
     fn install(&mut self, input: &'a Generation) -> Result<bool, Error> {
@@ -218,6 +190,179 @@ impl<'a> Contract<'a> for MemoryTree<'a> {
             .iter()
             .map(|r| (r.use_.clone(), r.origin))
             .collect()
+    }
+}
+
+// Damage families of the test-only contract, one helper each; the contract's damage dispatches by family.
+impl<'a> MemoryTree<'a> {
+    fn damage_law(&mut self, input: &'a Retained, damage: Damage) {
+        match damage {
+            Damage::MissingLaw => self.generations.clear(),
+            Damage::WrongFirstLabel | Damage::InvalidMinimum | Damage::IneffectiveSelection => {
+                let mut generation = self.generations[0].declaration.clone();
+                match damage {
+                    Damage::WrongFirstLabel => generation.label = "successor".into(),
+                    Damage::InvalidMinimum => generation.minimum = 2,
+                    Damage::IneffectiveSelection => {
+                        let selected = input
+                            .declarations()
+                            .iter()
+                            .find(|u| super::unqualified(u.version.family))
+                            .unwrap();
+                        generation.closures.push(super::Closure {
+                            family: selected.version.family,
+                            key: selected.version.key.clone(),
+                            edition: selected.version.edition.clone(),
+                            closes_at: selected.selected_at,
+                        });
+                        self.generations[0].closures.push(generation.closures.len() - 1);
+                    }
+                    _ => unreachable!("law damage selected above"),
+                }
+                self.generations[0].declaration = Box::leak(Box::new(generation));
+            }
+            Damage::SecondLaw | Damage::SecondLawBefore => {
+                let mut second = self.generations[0].declaration.clone();
+                second.ordinal = 2;
+                let installed = super::Installed {
+                    declaration: Box::leak(Box::new(second)),
+                    versions: Vec::new(),
+                    closures: Vec::new(),
+                };
+                if matches!(damage, Damage::SecondLawBefore) {
+                    self.generations.insert(0, installed);
+                } else {
+                    self.generations.push(installed);
+                }
+            }
+            _ => unreachable!("law damage selected by the caller"),
+        }
+    }
+    fn damage_descriptor(&mut self, input: &'a Retained, parent: &'a Retained, damage: Damage) {
+        let (scope, identity, _, _) = input.event();
+        let segment = self.results[&(scope, *identity)].segment;
+        if matches!(damage, Damage::MissingDescriptor) {
+            self.segments.erase(&(scope, segment));
+        } else {
+            let descriptor = self.segments.get_mut(&(scope, segment)).unwrap();
+            match damage {
+                Damage::WrongDescriptor => descriptor.first = *parent.event().1,
+                Damage::WrongCutoff => descriptor.cutoff += 1,
+                Damage::WrongForkParent => descriptor.fork = Some(*forks().other_root[0].event().1),
+                _ => unreachable!("descriptor damage selected by the caller"),
+            }
+        }
+    }
+    fn damage_index(&mut self, input: &'a Retained, parent: &'a Retained, damage: Damage) {
+        let (scope, identity, ancestor, depth) = input.event();
+        match damage {
+            Damage::DuplicateAncestorAct => {
+                let duplicate = self.results[&(scope, *parent.event().1)].introductions[0].clone();
+                let segment = self.results[&(scope, *identity)].segment;
+                self.results
+                    .get_mut(&(scope, *identity))
+                    .unwrap()
+                    .introductions
+                    .push(duplicate);
+                let slot = super::Index::prepare(
+                    (scope, segment, depth),
+                    &mut super::Meter {
+                        limit: budget(),
+                        used: Usage::default(),
+                    },
+                )
+                .unwrap();
+                self.introductions.publish(slot, *identity);
+            }
+            Damage::MissingMembership => {
+                let segment = self.results[&(scope, *identity)].segment;
+                self.introductions.erase(&(scope, segment, depth));
+            }
+            Damage::MissingPlacement | Damage::ForeignPlacement | Damage::MissingChild => {
+                let segment = self.results[&(scope, *identity)].segment;
+                match damage {
+                    Damage::MissingPlacement => self.placements.erase(&(scope, segment, depth)),
+                    Damage::ForeignPlacement => *self.placements.get_mut(&(scope, segment, depth)).unwrap() = *parent.event().1,
+                    Damage::MissingChild => self.direct_children.erase(&(scope, ancestor.copied(), *identity)),
+                    _ => unreachable!("index damage only"),
+                }
+            }
+            Damage::Observation => {
+                let version = &input
+                    .declarations()
+                    .iter()
+                    .find(|u| !super::unqualified(u.version.family))
+                    .unwrap()
+                    .version;
+                let slot = super::Index::prepare(
+                    (version.family, version.key.as_str(), version.edition.as_str()),
+                    &mut super::Meter {
+                        limit: budget(),
+                        used: Usage::default(),
+                    },
+                )
+                .unwrap();
+                self.observations.publish(slot, version);
+            }
+            _ => unreachable!("index damage selected by the caller"),
+        }
+    }
+    fn damage_result(&mut self, parent: &'a Retained, damage: Damage) {
+        let row = self.results.get_mut(&(parent.event().0, *parent.event().1)).unwrap();
+        match damage {
+            Damage::ResultBytes => {
+                let part = row.chunks.first_mut().unwrap();
+                *part = &part[..part.len() - 1];
+            }
+            Damage::ResultChunks => row.chunks.push(row.chunks[0]),
+            Damage::ResultReferences => {
+                row.references.push(row.references[0]);
+            }
+            Damage::ResultDebits => row.introductions.clear(),
+            Damage::DebitLength => {
+                let part = row.introductions.first_mut().unwrap().chunks.first_mut().unwrap();
+                *part = &part[..part.len() - 1];
+            }
+            Damage::DebitChunks => {
+                let introduction = row.introductions.first_mut().unwrap();
+                introduction.chunks.push(introduction.chunks[0]);
+            }
+            Damage::EmptyChunk => row.chunks[0] = &[],
+            Damage::ReferenceOrder => row.references.swap(0, 1),
+            Damage::DuplicateMembership => row.introductions.push(row.introductions[0].clone()),
+            Damage::CrossSiblingOrigin => {
+                row.references
+                    .iter_mut()
+                    .find(|r| super::unqualified(r.use_.version.family))
+                    .unwrap()
+                    .origin = *forks().side[2].event().1;
+            }
+            Damage::UnsupportedLaw => row.label = "successor",
+            Damage::ParentDepth => row.input = &forks().main[0],
+            Damage::InheritedUse | Damage::RetryUse => {
+                let selected = row
+                    .references
+                    .iter_mut()
+                    .find(|r| super::unqualified(r.use_.version.family))
+                    .unwrap();
+                let mut changed = selected.use_.clone();
+                changed.version.edition.push_str("-damaged");
+                selected.use_ = Box::leak(Box::new(changed));
+            }
+            Damage::DebitBytes => {
+                let introduction = row.introductions.first_mut().unwrap();
+                let mut bytes = introduction.vintage.bytes.clone();
+                *bytes.last_mut().unwrap() ^= 1;
+                introduction.chunks = vec![Box::leak(bytes.into_boxed_slice())];
+            }
+            Damage::DebitAct => {
+                let introduction = row.introductions.first_mut().unwrap();
+                let mut vintage = introduction.vintage.clone();
+                vintage.key.act.sequence += 50;
+                introduction.vintage = Box::leak(Box::new(vintage));
+            }
+            _ => unreachable!("result damage selected by the caller"),
+        }
     }
 }
 
@@ -389,6 +534,29 @@ pub(super) enum Damage {
     MissingPlacement,
     ForeignPlacement,
     MissingChild,
+    ResultBytes,
+    ResultChunks,
+    ResultReferences,
+    ResultDebits,
+    DebitLength,
+    DebitChunks,
+    EmptyChunk,
+    MissingMembership,
+    ReferenceOrder,
+    DuplicateMembership,
+    MissingDescriptor,
+    WrongDescriptor,
+    WrongCutoff,
+    WrongForkParent,
+    CrossSiblingOrigin,
+    DuplicateAncestorAct,
+    IneffectiveSelection,
+    MissingLaw,
+    UnsupportedLaw,
+    SecondLaw,
+    SecondLawBefore,
+    WrongFirstLabel,
+    InvalidMinimum,
     ParentDepth,
     InheritedUse,
     Observation,
