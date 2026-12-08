@@ -7,18 +7,8 @@ use super::{
 };
 use pn_hash::{Blake3Hasher, Hasher};
 use pn_oracle_consumer::{
-    Actor, Allowance, Amount, Base, Changes, InputRefusal, Interpretation, KeySet, PositionId, Revision, Row, ScopeId, Unable,
-    Word,
+    Actor, Amount, Base, Changes, InputRefusal, Interpretation, KeySet, PositionId, Revision, Row, ScopeId, Unable, Word,
 };
-
-fn allowance() -> Allowance {
-    Allowance {
-        rows: 100_000,
-        work: 100_000_000,
-        allocation: 100_000_000,
-        delivery: 100_000_000,
-    }
-}
 
 fn independent_child(
     scope: ScopeId,
@@ -238,7 +228,7 @@ fn identity_vectors() {
         increments: vec![],
         replacements: vec![],
     };
-    let mut meter = Meter::new(allowance());
+    let mut meter = Meter::new();
     let normalized = fold::normalize(&changes, &mut meter).unwrap();
     let (position, encoded) = codec::encode(scope, interpretation, None, Word([0; 32]), &normalized, &mut meter).unwrap();
     // Independent literal framing: prefix, scope, interpretation, absent parent,

@@ -99,13 +99,6 @@ pub enum SelectionRequest {
     Current,
     At(Revision),
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Allowance {
-    pub rows: u64,
-    pub work: u64,
-    pub allocation: u64,
-    pub delivery: u64,
-}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Usage {
     pub rows: u64,
@@ -157,7 +150,7 @@ pub enum Truth {
     NotEvaluated,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-// Justified: Inline fixed refusal context remains available when the allocation allowance is exhausted.
+// Justified: Inline fixed refusal context remains available when output allocation fails.
 #[expect(clippy::large_enum_variant)]
 pub enum ValueError {
     Input(InputRefusal),
@@ -185,7 +178,6 @@ pub enum InputRefusal {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unable {
-    AllowanceSpent,
     Allocation,
     StorageUnavailable,
     CorruptHistory,
@@ -254,9 +246,9 @@ pub struct Report<T> {
 /// A plain reading port, without source establishment or a database capability.
 /// (´[PEERNETWORK-def:api:mock-state-port]´)
 pub trait ReadingPort {
-    fn selection(&mut self, request: SelectionRequest, allowance: Allowance) -> impl Future<Output = Report<Read<Selection>>>;
-    fn prepare(&mut self, subject: Subject, allowance: Allowance) -> impl Future<Output = Report<Read<Prepared>>>;
-    fn compare(&self, prepared: &Prepared, questions: &[Question], allowance: Allowance) -> Report<Read<Vec<Truth>>>;
+    fn selection(&mut self, request: SelectionRequest) -> impl Future<Output = Report<Read<Selection>>>;
+    fn prepare(&mut self, subject: Subject) -> impl Future<Output = Report<Read<Prepared>>>;
+    fn compare(&self, prepared: &Prepared, questions: &[Question]) -> Report<Read<Vec<Truth>>>;
 }
 
 fn canonical_rows(rows: &[Row]) -> bool {
@@ -284,12 +276,7 @@ fn canonical_rows(rows: &[Row]) -> bool {
 /// (´[PEERNETWORK-def:api:mock-value-questions]´)
 #[must_use]
 #[tracing::instrument(name = "oracle-values", fields(execution_owner = "ORACLEPORT"))]
-pub fn compare_values(
-    context: Context,
-    prepared: &Prepared,
-    questions: &[Question],
-    allowance: Allowance,
-) -> Report<Read<Vec<Truth>>> {
+pub fn compare_values(context: Context, prepared: &Prepared, questions: &[Question]) -> Report<Read<Vec<Truth>>> {
     let mut usage = Usage::default();
     let mut stage = Stage::Reserve;
     let visits = prepared.rows.iter().try_fold(0_u64, |total, row| {
@@ -312,32 +299,32 @@ pub fn compare_values(
             .and_then(|count| count.checked_mul(64))
     });
     let output = questions.len().checked_mul(std::mem::size_of::<Truth>());
-    let outcome = match (needed, output.and_then(|size| u64::try_from(size).ok())) {
-        (Some(work), Some(allocation))
-            if work <= allowance.work
-                && allocation <= allowance.allocation
-                && allocation
-                    .checked_add(512)
-                    .is_some_and(|delivery| delivery <= allowance.delivery) =>
-        {
+    let sizes = needed
+        .zip(output.and_then(|size| u64::try_from(size).ok()))
+        .and_then(|(work, allocation)| allocation.checked_add(512).map(|delivery| (work, allocation, delivery)));
+    let outcome = match sizes {
+        Some((work, allocation, delivery)) => {
             usage.work = work;
             usage.allocation = allocation;
-            usage.delivery = allocation + 512;
+            usage.delivery = delivery;
             if canonical_rows(&prepared.rows) {
                 let mut results = Vec::new();
                 if results.try_reserve_exact(questions.len()).is_err() {
                     Read::Unable(Unable::Allocation)
                 } else {
-                    let actual = results.capacity().saturating_mul(std::mem::size_of::<Truth>());
-                    if actual > usize::try_from(allowance.allocation).unwrap_or(usize::MAX) {
+                    let actual = results
+                        .capacity()
+                        .checked_mul(std::mem::size_of::<Truth>())
+                        .and_then(|size| u64::try_from(size).ok());
+                    let Some(actual) = actual else {
                         return Report {
                             context,
                             stage: Stage::Reserve,
-                            outcome: Read::Unable(Unable::AllowanceSpent),
+                            outcome: Read::Unable(Unable::Allocation),
                             usage,
                         };
-                    }
-                    usage.allocation = u64::try_from(actual).unwrap_or(allowance.allocation);
+                    };
+                    usage.allocation = actual;
                     let mut preceding_violated = false;
                     for question in questions {
                         let truth = if preceding_violated {
@@ -369,7 +356,7 @@ pub fn compare_values(
                 Read::Refused(InputRefusal::InvalidChanges)
             }
         }
-        _ => Read::Unable(Unable::AllowanceSpent),
+        _ => Read::Unable(Unable::Allocation),
     };
     Report {
         context,

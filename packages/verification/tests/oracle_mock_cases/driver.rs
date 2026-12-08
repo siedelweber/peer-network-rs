@@ -10,7 +10,7 @@ async fn replay_generated(left: &mut Mock, positions: [PositionId; 3], seed: u8,
         state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
         let parent = positions[(state % 3) as usize];
         let generated_word = word(30 + step + seed);
-        let answer = left.append(Some(parent), generated_word, &empty(), limits()).await;
+        let answer = left.append(Some(parent), generated_word, &empty()).await;
         transcript.push(format!(
             "caller=left generated={step} seed={seed} parent={parent:?} word={generated_word:?} answer={answer:?}"
         ));
@@ -23,31 +23,25 @@ pub(super) async fn run(name: &str, seed: u8) -> Vec<String> {
     let mut left = Mock::new(setup_store_in(name, scope).await);
     let mut right = Mock::new(setup_store_in(name, scope).await);
     let mut transcript = vec![format!(
-        "generator=1 shrinker=prefix seed={seed} scope={scope:?} interpretation={:?} origin={:?} profile=mock-state limits={:?}",
+        "generator=1 shrinker=prefix seed={seed} scope={scope:?} interpretation={:?} origin={:?} profile=mock-state",
         Interpretation([22; 32]),
-        origin(),
-        limits()
+        origin()
     )];
 
-    let p0 = written(left.append(None, word(0), &origin(), limits()).await.outcome);
+    let p0 = written(left.append(None, word(0), &origin()).await.outcome);
     transcript.push(format!(
         "caller=left append origin parent=None word={:?} position={p0:?}",
         word(0)
     ));
-    let selected = written(right.select(Revision(0), &Target::Position(p0), limits()).await.outcome);
+    let selected = written(right.select(Revision(0), &Target::Position(p0)).await.outcome);
     transcript.push(format!("caller=right select expected=0 target={p0:?} revision={selected:?}"));
-    let e1 = written(left.accept_epoch(Revision(1), word(5), &increment(), limits()).await.outcome);
+    let e1 = written(left.accept_epoch(Revision(1), word(5), &increment()).await.outcome);
     transcript.push(format!(
         "caller=left accept expected=1 word={:?} changes={:?} answer={e1:?}",
         word(5),
         increment()
     ));
-    let e2 = written(
-        right
-            .accept_epoch(Revision(2), word(6), &replacement(), limits())
-            .await
-            .outcome,
-    );
+    let e2 = written(right.accept_epoch(Revision(2), word(6), &replacement()).await.outcome);
     transcript.push(format!(
         "caller=right accept expected=2 word={:?} changes={:?} answer={e2:?}",
         word(6),
@@ -59,10 +53,10 @@ pub(super) async fn run(name: &str, seed: u8) -> Vec<String> {
     replay_generated(&mut left, [p0, e1.position, e2.position], seed, &mut transcript).await;
 
     let bad_parent = PositionId([99; 32]);
-    let bad = right.append(Some(bad_parent), word(70), &empty(), limits()).await;
+    let bad = right.append(Some(bad_parent), word(70), &empty()).await;
     assert_eq!(bad.outcome, Write::Refused(InputRefusal::UnknownPosition));
     transcript.push(format!("caller=right invalid parent={bad_parent:?} answer={bad:?}"));
-    let old = right.prepare(Subject::Accepted { word: word(5) }, limits()).await;
+    let old = right.prepare(Subject::Accepted { word: word(5) }).await;
     let Read::Ready(prepared) = &old.outcome else {
         panic!("expected accepted reading: {old:?}")
     };
@@ -75,7 +69,7 @@ pub(super) async fn run(name: &str, seed: u8) -> Vec<String> {
             amount: magnitude(10),
         },
     ];
-    let verdict = left.compare(prepared, &questions, limits());
+    let verdict = left.compare(prepared, &questions);
     assert_eq!(verdict.outcome, Read::Ready(vec![Truth::Holds, Truth::Holds]));
     transcript.push(format!("caller=left questions={questions:?} answer={verdict:?}"));
 
@@ -84,13 +78,13 @@ pub(super) async fn run(name: &str, seed: u8) -> Vec<String> {
         setup_store_in(name, scope).await,
         FaultPoint::AfterCommitBeforeDelivery,
     ));
-    let answer = lost.select(Revision(3), &Target::Position(e2.position), limits()).await;
+    let answer = lost.select(Revision(3), &Target::Position(e2.position)).await;
     assert_eq!(answer.outcome, Write::UnknownEffect);
     transcript.push(format!(
         "caller=lost select expected=3 target={:?} answer={answer:?}",
         e2.position
     ));
-    let retry = left.select(Revision(3), &Target::Position(e2.position), limits()).await;
+    let retry = left.select(Revision(3), &Target::Position(e2.position)).await;
     assert_eq!(retry.outcome, Write::Success(Revision(4)));
     transcript.push(format!(
         "caller=left retry expected=3 target={:?} answer={retry:?}",
@@ -102,14 +96,14 @@ pub(super) async fn run(name: &str, seed: u8) -> Vec<String> {
     let (release, wait) = tokio::sync::oneshot::channel();
     let first_sender = complete.clone();
     let first = tokio::task::spawn_local(async move {
-        let answer = left.selection(SelectionRequest::Current, limits()).await;
+        let answer = left.selection(SelectionRequest::Current).await;
         first_sender.send("left-selection").unwrap();
         release.send(()).unwrap();
         answer
     });
     let second = tokio::task::spawn_local(async move {
         wait.await.unwrap();
-        let answer = right.prepare(Subject::Accepted { word: word(6) }, limits()).await;
+        let answer = right.prepare(Subject::Accepted { word: word(6) }).await;
         complete.send("right-prepare").unwrap();
         answer
     });

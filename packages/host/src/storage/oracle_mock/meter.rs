@@ -1,17 +1,15 @@
-//! Cumulative operation-owned logical reservations.
+//! Cumulative operation-owned usage observations.
 //! (´[PEERNETWORK-rule:storage:mock-meter]´)
 
-use pn_oracle_consumer::{Allowance, Unable, Usage};
+use pn_oracle_consumer::{Unable, Usage};
 
 pub(super) struct Meter {
-    allowance: Allowance,
     usage: Usage,
 }
 
 impl Meter {
-    pub(super) const fn new(allowance: Allowance) -> Self {
+    pub(super) const fn new() -> Self {
         Self {
-            allowance,
             usage: Usage {
                 rows: 0,
                 work: 0,
@@ -30,43 +28,39 @@ impl Meter {
     }
 
     pub(super) fn rows(&mut self, amount: u64) -> Result<(), Unable> {
-        Self::charge(&mut self.usage.rows, self.allowance.rows, amount)
+        Self::observe(&mut self.usage.rows, amount)
     }
 
     pub(super) fn work(&mut self, amount: u64) -> Result<(), Unable> {
-        Self::charge(&mut self.usage.work, self.allowance.work, amount)
+        Self::observe(&mut self.usage.work, amount)
     }
 
     pub(super) fn allocation(&mut self, amount: u64) -> Result<(), Unable> {
-        Self::charge(&mut self.usage.allocation, self.allowance.allocation, amount)
+        Self::observe(&mut self.usage.allocation, amount)
     }
 
     pub(super) fn delivery(&mut self, amount: u64) -> Result<(), Unable> {
-        Self::charge(&mut self.usage.delivery, self.allowance.delivery, amount)
+        Self::observe(&mut self.usage.delivery, amount)
     }
 
-    fn charge(used: &mut u64, limit: u64, amount: u64) -> Result<(), Unable> {
-        let next = used.checked_add(amount).ok_or(Unable::AllowanceSpent)?;
-        if next > limit {
-            return Err(Unable::AllowanceSpent);
-        }
-        *used = next;
+    fn observe(used: &mut u64, amount: u64) -> Result<(), Unable> {
+        *used = used.checked_add(amount).ok_or(Unable::Allocation)?;
         Ok(())
     }
 
     pub(super) fn vector<T>(&mut self, count: usize) -> Result<Vec<T>, Unable> {
-        let item = u64::try_from(std::mem::size_of::<T>()).map_err(|_| Unable::AllowanceSpent)?;
+        let item = u64::try_from(std::mem::size_of::<T>()).map_err(|_| Unable::Allocation)?;
         let requested = u64::try_from(count)
-            .map_err(|_| Unable::AllowanceSpent)?
+            .map_err(|_| Unable::Allocation)?
             .checked_mul(item)
-            .ok_or(Unable::AllowanceSpent)?;
+            .ok_or(Unable::Allocation)?;
         self.allocation(requested)?;
         let mut output = Vec::new();
         output.try_reserve_exact(count).map_err(|_| Unable::Allocation)?;
         let actual = u64::try_from(output.capacity())
-            .map_err(|_| Unable::AllowanceSpent)?
+            .map_err(|_| Unable::Allocation)?
             .checked_mul(item)
-            .ok_or(Unable::AllowanceSpent)?;
+            .ok_or(Unable::Allocation)?;
         self.allocation(actual.saturating_sub(requested))?;
         Ok(output)
     }

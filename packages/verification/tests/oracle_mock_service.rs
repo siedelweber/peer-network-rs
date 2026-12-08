@@ -12,24 +12,14 @@ use pn_host::{
     },
 };
 use pn_oracle_consumer::{
-    Actor, Allowance, Amount, Changes, FailedRequirement, Increment, InputRefusal, Interpretation, KeySet, PositionId, Prepared,
-    Question, Read, ReadingPort, Replacement, Revision, Row, ScopeId, SelectionRequest, Stage, Subject, Target, Truth, Unable,
-    Word, Write,
+    Actor, Amount, Changes, FailedRequirement, Increment, InputRefusal, Interpretation, KeySet, PositionId, Prepared, Question,
+    Read, ReadingPort, Replacement, Revision, Row, ScopeId, SelectionRequest, Stage, Subject, Target, Truth, Unable, Word, Write,
 };
 use pn_oracle_mock::Mock;
 use std::path::PathBuf;
 
 #[path = "oracle_mock_cases/driver.rs"]
 mod driver;
-
-fn limits() -> Allowance {
-    Allowance {
-        rows: 1_000_000,
-        work: 100_000_000,
-        allocation: 100_000_000,
-        delivery: 100_000_000,
-    }
-}
 
 fn word(byte: u8) -> Word {
     Word([byte; 32])
@@ -128,42 +118,36 @@ fn oracle_movements() {
         .unwrap()
         .block_on(async {
             let mut mock = setup("movements").await;
-            let initial = reading(mock.selection(SelectionRequest::Current, limits()).await.outcome);
+            let initial = reading(mock.selection(SelectionRequest::Current).await.outcome);
             assert_eq!(initial.revision, Revision(0));
             assert_eq!(initial.target, Target::Empty);
-            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
+            let p0 = written(mock.append(None, word(0), &origin()).await.outcome);
             assert_eq!(
-                written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome),
+                written(mock.select(Revision(0), &Target::Position(p0)).await.outcome),
                 Revision(1)
             );
             let proposed = reading(
-                mock.prepare(
-                    Subject::Proposed {
-                        revision: Revision(1),
-                        word: word(5),
-                    },
-                    limits(),
-                )
+                mock.prepare(Subject::Proposed {
+                    revision: Revision(1),
+                    word: word(5),
+                })
                 .await
                 .outcome,
             );
             assert_eq!(proposed.rows[0].gross.as_bytes(), &[10]);
             assert_eq!(proposed.through, p0);
             assert_eq!(proposed.next, None);
-            let accepted = written(mock.accept_epoch(Revision(1), word(5), &increment(), limits()).await.outcome);
+            let accepted = written(mock.accept_epoch(Revision(1), word(5), &increment()).await.outcome);
             assert_eq!(accepted.revision, Revision(2));
             let carried_subject = Subject::Carried {
                 revision: Revision(2),
                 index: 0,
             };
             let carried_report = mock
-                .prepare(
-                    Subject::Carried {
-                        revision: Revision(2),
-                        index: 0,
-                    },
-                    limits(),
-                )
+                .prepare(Subject::Carried {
+                    revision: Revision(2),
+                    index: 0,
+                })
                 .await;
             assert_eq!(carried_report.stage, Stage::Complete);
             assert_eq!(carried_report.context.subject, Some(carried_subject));
@@ -171,32 +155,26 @@ fn oracle_movements() {
             assert_eq!(carried.rows[0].gross.as_bytes(), &[10]);
             assert_eq!(carried.next, Some(accepted.position));
             let old = reading(
-                mock.prepare(
-                    Subject::Proposed {
-                        revision: Revision(1),
-                        word: word(6),
-                    },
-                    limits(),
-                )
+                mock.prepare(Subject::Proposed {
+                    revision: Revision(1),
+                    word: word(6),
+                })
                 .await
                 .outcome,
             );
             assert_eq!(old.rows[0].gross.as_bytes(), &[10]);
-            let selected = reading(mock.selection(SelectionRequest::Current, limits()).await.outcome);
+            let selected = reading(mock.selection(SelectionRequest::Current).await.outcome);
             assert_eq!(selected.revision, Revision(2));
             assert_eq!(selected.accepted.len(), 1);
             assert_eq!(selected.accepted[0].base.position, p0);
-            let original = reading(mock.prepare(Subject::Accepted { word: word(5) }, limits()).await.outcome);
+            let original = reading(mock.prepare(Subject::Accepted { word: word(5) }).await.outcome);
             assert_eq!(original.rows[0].gross.as_bytes(), &[10]);
             assert_eq!(original.next, Some(accepted.position));
             let later = reading(
-                mock.prepare(
-                    Subject::Proposed {
-                        revision: Revision(2),
-                        word: word(7),
-                    },
-                    limits(),
-                )
+                mock.prepare(Subject::Proposed {
+                    revision: Revision(2),
+                    word: word(7),
+                })
                 .await
                 .outcome,
             );
@@ -216,57 +194,51 @@ fn selection_shapes() {
         .block_on(async {
             let mut mock = setup("selection-shapes").await;
             assert_eq!(
-                mock.prepare(
-                    Subject::Carried {
-                        revision: Revision(0),
-                        index: 0
-                    },
-                    limits()
-                )
+                mock.prepare(Subject::Carried {
+                    revision: Revision(0),
+                    index: 0
+                })
                 .await
                 .outcome,
                 Read::NoReading
             );
             assert_eq!(
-                mock.accept_epoch(Revision(0), word(0), &empty(), limits()).await.outcome,
+                mock.accept_epoch(Revision(0), word(0), &empty()).await.outcome,
                 Write::Refused(InputRefusal::InvalidWord)
             );
             assert_eq!(
-                mock.accept_epoch(Revision(0), word(5), &empty(), limits()).await.outcome,
+                mock.accept_epoch(Revision(0), word(5), &empty()).await.outcome,
                 Write::Refused(InputRefusal::InvalidSelectedTip)
             );
-            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
+            let p0 = written(mock.append(None, word(0), &origin()).await.outcome);
             let error = Target::Error {
                 failed: vec![FailedRequirement("missing".into())],
                 preceding: Some(p0),
             };
-            assert_eq!(written(mock.select(Revision(0), &error, limits()).await.outcome), Revision(1));
+            assert_eq!(written(mock.select(Revision(0), &error).await.outcome), Revision(1));
             assert_eq!(
-                mock.prepare(
-                    Subject::Proposed {
-                        revision: Revision(1),
-                        word: word(6)
-                    },
-                    limits()
-                )
+                mock.prepare(Subject::Proposed {
+                    revision: Revision(1),
+                    word: word(6)
+                })
                 .await
                 .outcome,
                 Read::NoReading
             );
-            let selected = reading(mock.selection(SelectionRequest::At(Revision(1)), limits()).await.outcome);
+            let selected = reading(mock.selection(SelectionRequest::At(Revision(1))).await.outcome);
             assert_eq!(selected.target, error);
             assert_eq!(selected.accepted, Vec::<pn_oracle_consumer::Binding>::new());
             assert_eq!(
-                mock.accept_epoch(Revision(1), word(6), &empty(), limits()).await.outcome,
+                mock.accept_epoch(Revision(1), word(6), &empty()).await.outcome,
                 Write::Refused(InputRefusal::InvalidSelectedTip)
             );
             assert_eq!(
-                written(mock.select(Revision(1), &Target::Position(p0), limits()).await.outcome),
+                written(mock.select(Revision(1), &Target::Position(p0)).await.outcome),
                 Revision(2)
             );
-            let accepted = written(mock.accept_epoch(Revision(2), word(5), &increment(), limits()).await.outcome);
+            let accepted = written(mock.accept_epoch(Revision(2), word(5), &increment()).await.outcome);
             assert_eq!(
-                reading(mock.prepare(Subject::Accepted { word: word(5) }, limits()).await.outcome).next,
+                reading(mock.prepare(Subject::Accepted { word: word(5) }).await.outcome).next,
                 Some(accepted.position)
             );
         });
@@ -283,44 +255,34 @@ fn locked_carrier() {
         .unwrap()
         .block_on(async {
             let mut mock = setup("locked-carrier").await;
-            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
-            written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome);
-            let first = written(mock.accept_epoch(Revision(1), word(5), &increment(), limits()).await.outcome);
+            let p0 = written(mock.append(None, word(0), &origin()).await.outcome);
+            written(mock.select(Revision(0), &Target::Position(p0)).await.outcome);
+            let first = written(mock.accept_epoch(Revision(1), word(5), &increment()).await.outcome);
             let carrier = reading(
-                mock.prepare(
-                    Subject::Carried {
-                        revision: Revision(2),
-                        index: 0,
-                    },
-                    limits(),
-                )
+                mock.prepare(Subject::Carried {
+                    revision: Revision(2),
+                    index: 0,
+                })
                 .await
                 .outcome,
             );
             assert_eq!(carrier.rows[0].gross.as_bytes(), &[10]);
             assert_eq!(carrier.word, word(5));
             assert_eq!(carrier.next, Some(first.position));
-            let second = written(
-                mock.accept_epoch(Revision(2), word(6), &replacement(), limits())
-                    .await
-                    .outcome,
-            );
-            let old = reading(mock.prepare(Subject::Accepted { word: word(5) }, limits()).await.outcome);
+            let second = written(mock.accept_epoch(Revision(2), word(6), &replacement()).await.outcome);
+            let old = reading(mock.prepare(Subject::Accepted { word: word(5) }).await.outcome);
             assert_eq!(old.revision, Revision(2));
             assert_eq!(old.rows[0].gross.as_bytes(), &[10]);
             assert_eq!(old.next, Some(first.position));
-            let newer = reading(mock.prepare(Subject::Accepted { word: word(6) }, limits()).await.outcome);
+            let newer = reading(mock.prepare(Subject::Accepted { word: word(6) }).await.outcome);
             assert_eq!(newer.revision, Revision(3));
             assert_eq!(newer.rows[0].gross.as_bytes(), &[12]);
             assert_eq!(newer.next, Some(second.position));
             let after = reading(
-                mock.prepare(
-                    Subject::Proposed {
-                        revision: Revision(3),
-                        word: word(7),
-                    },
-                    limits(),
-                )
+                mock.prepare(Subject::Proposed {
+                    revision: Revision(3),
+                    word: word(7),
+                })
                 .await
                 .outcome,
             );
@@ -339,27 +301,23 @@ fn base_conflict() {
         .unwrap()
         .block_on(async {
             let mut mock = setup("base-conflict").await;
-            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
-            written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome);
-            let first = written(mock.accept_epoch(Revision(1), word(5), &increment(), limits()).await.outcome);
-            let second = written(mock.accept_epoch(Revision(2), word(6), &empty(), limits()).await.outcome);
+            let p0 = written(mock.append(None, word(0), &origin()).await.outcome);
+            written(mock.select(Revision(0), &Target::Position(p0)).await.outcome);
+            let first = written(mock.accept_epoch(Revision(1), word(5), &increment()).await.outcome);
+            let second = written(mock.accept_epoch(Revision(2), word(6), &empty()).await.outcome);
             assert_ne!(first.position, second.position);
-            let alternate = written(mock.append(Some(p0), word(7), &increment(), limits()).await.outcome);
+            let alternate = written(mock.append(Some(p0), word(7), &increment()).await.outcome);
             assert_ne!(alternate, first.position);
-            written(mock.select(Revision(3), &Target::Position(alternate), limits()).await.outcome);
-            let outcome = mock.accept_epoch(Revision(4), word(6), &empty(), limits()).await.outcome;
+            written(mock.select(Revision(3), &Target::Position(alternate)).await.outcome);
+            let outcome = mock.accept_epoch(Revision(4), word(6), &empty()).await.outcome;
             assert!(matches!(outcome, Write::Refused(InputRefusal::EpochBaseConflict { word: w,
             recorded, offered }) if w == word(6) && recorded.position == first.position
                 && offered.position == alternate));
-            let retained = reading(mock.selection(SelectionRequest::Current, limits()).await.outcome);
+            let retained = reading(mock.selection(SelectionRequest::Current).await.outcome);
             assert_eq!(retained.revision, Revision(4));
-            let other_base = written(mock.append(Some(alternate), word(5), &empty(), limits()).await.outcome);
-            written(
-                mock.select(Revision(4), &Target::Position(other_base), limits())
-                    .await
-                    .outcome,
-            );
-            let unrelated = reading(mock.selection(SelectionRequest::Current, limits()).await.outcome);
+            let other_base = written(mock.append(Some(alternate), word(5), &empty()).await.outcome);
+            written(mock.select(Revision(4), &Target::Position(other_base)).await.outcome);
+            let unrelated = reading(mock.selection(SelectionRequest::Current).await.outcome);
             assert_eq!(unrelated.revision, Revision(5));
             assert_eq!(unrelated.accepted, vec![]);
         });
@@ -376,26 +334,22 @@ fn frontier_and_bare_select() {
         .unwrap()
         .block_on(async {
             let mut mock = setup("frontier").await;
-            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
-            written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome);
-            let bare_child = written(mock.append(Some(p0), word(5), &increment(), limits()).await.outcome);
-            written(
-                mock.select(Revision(1), &Target::Position(bare_child), limits())
-                    .await
-                    .outcome,
-            );
+            let p0 = written(mock.append(None, word(0), &origin()).await.outcome);
+            written(mock.select(Revision(0), &Target::Position(p0)).await.outcome);
+            let bare_child = written(mock.append(Some(p0), word(5), &increment()).await.outcome);
+            written(mock.select(Revision(1), &Target::Position(bare_child)).await.outcome);
             assert_eq!(
-                mock.accept_epoch(Revision(1), word(5), &increment(), limits()).await.outcome,
+                mock.accept_epoch(Revision(1), word(5), &increment()).await.outcome,
                 Write::Refused(InputRefusal::TransitionConflict)
             );
-            let accepted = written(mock.accept_epoch(Revision(2), word(5), &increment(), limits()).await.outcome);
-            let earlier = reading(mock.selection(SelectionRequest::At(Revision(1)), limits()).await.outcome);
+            let accepted = written(mock.accept_epoch(Revision(2), word(5), &increment()).await.outcome);
+            let earlier = reading(mock.selection(SelectionRequest::At(Revision(1))).await.outcome);
             assert_eq!(earlier.accepted, Vec::<pn_oracle_consumer::Binding>::new());
             assert_eq!(earlier.frontier, Revision(0));
-            let current = reading(mock.selection(SelectionRequest::Current, limits()).await.outcome);
+            let current = reading(mock.selection(SelectionRequest::Current).await.outcome);
             assert_eq!(current.accepted.len(), 1);
             assert_eq!(current.frontier, Revision(3));
-            let retry = written(mock.accept_epoch(Revision(2), word(5), &increment(), limits()).await.outcome);
+            let retry = written(mock.accept_epoch(Revision(2), word(5), &increment()).await.outcome);
             assert_eq!(retry, accepted);
         });
 }
@@ -411,16 +365,13 @@ fn value_questions() {
         .unwrap()
         .block_on(async {
             let mut mock = setup("values").await;
-            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
-            written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome);
+            let p0 = written(mock.append(None, word(0), &origin()).await.outcome);
+            written(mock.select(Revision(0), &Target::Position(p0)).await.outcome);
             let prepared = reading(
-                mock.prepare(
-                    Subject::Proposed {
-                        revision: Revision(1),
-                        word: word(5),
-                    },
-                    limits(),
-                )
+                mock.prepare(Subject::Proposed {
+                    revision: Revision(1),
+                    word: word(5),
+                })
                 .await
                 .outcome,
             );
@@ -436,23 +387,14 @@ fn value_questions() {
                 },
             ];
             assert_eq!(
-                reading(mock.compare(&prepared, &questions, limits()).outcome),
+                reading(mock.compare(&prepared, &questions).outcome),
                 vec![Truth::Holds, Truth::Violated, Truth::NotEvaluated]
             );
             let absent = [Question::AnyKey {
                 actor: actor(99),
                 candidates: vec![],
             }];
-            assert_eq!(
-                reading(mock.compare(&prepared, &absent, limits()).outcome),
-                vec![Truth::Violated]
-            );
-            let mut low = limits();
-            low.work = 1;
-            assert_eq!(
-                mock.compare(&prepared, &questions, low).outcome,
-                Read::Unable(Unable::AllowanceSpent)
-            );
+            assert_eq!(reading(mock.compare(&prepared, &absent).outcome), vec![Truth::Violated]);
             let invalid = Prepared {
                 rows: vec![Row {
                     actor: actor(3),
@@ -462,13 +404,13 @@ fn value_questions() {
                 ..prepared
             };
             assert_eq!(
-                mock.compare(&invalid, &[], limits()).outcome,
+                mock.compare(&invalid, &[]).outcome,
                 Read::Refused(InputRefusal::InvalidChanges)
             );
         });
 }
 
-/// Claim: Fixed input refusals differ from exhausted allowances and missing persisted subjects.
+/// Claim: Fixed input refusals differ from missing persisted subjects.
 /// ´claim:oracle:mock-bounds´
 /// ´test:integration:bounded-refusals´
 #[test]
@@ -479,48 +421,31 @@ fn bounded_refusals() {
         .unwrap()
         .block_on(async {
             let mut mock = setup("bounds").await;
-            for kind in 0..4 {
-                let mut low = limits();
-                match kind {
-                    0 => low.rows = 0,
-                    1 => low.work = 0,
-                    2 => low.allocation = 0,
-                    _ => low.delivery = 0,
-                }
-                assert_eq!(
-                    mock.append(None, word(0), &origin(), low).await.outcome,
-                    Write::Unable(Unable::AllowanceSpent)
-                );
-            }
             let mut at_bound = origin();
             at_bound.new_rows[0].gross = Amount::from_be_bytes(&vec![1; 4096]).unwrap();
             assert!(matches!(
-                mock.append(None, word(0), &at_bound, limits()).await.outcome,
+                mock.append(None, word(0), &at_bound).await.outcome,
                 Write::Success(_)
             ));
             at_bound.new_rows[0].gross = Amount::from_be_bytes(&vec![1; 4097]).unwrap();
             assert_eq!(
-                mock.append(None, word(0), &at_bound, limits()).await.outcome,
+                mock.append(None, word(0), &at_bound).await.outcome,
                 Write::Refused(InputRefusal::BoundExceeded)
             );
-            let mut low = limits();
-            low.delivery = 0;
             assert_eq!(
-                mock.append(Some(PositionId([77; 32])), word(6), &empty(), limits())
-                    .await
-                    .outcome,
+                mock.append(Some(PositionId([77; 32])), word(6), &empty()).await.outcome,
                 Write::Refused(InputRefusal::UnknownPosition)
             );
-            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
+            let p0 = written(mock.append(None, word(0), &origin()).await.outcome);
             assert_eq!(
-                mock.append(Some(p0), word(0), &empty(), limits()).await.outcome,
+                mock.append(Some(p0), word(0), &empty()).await.outcome,
                 Write::Refused(InputRefusal::InvalidWord)
             );
             assert_eq!(
-                mock.accept_epoch(Revision(0), word(0), &empty(), low).await.outcome,
+                mock.accept_epoch(Revision(0), word(0), &empty()).await.outcome,
                 Write::Refused(InputRefusal::InvalidWord)
             );
-            let selected = reading(mock.selection(SelectionRequest::Current, limits()).await.outcome);
+            let selected = reading(mock.selection(SelectionRequest::Current).await.outcome);
             assert_eq!(selected.revision, Revision(0));
             let requirements = (0..32)
                 .map(|index| FailedRequirement(format!("{index:03}{}", "x".repeat(125))))
@@ -530,7 +455,7 @@ fn bounded_refusals() {
                 preceding: None,
             };
             assert_eq!(
-                mock.select(Revision(0), &max_error, limits()).await.outcome,
+                mock.select(Revision(0), &max_error).await.outcome,
                 Write::Success(Revision(1))
             );
             let one_more = Target::Error {
@@ -538,7 +463,7 @@ fn bounded_refusals() {
                 preceding: None,
             };
             assert_eq!(
-                mock.select(Revision(1), &one_more, limits()).await.outcome,
+                mock.select(Revision(1), &one_more).await.outcome,
                 Write::Refused(InputRefusal::BoundExceeded)
             );
             let long = Target::Error {
@@ -546,19 +471,19 @@ fn bounded_refusals() {
                 preceding: None,
             };
             assert_eq!(
-                mock.select(Revision(1), &long, limits()).await.outcome,
+                mock.select(Revision(1), &long).await.outcome,
                 Write::Refused(InputRefusal::BoundExceeded)
             );
             let subject = Subject::Carried {
                 revision: Revision(0),
                 index: 7,
             };
-            let refused = mock.prepare(subject, limits()).await;
+            let refused = mock.prepare(subject).await;
             assert_eq!(refused.stage, Stage::Resolve);
             assert_eq!(refused.context.subject, Some(subject));
             assert_eq!(refused.outcome, Read::NoReading);
             let mut failed = fixture::with_fault(setup_store("bounds").await, FaultPoint::BeforeSubmission);
-            let unavailable = failed.prepare(subject, limits()).await;
+            let unavailable = failed.prepare(subject).await;
             assert_eq!(unavailable.stage, Stage::Input);
             assert_eq!(unavailable.context.subject, Some(subject));
             assert_eq!(unavailable.outcome, Read::Unable(Unable::StorageUnavailable));
@@ -578,38 +503,35 @@ fn concurrent_completion() {
         .block_on(tokio::task::LocalSet::new().run_until(async {
             let mut first = setup("concurrent").await;
             let mut second = setup("concurrent").await;
-            let p0 = written(first.append(None, word(0), &origin(), limits()).await.outcome);
+            let p0 = written(first.append(None, word(0), &origin()).await.outcome);
             let target = Target::Position(p0);
             let other_target = Target::Position(p0);
             let other = tokio::task::spawn_local(async move {
-                let result = second.select(Revision(0), &other_target, limits()).await;
+                let result = second.select(Revision(0), &other_target).await;
                 (second, result)
             });
-            let left = first.select(Revision(0), &target, limits()).await;
+            let left = first.select(Revision(0), &target).await;
             let (mut second, right) = other.await.unwrap();
             assert_eq!(written(left.outcome), Revision(1));
             assert_eq!(written(right.outcome), Revision(1));
-            let different = written(first.append(Some(p0), word(7), &empty(), limits()).await.outcome);
+            let different = written(first.append(Some(p0), word(7), &empty()).await.outcome);
             assert_eq!(
-                second
-                    .select(Revision(0), &Target::Position(different), limits())
-                    .await
-                    .outcome,
+                second.select(Revision(0), &Target::Position(different)).await.outcome,
                 Write::Refused(InputRefusal::TransitionConflict)
             );
             let mut lost = Mock::new(fixture::with_fault(
                 setup_store("concurrent").await,
                 FaultPoint::AfterCommitBeforeDelivery,
             ));
-            let uncertain = lost.accept_epoch(Revision(1), word(5), &increment(), limits()).await.outcome;
+            let uncertain = lost.accept_epoch(Revision(1), word(5), &increment()).await.outcome;
             assert_eq!(uncertain, Write::UnknownEffect);
-            let established = written(first.accept_epoch(Revision(1), word(5), &increment(), limits()).await.outcome);
+            let established = written(first.accept_epoch(Revision(1), word(5), &increment()).await.outcome);
             assert_eq!(established.revision, Revision(2));
-            let selected = reading(second.selection(SelectionRequest::Current, limits()).await.outcome);
+            let selected = reading(second.selection(SelectionRequest::Current).await.outcome);
             assert_eq!(selected.revision, Revision(2));
             let mut read_end = Mock::new(fixture::with_fault(setup_store("concurrent").await, FaultPoint::ReadEnd));
             assert_eq!(
-                read_end.selection(SelectionRequest::Current, limits()).await.outcome,
+                read_end.selection(SelectionRequest::Current).await.outcome,
                 Read::Unable(Unable::StorageUnavailable)
             );
         }));
@@ -728,16 +650,13 @@ fn prepared_key_membership() {
                 }],
                 ..empty()
             };
-            let p0 = written(mock.append(None, word(0), &origin, limits()).await.outcome);
-            written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome);
+            let p0 = written(mock.append(None, word(0), &origin).await.outcome);
+            written(mock.select(Revision(0), &Target::Position(p0)).await.outcome);
             let prepared = reading(
-                mock.prepare(
-                    Subject::Proposed {
-                        revision: Revision(1),
-                        word: word(5),
-                    },
-                    limits(),
-                )
+                mock.prepare(Subject::Proposed {
+                    revision: Revision(1),
+                    word: word(5),
+                })
                 .await
                 .outcome,
             );
@@ -745,27 +664,18 @@ fn prepared_key_membership() {
                 actor: actor(3),
                 candidates: operand.key_names().iter().copied().map(Word).collect(),
             }];
-            assert_eq!(
-                reading(mock.compare(&prepared, &question, limits()).outcome),
-                vec![Truth::Holds]
-            );
-            let p1 = written(mock.append(Some(p0), word(6), &replacement(), limits()).await.outcome);
-            written(mock.select(Revision(1), &Target::Position(p1), limits()).await.outcome);
+            assert_eq!(reading(mock.compare(&prepared, &question).outcome), vec![Truth::Holds]);
+            let p1 = written(mock.append(Some(p0), word(6), &replacement()).await.outcome);
+            written(mock.select(Revision(1), &Target::Position(p1)).await.outcome);
             let removed = reading(
-                mock.prepare(
-                    Subject::Proposed {
-                        revision: Revision(2),
-                        word: word(5),
-                    },
-                    limits(),
-                )
+                mock.prepare(Subject::Proposed {
+                    revision: Revision(2),
+                    word: word(5),
+                })
                 .await
                 .outcome,
             );
-            assert_eq!(
-                reading(mock.compare(&removed, &question, limits()).outcome),
-                vec![Truth::Violated]
-            );
+            assert_eq!(reading(mock.compare(&removed, &question).outcome), vec![Truth::Violated]);
         });
 }
 
@@ -780,17 +690,14 @@ fn catalogue_and_privileges() {
         .unwrap()
         .block_on(async {
             let mut mock = setup("catalogue").await;
-            let p0 = written(mock.append(None, word(0), &origin(), limits()).await.outcome);
-            written(mock.select(Revision(0), &Target::Position(p0), limits()).await.outcome);
+            let p0 = written(mock.append(None, word(0), &origin()).await.outcome);
+            written(mock.select(Revision(0), &Target::Position(p0)).await.outcome);
             assert_eq!(
                 reading(
-                    mock.prepare(
-                        Subject::Proposed {
-                            revision: Revision(1),
-                            word: word(5)
-                        },
-                        limits()
-                    )
+                    mock.prepare(Subject::Proposed {
+                        revision: Revision(1),
+                        word: word(5)
+                    })
                     .await
                     .outcome
                 )
@@ -886,9 +793,7 @@ fn observation() {
                 )
                 .unwrap();
                 assert_eq!(
-                    mock.append(Some(PositionId([7; 32])), word(0), &empty(), limits())
-                        .await
-                        .outcome,
+                    mock.append(Some(PositionId([7; 32])), word(0), &empty()).await.outcome,
                     Write::Refused(InputRefusal::InvalidWord)
                 );
                 drop(guard);

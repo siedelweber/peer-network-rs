@@ -45,14 +45,13 @@ fn no_movement_boundary() {
     assert_ne!(answer, RoutedAnswer::Unable(Unable::StorageUnavailable));
 }
 
-/// Claim: Plain-value comparison refuses noncanonical rows and exhausted allowances and retains ordered logical results.
+/// Claim: Plain-value comparison refuses noncanonical rows and retains ordered logical results.
 /// ´claim:oracle:plain-value-comparison´
 /// ´test:integration:plain-value-comparison´
 #[test]
 fn plain_value_comparison() {
     use pn_oracle_consumer::{
-        Allowance, Context, Interpretation, Operation, PositionId, Prepared, Question, Read, Revision, Row, ScopeId, Stage,
-        Truth, Unable, compare_values,
+        Context, Interpretation, Operation, PositionId, Prepared, Question, Read, Revision, Row, ScopeId, Truth, compare_values,
     };
     let actor = Actor([3; 32]);
     let prepared = Prepared {
@@ -78,12 +77,6 @@ fn plain_value_comparison() {
         word: Some(prepared.word),
         subject: None,
     };
-    let allowance = Allowance {
-        rows: 10,
-        work: 100_000,
-        allocation: 10_000,
-        delivery: 10_000,
-    };
     let questions = [
         Question::WordEquals(Word([6; 32])),
         Question::GrossEquals {
@@ -91,17 +84,14 @@ fn plain_value_comparison() {
             amount: Amount::from_be_bytes(&[7]).unwrap(),
         },
     ];
-    let result = compare_values(context, &prepared, &questions, allowance);
+    let result = compare_values(context, &prepared, &questions);
     assert_eq!(result.outcome, Read::Ready(vec![Truth::Violated, Truth::NotEvaluated]));
-    let result = compare_values(context, &prepared, &questions, Allowance { work: 0, ..allowance });
-    assert_eq!(result.stage, Stage::Reserve);
-    assert_eq!(result.outcome, Read::Unable(Unable::AllowanceSpent));
     let mut invalid = prepared;
     invalid.rows.push(Row {
         actor,
         gross: Amount::from_be_bytes(&[1]).unwrap(),
         keys: vec![],
     });
-    let result = compare_values(context, &invalid, &questions, allowance);
+    let result = compare_values(context, &invalid, &questions);
     assert_eq!(result.outcome, Read::Refused(InputRefusal::InvalidChanges));
 }

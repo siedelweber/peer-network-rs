@@ -8,8 +8,8 @@ use super::{
     target, unavailable, write_failure, write_storage,
 };
 use pn_oracle_consumer::{
-    AcceptanceSuccess, Allowance, Base, Binding, Changes, Context, InputRefusal, KeySet, Operation, PositionId, Prepared, Read,
-    Report, Revision, Row, ScopeId, Selection, SelectionRequest, Stage, Subject, Target, Unable, Word, Write,
+    AcceptanceSuccess, Base, Binding, Changes, Context, InputRefusal, KeySet, Operation, PositionId, Prepared, Read, Report,
+    Revision, Row, ScopeId, Selection, SelectionRequest, Stage, Subject, Target, Unable, Word, Write,
 };
 
 struct RevisionRow {
@@ -217,19 +217,13 @@ impl MockStore {
         ),
         skip(self)
     )]
-    pub async fn accept_epoch(
-        &mut self,
-        expected: Revision,
-        word: Word,
-        changes: &Changes,
-        allowance: Allowance,
-    ) -> Report<Write<AcceptanceSuccess>> {
+    pub async fn accept_epoch(&mut self, expected: Revision, word: Word, changes: &Changes) -> Report<Write<AcceptanceSuccess>> {
         let context = Context {
             revision: Some(expected),
             word: Some(word),
             ..self.context(Operation::AcceptEpoch)
         };
-        let mut meter = Meter::new(allowance);
+        let mut meter = Meter::new();
         let mut stage = Stage::Input;
         let outcome = self.accept_inner(expected, word, changes, &mut meter, &mut stage).await;
         observe_write(&outcome);
@@ -515,12 +509,12 @@ impl MockStore {
         ),
         skip(self)
     )]
-    pub async fn select(&mut self, expected: Revision, target: &Target, allowance: Allowance) -> Report<Write<Revision>> {
+    pub async fn select(&mut self, expected: Revision, target: &Target) -> Report<Write<Revision>> {
         let context = Context {
             revision: Some(expected),
             ..self.context(Operation::Select)
         };
-        let mut meter = Meter::new(allowance);
+        let mut meter = Meter::new();
         let mut stage = Stage::Input;
         let outcome = self.select_inner(expected, target, &mut meter, &mut stage).await;
         observe_write(&outcome);
@@ -645,7 +639,7 @@ impl MockStore {
         ),
         skip(self)
     )]
-    pub async fn selection(&mut self, request: SelectionRequest, allowance: Allowance) -> Report<Read<Selection>> {
+    pub async fn selection(&mut self, request: SelectionRequest) -> Report<Read<Selection>> {
         let context = Context {
             revision: match request {
                 SelectionRequest::At(value) => Some(value),
@@ -653,7 +647,7 @@ impl MockStore {
             },
             ..self.context(Operation::Selection)
         };
-        let mut meter = Meter::new(allowance);
+        let mut meter = Meter::new();
         let mut stage = Stage::Input;
         let outcome = self.selection_inner(request, &mut meter, &mut stage).await;
         observe_read(&outcome);
@@ -756,7 +750,7 @@ impl MockStore {
         ),
         skip(self)
     )]
-    pub async fn prepare(&mut self, subject: Subject, allowance: Allowance) -> Report<Read<Prepared>> {
+    pub async fn prepare(&mut self, subject: Subject) -> Report<Read<Prepared>> {
         let context = Context {
             revision: match subject {
                 Subject::Carried { revision, .. } | Subject::Proposed { revision, .. } => Some(revision),
@@ -769,7 +763,7 @@ impl MockStore {
             subject: Some(subject),
             ..self.context(Operation::Prepare)
         };
-        let mut meter = Meter::new(allowance);
+        let mut meter = Meter::new();
         let mut stage = Stage::Input;
         let outcome = self.prepare_inner(subject, &mut meter, &mut stage).await;
         observe_read(&outcome);

@@ -5,21 +5,12 @@ use pn_host::{
     storage::oracle_mock::{MockStore, fixture},
 };
 use pn_oracle_consumer::{
-    Actor, Allowance, Amount, Changes, Interpretation, KeySet, Read, ReadingPort, Revision, Row, ScopeId, SelectionRequest,
-    Target, Word, Write,
+    Actor, Amount, Changes, Interpretation, KeySet, Read, ReadingPort, Revision, Row, ScopeId, SelectionRequest, Target, Word,
+    Write,
 };
 use pn_oracle_mock::Mock;
 use std::io::Write as IoWrite;
 use std::path::Path;
-
-fn limits() -> Allowance {
-    Allowance {
-        rows: 1_000_000,
-        work: 100_000_000,
-        allocation: 100_000_000,
-        delivery: 100_000_000,
-    }
-}
 
 async fn session(root: &Path, runtime: bool) -> Session {
     let suffix = if runtime { "-runtime" } else { "" };
@@ -52,13 +43,13 @@ fn main() {
                 increments: vec![],
                 replacements: vec![],
             };
-            let appended = mock.append(None, Word([0; 32]), &changes, limits()).await;
+            let appended = mock.append(None, Word([0; 32]), &changes).await;
             let Write::Success(position) = appended.outcome else {
                 panic!("mock origin refused")
             };
-            let selected = mock.select(Revision(0), &Target::Position(position), limits()).await;
+            let selected = mock.select(Revision(0), &Target::Position(position)).await;
             assert_eq!(selected.outcome, Write::Success(Revision(1)));
-            let reading = mock.selection(SelectionRequest::Current, limits()).await;
+            let reading = mock.selection(SelectionRequest::Current).await;
             let Read::Ready(reading) = reading.outcome else {
                 panic!("mock selection unavailable")
             };

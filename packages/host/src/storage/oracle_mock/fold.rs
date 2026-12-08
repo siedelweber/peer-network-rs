@@ -131,7 +131,7 @@ where
 }
 
 fn copy_bytes(bytes: &[u8], meter: &mut Meter) -> Result<Vec<u8>, Failure> {
-    meter.work(u64::try_from(bytes.len()).map_err(|_| Unable::AllowanceSpent)?)?;
+    meter.work(u64::try_from(bytes.len()).map_err(|_| Unable::Allocation)?)?;
     let mut result = meter.vector::<u8>(bytes.len())?;
     result.extend_from_slice(bytes);
     Ok(result)
@@ -256,7 +256,7 @@ pub(super) fn remove_noop_replacements(
 ) -> Result<CanonicalChanges, Failure> {
     let mut retained = meter.vector::<CanonicalReplacement>(changes.replacements.len())?;
     for replacement in changes.replacements {
-        meter.work(u64::try_from(parent.len()).map_err(|_| Unable::AllowanceSpent)?)?;
+        meter.work(u64::try_from(parent.len()).map_err(|_| Unable::Allocation)?)?;
         let Some(row) = parent.iter().find(|row| row.actor == replacement.actor) else {
             return Err(Failure::Refused(InputRefusal::InvalidChanges));
         };
@@ -273,7 +273,7 @@ fn sum(left: &[u8], right: &[u8], meter: &mut Meter) -> Result<Vec<u8>, Failure>
     if width > 4096 {
         return Err(Failure::Refused(InputRefusal::BoundExceeded));
     }
-    meter.work(u64::try_from(width).map_err(|_| Unable::AllowanceSpent)?)?;
+    meter.work(u64::try_from(width).map_err(|_| Unable::Allocation)?)?;
     let mut result = meter.vector::<u8>(width + 1)?;
     result.resize(width + 1, 0);
     let mut carry = 0_u16;

@@ -32,8 +32,7 @@ use super::{Session, Statement, StatementTransaction, StorageError, observed};
 use fold::{CanonicalRow, Failure};
 use meter::Meter;
 use pn_oracle_consumer::{
-    Allowance, Changes, Context, InputRefusal, Interpretation, Operation, PositionId, Read, Report, ScopeId, Stage, Unable, Word,
-    Write,
+    Changes, Context, InputRefusal, Interpretation, Operation, PositionId, Read, Report, ScopeId, Stage, Unable, Word, Write,
 };
 
 fn unavailable(error: StorageError) -> Unable {
@@ -159,7 +158,7 @@ async fn resolved_path(
         let parent_bytes: Option<Vec<u8>> = row.get(0);
         let depth: i64 = row.get(1);
         let content: Vec<u8> = row.get(2);
-        meter.work(u64::try_from(content.len()).map_err(|_| Unable::AllowanceSpent)?)?;
+        meter.work(u64::try_from(content.len()).map_err(|_| Unable::Allocation)?)?;
         if !(0..=4095).contains(&depth)
             || expected_depth.is_some_and(|value| value != depth)
             || codec::digest(&content) != position
@@ -212,19 +211,13 @@ impl MockStore {
         ),
         skip(self)
     )]
-    pub async fn append(
-        &mut self,
-        parent: Option<PositionId>,
-        word: Word,
-        changes: &Changes,
-        allowance: Allowance,
-    ) -> Report<Write<PositionId>> {
+    pub async fn append(&mut self, parent: Option<PositionId>, word: Word, changes: &Changes) -> Report<Write<PositionId>> {
         let context = Context {
             position: parent,
             word: Some(word),
             ..self.context(Operation::Append)
         };
-        let mut meter = Meter::new(allowance);
+        let mut meter = Meter::new();
         let mut stage = Stage::Input;
         let result = self.append_inner(parent, word, changes, &mut meter, &mut stage).await;
         let outcome = match result {
