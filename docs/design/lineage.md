@@ -96,7 +96,7 @@ These rows describe the cited paper's subjects, not extra predicates of this con
 
 **Definition (Common projection)** · `def:lineage:common-projection` The paper's common projection contains only full source claims supported both by the lineage subject and by the host-acceptance subject, where agreement includes destruction identity, amount and Actor attribution. Its correspondence with the contract's vector and the reading remains (`open:lineage:selection`).
 
-**Remark (Common claims)** · `rem:lineage:commitment-3` A claim on one side only is inert in the paper's common projection; it does not erase a chain burn or alter a completed calculation. The model's recognized burns remain in G_m independently of any epoch. The reading compares each supplied frame name and amount with that token's value under (`inv:oracle:frame`), not the complete token domain with the frame domain. A mismatching committed coordinate fails that comparison without repairing either operand; full source-claim correspondence remains (`open:lineage:selection`).
+**Remark (Common claims)** · `rem:lineage:commitment-3` A claim on one side only is inert in the paper's common projection; it does not erase a chain burn or alter a completed calculation. The model's qualifying burns remain in the per-target totals independently of any epoch. Our reading opens each supplied frame name and compares its amount with the total at the byte-equal opaque target under (`inv:oracle:frame`), not the complete target or recognized-token domain with the frame domain. A mismatching committed coordinate fails that comparison without repairing either operand; full source-claim correspondence remains (`open:lineage:selection`).
 
 **Remark (Aggregate information)** · `rem:lineage:commitment-4` ``cond:comparator:marker-network-acceptance`` of the specification (`def:foundation:specification`) requires full claims containing source-event identity, magnitude and attribution, and ``cond:comparator:marker-single-count`` counts source identities once; both are oracle material. A map from Actor to gross amount loses source identity: two distinct burns of equal amount for one Actor can give the same map. Matching aggregate totals alone therefore does not prove that the full claim sets intersect as asserted. The design owners must specify how host acceptance determines the same source claims, from the committed record's references and applicable public rules, without treating the lineage's answer as an independently committed selection merely by naming it twice. No extra list, digest or proof object is invented here, and no information-equivalence theorem is assumed.
 
@@ -116,13 +116,13 @@ These rows describe the cited paper's subjects, not extra predicates of this con
 
 **Example (Later intersection merged, earlier missing)** · `ex:lineage:later-intersection-merged-earlier-missing` Later does not count; latest fully reached initial segment determines keys. Decided.
 
-**Example (Burn before any counted intersection)** · `ex:lineage:burn-before-any-counted-intersection` It can wait; when a reached intersection exists, the burn is recognized if its own lineage also reaches the marker. Decided predicates; reached does not mean counted.
+**Example (Burn before any counted intersection)** · `ex:lineage:burn-before-any-counted-intersection` A qualifying burn contributes to its opaque target's total as soon as its output's lineage reaches the marker; token intersection is not a condition. A later Actor attribution requires a byte-equal opening on our reading side.
 
-**Example (Third party burns for Actor)** · `ex:lineage:third-party-burns-for-actor` Attribution follows the payload's asset identifier, not the funder's identity; no signature delegation follows from paying. Decided, with token qualification required.
+**Example (Third party burns for Actor)** · `ex:lineage:third-party-burns-for-actor` The funder's identity does not control attribution: our reading attributes a target total to an Actor only when the target is byte-equal to that Actor document's opened asset. Paying grants no signature delegation, and token qualification is not a condition of the burn contribution.
 
 **Example (Several burns in one transaction)** · `ex:lineage:several-burns-in-one-transaction` Each output is a separate destruction; none duplicates another by sharing a transaction. Decided; ordinary validity and representation admission remain.
 
-**Example (Burn in marker transaction)** · `ex:lineage:burn-in-marker-transaction` Reflexive reach includes it, provided the Actor-intersection predicate holds. Reflexive interpretation applies at the first marker too; in the designed successor, transaction construction belongs to the other repository, while our wallet owns key custody and signing.
+**Example (Burn in marker transaction)** · `ex:lineage:burn-in-marker-transaction` Reflexive reach includes each qualifying burn there under its opaque target, without an Actor-intersection condition. Reflexive interpretation applies at the first marker too; in the designed successor, transaction construction belongs to the other repository, while our wallet owns key custody and signing.
 
 **Example (Old key valid last epoch, absent now)** · `ex:lineage:old-key-valid-last-epoch-absent-now` Oracle does not authorize it now; a cryptographically valid signature alone is not local admission. Decided.
 
@@ -140,7 +140,7 @@ These rows describe the cited paper's subjects, not extra predicates of this con
 
 **Example (First marker)** · `ex:lineage:first-marker` Issuance carries the reserved zero commitment and accepts no epoch. Its token, gross and key model may already be nonempty; empty epoch entering state is a separate closure boundary.
 
-**Example (Burn existing before the first marker)** · `ex:lineage:burn-existing-before-the-first-marker` A burn is counted at issuance when its output and a token intersection are reached. The reading compares any frame entry with that current amount; empty entering acceptance is no zero-gross premise.
+**Example (Burn existing before the first marker)** · `ex:lineage:burn-existing-before-the-first-marker` A qualifying burn is counted at issuance when its output's lineage reaches the first marker, independently of token intersection. The reading compares a frame entry with the total at its Actor's opened target; empty entering acceptance is no zero-gross premise.
 
 **Example (Several burns or a burn at a merge)** · `ex:lineage:several-burns-or-a-burn-at-a-merge` One deposit belongs to the resulting lineage output, not each burn; no payout is owed. Decided deposit convention.
 

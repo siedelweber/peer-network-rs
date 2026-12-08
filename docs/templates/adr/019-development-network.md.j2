@@ -192,13 +192,13 @@ A value of at most 75 bytes uses a one-byte direct-push length, giving script le
 
 | Document or candidate | Patch-zero sum | Largest-patch sum | Result |
 |---|---|---|---|
-| Burn | 16 + 1 + byte-string head 2 + Actor 32 | 16 + 9 + 2 + 32 | 51 / 59 |
+| Burn | 16 + 1 + byte-string head 2 + target 32 | 16 + 9 + 2 + 32 | 51 / 59 |
 | Key declaration | 16 + 1 + byte-string head 2 + name 32 | 16 + 9 + 2 + 32 | 51 / 59 |
 | Marker, including the initial marker | 16 + 1 + byte-string head 2 + root or zeros 32 | 16 + 9 + 2 + 32 | 51 / 59 |
 
 The designed marker theory at major 0, minor 0 has a pushed-value length of at most 59 bytes for every unsigned 64-bit patch, leaving 80 − 59 = 21 bytes below the ceiling; its initial 32 zero bytes at position 2 have the same length as every commitment at that position. This is a bound derived from the theory and canonical heads, not a measurement, vector or assignment of the root's recipe. A later major must establish its own envelope-length bound before admission. No qualification document is needed because neither the run nor the issuance prevout is carried at position 2.
 
-**Definition (Token document)** · `def:devnet:wire-burn` A successor token document has namespace `o.pn.t.b`, supported major 0 and minor 0 with unsigned patch free under (`conv:devnet:wire-envelope`), and the asset bytes of (`conv:devnet:wire-actor`) at position 2; the output's destroyed amount and the contract's burn-asset argument supply the amount and asset under (`def:lineage:burn`), with no amount, run, qualification or flags in CBOR.
+**Definition (Burn target document)** · `def:devnet:wire-burn` A successor burn document has namespace `o.pn.t.b`, supported major 0 and minor 0 with unsigned patch free under (`conv:devnet:wire-envelope`), and the opaque 32-byte target of (`conv:devnet:wire-actor`) at position 2; the output's destroyed amount and the contract's burn-asset argument supply the amount and asset under (`def:lineage:burn`), with no amount, run, qualification or flags in CBOR.
 
 For the illustrative Actor bytes 00 through 1f under (`conv:devnet:wire-actor`), the complete patch-zero value is the following 51 bytes; the Actor value is an encoding example, not an asserted issued asset.
 
@@ -208,7 +208,7 @@ a3 00 68 6f 2e 70 6e 2e 74 2e 62 01 83 00 00 00 02 58 20
 10 11 12 13 14 15 16 17 18 19 1a 1b 1c 1d 1e 1f
 ```
 
-The successor burn commits no run. Its network is selected by the authenticated lineage whose reach recognizes it under (`def:lineage:burn`); the namespace distinguishes test status and kind, not a particular test network. Recognizing a burn still needs the first lineage output, the burn transaction's reach and a reached intersection of the named token. A burn before that intersection contributes nothing yet and may become recognizable when it and an intersection are reached together. This need not be a counted intersection for key authority. A third party can burn for another Actor. Amount domain and oracle asset admission remain their own subjects; this envelope adds no stock bound or faucet condition.
+The successor burn commits no run. Its network is selected by the authenticated lineage whose reach establishes its contribution under (`def:lineage:burn`); the namespace distinguishes test status and kind, not a particular test network. A qualifying burn needs the first lineage output and the burn transaction's reach, but no intersection or qualification of its opaque target as a token. If our reading attributes that target to an Actor, it does so only by byte equality with the Actor document's opened asset, independently of the funder's identity; paying grants no key authority. Amount domain and oracle asset admission remain their own subjects; this envelope adds no stock bound or faucet condition.
 
 **Definition (Key value)** · `def:devnet:wire-key` The designed successor key declaration has namespace `o.pn.t.k`, supported major 0 and minor 0 with unsigned patch free under (`conv:devnet:wire-envelope`), and a 32-byte name of a key document under (`def:actepoch:key-document`) at position 2, opaque to the oracle reading. Its output asset, amount and nonce are not declaration conditions under (`def:lineage:declaration`). The selected successor form is the ordinary whole-document name under (`def:actepoch:key-document`); identity and development-profile owners still owe its derivation, producer, decoder and comparison admissions under (`open:identity:key-document-tweak-admission`) and (`open:identity:platform-hash-dossiers`); this statement admits none of those operations and does not reinterpret (`amend:identity:signing-key-hash`) or its historical script. Published declarations are superseded by new declarations under the coordinated admission, never rebuilt.
 
@@ -226,7 +226,7 @@ The root replacement, producer and lookup selection remain (`rule:identity:platf
 
 | Input | Result |
 |---|---|
-| Supported burn/key version, canonical three-position map and 32-byte body | Apply the output unit and intersection/path conditions |
+| Supported burn/key version, canonical three-position map and 32-byte body | Apply the burn output's selected explicit asset, explicit nonnegative amount and reached output lineage, or the key declaration's token issuance-path condition, as appropriate |
 | Unknown or unsupported burn/key version, including one minor too high | No effect; no version-based inability |
 | Other burn/key namespace, shape or body length, or malformed bytes | No effect |
 | Marker version other than the fixed expected version, including one minor too high | Marker error; halt under the fixed oracle rules |
@@ -236,7 +236,7 @@ The root replacement, producer and lookup selection remain (`rule:identity:platf
 | Marker patch other than zero | Marker error under this contract, despite generic structural acceptance |
 | Wrong output unit | Burn requires the selected explicit asset and explicit nonnegative amount; key and marker outputs have no unit condition |
 | Key payload outside a token's issuance path | No declaration for that token |
-| Token payload without reached lineage and a token intersection in it | No burn at that marker |
+| Burn payload without reached output lineage | No burn at that marker |
 | Marker payload without selected marker-token movement | No marker transition |
 | Named documents absent or refused, including at evaluator resource limits | Evaluation inability under (`open:lineage:realization`); no model answer, truncated positive result or inferred marker error |
 
@@ -264,7 +264,7 @@ Zero key declarations is valid. An invalid key output fails alone as in (`rule:d
 
 A nonqualifying issuance issues no token; an apparent unit without the required issuance path crosses as nothing. Independent supply and reissuance isolation remain chain premises, not facts supplied by payload bytes. Construction and source-isolation evidence remain held under (`open:lineage:realization`).
 
-**Convention (Actor spelling and context)** · `conv:devnet:wire-actor` Carry the 32 display-order binary asset-identifier bytes in the successor burn only, preserving (`amend:identity:author-token-binding`)'s conversion from the chain representation, and interpret equality only within the independently selected and bound network context; the family predicate of (`rule:oracle:contract-parameters`) and reached-token condition of (`def:lineage:burn`) decide whether those bytes contribute; this convention assigns the burn's 32 bytes at position 2, not an act's author or a frame's Actor name under (`dec:identity:actor-document-name`). No reader derives a property of an Actor, its token or its issuer from a pattern in the opaque identifier bytes, and no part of them is assigned meaning: the chain derives the name from issuance, but an issuer can vary free derivation inputs and try again, so a pattern proves nothing about its maker.
+**Convention (Actor spelling and context)** · `conv:devnet:wire-actor` Carry an opaque 32-byte target in the successor burn at position 2, not an act's author or a frame's Actor name under (`dec:identity:actor-document-name`). When that target is compared with an Actor document's opened asset, both use display-order binary asset-identifier bytes, preserving (`amend:identity:author-token-binding`)'s conversion from the chain representation; interpret equality only within the independently selected and bound network context. The family predicate of (`rule:oracle:contract-parameters`) and lineage reach of (`def:lineage:burn`) decide whether the burn contributes, without requiring the target to be a recognized token. No reader derives a property of an Actor, its token or its issuer from a pattern in the opaque bytes, and no part of them is assigned meaning: an issued asset's name is chain-derived, but an issuer can vary free derivation inputs and try again, so a pattern proves nothing about its maker.
 
 The successor gives up both an opt-in at issuance and an on-chain run field. The present textual identity `pn-devnet-v1/run/target` is not silently shortened in an existing signature. The successor follows (`rule:identity:actor-document-context`): the namespace separates test from production and, within a namespace, the token's chain supplies context under (`assum:identity:actor-chain-separation`), with no signed network or run context in the name, approval or epoch. Whether development runs share a network lineage remains owed by development-profile and lineage designers under (`open:identity:chain-actor-binding`); no one-lineage-per-run rule is inferred. The actor-document name follows (`dec:identity:actor-document-name`), with its operation admission and the link from the burn's asset identifier still owed under (`open:identity:chain-actor-binding`). (`dec:identity:authentication-host`) and (`amend:identity:local-authority-boundary`) retain their admitted historical checks until their replacement cut.
 
@@ -286,7 +286,7 @@ One asset can intersect more than one network's lineage, and the same issuance h
 | First declaration after issuance | One `o.pn.t.k` output | Supported token movement; can also be its first intersection |
 | Later declaration | One `o.pn.t.k` output | Supported movement; activation still waits for a counted window |
 | Move token through lineage | None | A visible unit on its issuance path plus a qualified handle establishes an intersection; may also include one key output |
-| Burn for an Actor | One `o.pn.t.b` output | First handle and its own destroyed amount; recognizes only with the required reached intersection |
+| Burn to an opaque target | One `o.pn.t.b` output | First handle and its own destroyed amount; contribution needs the selected burn unit and reached output lineage, independent of token intersection; Actor attribution occurs in our reading |
 | Several burns | One burn output per burn | Allowed composition, not one burn operation needing several outputs |
 | Marker-token issuance | One `o.pn.t.m` output with the origin zeros, a qualified handle and a visible marker unit under (`rule:oracle:marker-validity`) | Origin of the movement sequence; construction and singleton applicability remain (`open:lineage:realization`) |
 | Issuance marker model | No further protocol output | Carries the origin zeros; its model may already hold tokens, burns and keys; no epoch or standard is selected |

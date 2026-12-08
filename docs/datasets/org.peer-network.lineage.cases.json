@@ -38,12 +38,12 @@
     },
     {
       "name": "burn-before-any-counted-intersection",
-      "text": "It can wait; when a reached intersection exists, the burn is recognized if its own lineage also reaches the marker. Decided predicates; reached does not mean counted.",
+      "text": "A qualifying burn contributes to its opaque target's total as soon as its output's lineage reaches the marker; token intersection is not a condition. A later Actor attribution requires a byte-equal opening on our reading side.",
       "title": "Burn before any counted intersection"
     },
     {
       "name": "third-party-burns-for-actor",
-      "text": "Attribution follows the payload's asset identifier, not the funder's identity; no signature delegation follows from paying. Decided, with token qualification required.",
+      "text": "The funder's identity does not control attribution: our reading attributes a target total to an Actor only when the target is byte-equal to that Actor document's opened asset. Paying grants no signature delegation, and token qualification is not a condition of the burn contribution.",
       "title": "Third party burns for Actor"
     },
     {
@@ -53,7 +53,7 @@
     },
     {
       "name": "burn-in-marker-transaction",
-      "text": "Reflexive reach includes it, provided the Actor-intersection predicate holds. Reflexive interpretation applies at the first marker too; in the designed successor, transaction construction belongs to the other repository, while our wallet owns key custody and signing.",
+      "text": "Reflexive reach includes each qualifying burn there under its opaque target, without an Actor-intersection condition. Reflexive interpretation applies at the first marker too; in the designed successor, transaction construction belongs to the other repository, while our wallet owns key custody and signing.",
       "title": "Burn in marker transaction"
     },
     {
@@ -98,7 +98,7 @@
     },
     {
       "name": "burn-existing-before-the-first-marker",
-      "text": "A burn is counted at issuance when its output and a token intersection are reached. The reading compares any frame entry with that current amount; empty entering acceptance is no zero-gross premise.",
+      "text": "A qualifying burn is counted at issuance when its output's lineage reaches the first marker, independently of token intersection. The reading compares a frame entry with the total at its Actor's opened target; empty entering acceptance is no zero-gross premise.",
       "title": "Burn existing before the first marker"
     },
     {
