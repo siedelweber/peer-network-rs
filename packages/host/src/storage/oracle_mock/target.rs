@@ -42,7 +42,8 @@ pub(super) fn encode(value: &Target, meter: &mut Meter) -> Result<Vec<u8>, Failu
                 let mut j = i;
                 while j > 0 {
                     meter.work(
-                        u64::try_from(sorted[index[j - 1]].len() + sorted[index[j]].len()).map_err(|_| Unable::Allocation)?,
+                        u64::try_from(sorted[index[j - 1]].len() + sorted[index[j]].len())
+                            .map_err(|_| Unable::UsageNotRepresentable)?,
                     )?;
                     if sorted[index[j - 1]] <= sorted[index[j]] {
                         break;
@@ -108,7 +109,7 @@ pub(super) fn decode(bytes: &[u8], meter: &mut Meter) -> Result<Target, Unable> 
     if bytes.is_empty() || bytes.len() > 8192 {
         return Err(Unable::CorruptHistory);
     }
-    meter.work(u64::try_from(bytes.len()).map_err(|_| Unable::Allocation)?)?;
+    meter.work(u64::try_from(bytes.len()).map_err(|_| Unable::UsageNotRepresentable)?)?;
     match bytes[0] {
         0 if bytes.len() == 1 => Ok(Target::Empty),
         1 if bytes.len() == 33 => Ok(Target::Position(PositionId(
@@ -151,8 +152,8 @@ pub(super) fn decode(bytes: &[u8], meter: &mut Meter) -> Result<Target, Unable> 
                     return Err(Unable::CorruptHistory);
                 }
                 let mut value = String::new();
-                meter.allocation(u64::try_from(length).map_err(|_| Unable::Allocation)?)?;
-                value.try_reserve_exact(length).map_err(|_| Unable::Allocation)?;
+                meter.allocation(u64::try_from(length).map_err(|_| Unable::UsageNotRepresentable)?)?;
+                value.reserve_exact(length);
                 value.push_str(entry);
                 failed.push(FailedRequirement(value));
                 offset = end;

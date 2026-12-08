@@ -44,23 +44,23 @@ impl Meter {
     }
 
     fn observe(used: &mut u64, amount: u64) -> Result<(), Unable> {
-        *used = used.checked_add(amount).ok_or(Unable::Allocation)?;
+        *used = used.checked_add(amount).ok_or(Unable::UsageNotRepresentable)?;
         Ok(())
     }
 
     pub(super) fn vector<T>(&mut self, count: usize) -> Result<Vec<T>, Unable> {
-        let item = u64::try_from(std::mem::size_of::<T>()).map_err(|_| Unable::Allocation)?;
+        let item = u64::try_from(std::mem::size_of::<T>()).map_err(|_| Unable::UsageNotRepresentable)?;
         let requested = u64::try_from(count)
-            .map_err(|_| Unable::Allocation)?
+            .map_err(|_| Unable::UsageNotRepresentable)?
             .checked_mul(item)
-            .ok_or(Unable::Allocation)?;
+            .ok_or(Unable::UsageNotRepresentable)?;
         self.allocation(requested)?;
         let mut output = Vec::new();
-        output.try_reserve_exact(count).map_err(|_| Unable::Allocation)?;
+        output.reserve_exact(count);
         let actual = u64::try_from(output.capacity())
-            .map_err(|_| Unable::Allocation)?
+            .map_err(|_| Unable::UsageNotRepresentable)?
             .checked_mul(item)
-            .ok_or(Unable::Allocation)?;
+            .ok_or(Unable::UsageNotRepresentable)?;
         self.allocation(actual.saturating_sub(requested))?;
         Ok(output)
     }

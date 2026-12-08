@@ -2,7 +2,7 @@
 //! (´[PEERNETWORK-schema:storage:mock-state]´)
 
 pub(super) mod catalogue;
-// Justified: The fixed complete conflict cause remains available when codec allocation fails.
+// Justified: The fixed complete conflict cause remains available without allocating on a refusal.
 #[expect(clippy::result_large_err)]
 mod codec;
 // Justified: The fixed complete conflict cause remains available when normalization fails.
@@ -158,7 +158,7 @@ async fn resolved_path(
         let parent_bytes: Option<Vec<u8>> = row.get(0);
         let depth: i64 = row.get(1);
         let content: Vec<u8> = row.get(2);
-        meter.work(u64::try_from(content.len()).map_err(|_| Unable::Allocation)?)?;
+        meter.work(u64::try_from(content.len()).map_err(|_| Unable::UsageNotRepresentable)?)?;
         if !(0..=4095).contains(&depth)
             || expected_depth.is_some_and(|value| value != depth)
             || codec::digest(&content) != position

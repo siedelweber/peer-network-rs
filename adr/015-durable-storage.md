@@ -26,7 +26,7 @@
 
 **Argument (Mock-state profile)** · `arg:storage:mock-profile` These finite limits describe a disposable service fixture profile, not all histories or a bound on a real oracle. A larger profile needs its own admitted interpretation; calls cannot select one.
 
-**Rule (Mock operation meter)** · `rule:storage:mock-meter` One operation owns a cumulative rows/work/allocation/delivery usage ledger; it records each observed action with checked arithmetic and returns its usage on every outcome. Fixed profile bounds refuse BoundExceeded, while failure to reserve output storage yields inability. Read completion never yields unknown write effect.
+**Rule (Mock operation meter)** · `rule:storage:mock-meter` One operation owns a cumulative rows/work/allocation/delivery usage ledger; it records each observed action with checked arithmetic and returns its usage on every returned outcome. Fixed profile bounds refuse BoundExceeded; a work, size or usage quantity that cannot be represented in u64 returns UsageNotRepresentable. Failed ordinary output allocation ends the process without an outcome. Read completion never yields unknown write effect.
 
 **Argument (Mock operation meter)** · `arg:storage:mock-meter` Logical work and requested buffers are finite and reviewable without claiming a bound on a PostgreSQL lock wait, driver-internal allocation or observation formatting.
 

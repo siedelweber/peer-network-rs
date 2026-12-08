@@ -95,3 +95,58 @@ fn plain_value_comparison() {
     let result = compare_values(context, &invalid, &questions);
     assert_eq!(result.outcome, Read::Refused(InputRefusal::InvalidChanges));
 }
+
+/// Claim: A public comparison reports unrepresentable observed work at Reserve, with no output reservation or partial usage.
+/// A public comparison uses about 80 MB of input, near the least public input that overflows observed work; it makes no output reservation.
+/// ´claim:oracle:comparison-usage-not-representable´
+/// ´test:integration:comparison-usage-not-representable´
+#[test]
+fn comparison_usage_not_representable() {
+    use pn_oracle_consumer::{
+        Context, Interpretation, Operation, PositionId, Prepared, Question, Read, Revision, Row, ScopeId, Stage, Unable, Usage,
+        compare_values,
+    };
+
+    let actor = Actor([3; 32]);
+    let words: Vec<_> = (0_u64..700_000)
+        .map(|index| {
+            let mut word = [0; 32];
+            word[24..].copy_from_slice(&index.to_be_bytes());
+            Word(word)
+        })
+        .collect();
+    let prepared = Prepared {
+        scope: ScopeId([1; 32]),
+        interpretation: Interpretation([2; 32]),
+        revision: Revision(1),
+        index: 0,
+        through: PositionId([4; 32]),
+        next: None,
+        word: Word([5; 32]),
+        rows: vec![Row {
+            actor,
+            gross: Amount::from_be_bytes(&[7]).unwrap(),
+            keys: vec![KeySet(words)],
+        }],
+    };
+    let context = Context {
+        scope: prepared.scope,
+        interpretation: prepared.interpretation,
+        operation: Operation::Compare,
+        revision: Some(prepared.revision),
+        position: Some(prepared.through),
+        word: Some(prepared.word),
+        subject: None,
+    };
+    let mut questions = Vec::with_capacity(600_000);
+    questions.push(Question::AnyKey {
+        actor,
+        candidates: vec![Word([0; 32]); 700_000],
+    });
+    questions.extend(std::iter::repeat_with(|| Question::WordEquals(Word([6; 32]))).take(599_999));
+
+    let report = compare_values(context, &prepared, &questions);
+    assert_eq!(report.stage, Stage::Reserve);
+    assert_eq!(report.outcome, Read::Unable(Unable::UsageNotRepresentable));
+    assert_eq!(report.usage, Usage::default());
+}

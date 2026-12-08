@@ -185,22 +185,22 @@ fn map_read<T>(error: Failure) -> Read<T> {
     read_failure(error)
 }
 
-fn prepared_delivery_length(rows: &[fold::CanonicalRow]) -> Result<u64, InputRefusal> {
+fn prepared_delivery_length(rows: &[fold::CanonicalRow]) -> Result<u64, Unable> {
     let mut total = 139_usize;
     for row in rows {
         total = total
             .checked_add(32 + 4 + row.gross.len() + 4)
-            .ok_or(InputRefusal::BoundExceeded)?;
+            .ok_or(Unable::UsageNotRepresentable)?;
         for set in &row.keys {
             total = set
                 .len()
                 .checked_mul(32)
                 .and_then(|length| length.checked_add(4))
                 .and_then(|length| total.checked_add(length))
-                .ok_or(InputRefusal::BoundExceeded)?;
+                .ok_or(Unable::UsageNotRepresentable)?;
         }
     }
-    u64::try_from(total).map_err(|_| InputRefusal::BoundExceeded)
+    u64::try_from(total).map_err(|_| Unable::UsageNotRepresentable)
 }
 
 impl MockStore {
@@ -716,7 +716,7 @@ impl MockStore {
                 .and_then(|count| count.checked_mul(140))
                 .and_then(|length| length.checked_add(u64::try_from(chosen.target_len).ok()?))
                 .and_then(|length| length.checked_add(16))
-                .ok_or(Read::Refused(InputRefusal::BoundExceeded))?;
+                .ok_or(Read::Unable(Unable::UsageNotRepresentable))?;
             meter.delivery(delivered).map_err(Read::Unable)?;
             Ok(Selection {
                 revision: Revision(chosen.revision as u64),
@@ -911,7 +911,7 @@ async fn prepare_path(
     };
     let canonical = path.fold_through(index, meter).map_err(map_read)?;
     *stage = Stage::Reserve;
-    let delivery = prepared_delivery_length(&canonical).map_err(Read::Refused)?;
+    let delivery = prepared_delivery_length(&canonical).map_err(Read::Unable)?;
     meter.delivery(delivery).map_err(Read::Unable)?;
     let mut rows = meter.vector::<Row>(canonical.len()).map_err(Read::Unable)?;
     for item in canonical {

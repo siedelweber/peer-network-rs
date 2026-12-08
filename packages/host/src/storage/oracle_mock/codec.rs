@@ -98,7 +98,7 @@ pub(super) fn encode(
 ) -> Result<(PositionId, Vec<u8>), Failure> {
     debug_assert_eq!(POSITION_RECIPE, "pn-host/oracle-mock-position/v0");
     let total = total_length(changes, parent)?;
-    meter.work(u64::try_from(total).map_err(|_| Unable::Allocation)?)?;
+    meter.work(u64::try_from(total).map_err(|_| Unable::UsageNotRepresentable)?)?;
     let mut buffer = meter.vector::<u8>(total)?;
     buffer.extend_from_slice(POSITION_DOMAIN);
     buffer.extend_from_slice(&scope.0);
@@ -170,7 +170,7 @@ impl<'a> Cursor<'a> {
         if length > 1 && source[0] == 0 {
             return Err(Unable::CorruptHistory);
         }
-        meter.work(u64::try_from(length).map_err(|_| Unable::Allocation)?)?;
+        meter.work(u64::try_from(length).map_err(|_| Unable::UsageNotRepresentable)?)?;
         let mut result = meter.vector::<u8>(length)?;
         result.extend_from_slice(source);
         Ok(result)

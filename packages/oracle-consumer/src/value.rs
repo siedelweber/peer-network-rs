@@ -33,7 +33,7 @@ impl Amount {
     /// Validate and own the exact canonical representation.
     /// (´[PEERNETWORK-def:api:mock-value-questions]´)
     /// # Errors
-    /// Refuses empty, nonminimal or unallocatable bytes.
+    /// Refuses empty or nonminimal bytes.
     // Justified: The complete fixed conflict cause stays inline and avoids allocating on a refusal.
     #[expect(clippy::result_large_err)]
     #[tracing::instrument(name = "oracle-amount", fields(execution_owner = "ORACLEPORT"))]
@@ -42,7 +42,7 @@ impl Amount {
             return Err(ValueError::Input(InputRefusal::InvalidAmount));
         }
         let mut owned = Vec::new();
-        owned.try_reserve_exact(bytes.len()).map_err(|_| ValueError::Allocation)?;
+        owned.reserve_exact(bytes.len());
         owned.extend_from_slice(bytes);
         Ok(Self(owned))
     }
@@ -150,11 +150,8 @@ pub enum Truth {
     NotEvaluated,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-// Justified: Inline fixed refusal context remains available when output allocation fails.
-#[expect(clippy::large_enum_variant)]
 pub enum ValueError {
     Input(InputRefusal),
-    Allocation,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 // Justified: Both complete bases are a fixed, allocation-free retry subject.
@@ -178,7 +175,7 @@ pub enum InputRefusal {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unable {
-    Allocation,
+    UsageNotRepresentable,
     StorageUnavailable,
     CorruptHistory,
 }
@@ -192,7 +189,7 @@ pub enum Read<T> {
     Unable(Unable),
 }
 #[derive(Debug, PartialEq, Eq)]
-// Justified: A write refusal retains its complete fixed cause even after allocation failure.
+// Justified: A write refusal retains its complete fixed cause without another allocation.
 #[expect(clippy::large_enum_variant)]
 pub enum Write<T> {
     Success(T),
@@ -309,54 +306,51 @@ pub fn compare_values(context: Context, prepared: &Prepared, questions: &[Questi
             usage.delivery = delivery;
             if canonical_rows(&prepared.rows) {
                 let mut results = Vec::new();
-                if results.try_reserve_exact(questions.len()).is_err() {
-                    Read::Unable(Unable::Allocation)
-                } else {
-                    let actual = results
-                        .capacity()
-                        .checked_mul(std::mem::size_of::<Truth>())
-                        .and_then(|size| u64::try_from(size).ok());
-                    let Some(actual) = actual else {
-                        return Report {
-                            context,
-                            stage: Stage::Reserve,
-                            outcome: Read::Unable(Unable::Allocation),
-                            usage,
-                        };
+                results.reserve_exact(questions.len());
+                let actual = results
+                    .capacity()
+                    .checked_mul(std::mem::size_of::<Truth>())
+                    .and_then(|size| u64::try_from(size).ok());
+                let Some(actual) = actual else {
+                    return Report {
+                        context,
+                        stage: Stage::Reserve,
+                        outcome: Read::Unable(Unable::UsageNotRepresentable),
+                        usage,
                     };
-                    usage.allocation = actual;
-                    let mut preceding_violated = false;
-                    for question in questions {
-                        let truth = if preceding_violated {
-                            Truth::NotEvaluated
-                        } else {
-                            let holds = match question {
-                                Question::WordEquals(candidate_word) => prepared.word == *candidate_word,
-                                Question::GrossEquals { actor, amount } => prepared
-                                    .rows
-                                    .iter()
-                                    .find(|row| row.actor == *actor)
-                                    .is_some_and(|row| row.gross == *amount),
-                                Question::AnyKey { actor, candidates } => {
-                                    prepared.rows.iter().find(|row| row.actor == *actor).is_some_and(|row| {
-                                        row.keys.iter().any(|set| set.0.iter().any(|word| candidates.contains(word)))
-                                    })
-                                }
-                            };
-                            if holds { Truth::Holds } else { Truth::Violated }
+                };
+                usage.allocation = actual;
+                let mut preceding_violated = false;
+                for question in questions {
+                    let truth = if preceding_violated {
+                        Truth::NotEvaluated
+                    } else {
+                        let holds = match question {
+                            Question::WordEquals(candidate_word) => prepared.word == *candidate_word,
+                            Question::GrossEquals { actor, amount } => prepared
+                                .rows
+                                .iter()
+                                .find(|row| row.actor == *actor)
+                                .is_some_and(|row| row.gross == *amount),
+                            Question::AnyKey { actor, candidates } => {
+                                prepared.rows.iter().find(|row| row.actor == *actor).is_some_and(|row| {
+                                    row.keys.iter().any(|set| set.0.iter().any(|word| candidates.contains(word)))
+                                })
+                            }
                         };
-                        preceding_violated |= truth == Truth::Violated;
-                        results.push(truth);
-                    }
-                    stage = Stage::Complete;
-                    Read::Ready(results)
+                        if holds { Truth::Holds } else { Truth::Violated }
+                    };
+                    preceding_violated |= truth == Truth::Violated;
+                    results.push(truth);
                 }
+                stage = Stage::Complete;
+                Read::Ready(results)
             } else {
                 stage = Stage::Normalize;
                 Read::Refused(InputRefusal::InvalidChanges)
             }
         }
-        _ => Read::Unable(Unable::Allocation),
+        _ => Read::Unable(Unable::UsageNotRepresentable),
     };
     Report {
         context,
