@@ -1843,7 +1843,7 @@
         "VERIFICATION::claim:verification:shared-conformance-preserves-whole-acts"
       ],
       "closing_condition": "Attach test-site evidence with reviewed premises and passing source/configuration-matched results for the supported surface.",
-      "closing_step": "Admitted in independent review round 44 within amend:decomposition:bite-one-admission",
+      "closing_step": "Admitted for the records carrier at public main commit 23e44257c54ff3cf927379d42363f242a9769dee under amend:decomposition:bite-one-admission",
       "evidence_paragraph": "VERIFICATION::amend:verification:bite-one-evidence",
       "hold": "PEERNETWORK::open:testing:obligation-evidence",
       "missing": "No missing evidence within the admitted records carrier scope; later partition, declarations, host and ledger obligations retain their own bites under amend:decomposition:bite-one-admission.",

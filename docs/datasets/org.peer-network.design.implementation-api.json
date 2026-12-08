@@ -80,21 +80,6 @@
         "raw-readings",
         "terminal-separation"
       ]
-    },
-    {
-      "behavior": "A future development-only grant route remains absent from discovery until its owner admits a receipt subject and authority/recovery binding. Its eventual invocation must end in a truthful complete receipt or server-class error; no grant-status or durable response-recovery route is inferred here. A grant is not a burn and supplies no standing.",
-      "bite": 8,
-      "contracts": [
-        "sig:devnet:faucet",
-        "sig:design:devnet",
-        "rule:devnet:grant-outcomes"
-      ],
-      "name": "faucet",
-      "operation": "Grant development test asset",
-      "requirements": [
-        "burn-boundary",
-        "public-inputs"
-      ]
     }
   ]
 }

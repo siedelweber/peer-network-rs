@@ -40,11 +40,3 @@ contracts = ["sig:design:readouts", "alg:design:raw-paths", "rule:design:raw-com
 behavior = "Dispatch only when the optional exact raw service is enabled for the selected snapshot. Report unsupported when absent and preserve its explicit resource or comparison outcomes. Never substitute an approximate partial traversal for the exact service or feed terminal results into admission."
 requirements = ["raw-readings", "terminal-separation"]
 bite = 10
-
-[[rows]]
-name = "faucet"
-operation = "Grant development test asset"
-contracts = ["sig:devnet:faucet", "sig:design:devnet", "rule:devnet:grant-outcomes"]
-behavior = "A future development-only grant route remains absent from discovery until its owner admits a receipt subject and authority/recovery binding. Its eventual invocation must end in a truthful complete receipt or server-class error; no grant-status or durable response-recovery route is inferred here. A grant is not a burn and supplies no standing."
-requirements = ["burn-boundary", "public-inputs"]
-bite = 8

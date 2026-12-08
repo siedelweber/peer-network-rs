@@ -8,7 +8,7 @@ hold = "PEERNETWORK::open:testing:obligation-evidence"
 owner = "Domain implementer and repository reviewer"
 missing = "No missing evidence within the admitted records carrier scope; later partition, declarations, host and ledger obligations retain their own bites under amend:decomposition:bite-one-admission."
 closing_condition = "Attach test-site evidence with reviewed premises and passing source/configuration-matched results for the supported surface."
-closing_step = "Admitted in independent review round 44 within amend:decomposition:bite-one-admission"
+closing_step = "Admitted for the records carrier at public main commit 23e44257c54ff3cf927379d42363f242a9769dee under amend:decomposition:bite-one-admission"
 admission = { "owner" = "Domain implementer and repository reviewer", "evidence_kind" = "Independent complete-bite review of the records carrier and scoped execution evidence", "status" = "admitted", "evidence" = "PEERNETWORK::amend:decomposition:bite-one-admission" }
 evidence_paragraph = "VERIFICATION::amend:verification:bite-one-evidence"
 premises = "Finite structural, act-removal, whole-history, canonical dependency and asserted-parent, opaque declaration and outside-history causal closure-input fixtures, with local unit/public/integration levels, shared conformance, recorded inner and outer properties and runtime outcomes; no partition, family formation or declaration payload semantics is claimed. The pinned pn-common source at 887b5d9d01ed853dc193c90a5214309453603b68 retains TESTKIT::claim:testkit:recorded-seed-replays-a-shrunk-failure as source claims; they are outside this repository’s claim join."
