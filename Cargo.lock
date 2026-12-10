@@ -2064,7 +2064,7 @@ dependencies = [
 [[package]]
 name = "pn-cbor-serde"
 version = "0.1.0"
-source = "git+https://github.com/siedelweber/pn-transport?rev=4120103cd273eddbb7844832fe165f92bc7203cf#4120103cd273eddbb7844832fe165f92bc7203cf"
+source = "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42"
 dependencies = [
  "serde_core",
  "thiserror",
@@ -2074,7 +2074,7 @@ dependencies = [
 [[package]]
 name = "pn-cddl-serde"
 version = "0.1.0"
-source = "git+https://github.com/siedelweber/pn-transport?rev=4120103cd273eddbb7844832fe165f92bc7203cf#4120103cd273eddbb7844832fe165f92bc7203cf"
+source = "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42"
 dependencies = [
  "thiserror",
 ]
@@ -2103,7 +2103,7 @@ dependencies = [
 [[package]]
 name = "pn-document"
 version = "0.1.0"
-source = "git+https://github.com/siedelweber/pn-transport?rev=4120103cd273eddbb7844832fe165f92bc7203cf#4120103cd273eddbb7844832fe165f92bc7203cf"
+source = "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42"
 dependencies = [
  "pn-cbor-serde",
  "pn-cddl-serde",
@@ -2119,7 +2119,7 @@ dependencies = [
 [[package]]
 name = "pn-document-derive"
 version = "0.1.0"
-source = "git+https://github.com/siedelweber/pn-transport?rev=4120103cd273eddbb7844832fe165f92bc7203cf#4120103cd273eddbb7844832fe165f92bc7203cf"
+source = "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2141,7 +2141,7 @@ dependencies = [
 [[package]]
 name = "pn-envelope"
 version = "0.1.0"
-source = "git+https://github.com/siedelweber/pn-transport?rev=4120103cd273eddbb7844832fe165f92bc7203cf#4120103cd273eddbb7844832fe165f92bc7203cf"
+source = "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42"
 dependencies = [
  "pn-cbor-serde",
  "pn-cddl-serde",
@@ -2204,7 +2204,7 @@ dependencies = [
 [[package]]
 name = "pn-hash"
 version = "0.1.0"
-source = "git+https://github.com/siedelweber/pn-transport?rev=4120103cd273eddbb7844832fe165f92bc7203cf#4120103cd273eddbb7844832fe165f92bc7203cf"
+source = "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42"
 dependencies = [
  "blake3",
 ]
@@ -2243,7 +2243,7 @@ dependencies = [
 [[package]]
 name = "pn-interchange"
 version = "0.1.0"
-source = "git+https://github.com/siedelweber/pn-transport?rev=4120103cd273eddbb7844832fe165f92bc7203cf#4120103cd273eddbb7844832fe165f92bc7203cf"
+source = "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42"
 dependencies = [
  "pn-cbor-serde",
  "pn-document",

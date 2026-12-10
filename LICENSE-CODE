@@ -1,5 +1,5 @@
 SPDX-License-Identifier: AGPL-3.0-only
 
-First-party repository code is licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only), and the repository is distributed under it. The regular-expression engine is an exact Git dependency, used under MPL-2.0 from its Apache-2.0 OR MPL-2.0 alternatives, as stated in the README's engine provenance rule; the repository carries none of its files. The first-party package at packages/execwrap keeps its origin's MIT notice in LICENSE-MIT. The pinned pn-common source carries the cli-common origin notice in packages/cli-common/LICENSE-MIT at that source.
+First-party repository code is licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only), and the repository is distributed under it. The regular-expression engine is an exact Git dependency, used under MPL-2.0 from its Apache-2.0 OR MPL-2.0 alternatives, as stated in the regexml selection in record 007; the repository carries none of its files. The first-party package at packages/execwrap keeps its origin's MIT notice in LICENSE-MIT. The pinned pn-common source carries the cli-common origin notice in packages/cli-common/LICENSE-MIT at that source.
 
 The license terms are available at https://www.gnu.org/licenses/agpl-3.0.txt.
