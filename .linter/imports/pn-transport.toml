@@ -50,7 +50,7 @@ labels = [
   { label = "assum:graphql:parser-grammar", head = "Assumption (Locked parser grammar)", kind = "assum", file = "adr/013-graphql-cbor-concept.md" },
   { label = "bound:xchg:prefix-bound", head = "Bound (The 296-byte prefix)", kind = "bound", file = "adr/010-interchange-design.md" },
   { label = "cav:extraction:candidate-evidence", head = "Caveat (Candidate evidence)", kind = "cav", file = "adr/001-extraction.md" },
-  { label = "cav:extraction:fork-inputs", head = "Caveat (Source rule reconciliation)", kind = "cav", file = "adr/002-dependency-admission.md" },
+  { label = "cav:extraction:fork-inputs", head = "Caveat (Fork evidence limits)", kind = "cav", file = "adr/002-dependency-admission.md" },
   { label = "cav:extraction:static-evidence", head = "Caveat (Static boundary evidence)", kind = "cav", file = "docs/design/extraction.md" },
   { label = "cav:extraction:structural-evidence", head = "Caveat (Structural evidence scope)", kind = "cav", file = "adr/001-extraction.md" },
   { label = "cav:graphql:resource-evidence", head = "Caveat (Resource evidence)", kind = "cav", file = "docs/design/graphql-cbor.md" },
@@ -133,6 +133,7 @@ labels = [
   { label = "def:xchg:audit-severity", head = "Definition (Audit severity scale)", kind = "def", file = "adr/011-interchange-audit.md" },
   { label = "ex:graphql:refusing-neighbour", head = "Example (A refusing neighbour)", kind = "ex", file = "docs/graphql-cbor-guide.md" },
   { label = "ex:interchange:registered-theory", head = "Example (Registered theory)", kind = "ex", file = "adr/008-interchange-conventions.md" },
+  { label = "ex:xchg:peer-network-alias", head = "Example (Peer Network alias selection)", kind = "ex", file = "adr/010-interchange-design.md" },
   { label = "expl:interchange:acceptance-context-1", head = "Explanation (Acceptance, Context 1)", kind = "expl", file = "adr/008-interchange-conventions.md" },
   { label = "expl:interchange:decision-context-1", head = "Explanation (Decision, Context 1)", kind = "expl", file = "adr/008-interchange-conventions.md" },
   { label = "expl:interchange:decision-context-2", head = "Explanation (Decision, Context 2)", kind = "expl", file = "adr/008-interchange-conventions.md" },
@@ -419,6 +420,7 @@ labels = [
   { label = "rule:practice:paragraph-mint", head = "Rule (Paragraph and display mints)", kind = "rule", file = "CONTRIBUTING.md" },
   { label = "rule:practice:transport-decisions", head = "Rule (Transport decisions)", kind = "rule", file = "CONTRIBUTING.md" },
   { label = "rule:vendor:regexml", head = "Rule (Corrected regular-expression fork)", kind = "rule", file = "adr/002-dependency-admission.md" },
+  { label = "rule:vendor:regexml-maintenance", head = "Rule (Regexml fork maintenance)", kind = "rule", file = "adr/002-dependency-admission.md" },
   { label = "rule:xchg:declared-instance-check", head = "Rule (Declared instance check)", kind = "rule", file = "adr/010-interchange-design.md" },
   { label = "rule:xchg:document-byte-maps", head = "Rule (Fixed-width byte map bodies)", kind = "rule", file = "adr/010-interchange-design.md" },
   { label = "rule:xchg:document-construction", head = "Rule (Document construction and publication)", kind = "rule", file = "adr/010-interchange-design.md" },
@@ -552,7 +554,7 @@ labels = [
 
 [source]
 owner = "PNTRANSPORT"
-commit = "d0c619e276479cb9be9ff760fe5602a824fc1b65"
+commit = "9166fe78b05e982be95713022652636d8ae65add"
 
 [kinds]
 environments = [

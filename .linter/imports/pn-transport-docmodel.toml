@@ -153,7 +153,7 @@ labels = [
 
 [source]
 owner = "DOCMODEL"
-commit = "d0c619e276479cb9be9ff760fe5602a824fc1b65"
+commit = "9166fe78b05e982be95713022652636d8ae65add"
 
 [kinds]
 environments = [

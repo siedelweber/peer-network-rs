@@ -42,7 +42,7 @@ EXTERNAL_FEATURES = {
     'pn-cddl-serde': {},
 }
 PN_COMMON_SOURCE = 'git+https://github.com/siedelweber/pn-common?rev=887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68'
-PN_TRANSPORT_SOURCE = 'git+https://github.com/siedelweber/pn-transport?rev=d0c619e276479cb9be9ff760fe5602a824fc1b65#d0c619e276479cb9be9ff760fe5602a824fc1b65'
+PN_TRANSPORT_SOURCE = 'git+https://github.com/siedelweber/pn-transport?rev=9166fe78b05e982be95713022652636d8ae65add#9166fe78b05e982be95713022652636d8ae65add'
 EXTERNAL_SOURCES = {name: PN_COMMON_SOURCE for name in ('cli-common', 'pn-environment-context', 'pn-testkit')}
 EXTERNAL_SOURCES.update({name: PN_TRANSPORT_SOURCE for name in (
     'pn-interchange', 'pn-hash', 'pn-cbor-serde', 'pn-document-derive',
