@@ -20,6 +20,7 @@ identifier!(ScopeId);
 identifier!(Interpretation);
 identifier!(PositionId);
 identifier!(Actor);
+identifier!(OpaqueTarget);
 identifier!(Word);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -58,12 +59,16 @@ pub struct KeySet(pub Vec<Word>);
 #[derive(Debug, PartialEq, Eq)]
 pub struct Row {
     pub actor: Actor,
-    pub gross: Amount,
     pub keys: Vec<KeySet>,
 }
 #[derive(Debug, PartialEq, Eq)]
+pub struct TotalRow {
+    pub target: OpaqueTarget,
+    pub amount: Amount,
+}
+#[derive(Debug, PartialEq, Eq)]
 pub struct Increment {
-    pub actor: Actor,
+    pub target: OpaqueTarget,
     pub amount: Amount,
 }
 #[derive(Debug, PartialEq, Eq)]
@@ -74,6 +79,7 @@ pub struct Replacement {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Changes {
     pub new_rows: Vec<Row>,
+    pub new_totals: Vec<TotalRow>,
     pub increments: Vec<Increment>,
     pub replacements: Vec<Replacement>,
 }
@@ -136,11 +142,18 @@ pub struct Prepared {
     pub next: Option<PositionId>,
     pub word: Word,
     pub rows: Vec<Row>,
+    pub totals: Vec<TotalRow>,
+    pub target_coverage: TargetCoverage,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TargetCoverage {
+    Complete,
+    Missing,
 }
 #[derive(Debug, PartialEq, Eq)]
 pub enum Question {
     WordEquals(Word),
-    GrossEquals { actor: Actor, amount: Amount },
+    GrossEquals { target: OpaqueTarget, amount: Amount },
     AnyKey { actor: Actor, candidates: Vec<Word> },
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -161,6 +174,7 @@ pub enum InputRefusal {
     InvalidWord,
     InvalidOrigin,
     DuplicateActor,
+    DuplicateTarget,
     InvalidChanges,
     InvalidKeySet,
     InvalidError,
@@ -178,6 +192,7 @@ pub enum Unable {
     UsageNotRepresentable,
     StorageUnavailable,
     CorruptHistory,
+    TargetCoverageMissing,
 }
 #[derive(Debug, PartialEq, Eq)]
 // Justified: A read refusal retains its complete fixed cause without another allocation.
@@ -248,7 +263,7 @@ pub trait ReadingPort {
     fn compare(&self, prepared: &Prepared, questions: &[Question]) -> Report<Read<Vec<Truth>>>;
 }
 
-fn canonical_rows(rows: &[Row]) -> bool {
+fn canonical_rows(rows: &[Row], totals: &[TotalRow]) -> bool {
     let mut previous_actor = None;
     for row in rows {
         if previous_actor.is_some_and(|actor| actor >= row.actor) {
@@ -266,7 +281,7 @@ fn canonical_rows(rows: &[Row]) -> bool {
             previous_set = Some(&set.0);
         }
     }
-    true
+    totals.windows(2).all(|pair| pair[0].target < pair[1].target) && totals.iter().all(|row| row.amount.as_bytes() != [0])
 }
 
 /// Evaluate the supported value questions over a complete, validated reading.
@@ -276,9 +291,11 @@ fn canonical_rows(rows: &[Row]) -> bool {
 pub fn compare_values(context: Context, prepared: &Prepared, questions: &[Question]) -> Report<Read<Vec<Truth>>> {
     let mut usage = Usage::default();
     let mut stage = Stage::Reserve;
-    let visits = prepared.rows.iter().try_fold(0_u64, |total, row| {
-        row.keys.iter().try_fold(total.checked_add(1)?, |count, set| {
-            count.checked_add(u64::try_from(set.0.len()).ok()?.checked_add(1)?)
+    let visits = u64::try_from(prepared.totals.len()).ok().and_then(|initial| {
+        prepared.rows.iter().try_fold(initial, |total, row| {
+            row.keys.iter().try_fold(total.checked_add(1)?, |count, set| {
+                count.checked_add(u64::try_from(set.0.len()).ok()?.checked_add(1)?)
+            })
         })
     });
     let candidates = questions.iter().try_fold(0_u64, |total, question| {
@@ -304,7 +321,19 @@ pub fn compare_values(context: Context, prepared: &Prepared, questions: &[Questi
             usage.work = work;
             usage.allocation = allocation;
             usage.delivery = delivery;
-            if canonical_rows(&prepared.rows) {
+            if canonical_rows(&prepared.rows, &prepared.totals) {
+                if prepared.target_coverage == TargetCoverage::Missing
+                    && questions
+                        .iter()
+                        .any(|question| matches!(question, Question::GrossEquals { .. }))
+                {
+                    return Report {
+                        context,
+                        stage: Stage::Evaluate,
+                        outcome: Read::Unable(Unable::TargetCoverageMissing),
+                        usage,
+                    };
+                }
                 let mut results = Vec::new();
                 results.reserve_exact(questions.len());
                 let actual = results
@@ -327,11 +356,11 @@ pub fn compare_values(context: Context, prepared: &Prepared, questions: &[Questi
                     } else {
                         let holds = match question {
                             Question::WordEquals(candidate_word) => prepared.word == *candidate_word,
-                            Question::GrossEquals { actor, amount } => prepared
-                                .rows
+                            Question::GrossEquals { target, amount } => prepared
+                                .totals
                                 .iter()
-                                .find(|row| row.actor == *actor)
-                                .is_some_and(|row| row.gross == *amount),
+                                .find(|row| row.target == *target)
+                                .map_or(amount.as_bytes() == [0], |row| row.amount == *amount),
                             Question::AnyKey { actor, candidates } => {
                                 prepared.rows.iter().find(|row| row.actor == *actor).is_some_and(|row| {
                                     row.keys.iter().any(|set| set.0.iter().any(|word| candidates.contains(word)))

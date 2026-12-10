@@ -7,7 +7,8 @@ use super::{
 };
 use pn_hash::{Blake3Hasher, Hasher};
 use pn_oracle_consumer::{
-    Actor, Amount, Base, Changes, InputRefusal, Interpretation, KeySet, PositionId, Revision, Row, ScopeId, Unable, Word,
+    Actor, Amount, Base, Changes, InputRefusal, Interpretation, KeySet, OpaqueTarget, PositionId, Revision, Row, ScopeId,
+    TotalRow, Unable, Word,
 };
 
 fn independent_child(
@@ -15,7 +16,7 @@ fn independent_child(
     interpretation: Interpretation,
     parent: PositionId,
     word: Word,
-    actor: Actor,
+    target: OpaqueTarget,
 ) -> (PositionId, Vec<u8>) {
     let mut bytes = b"PN-oracle-mock-position-v0\0".to_vec();
     bytes.extend_from_slice(&scope.0);
@@ -24,8 +25,9 @@ fn independent_child(
     bytes.extend_from_slice(&parent.0);
     bytes.extend_from_slice(&word.0);
     bytes.extend_from_slice(&0_u32.to_be_bytes());
+    bytes.extend_from_slice(&0_u32.to_be_bytes());
     bytes.extend_from_slice(&1_u32.to_be_bytes());
-    bytes.extend_from_slice(&actor.0);
+    bytes.extend_from_slice(&target.0);
     bytes.extend_from_slice(&1_u32.to_be_bytes());
     bytes.push(2);
     bytes.extend_from_slice(&0_u32.to_be_bytes());
@@ -36,18 +38,18 @@ fn independent_child(
 
 fn check_position_size_boundary(scope: ScopeId, interpretation: Interpretation, meter: &mut Meter) {
     let rows = |last_width| Changes {
-        new_rows: (0_u8..16)
-            .map(|index| Row {
-                actor: Actor([index + 1; 32]),
-                gross: Amount::from_be_bytes(&vec![1; if index == 15 { last_width } else { 4096 }]).unwrap(),
-                keys: vec![],
+        new_rows: vec![],
+        new_totals: (0_u8..16)
+            .map(|index| TotalRow {
+                target: OpaqueTarget([index + 1; 32]),
+                amount: Amount::from_be_bytes(&vec![1; if index == 15 { last_width } else { 4096 }]).unwrap(),
             })
             .collect(),
         increments: vec![],
         replacements: vec![],
     };
-    let exact = fold::normalize(&rows(3320), meter).unwrap();
-    let one_over = fold::normalize(&rows(3321), meter).unwrap();
+    let exact = fold::normalize(&rows(3380), meter).unwrap();
+    let one_over = fold::normalize(&rows(3381), meter).unwrap();
     assert_eq!(
         codec::encode(scope, interpretation, None, Word([0; 32]), &exact, meter)
             .unwrap()
@@ -69,7 +71,6 @@ fn check_actor_and_set_boundaries(meter: &mut Meter) {
                 identity[..2].copy_from_slice(&number.to_be_bytes());
                 Row {
                     actor: Actor(identity),
-                    gross: Amount::from_be_bytes(&[1]).unwrap(),
                     keys: vec![],
                 }
             })
@@ -77,6 +78,7 @@ fn check_actor_and_set_boundaries(meter: &mut Meter) {
     };
     let with_rows = |new_rows| Changes {
         new_rows,
+        new_totals: vec![],
         increments: vec![],
         replacements: vec![],
     };
@@ -98,7 +100,6 @@ fn check_actor_and_set_boundaries(meter: &mut Meter) {
     let with_sets = |keys| {
         with_rows(vec![Row {
             actor: Actor([1; 32]),
-            gross: Amount::from_be_bytes(&[1]).unwrap(),
             keys,
         }])
     };
@@ -119,7 +120,7 @@ fn check_effect_boundaries(meter: &mut Meter) {
                 let mut identity = [0; 32];
                 identity[..2].copy_from_slice(&number.to_be_bytes());
                 pn_oracle_consumer::Increment {
-                    actor: Actor(identity),
+                    target: OpaqueTarget(identity),
                     amount: Amount::from_be_bytes(&[1]).unwrap(),
                 }
             })
@@ -127,6 +128,7 @@ fn check_effect_boundaries(meter: &mut Meter) {
     };
     let with_increments = |increments| Changes {
         new_rows: vec![],
+        new_totals: vec![],
         increments,
         replacements: vec![],
     };
@@ -143,7 +145,7 @@ fn check_effect_boundaries(meter: &mut Meter) {
     );
     let sized_increment = |width| {
         with_increments(vec![pn_oracle_consumer::Increment {
-            actor: Actor([1; 32]),
+            target: OpaqueTarget([1; 32]),
             amount: Amount::from_be_bytes(&vec![1; width]).unwrap(),
         }])
     };
@@ -167,6 +169,7 @@ fn check_effect_boundaries(meter: &mut Meter) {
     };
     let with_replacements = |replacements| Changes {
         new_rows: vec![],
+        new_totals: vec![],
         increments: vec![],
         replacements,
     };
@@ -187,11 +190,11 @@ fn check_normalization_order(meter: &mut Meter) {
     let set = |words: Vec<u8>| KeySet(words.into_iter().map(|value| Word([value; 32])).collect());
     let row = |keys| Row {
         actor: Actor([1; 32]),
-        gross: Amount::from_be_bytes(&[1]).unwrap(),
         keys,
     };
     let changes = |keys| Changes {
         new_rows: vec![row(keys)],
+        new_totals: vec![],
         increments: vec![],
         replacements: vec![],
     };
@@ -200,6 +203,7 @@ fn check_normalization_order(meter: &mut Meter) {
     assert_eq!(fold::normalize(&unsorted, meter), fold::normalize(&sorted, meter));
     let duplicate = Changes {
         new_rows: vec![row(vec![]), row(vec![])],
+        new_totals: vec![],
         increments: vec![],
         replacements: vec![],
     };
@@ -222,8 +226,11 @@ fn identity_vectors() {
     let changes = Changes {
         new_rows: vec![Row {
             actor,
-            gross: Amount::from_be_bytes(&[10]).unwrap(),
             keys: vec![KeySet(vec![key, key])],
+        }],
+        new_totals: vec![TotalRow {
+            target: OpaqueTarget(actor.0),
+            amount: Amount::from_be_bytes(&[10]).unwrap(),
         }],
         increments: vec![],
         replacements: vec![],
@@ -241,10 +248,12 @@ fn identity_vectors() {
     literal.extend_from_slice(&1_u32.to_be_bytes());
     literal.extend_from_slice(&[3; 32]);
     literal.extend_from_slice(&1_u32.to_be_bytes());
-    literal.push(10);
-    literal.extend_from_slice(&1_u32.to_be_bytes());
     literal.extend_from_slice(&1_u32.to_be_bytes());
     literal.extend_from_slice(&[4; 32]);
+    literal.extend_from_slice(&1_u32.to_be_bytes());
+    literal.extend_from_slice(&[3; 32]);
+    literal.extend_from_slice(&1_u32.to_be_bytes());
+    literal.push(10);
     literal.extend_from_slice(&0_u32.to_be_bytes());
     literal.extend_from_slice(&0_u32.to_be_bytes());
     assert_eq!(encoded, literal);
@@ -284,8 +293,9 @@ fn check_identity_variants(
     assert_ne!(other_word, position);
     let child_changes = Changes {
         new_rows: vec![],
+        new_totals: vec![],
         increments: vec![pn_oracle_consumer::Increment {
-            actor,
+            target: OpaqueTarget(actor.0),
             amount: Amount::from_be_bytes(&[2]).unwrap(),
         }],
         replacements: vec![],
@@ -295,7 +305,7 @@ fn check_identity_variants(
         codec::encode(scope, interpretation, Some(position), Word([5; 32]), &child, meter).unwrap();
     assert_eq!(
         (child_position, child_bytes),
-        independent_child(scope, interpretation, position, Word([5; 32]), actor)
+        independent_child(scope, interpretation, position, Word([5; 32]), OpaqueTarget(actor.0))
     );
     let (changed_parent, _) =
         codec::encode(scope, interpretation, Some(PositionId([7; 32])), Word([5; 32]), &child, meter).unwrap();
@@ -316,15 +326,14 @@ fn check_order_and_grouping(
         new_rows: vec![
             Row {
                 actor: Actor([8; 32]),
-                gross: Amount::from_be_bytes(&[2]).unwrap(),
                 keys: vec![],
             },
             Row {
                 actor,
-                gross: Amount::from_be_bytes(&[10]).unwrap(),
                 keys: vec![KeySet(vec![key])],
             },
         ],
+        new_totals: vec![],
         increments: vec![],
         replacements: vec![],
     };
@@ -332,15 +341,14 @@ fn check_order_and_grouping(
         new_rows: vec![
             Row {
                 actor,
-                gross: Amount::from_be_bytes(&[10]).unwrap(),
                 keys: vec![KeySet(vec![key])],
             },
             Row {
                 actor: Actor([8; 32]),
-                gross: Amount::from_be_bytes(&[2]).unwrap(),
                 keys: vec![],
             },
         ],
+        new_totals: vec![],
         increments: vec![],
         replacements: vec![],
     };
@@ -352,27 +360,24 @@ fn check_order_and_grouping(
     let grouped = Changes {
         new_rows: vec![Row {
             actor,
-            gross: Amount::from_be_bytes(&[10]).unwrap(),
             keys: vec![KeySet(vec![Word([2; 32])]), KeySet(vec![Word([1; 32])])],
         }],
+        new_totals: vec![],
         increments: vec![],
         replacements: vec![],
     };
     let joined = Changes {
         new_rows: vec![Row {
             actor,
-            gross: Amount::from_be_bytes(&[10]).unwrap(),
             keys: vec![KeySet(vec![Word([2; 32]), Word([1; 32])])],
         }],
+        new_totals: vec![],
         increments: vec![],
         replacements: vec![],
     };
     let empty_keys = Changes {
-        new_rows: vec![Row {
-            actor,
-            gross: Amount::from_be_bytes(&[10]).unwrap(),
-            keys: vec![],
-        }],
+        new_rows: vec![Row { actor, keys: vec![] }],
+        new_totals: vec![],
         increments: vec![],
         replacements: vec![],
     };
@@ -403,9 +408,9 @@ fn check_word_boundary(actor: Actor, meter: &mut Meter) {
     let bounded = |words: Vec<Word>| Changes {
         new_rows: vec![Row {
             actor,
-            gross: Amount::from_be_bytes(&[1]).unwrap(),
             keys: vec![KeySet(words)],
         }],
+        new_totals: vec![],
         increments: vec![],
         replacements: vec![],
     };
@@ -417,6 +422,29 @@ fn check_word_boundary(actor: Actor, meter: &mut Meter) {
         fold::normalize(&bounded(distinct), meter),
         Err(fold::Failure::Refused(InputRefusal::BoundExceeded))
     );
+}
+
+/// Claim: A positive burn contribution creates a target without a token row.
+/// ´claim:history:mock-target-creation´
+/// ´test:unit:mock-target-creation´
+#[test]
+fn mock_target_creation() {
+    let changes = Changes {
+        new_rows: vec![],
+        new_totals: vec![],
+        increments: vec![pn_oracle_consumer::Increment {
+            target: OpaqueTarget([7; 32]),
+            amount: Amount::from_be_bytes(&[2]).unwrap(),
+        }],
+        replacements: vec![],
+    };
+    let mut meter = Meter::new();
+    let normalized = fold::normalize(&changes, &mut meter).unwrap();
+    let state = fold::apply(&fold::CanonicalState::default(), &normalized, &mut meter).unwrap();
+    assert_eq!(state.rows, []);
+    assert_eq!(state.totals.len(), 1);
+    assert_eq!(state.totals[0].target, OpaqueTarget([7; 32]));
+    assert_eq!(state.totals[0].amount, [2]);
 }
 
 /// Claim: Private mutated plans reach the three debug assertion sites for complete publication, retained basis and one selected view.

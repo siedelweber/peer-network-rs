@@ -1,7 +1,7 @@
 //! Canonical complete-content position encoding and private address.
 //! (´[PEERNETWORK-def:identity:mock-position]´)
 
-use super::fold::{CanonicalChanges, CanonicalIncrement, CanonicalReplacement, CanonicalRow, Failure};
+use super::fold::{CanonicalChanges, CanonicalIncrement, CanonicalReplacement, CanonicalRow, CanonicalTotal, Failure};
 use super::meter::Meter;
 use pn_hash::{Blake3Hasher, Hasher};
 use pn_oracle_consumer::{InputRefusal, Interpretation, PositionId, ScopeId, Unable, Word};
@@ -34,17 +34,27 @@ fn length_sets(sets: &[Vec<Word>]) -> Result<usize, Failure> {
 
 fn length_row(row: &CanonicalRow) -> Result<usize, Failure> {
     32_usize
-        .checked_add(length_word(&row.gross)?)
-        .and_then(|length| length.checked_add(length_sets(&row.keys).ok()?))
+        .checked_add(length_sets(&row.keys)?)
+        .ok_or(Failure::Refused(InputRefusal::BoundExceeded))
+}
+
+fn length_total(row: &CanonicalTotal) -> Result<usize, Failure> {
+    32_usize
+        .checked_add(length_word(&row.amount)?)
         .ok_or(Failure::Refused(InputRefusal::BoundExceeded))
 }
 
 fn total_length(changes: &CanonicalChanges, parent: Option<PositionId>) -> Result<usize, Failure> {
     let parent_len = usize::from(parent.is_some()) * 32;
-    let mut total = POSITION_DOMAIN.len() + 32 + 32 + 1 + parent_len + 32 + 12;
+    let mut total = POSITION_DOMAIN.len() + 32 + 32 + 1 + parent_len + 32 + 16;
     for row in &changes.new_rows {
         total = total
             .checked_add(length_row(row)?)
+            .ok_or(Failure::Refused(InputRefusal::BoundExceeded))?;
+    }
+    for row in &changes.new_totals {
+        total = total
+            .checked_add(length_total(row)?)
             .ok_or(Failure::Refused(InputRefusal::BoundExceeded))?;
     }
     for item in &changes.increments {
@@ -113,12 +123,16 @@ pub(super) fn encode(
     count(&mut buffer, changes.new_rows.len())?;
     for row in &changes.new_rows {
         buffer.extend_from_slice(&row.actor.0);
-        bytes(&mut buffer, &row.gross)?;
         sets(&mut buffer, &row.keys)?;
+    }
+    count(&mut buffer, changes.new_totals.len())?;
+    for row in &changes.new_totals {
+        buffer.extend_from_slice(&row.target.0);
+        bytes(&mut buffer, &row.amount)?;
     }
     count(&mut buffer, changes.increments.len())?;
     for item in &changes.increments {
-        buffer.extend_from_slice(&item.actor.0);
+        buffer.extend_from_slice(&item.target.0);
         bytes(&mut buffer, &item.amount)?;
     }
     count(&mut buffer, changes.replacements.len())?;
@@ -242,9 +256,24 @@ pub(super) fn decode(
         if new_rows.last().is_some_and(|row| row.actor >= actor) {
             return Err(Unable::CorruptHistory);
         }
-        let gross = cursor.magnitude(meter)?;
         let keys = cursor.sets(meter)?;
-        new_rows.push(CanonicalRow { actor, gross, keys });
+        new_rows.push(CanonicalRow { actor, keys });
+    }
+    let count = cursor.count()?;
+    if count > 4096 {
+        return Err(Unable::CorruptHistory);
+    }
+    let mut new_totals = meter.vector::<CanonicalTotal>(count)?;
+    for _ in 0..count {
+        let target = pn_oracle_consumer::OpaqueTarget(cursor.identifier()?);
+        if new_totals.last().is_some_and(|row| row.target >= target) {
+            return Err(Unable::CorruptHistory);
+        }
+        let amount = cursor.magnitude(meter)?;
+        if amount == [0] {
+            return Err(Unable::CorruptHistory);
+        }
+        new_totals.push(CanonicalTotal { target, amount });
     }
     let count = cursor.count()?;
     if count > 4096 {
@@ -252,15 +281,15 @@ pub(super) fn decode(
     }
     let mut increments = meter.vector::<CanonicalIncrement>(count)?;
     for _ in 0..count {
-        let actor = pn_oracle_consumer::Actor(cursor.identifier()?);
-        if increments.last().is_some_and(|item| item.actor >= actor) {
+        let target = pn_oracle_consumer::OpaqueTarget(cursor.identifier()?);
+        if increments.last().is_some_and(|item| item.target >= target) {
             return Err(Unable::CorruptHistory);
         }
         let amount = cursor.magnitude(meter)?;
         if amount == [0] {
             return Err(Unable::CorruptHistory);
         }
-        increments.push(CanonicalIncrement { actor, amount });
+        increments.push(CanonicalIncrement { target, amount });
     }
     let count = cursor.count()?;
     if count > 4096 {
@@ -285,6 +314,7 @@ pub(super) fn decode(
         word,
         changes: CanonicalChanges {
             new_rows,
+            new_totals,
             increments,
             replacements,
         },

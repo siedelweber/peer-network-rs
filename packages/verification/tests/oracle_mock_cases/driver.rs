@@ -65,7 +65,7 @@ pub(super) async fn run(name: &str, seed: u8) -> Vec<String> {
     let questions = [
         Question::WordEquals(word(5)),
         Question::GrossEquals {
-            actor: actor(3),
+            target: opaque_target(3),
             amount: magnitude(10),
         },
     ];

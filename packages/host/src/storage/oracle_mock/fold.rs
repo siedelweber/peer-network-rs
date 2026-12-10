@@ -2,7 +2,9 @@
 //! (´[PEERNETWORK-proto:storage:mock-operations]´)
 
 use super::meter::Meter;
-use pn_oracle_consumer::{Actor, Amount, Changes, Increment, InputRefusal, KeySet, Replacement, Row, Unable, Word};
+use pn_oracle_consumer::{
+    Actor, Amount, Changes, Increment, InputRefusal, KeySet, OpaqueTarget, Replacement, Row, TotalRow, Unable, Word,
+};
 use std::cmp::Ordering;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,13 +21,22 @@ impl From<Unable> for Failure {
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct CanonicalRow {
     pub(super) actor: Actor,
-    pub(super) gross: Vec<u8>,
     pub(super) keys: Vec<Vec<Word>>,
+}
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct CanonicalTotal {
+    pub(super) target: OpaqueTarget,
+    pub(super) amount: Vec<u8>,
+}
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(super) struct CanonicalState {
+    pub(super) rows: Vec<CanonicalRow>,
+    pub(super) totals: Vec<CanonicalTotal>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct CanonicalIncrement {
-    pub(super) actor: Actor,
+    pub(super) target: OpaqueTarget,
     pub(super) amount: Vec<u8>,
 }
 
@@ -38,6 +49,7 @@ pub(super) struct CanonicalReplacement {
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct CanonicalChanges {
     pub(super) new_rows: Vec<CanonicalRow>,
+    pub(super) new_totals: Vec<CanonicalTotal>,
     pub(super) increments: Vec<CanonicalIncrement>,
     pub(super) replacements: Vec<CanonicalReplacement>,
 }
@@ -55,6 +67,10 @@ fn cmp_bytes(left: &[u8], right: &[u8]) -> (Ordering, u64) {
 }
 
 fn cmp_actor(left: Actor, right: Actor) -> (Ordering, u64) {
+    cmp_bytes(&left.0, &right.0)
+}
+
+fn cmp_target(left: OpaqueTarget, right: OpaqueTarget) -> (Ordering, u64) {
     cmp_bytes(&left.0, &right.0)
 }
 
@@ -184,25 +200,43 @@ fn normalized_rows(rows: &[Row], meter: &mut Meter) -> Result<Vec<CanonicalRow>,
         if result.last().is_some_and(|previous| previous.actor == row.actor) {
             return Err(Failure::Refused(InputRefusal::DuplicateActor));
         }
-        if row.gross.as_bytes().len() > 4096 {
-            return Err(Failure::Refused(InputRefusal::BoundExceeded));
-        }
         result.push(CanonicalRow {
             actor: row.actor,
-            gross: copy_bytes(row.gross.as_bytes(), meter)?,
             keys: normalize_sets(&row.keys, meter)?,
         });
     }
     Ok(result)
 }
 
+fn normalized_totals(totals: &[TotalRow], meter: &mut Meter) -> Result<Vec<CanonicalTotal>, Failure> {
+    let order = ordered_indices(totals, meter, |a, b| cmp_target(a.target, b.target))?;
+    let mut result = meter.vector::<CanonicalTotal>(totals.len())?;
+    for index in order {
+        let row = &totals[index];
+        if result.last().is_some_and(|previous| previous.target == row.target) {
+            return Err(Failure::Refused(InputRefusal::DuplicateTarget));
+        }
+        if row.amount.as_bytes() == [0] {
+            return Err(Failure::Refused(InputRefusal::InvalidAmount));
+        }
+        if row.amount.as_bytes().len() > 4096 {
+            return Err(Failure::Refused(InputRefusal::BoundExceeded));
+        }
+        result.push(CanonicalTotal {
+            target: row.target,
+            amount: copy_bytes(row.amount.as_bytes(), meter)?,
+        });
+    }
+    Ok(result)
+}
+
 fn normalized_increments(increments: &[Increment], meter: &mut Meter) -> Result<Vec<CanonicalIncrement>, Failure> {
-    let order = ordered_indices(increments, meter, |a, b| cmp_actor(a.actor, b.actor))?;
+    let order = ordered_indices(increments, meter, |a, b| cmp_target(a.target, b.target))?;
     let mut result = meter.vector::<CanonicalIncrement>(increments.len())?;
     for index in order {
         let increment = &increments[index];
-        if result.last().is_some_and(|previous| previous.actor == increment.actor) {
-            return Err(Failure::Refused(InputRefusal::DuplicateActor));
+        if result.last().is_some_and(|previous| previous.target == increment.target) {
+            return Err(Failure::Refused(InputRefusal::DuplicateTarget));
         }
         if increment.amount.as_bytes() == [0] {
             return Err(Failure::Refused(InputRefusal::InvalidAmount));
@@ -211,7 +245,7 @@ fn normalized_increments(increments: &[Increment], meter: &mut Meter) -> Result<
             return Err(Failure::Refused(InputRefusal::BoundExceeded));
         }
         result.push(CanonicalIncrement {
-            actor: increment.actor,
+            target: increment.target,
             amount: copy_bytes(increment.amount.as_bytes(), meter)?,
         });
     }
@@ -236,13 +270,18 @@ fn normalized_replacements(replacements: &[Replacement], meter: &mut Meter) -> R
 
 pub(super) fn normalize(changes: &Changes, meter: &mut Meter) -> Result<CanonicalChanges, Failure> {
     let new_rows = normalized_rows(&changes.new_rows, meter)?;
+    let new_totals = normalized_totals(&changes.new_totals, meter)?;
     let increments = normalized_increments(&changes.increments, meter)?;
     let replacements = normalized_replacements(&changes.replacements, meter)?;
-    if new_rows.len() > 4096 || increments.len() > 4096 || replacements.len() > 4096 {
+    if new_rows.len().checked_add(new_totals.len()).is_none_or(|count| count > 4096)
+        || increments.len() > 4096
+        || replacements.len() > 4096
+    {
         return Err(Failure::Refused(InputRefusal::BoundExceeded));
     }
     Ok(CanonicalChanges {
         new_rows,
+        new_totals,
         increments,
         replacements,
     })
@@ -250,14 +289,14 @@ pub(super) fn normalize(changes: &Changes, meter: &mut Meter) -> Result<Canonica
 
 /// Remove replacement effects that equal the parent's complete grouped sets.
 pub(super) fn remove_noop_replacements(
-    parent: &[CanonicalRow],
+    parent: &CanonicalState,
     mut changes: CanonicalChanges,
     meter: &mut Meter,
 ) -> Result<CanonicalChanges, Failure> {
     let mut retained = meter.vector::<CanonicalReplacement>(changes.replacements.len())?;
     for replacement in changes.replacements {
-        meter.work(u64::try_from(parent.len()).map_err(|_| Unable::UsageNotRepresentable)?)?;
-        let Some(row) = parent.iter().find(|row| row.actor == replacement.actor) else {
+        meter.work(u64::try_from(parent.rows.len()).map_err(|_| Unable::UsageNotRepresentable)?)?;
+        let Some(row) = parent.rows.iter().find(|row| row.actor == replacement.actor) else {
             return Err(Failure::Refused(InputRefusal::InvalidChanges));
         };
         if row.keys != replacement.keys {
@@ -294,27 +333,21 @@ fn sum(left: &[u8], right: &[u8], meter: &mut Meter) -> Result<Vec<u8>, Failure>
     Ok(result)
 }
 
-pub(super) fn apply(
-    parent: &[CanonicalRow],
-    changes: &CanonicalChanges,
-    meter: &mut Meter,
-) -> Result<Vec<CanonicalRow>, Failure> {
+fn apply_rows(parent: &CanonicalState, changes: &CanonicalChanges, meter: &mut Meter) -> Result<Vec<CanonicalRow>, Failure> {
     let count = parent
+        .rows
         .len()
         .checked_add(changes.new_rows.len())
         .ok_or(Failure::Refused(InputRefusal::BoundExceeded))?;
-    if count > 4096 {
-        return Err(Failure::Refused(InputRefusal::BoundExceeded));
-    }
-    let mut result = meter.vector::<CanonicalRow>(count)?;
+    let mut rows = meter.vector::<CanonicalRow>(count)?;
     let (mut old, mut new) = (0, 0);
-    while old < parent.len() || new < changes.new_rows.len() {
-        let take_new = if old == parent.len() {
+    while old < parent.rows.len() || new < changes.new_rows.len() {
+        let take_new = if old == parent.rows.len() {
             true
         } else if new == changes.new_rows.len() {
             false
         } else {
-            let (order, cost) = cmp_actor(parent[old].actor, changes.new_rows[new].actor);
+            let (order, cost) = cmp_actor(parent.rows[old].actor, changes.new_rows[new].actor);
             meter.work(cost)?;
             if order == Ordering::Equal {
                 return Err(Failure::Refused(InputRefusal::DuplicateActor));
@@ -326,20 +359,14 @@ pub(super) fn apply(
             new += 1;
             item
         } else {
-            let item = &parent[old];
+            let item = &parent.rows[old];
             old += 1;
             item
         };
-        let increment = find_actor(&changes.increments, source.actor, |item| item.actor, meter)?;
         let replacement = find_actor(&changes.replacements, source.actor, |item| item.actor, meter)?;
-        if take_new && (increment.is_some() || replacement.is_some()) {
+        if take_new && replacement.is_some() {
             return Err(Failure::Refused(InputRefusal::InvalidChanges));
         }
-        let gross = if let Some(item) = increment {
-            sum(&source.gross, &item.amount, meter)?
-        } else {
-            copy_bytes(&source.gross, meter)?
-        };
         let selected = replacement.map_or(source.keys.as_slice(), |item| item.keys.as_slice());
         let mut keys = meter.vector::<Vec<Word>>(selected.len())?;
         for set in selected {
@@ -347,23 +374,98 @@ pub(super) fn apply(
             copied.extend_from_slice(set);
             keys.push(copied);
         }
-        result.push(CanonicalRow {
+        rows.push(CanonicalRow {
             actor: source.actor,
-            gross,
             keys,
         });
     }
-    for item in &changes.increments {
-        if find_actor(parent, item.actor, |row| row.actor, meter)?.is_none() {
-            return Err(Failure::Refused(InputRefusal::InvalidChanges));
-        }
-    }
     for item in &changes.replacements {
-        if find_actor(parent, item.actor, |row| row.actor, meter)?.is_none() {
+        if find_actor(&parent.rows, item.actor, |row| row.actor, meter)?.is_none() {
             return Err(Failure::Refused(InputRefusal::InvalidChanges));
         }
     }
-    Ok(result)
+    Ok(rows)
+}
+
+fn apply_totals(parent: &CanonicalState, changes: &CanonicalChanges, meter: &mut Meter) -> Result<Vec<CanonicalTotal>, Failure> {
+    // Merge the independent target domain. An increment may introduce a target.
+    let capacity = parent
+        .totals
+        .len()
+        .checked_add(changes.new_totals.len())
+        .and_then(|value| value.checked_add(changes.increments.len()))
+        .ok_or(Failure::Refused(InputRefusal::BoundExceeded))?;
+    let mut totals = meter.vector::<CanonicalTotal>(capacity)?;
+    for source in parent.totals.iter().chain(&changes.new_totals) {
+        let prior = find_by_target(&parent.totals, source.target, |row| row.target, meter)?;
+        let added = find_by_target(&changes.new_totals, source.target, |row| row.target, meter)?;
+        if prior.is_some() && added.is_some() {
+            return Err(Failure::Refused(InputRefusal::DuplicateTarget));
+        }
+        let increment = find_by_target(&changes.increments, source.target, |row| row.target, meter)?;
+        if added.is_some() && increment.is_some() {
+            return Err(Failure::Refused(InputRefusal::InvalidChanges));
+        }
+        let amount = if let Some(increment) = increment {
+            sum(&source.amount, &increment.amount, meter)?
+        } else {
+            copy_bytes(&source.amount, meter)?
+        };
+        totals.push(CanonicalTotal {
+            target: source.target,
+            amount,
+        });
+    }
+    for increment in &changes.increments {
+        if find_by_target(&parent.totals, increment.target, |row| row.target, meter)?.is_none()
+            && find_by_target(&changes.new_totals, increment.target, |row| row.target, meter)?.is_none()
+        {
+            totals.push(CanonicalTotal {
+                target: increment.target,
+                amount: copy_bytes(&increment.amount, meter)?,
+            });
+        }
+    }
+    let order = ordered_indices(&totals, meter, |a, b| cmp_target(a.target, b.target))?;
+    let mut ordered = meter.vector::<CanonicalTotal>(totals.len())?;
+    for index in order {
+        let item = &totals[index];
+        if ordered.last().is_some_and(|previous| previous.target == item.target) {
+            return Err(Failure::Refused(InputRefusal::DuplicateTarget));
+        }
+        ordered.push(CanonicalTotal {
+            target: item.target,
+            amount: copy_bytes(&item.amount, meter)?,
+        });
+    }
+    Ok(ordered)
+}
+
+pub(super) fn apply(parent: &CanonicalState, changes: &CanonicalChanges, meter: &mut Meter) -> Result<CanonicalState, Failure> {
+    let rows = apply_rows(parent, changes, meter)?;
+    let ordered = apply_totals(parent, changes, meter)?;
+    if rows.len().checked_add(ordered.len()).is_none_or(|value| value > 4096) {
+        return Err(Failure::Refused(InputRefusal::BoundExceeded));
+    }
+    Ok(CanonicalState { rows, totals: ordered })
+}
+
+fn find_by_target<'a, T, F>(items: &'a [T], target: OpaqueTarget, key: F, meter: &mut Meter) -> Result<Option<&'a T>, Unable>
+where
+    F: Fn(&T) -> OpaqueTarget,
+{
+    let (mut low, mut high) = (0, items.len());
+    while low < high {
+        let middle = low + (high - low) / 2;
+        let (order, charge) = cmp_target(key(&items[middle]), target);
+        meter.work(charge)?;
+        match order {
+            Ordering::Less => low = middle + 1,
+            Ordering::Greater => high = middle,
+            Ordering::Equal => return Ok(Some(&items[middle])),
+        }
+    }
+    Ok(None)
 }
 
 pub(super) fn amount(bytes: &[u8]) -> Result<Amount, Failure> {

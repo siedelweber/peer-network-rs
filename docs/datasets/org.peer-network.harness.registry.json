@@ -2743,7 +2743,8 @@
       "configurations": {
         "pn-host/gate/oracle-mock": [
           "pn-host::storage::oracle_mock::tests::identity_vectors",
-          "pn-host::storage::oracle_mock::tests::invariant_sites"
+          "pn-host::storage::oracle_mock::tests::invariant_sites",
+          "pn-host::storage::oracle_mock::tests::mock_target_creation"
         ]
       },
       "implementation": "pn-host-rust",
@@ -2964,15 +2965,21 @@
     {
       "budget": "pure-suite",
       "cases": [
+        "pn-oracle-consumer::values::absent_target_zero",
         "pn-oracle-consumer::values::canonical_values",
+        "pn-oracle-consumer::values::missing_target_coverage",
         "pn-oracle-consumer::values::no_movement_boundary",
-        "pn-oracle-consumer::values::plain_value_comparison"
+        "pn-oracle-consumer::values::plain_value_comparison",
+        "pn-oracle-consumer::values::separate_target_token_domains"
       ],
       "configurations": {
         "pn-oracle-consumer/gate/default": [
+          "pn-oracle-consumer::values::absent_target_zero",
           "pn-oracle-consumer::values::canonical_values",
+          "pn-oracle-consumer::values::missing_target_coverage",
           "pn-oracle-consumer::values::no_movement_boundary",
-          "pn-oracle-consumer::values::plain_value_comparison"
+          "pn-oracle-consumer::values::plain_value_comparison",
+          "pn-oracle-consumer::values::separate_target_token_domains"
         ]
       },
       "implementation": "pn-oracle-consumer-rust",

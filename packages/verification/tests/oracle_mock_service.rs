@@ -12,8 +12,9 @@ use pn_host::{
     },
 };
 use pn_oracle_consumer::{
-    Actor, Amount, Changes, FailedRequirement, Increment, InputRefusal, Interpretation, KeySet, PositionId, Prepared, Question,
-    Read, ReadingPort, Replacement, Revision, Row, ScopeId, SelectionRequest, Stage, Subject, Target, Truth, Unable, Word, Write,
+    Actor, Amount, Changes, FailedRequirement, Increment, InputRefusal, Interpretation, KeySet, OpaqueTarget, PositionId,
+    Prepared, Question, Read, ReadingPort, Replacement, Revision, Row, ScopeId, SelectionRequest, Stage, Subject, Target,
+    TotalRow, Truth, Unable, Word, Write,
 };
 use pn_oracle_mock::Mock;
 use std::path::PathBuf;
@@ -26,6 +27,9 @@ fn word(byte: u8) -> Word {
 }
 fn actor(byte: u8) -> Actor {
     Actor([byte; 32])
+}
+fn opaque_target(byte: u8) -> OpaqueTarget {
+    OpaqueTarget([byte; 32])
 }
 fn magnitude(byte: u8) -> Amount {
     Amount::from_be_bytes(&[byte]).unwrap()
@@ -60,8 +64,11 @@ fn origin() -> Changes {
     Changes {
         new_rows: vec![Row {
             actor: actor(3),
-            gross: magnitude(10),
             keys: vec![KeySet(vec![word(4)])],
+        }],
+        new_totals: vec![TotalRow {
+            target: opaque_target(3),
+            amount: magnitude(10),
         }],
         increments: vec![],
         replacements: vec![],
@@ -70,8 +77,9 @@ fn origin() -> Changes {
 fn increment() -> Changes {
     Changes {
         new_rows: vec![],
+        new_totals: vec![],
         increments: vec![Increment {
-            actor: actor(3),
+            target: opaque_target(3),
             amount: magnitude(2),
         }],
         replacements: vec![],
@@ -80,6 +88,7 @@ fn increment() -> Changes {
 fn empty() -> Changes {
     Changes {
         new_rows: vec![],
+        new_totals: vec![],
         increments: vec![],
         replacements: vec![],
     }
@@ -87,6 +96,7 @@ fn empty() -> Changes {
 fn replacement() -> Changes {
     Changes {
         new_rows: vec![],
+        new_totals: vec![],
         increments: vec![],
         replacements: vec![Replacement {
             actor: actor(3),
@@ -134,7 +144,7 @@ fn oracle_movements() {
                 .await
                 .outcome,
             );
-            assert_eq!(proposed.rows[0].gross.as_bytes(), &[10]);
+            assert_eq!(proposed.totals[0].amount.as_bytes(), &[10]);
             assert_eq!(proposed.through, p0);
             assert_eq!(proposed.next, None);
             let accepted = written(mock.accept_epoch(Revision(1), word(5), &increment()).await.outcome);
@@ -152,7 +162,7 @@ fn oracle_movements() {
             assert_eq!(carried_report.stage, Stage::Complete);
             assert_eq!(carried_report.context.subject, Some(carried_subject));
             let carried = reading(carried_report.outcome);
-            assert_eq!(carried.rows[0].gross.as_bytes(), &[10]);
+            assert_eq!(carried.totals[0].amount.as_bytes(), &[10]);
             assert_eq!(carried.next, Some(accepted.position));
             let old = reading(
                 mock.prepare(Subject::Proposed {
@@ -162,13 +172,13 @@ fn oracle_movements() {
                 .await
                 .outcome,
             );
-            assert_eq!(old.rows[0].gross.as_bytes(), &[10]);
+            assert_eq!(old.totals[0].amount.as_bytes(), &[10]);
             let selected = reading(mock.selection(SelectionRequest::Current).await.outcome);
             assert_eq!(selected.revision, Revision(2));
             assert_eq!(selected.accepted.len(), 1);
             assert_eq!(selected.accepted[0].base.position, p0);
             let original = reading(mock.prepare(Subject::Accepted { word: word(5) }).await.outcome);
-            assert_eq!(original.rows[0].gross.as_bytes(), &[10]);
+            assert_eq!(original.totals[0].amount.as_bytes(), &[10]);
             assert_eq!(original.next, Some(accepted.position));
             let later = reading(
                 mock.prepare(Subject::Proposed {
@@ -178,7 +188,7 @@ fn oracle_movements() {
                 .await
                 .outcome,
             );
-            assert_eq!(later.rows[0].gross.as_bytes(), &[12]);
+            assert_eq!(later.totals[0].amount.as_bytes(), &[12]);
         });
 }
 
@@ -266,17 +276,17 @@ fn locked_carrier() {
                 .await
                 .outcome,
             );
-            assert_eq!(carrier.rows[0].gross.as_bytes(), &[10]);
+            assert_eq!(carrier.totals[0].amount.as_bytes(), &[10]);
             assert_eq!(carrier.word, word(5));
             assert_eq!(carrier.next, Some(first.position));
             let second = written(mock.accept_epoch(Revision(2), word(6), &replacement()).await.outcome);
             let old = reading(mock.prepare(Subject::Accepted { word: word(5) }).await.outcome);
             assert_eq!(old.revision, Revision(2));
-            assert_eq!(old.rows[0].gross.as_bytes(), &[10]);
+            assert_eq!(old.totals[0].amount.as_bytes(), &[10]);
             assert_eq!(old.next, Some(first.position));
             let newer = reading(mock.prepare(Subject::Accepted { word: word(6) }).await.outcome);
             assert_eq!(newer.revision, Revision(3));
-            assert_eq!(newer.rows[0].gross.as_bytes(), &[12]);
+            assert_eq!(newer.totals[0].amount.as_bytes(), &[12]);
             assert_eq!(newer.next, Some(second.position));
             let after = reading(
                 mock.prepare(Subject::Proposed {
@@ -378,7 +388,7 @@ fn value_questions() {
             let questions = [
                 Question::WordEquals(word(5)),
                 Question::GrossEquals {
-                    actor: actor(3),
+                    target: opaque_target(3),
                     amount: magnitude(11),
                 },
                 Question::AnyKey {
@@ -398,7 +408,6 @@ fn value_questions() {
             let invalid = Prepared {
                 rows: vec![Row {
                     actor: actor(3),
-                    gross: magnitude(10),
                     keys: vec![KeySet(vec![])],
                 }],
                 ..prepared
@@ -422,12 +431,12 @@ fn bounded_refusals() {
         .block_on(async {
             let mut mock = setup("bounds").await;
             let mut at_bound = origin();
-            at_bound.new_rows[0].gross = Amount::from_be_bytes(&vec![1; 4096]).unwrap();
+            at_bound.new_totals[0].amount = Amount::from_be_bytes(&vec![1; 4096]).unwrap();
             assert!(matches!(
                 mock.append(None, word(0), &at_bound).await.outcome,
                 Write::Success(_)
             ));
-            at_bound.new_rows[0].gross = Amount::from_be_bytes(&vec![1; 4097]).unwrap();
+            at_bound.new_totals[0].amount = Amount::from_be_bytes(&vec![1; 4097]).unwrap();
             assert_eq!(
                 mock.append(None, word(0), &at_bound).await.outcome,
                 Write::Refused(InputRefusal::BoundExceeded)
@@ -645,7 +654,6 @@ fn prepared_key_membership() {
             let origin = Changes {
                 new_rows: vec![Row {
                     actor: actor(3),
-                    gross: magnitude(10),
                     keys: vec![KeySet(vec![Word(name)])],
                 }],
                 ..empty()
@@ -701,8 +709,8 @@ fn catalogue_and_privileges() {
                     .await
                     .outcome
                 )
-                .rows[0]
-                    .gross
+                .totals[0]
+                    .amount
                     .as_bytes(),
                 &[10]
             );

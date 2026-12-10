@@ -5,8 +5,8 @@ use pn_host::{
     storage::oracle_mock::{MockStore, fixture},
 };
 use pn_oracle_consumer::{
-    Actor, Amount, Changes, Interpretation, KeySet, Read, ReadingPort, Revision, Row, ScopeId, SelectionRequest, Target, Word,
-    Write,
+    Actor, Amount, Changes, Interpretation, KeySet, OpaqueTarget, Read, ReadingPort, Revision, Row, ScopeId, SelectionRequest,
+    Target, TotalRow, Word, Write,
 };
 use pn_oracle_mock::Mock;
 use std::io::Write as IoWrite;
@@ -37,8 +37,11 @@ fn main() {
             let changes = Changes {
                 new_rows: vec![Row {
                     actor: Actor([3; 32]),
-                    gross: Amount::from_be_bytes(&[10]).unwrap(),
                     keys: vec![KeySet(vec![Word([4; 32])])],
+                }],
+                new_totals: vec![TotalRow {
+                    target: OpaqueTarget([3; 32]),
+                    amount: Amount::from_be_bytes(&[10]).unwrap(),
                 }],
                 increments: vec![],
                 replacements: vec![],

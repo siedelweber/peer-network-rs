@@ -29,7 +29,7 @@ pub mod fixture;
 mod tests;
 
 use super::{Session, Statement, StatementTransaction, StorageError, observed};
-use fold::{CanonicalRow, Failure};
+use fold::{CanonicalState, Failure};
 use meter::Meter;
 use pn_oracle_consumer::{
     Changes, Context, InputRefusal, Interpretation, Operation, PositionId, Read, Report, ScopeId, Stage, Unable, Word, Write,
@@ -121,12 +121,12 @@ impl ResolvedPath {
 
     // Justified: The fixed complete refusal cause avoids an allocation on this fold path.
     #[expect(clippy::result_large_err)]
-    fn fold_through(&self, index: usize, meter: &mut Meter) -> Result<Vec<CanonicalRow>, Failure> {
-        let mut rows = Vec::new();
+    fn fold_through(&self, index: usize, meter: &mut Meter) -> Result<CanonicalState, Failure> {
+        let mut state = CanonicalState::default();
         for node in self.nodes.get(..=index).ok_or(Failure::Unable(Unable::CorruptHistory))? {
-            rows = fold::apply(&rows, &node.decoded.changes, meter)?;
+            state = fold::apply(&state, &node.decoded.changes, meter)?;
         }
-        Ok(rows)
+        Ok(state)
     }
 }
 
@@ -292,7 +292,7 @@ impl MockStore {
                 if !normalized.increments.is_empty() || !normalized.replacements.is_empty() {
                     return Err(Write::Refused(InputRefusal::InvalidOrigin));
                 }
-                let _result_rows = fold::apply(&[], &normalized, meter).map_err(write_failure)?;
+                let _result_rows = fold::apply(&CanonicalState::default(), &normalized, meter).map_err(write_failure)?;
                 0_i64
             };
             if depth > 4095 {

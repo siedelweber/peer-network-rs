@@ -8,4 +8,4 @@ tier = "fast"
 budget = "pure-suite"
 cases = []
 [configurations]
-"pn-host/gate/oracle-mock" = ["pn-host::storage::oracle_mock::tests::identity_vectors", "pn-host::storage::oracle_mock::tests::invariant_sites"]
+"pn-host/gate/oracle-mock" = ["pn-host::storage::oracle_mock::tests::identity_vectors", "pn-host::storage::oracle_mock::tests::invariant_sites", "pn-host::storage::oracle_mock::tests::mock_target_creation"]

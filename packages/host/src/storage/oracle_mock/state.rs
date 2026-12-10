@@ -1,7 +1,7 @@
 //! Locked mock revisions and immutable read snapshots.
 //! (´[PEERNETWORK-proto:storage:mock-operations]´)
 
-use super::fold::{self, Failure};
+use super::fold::{self, CanonicalState, Failure};
 use super::meter::Meter;
 use super::{
     MockStore, ResolvedPath, Statement, StatementTransaction, observe_read, observe_write, observed, read_failure, resolved_path,
@@ -9,7 +9,7 @@ use super::{
 };
 use pn_oracle_consumer::{
     AcceptanceSuccess, Base, Binding, Changes, Context, InputRefusal, KeySet, Operation, PositionId, Prepared, Read, Report,
-    Revision, Row, ScopeId, Selection, SelectionRequest, Stage, Subject, Target, Unable, Word, Write,
+    Revision, Row, ScopeId, Selection, SelectionRequest, Stage, Subject, Target, TargetCoverage, TotalRow, Unable, Word, Write,
 };
 
 struct RevisionRow {
@@ -185,12 +185,10 @@ fn map_read<T>(error: Failure) -> Read<T> {
     read_failure(error)
 }
 
-fn prepared_delivery_length(rows: &[fold::CanonicalRow]) -> Result<u64, Unable> {
+fn prepared_delivery_length(state: &CanonicalState) -> Result<u64, Unable> {
     let mut total = 139_usize;
-    for row in rows {
-        total = total
-            .checked_add(32 + 4 + row.gross.len() + 4)
-            .ok_or(Unable::UsageNotRepresentable)?;
+    for row in &state.rows {
+        total = total.checked_add(32 + 4).ok_or(Unable::UsageNotRepresentable)?;
         for set in &row.keys {
             total = set
                 .len()
@@ -199,6 +197,11 @@ fn prepared_delivery_length(rows: &[fold::CanonicalRow]) -> Result<u64, Unable> 
                 .and_then(|length| total.checked_add(length))
                 .ok_or(Unable::UsageNotRepresentable)?;
         }
+    }
+    for row in &state.totals {
+        total = total
+            .checked_add(32 + 4 + row.amount.len())
+            .ok_or(Unable::UsageNotRepresentable)?;
     }
     u64::try_from(total).map_err(|_| Unable::UsageNotRepresentable)
 }
@@ -913,17 +916,19 @@ async fn prepare_path(
     *stage = Stage::Reserve;
     let delivery = prepared_delivery_length(&canonical).map_err(Read::Unable)?;
     meter.delivery(delivery).map_err(Read::Unable)?;
-    let mut rows = meter.vector::<Row>(canonical.len()).map_err(Read::Unable)?;
-    for item in canonical {
-        let gross = fold::amount(&item.gross).map_err(map_read)?;
+    let mut rows = meter.vector::<Row>(canonical.rows.len()).map_err(Read::Unable)?;
+    for item in canonical.rows {
         let mut keys = meter.vector::<KeySet>(item.keys.len()).map_err(Read::Unable)?;
         for set in item.keys {
             keys.push(KeySet(set));
         }
-        rows.push(Row {
-            actor: item.actor,
-            gross,
-            keys,
+        rows.push(Row { actor: item.actor, keys });
+    }
+    let mut totals = meter.vector::<TotalRow>(canonical.totals.len()).map_err(Read::Unable)?;
+    for item in canonical.totals {
+        totals.push(TotalRow {
+            target: item.target,
+            amount: fold::amount(&item.amount).map_err(map_read)?,
         });
     }
     let view = PreparedView {
@@ -944,6 +949,8 @@ async fn prepare_path(
         next: view.returned_next,
         word,
         rows,
+        totals,
+        target_coverage: TargetCoverage::Complete,
     };
     Ok(prepared)
 }

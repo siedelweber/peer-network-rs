@@ -1,12 +1,12 @@
 //! Separate, exact test catalogue beside the host result catalogue.
 //! (´[PEERNETWORK-schema:storage:mock-state]´)
 
-pub(super) const IDENTITY: &str = "pn-host/oracle-mock/v1";
+pub(super) const IDENTITY: &str = "pn-host/oracle-mock/v0";
 
 pub(in crate::storage) const CREATE: &str = r#"
 CREATE TABLE public.pn_mock_identity (
  singleton smallint PRIMARY KEY CHECK (singleton=1),
- identity text COLLATE "C" NOT NULL CHECK (identity='pn-host/oracle-mock/v1')
+ identity text COLLATE "C" NOT NULL CHECK (identity='pn-host/oracle-mock/v0')
 );
 CREATE TABLE public.pn_mock_scopes (
  scope bytea PRIMARY KEY CHECK (octet_length(scope)=32),
@@ -47,7 +47,7 @@ CREATE TABLE public.pn_mock_acceptances (
  CONSTRAINT pn_mock_acceptances_nonzero CHECK (word <> decode(repeat('00',32),'hex'))
 );
 INSERT INTO public.pn_mock_identity(singleton,identity)
-VALUES (1,'pn-host/oracle-mock/v1');
+VALUES (1,'pn-host/oracle-mock/v0');
 "#;
 
 /// Fixed grants for the isolated fixture login. Runtime never owns the catalogue.
@@ -120,7 +120,7 @@ SELECT (SELECT count(*) FROM expected)=(SELECT count(*) FROM actual)
  ('pn_mock_acceptances','NOT NULL word','n',false,false),
  ('pn_mock_acceptances','PRIMARY KEY (scope, word)','p',false,false),
  ('pn_mock_acceptances','UNIQUE (scope, established)','u',false,false),
- ('pn_mock_identity','CHECK ((identity = ''pn-host/oracle-mock/v1''::text))','c',false,false),
+ ('pn_mock_identity','CHECK ((identity = ''pn-host/oracle-mock/v0''::text))','c',false,false),
  ('pn_mock_identity','CHECK ((singleton = 1))','c',false,false),
  ('pn_mock_identity','NOT NULL identity','n',false,false),
  ('pn_mock_identity','NOT NULL singleton','n',false,false),
@@ -185,7 +185,7 @@ SELECT (SELECT count(*) FROM expected)=(SELECT count(*) FROM actual)
  ('pn_mock_acceptances','NOT NULL word','n',false,false),
  ('pn_mock_acceptances','PRIMARY KEY (scope, word)','p',false,false),
  ('pn_mock_acceptances','UNIQUE (scope, established)','u',false,false),
- ('pn_mock_identity','CHECK ((identity = ''pn-host/oracle-mock/v1''::text))','c',false,false),
+ ('pn_mock_identity','CHECK ((identity = ''pn-host/oracle-mock/v0''::text))','c',false,false),
  ('pn_mock_identity','CHECK ((singleton = 1))','c',false,false),
  ('pn_mock_identity','NOT NULL identity','n',false,false),
  ('pn_mock_identity','NOT NULL singleton','n',false,false),

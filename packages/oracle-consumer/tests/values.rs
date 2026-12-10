@@ -1,4 +1,4 @@
-use pn_oracle_consumer::{Actor, Amount, InputRefusal, KeySet, ValueError, Word};
+use pn_oracle_consumer::{Actor, Amount, InputRefusal, KeySet, OpaqueTarget, ValueError, Word};
 
 /// Claim: Canonical amount validation preserves wide values and keeps actor, word and grouped keys distinct.
 /// ´claim:oracle:canonical-values´
@@ -19,6 +19,7 @@ fn canonical_values() {
     let joined = vec![KeySet(vec![Word([1; 32]), Word([2; 32])])];
     assert_ne!(grouped, joined);
     assert_ne!(format!("{:?}", Actor([1; 32])), format!("{:?}", Word([1; 32])));
+    assert_ne!(format!("{:?}", Actor([1; 32])), format!("{:?}", OpaqueTarget([1; 32])));
 }
 
 /// Claim: `NoMovement` retains its established subject and basis apart from empty, error and inability.
@@ -51,7 +52,8 @@ fn no_movement_boundary() {
 #[test]
 fn plain_value_comparison() {
     use pn_oracle_consumer::{
-        Context, Interpretation, Operation, PositionId, Prepared, Question, Read, Revision, Row, ScopeId, Truth, compare_values,
+        Context, Interpretation, Operation, PositionId, Prepared, Question, Read, Revision, Row, ScopeId, TargetCoverage,
+        TotalRow, Truth, compare_values,
     };
     let actor = Actor([3; 32]);
     let prepared = Prepared {
@@ -62,11 +64,12 @@ fn plain_value_comparison() {
         through: PositionId([4; 32]),
         next: None,
         word: Word([5; 32]),
-        rows: vec![Row {
-            actor,
-            gross: Amount::from_be_bytes(&[7]).unwrap(),
-            keys: vec![],
+        rows: vec![Row { actor, keys: vec![] }],
+        totals: vec![TotalRow {
+            target: OpaqueTarget([3; 32]),
+            amount: Amount::from_be_bytes(&[7]).unwrap(),
         }],
+        target_coverage: TargetCoverage::Complete,
     };
     let context = Context {
         scope: prepared.scope,
@@ -80,20 +83,104 @@ fn plain_value_comparison() {
     let questions = [
         Question::WordEquals(Word([6; 32])),
         Question::GrossEquals {
-            actor,
+            target: OpaqueTarget([3; 32]),
             amount: Amount::from_be_bytes(&[7]).unwrap(),
         },
     ];
     let result = compare_values(context, &prepared, &questions);
     assert_eq!(result.outcome, Read::Ready(vec![Truth::Violated, Truth::NotEvaluated]));
     let mut invalid = prepared;
-    invalid.rows.push(Row {
-        actor,
-        gross: Amount::from_be_bytes(&[1]).unwrap(),
-        keys: vec![],
-    });
+    invalid.rows.push(Row { actor, keys: vec![] });
     let result = compare_values(context, &invalid, &questions);
     assert_eq!(result.outcome, Read::Refused(InputRefusal::InvalidChanges));
+}
+
+fn target_reading() -> (pn_oracle_consumer::Context, pn_oracle_consumer::Prepared) {
+    use pn_oracle_consumer::{Context, Interpretation, Operation, PositionId, Prepared, Revision, ScopeId, TargetCoverage};
+    let prepared = Prepared {
+        scope: ScopeId([1; 32]),
+        interpretation: Interpretation([2; 32]),
+        revision: Revision(1),
+        index: 0,
+        through: PositionId([3; 32]),
+        next: None,
+        word: Word([4; 32]),
+        rows: vec![],
+        totals: vec![],
+        target_coverage: TargetCoverage::Complete,
+    };
+    let context = Context {
+        scope: prepared.scope,
+        interpretation: prepared.interpretation,
+        operation: Operation::Compare,
+        revision: Some(prepared.revision),
+        position: Some(prepared.through),
+        word: Some(prepared.word),
+        subject: None,
+    };
+    (context, prepared)
+}
+
+/// Claim: A target absent from a complete prepared reading compares as zero.
+/// ´claim:oracle:absent-target-zero´
+/// ´test:integration:absent-target-zero´
+#[test]
+fn absent_target_zero() {
+    use pn_oracle_consumer::{Question, Read, Truth, compare_values};
+    let (context, prepared) = target_reading();
+    let question = [Question::GrossEquals {
+        target: OpaqueTarget([7; 32]),
+        amount: Amount::from_be_bytes(&[0]).unwrap(),
+    }];
+    assert_eq!(
+        compare_values(context, &prepared, &question).outcome,
+        Read::Ready(vec![Truth::Holds])
+    );
+}
+
+/// Claim: Missing target coverage produces inability, never an amount comparison.
+/// ´claim:oracle:missing-target-coverage´
+/// ´test:integration:missing-target-coverage´
+#[test]
+fn missing_target_coverage() {
+    use pn_oracle_consumer::{Question, Read, TargetCoverage, Unable, compare_values};
+    let (context, mut prepared) = target_reading();
+    prepared.target_coverage = TargetCoverage::Missing;
+    let question = [Question::GrossEquals {
+        target: OpaqueTarget([7; 32]),
+        amount: Amount::from_be_bytes(&[0]).unwrap(),
+    }];
+    assert_eq!(
+        compare_values(context, &prepared, &question).outcome,
+        Read::Unable(Unable::TargetCoverageMissing)
+    );
+}
+
+/// Claim: Equal target and Actor bytes do not join the gross and key domains.
+/// ´claim:oracle:separate-target-token-domains´
+/// ´test:integration:separate-target-token-domains´
+#[test]
+fn separate_target_token_domains() {
+    use pn_oracle_consumer::{Question, Read, Row, Truth, compare_values};
+    let (context, mut prepared) = target_reading();
+    prepared.rows.push(Row {
+        actor: Actor([7; 32]),
+        keys: vec![KeySet(vec![Word([8; 32])])],
+    });
+    let questions = [
+        Question::GrossEquals {
+            target: OpaqueTarget([7; 32]),
+            amount: Amount::from_be_bytes(&[0]).unwrap(),
+        },
+        Question::AnyKey {
+            actor: Actor([7; 32]),
+            candidates: vec![Word([8; 32])],
+        },
+    ];
+    assert_eq!(
+        compare_values(context, &prepared, &questions).outcome,
+        Read::Ready(vec![Truth::Holds, Truth::Holds])
+    );
 }
 
 /// Claim: A public comparison reports unrepresentable observed work at Reserve, with no output reservation or partial usage.
@@ -103,8 +190,8 @@ fn plain_value_comparison() {
 #[test]
 fn comparison_usage_not_representable() {
     use pn_oracle_consumer::{
-        Context, Interpretation, Operation, PositionId, Prepared, Question, Read, Revision, Row, ScopeId, Stage, Unable, Usage,
-        compare_values,
+        Context, Interpretation, Operation, PositionId, Prepared, Question, Read, Revision, Row, ScopeId, Stage, TargetCoverage,
+        Unable, Usage, compare_values,
     };
 
     let actor = Actor([3; 32]);
@@ -125,9 +212,10 @@ fn comparison_usage_not_representable() {
         word: Word([5; 32]),
         rows: vec![Row {
             actor,
-            gross: Amount::from_be_bytes(&[7]).unwrap(),
             keys: vec![KeySet(words)],
         }],
+        totals: vec![],
+        target_coverage: TargetCoverage::Complete,
     };
     let context = Context {
         scope: prepared.scope,
