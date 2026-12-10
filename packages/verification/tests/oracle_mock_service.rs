@@ -117,6 +117,79 @@ fn reading<T: std::fmt::Debug>(answer: Read<T>) -> T {
     }
 }
 
+/// Claim: The admitted mock position boundary refuses zero on append and acceptance without publishing a position, binding or revision.
+/// Unchanged selection and historical readings bracket each refusal; a positive retry succeeds and survives reopening the same scope.
+/// ´claim:oracle:mock-zero-persistence-boundary´
+/// ´test:integration:zero-persistence-boundary´
+#[test]
+fn zero_persistence_boundary() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let scope = ScopeId([71; 32]);
+            let mut mock = Mock::new(setup_store_in("values", scope).await);
+            let initial = reading(mock.selection(SelectionRequest::Current).await.outcome);
+            let mut zero_origin = origin();
+            zero_origin.new_totals[0].amount = magnitude(0);
+            assert_eq!(
+                mock.append(None, word(0), &zero_origin).await.outcome,
+                Write::Refused(InputRefusal::InvalidAmount)
+            );
+            assert_eq!(reading(mock.selection(SelectionRequest::Current).await.outcome), initial);
+            let root = written(mock.append(None, word(0), &origin()).await.outcome);
+            written(mock.select(Revision(0), &Target::Position(root)).await.outcome);
+            let selected = reading(mock.selection(SelectionRequest::Current).await.outcome);
+            let subject = Subject::Proposed {
+                revision: Revision(1),
+                word: word(5),
+            };
+            let before = reading(mock.prepare(subject).await.outcome);
+            let mut new_zero = empty();
+            new_zero.new_totals.push(TotalRow {
+                target: opaque_target(9),
+                amount: magnitude(0),
+            });
+            let mut existing_zero = increment();
+            existing_zero.increments[0].amount = magnitude(0);
+            let mut absent_zero = empty();
+            absent_zero.increments.push(Increment {
+                target: opaque_target(9),
+                amount: magnitude(0),
+            });
+            for changes in [new_zero, existing_zero, absent_zero] {
+                assert_eq!(
+                    mock.append(Some(root), word(5), &changes).await.outcome,
+                    Write::Refused(InputRefusal::InvalidAmount)
+                );
+                assert_eq!(
+                    mock.accept_epoch(Revision(1), word(5), &changes).await.outcome,
+                    Write::Refused(InputRefusal::InvalidAmount)
+                );
+                assert_eq!(reading(mock.selection(SelectionRequest::Current).await.outcome), selected);
+                assert_eq!(reading(mock.prepare(subject).await.outcome), before);
+            }
+            let accepted = written(mock.accept_epoch(Revision(1), word(5), &increment()).await.outcome);
+            assert_eq!(accepted.revision, Revision(2));
+            let after = reading(mock.selection(SelectionRequest::Current).await.outcome);
+            assert_eq!(after.accepted.len(), 1);
+            let mut reopened = Mock::new(setup_store_in("values", scope).await);
+            assert_eq!(reading(reopened.selection(SelectionRequest::Current).await.outcome), after);
+            assert_eq!(reading(reopened.prepare(subject).await.outcome), before);
+            let future = reading(
+                reopened
+                    .prepare(Subject::Proposed {
+                        revision: Revision(2),
+                        word: word(6),
+                    })
+                    .await
+                    .outcome,
+            );
+            assert_eq!(future.totals[0].amount.as_bytes(), &[12]);
+        });
+}
+
 /// Claim: immutable origin and child positions fold through selected and accepted paths without changing earlier readings.
 /// ´claim:oracle:mock-movements´
 /// ´test:integration:oracle-movements´

@@ -156,6 +156,46 @@ fn missing_target_coverage() {
     );
 }
 
+/// Claim: A present zero is a retained cumulative row, compares numerically like warranted absence, and supplies no missing coverage.
+/// The same question is applied to an absent row, a present zero, missing coverage and malformed duplicate rows.
+/// ´claim:oracle:present-target-zero´
+/// ´test:integration:present-target-zero´
+#[test]
+fn present_target_zero() {
+    use pn_oracle_consumer::{Question, Read, TargetCoverage, TotalRow, Truth, Unable, compare_values};
+    let (context, mut prepared) = target_reading();
+    let zero = || TotalRow {
+        target: OpaqueTarget([7; 32]),
+        amount: Amount::from_be_bytes(&[0]).unwrap(),
+    };
+    let question = [Question::GrossEquals {
+        target: OpaqueTarget([7; 32]),
+        amount: Amount::from_be_bytes(&[0]).unwrap(),
+    }];
+    assert_eq!(
+        compare_values(context, &prepared, &question).outcome,
+        Read::Ready(vec![Truth::Holds])
+    );
+    assert_eq!(prepared.totals, [] as [TotalRow; 0]);
+    prepared.totals.push(zero());
+    assert_eq!(
+        compare_values(context, &prepared, &question).outcome,
+        Read::Ready(vec![Truth::Holds])
+    );
+    assert_eq!(prepared.totals, vec![zero()]);
+    prepared.target_coverage = TargetCoverage::Missing;
+    assert_eq!(
+        compare_values(context, &prepared, &question).outcome,
+        Read::Unable(Unable::TargetCoverageMissing)
+    );
+    prepared.target_coverage = TargetCoverage::Complete;
+    prepared.totals.push(zero());
+    assert_eq!(
+        compare_values(context, &prepared, &question).outcome,
+        Read::Refused(InputRefusal::InvalidChanges)
+    );
+}
+
 /// Claim: Equal target and Actor bytes do not join the gross and key domains.
 /// ´claim:oracle:separate-target-token-domains´
 /// ´test:integration:separate-target-token-domains´

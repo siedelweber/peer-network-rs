@@ -330,7 +330,7 @@ impl MockStore {
             };
             *stage = Stage::Normalize;
             let normalized = fold::normalize(changes, meter).map_err(map_write)?;
-            let parent_rows = basis.fold_through(basis.len() - 1, meter).map_err(map_write)?;
+            let parent_rows = basis.fold_through(basis.len() - 1, meter).map_err(Write::Unable)?;
             let normalized = fold::remove_noop_replacements(&parent_rows, normalized, meter).map_err(map_write)?;
             let _future_rows = fold::apply(&parent_rows, &normalized, meter).map_err(map_write)?;
             let child_depth = i64::try_from(basis.len()).map_err(|_| Write::Refused(InputRefusal::BoundExceeded))?;
@@ -338,6 +338,7 @@ impl MockStore {
                 return Err(Write::Refused(InputRefusal::BoundExceeded));
             }
             *stage = Stage::Evaluate;
+            super::admit_position_changes(&normalized, meter).map_err(map_write)?;
             let (child, content) =
                 super::codec::encode(self.scope, self.interpretation, Some(base_position), word, &normalized, meter)
                     .map_err(map_write)?;
@@ -912,7 +913,7 @@ async fn prepare_path(
     } else {
         path.word(index + 1).ok_or(Read::Unable(Unable::CorruptHistory))?
     };
-    let canonical = path.fold_through(index, meter).map_err(map_read)?;
+    let canonical = path.fold_through(index, meter).map_err(Read::Unable)?;
     *stage = Stage::Reserve;
     let delivery = prepared_delivery_length(&canonical).map_err(Read::Unable)?;
     meter.delivery(delivery).map_err(Read::Unable)?;
@@ -928,7 +929,7 @@ async fn prepare_path(
     for item in canonical.totals {
         totals.push(TotalRow {
             target: item.target,
-            amount: fold::amount(&item.amount).map_err(map_read)?,
+            amount: fold::amount(&item.amount).map_err(|error| Read::Unable(super::retained_failure(error)))?,
         });
     }
     let view = PreparedView {

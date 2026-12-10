@@ -281,7 +281,7 @@ fn canonical_rows(rows: &[Row], totals: &[TotalRow]) -> bool {
             previous_set = Some(&set.0);
         }
     }
-    totals.windows(2).all(|pair| pair[0].target < pair[1].target) && totals.iter().all(|row| row.amount.as_bytes() != [0])
+    totals.windows(2).all(|pair| pair[0].target < pair[1].target)
 }
 
 /// Evaluate the supported value questions over a complete, validated reading.

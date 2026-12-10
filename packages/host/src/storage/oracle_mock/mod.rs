@@ -80,6 +80,32 @@ fn read_failure<T>(error: Failure) -> Read<T> {
     }
 }
 
+fn retained_failure(error: Failure) -> Unable {
+    match error {
+        Failure::Refused(_) => Unable::CorruptHistory,
+        Failure::Unable(cause) => cause,
+    }
+}
+
+// The admitted position recipe remains positive-only independently of the pure fold.
+// (´[PEERNETWORK-def:identity:mock-position]´)
+// Justified: The existing fixed input refusal remains inline without allocation.
+#[expect(clippy::result_large_err)]
+fn admit_position_changes(changes: &fold::CanonicalChanges, meter: &mut Meter) -> Result<(), Failure> {
+    for amount in changes
+        .new_totals
+        .iter()
+        .map(|row| row.amount.as_slice())
+        .chain(changes.increments.iter().map(|item| item.amount.as_slice()))
+    {
+        meter.work(1)?;
+        if amount == [0] {
+            return Err(Failure::Refused(InputRefusal::InvalidAmount));
+        }
+    }
+    Ok(())
+}
+
 fn exact_reuse(previous: &[u8], candidate: &[u8]) -> Result<(), Unable> {
     if previous == candidate {
         Ok(())
@@ -119,12 +145,10 @@ impl ResolvedPath {
         self.nodes.get(index).map(|node| node.decoded.word)
     }
 
-    // Justified: The fixed complete refusal cause avoids an allocation on this fold path.
-    #[expect(clippy::result_large_err)]
-    fn fold_through(&self, index: usize, meter: &mut Meter) -> Result<CanonicalState, Failure> {
+    fn fold_through(&self, index: usize, meter: &mut Meter) -> Result<CanonicalState, Unable> {
         let mut state = CanonicalState::default();
-        for node in self.nodes.get(..=index).ok_or(Failure::Unable(Unable::CorruptHistory))? {
-            state = fold::apply(&state, &node.decoded.changes, meter)?;
+        for node in self.nodes.get(..=index).ok_or(Unable::CorruptHistory)? {
+            state = fold::apply(&state, &node.decoded.changes, meter).map_err(retained_failure)?;
         }
         Ok(state)
     }
@@ -284,7 +308,7 @@ impl MockStore {
                 let path = resolved_path(&transaction, self.scope, self.interpretation, position, meter)
                     .await
                     .map_err(write_failure)?;
-                let parent_rows = path.fold_through(path.len() - 1, meter).map_err(write_failure)?;
+                let parent_rows = path.fold_through(path.len() - 1, meter).map_err(Write::Unable)?;
                 normalized = fold::remove_noop_replacements(&parent_rows, normalized, meter).map_err(write_failure)?;
                 let _result_rows = fold::apply(&parent_rows, &normalized, meter).map_err(write_failure)?;
                 i64::try_from(path.len()).map_err(|_| Write::Refused(InputRefusal::BoundExceeded))?
@@ -299,6 +323,7 @@ impl MockStore {
                 return Err(Write::Refused(InputRefusal::BoundExceeded));
             }
             *stage = Stage::Evaluate;
+            admit_position_changes(&normalized, meter).map_err(write_failure)?;
             let (identity, content) =
                 codec::encode(self.scope, self.interpretation, parent, word, &normalized, meter).map_err(write_failure)?;
             meter.rows(1).map_err(Write::Unable)?;

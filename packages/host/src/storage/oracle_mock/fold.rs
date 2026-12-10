@@ -216,9 +216,6 @@ fn normalized_totals(totals: &[TotalRow], meter: &mut Meter) -> Result<Vec<Canon
         if result.last().is_some_and(|previous| previous.target == row.target) {
             return Err(Failure::Refused(InputRefusal::DuplicateTarget));
         }
-        if row.amount.as_bytes() == [0] {
-            return Err(Failure::Refused(InputRefusal::InvalidAmount));
-        }
         if row.amount.as_bytes().len() > 4096 {
             return Err(Failure::Refused(InputRefusal::BoundExceeded));
         }
@@ -237,9 +234,6 @@ fn normalized_increments(increments: &[Increment], meter: &mut Meter) -> Result<
         let increment = &increments[index];
         if result.last().is_some_and(|previous| previous.target == increment.target) {
             return Err(Failure::Refused(InputRefusal::DuplicateTarget));
-        }
-        if increment.amount.as_bytes() == [0] {
-            return Err(Failure::Refused(InputRefusal::InvalidAmount));
         }
         if increment.amount.as_bytes().len() > 4096 {
             return Err(Failure::Refused(InputRefusal::BoundExceeded));

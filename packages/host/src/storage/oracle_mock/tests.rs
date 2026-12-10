@@ -36,6 +36,131 @@ fn independent_child(
     (PositionId(hasher.finish()), bytes)
 }
 
+fn target_changes(totals: &[(u8, u8)], increments: &[(u8, u8)]) -> Changes {
+    Changes {
+        new_rows: vec![],
+        new_totals: totals
+            .iter()
+            .map(|&(target, amount)| TotalRow {
+                target: OpaqueTarget([target; 32]),
+                amount: Amount::from_be_bytes(&[amount]).unwrap(),
+            })
+            .collect(),
+        increments: increments
+            .iter()
+            .map(|&(target, amount)| pn_oracle_consumer::Increment {
+                target: OpaqueTarget([target; 32]),
+                amount: Amount::from_be_bytes(&[amount]).unwrap(),
+            })
+            .collect(),
+        replacements: vec![],
+    }
+}
+
+/// Claim: The pure fold retains zero inclusion separately from cumulative state, introduces zero targets and refuses duplicate changes atomically.
+/// Equal cumulative results from zero inclusion and omission retain unequal movement content; rejected transitions leave the parent intact.
+/// ´claim:history:mock-included-total-fold´
+/// ´test:unit:included-total-fold´
+#[test]
+fn included_total_fold() {
+    let meter = &mut Meter::new();
+    let origin = fold::normalize(&target_changes(&[(7, 0)], &[]), meter).unwrap();
+    let parent = fold::apply(&fold::CanonicalState::default(), &origin, meter).unwrap();
+    assert_eq!(parent.totals.len(), 1);
+    assert_eq!(parent.totals[0].amount, [0]);
+    let empty = fold::normalize(&target_changes(&[], &[]), meter).unwrap();
+    let zero = fold::normalize(&target_changes(&[], &[(7, 0)]), meter).unwrap();
+    let zero = fold::remove_noop_replacements(&parent, zero, meter).unwrap();
+    let omitted = fold::apply(&parent, &empty, meter).unwrap();
+    assert_eq!(fold::apply(&parent, &zero, meter).unwrap(), omitted);
+    assert_ne!(zero, empty);
+    assert_eq!(zero.increments[0].amount, [0]);
+    let new_zero = fold::normalize(&target_changes(&[], &[(8, 0)]), meter).unwrap();
+    let extended = fold::apply(&parent, &new_zero, meter).unwrap();
+    assert_eq!(extended.totals.len(), 2);
+    assert_eq!(extended.totals[1].target, OpaqueTarget([8; 32]));
+    assert_eq!(extended.totals[1].amount, [0]);
+    let positive = fold::normalize(&target_changes(&[], &[(7, 9)]), meter).unwrap();
+    let positive_state = fold::apply(&parent, &positive, meter).unwrap();
+    assert_eq!(positive_state.totals[0].amount, [9]);
+    assert_eq!(fold::apply(&positive_state, &zero, meter).unwrap(), positive_state);
+    for duplicate in [target_changes(&[(8, 0), (8, 0)], &[]), target_changes(&[], &[(8, 0), (8, 0)])] {
+        assert_eq!(
+            fold::normalize(&duplicate, meter),
+            Err(fold::Failure::Refused(InputRefusal::DuplicateTarget))
+        );
+    }
+    let overlap = fold::normalize(&target_changes(&[(8, 0)], &[(8, 0)]), meter).unwrap();
+    assert_eq!(
+        fold::apply(&parent, &overlap, meter),
+        Err(fold::Failure::Refused(InputRefusal::InvalidChanges))
+    );
+    assert_eq!(parent, omitted);
+}
+
+/// Claim: The current position admission refuses zero target totals and increments without altering their supplied content.
+/// Positive and empty controls pass the same boundary, independently of the zero-capable pure fold.
+/// ´claim:history:mock-held-position-domain´
+/// ´test:unit:held-position-zero-refusal´
+#[test]
+fn held_position_zero_refusal() {
+    let meter = &mut Meter::new();
+    for changes in [target_changes(&[(7, 0)], &[]), target_changes(&[], &[(7, 0)])] {
+        let normalized = fold::normalize(&changes, meter).unwrap();
+        assert_eq!(
+            super::admit_position_changes(&normalized, meter),
+            Err(fold::Failure::Refused(InputRefusal::InvalidAmount))
+        );
+        assert_eq!(normalized, fold::normalize(&changes, meter).unwrap());
+    }
+    for changes in [target_changes(&[], &[]), target_changes(&[(7, 1)], &[(8, 2)])] {
+        let normalized = fold::normalize(&changes, meter).unwrap();
+        assert_eq!(super::admit_position_changes(&normalized, meter), Ok(()));
+    }
+}
+
+/// Claim: Parent-relative failure in retained positions is corruption, while the same supplied change remains an input refusal and usage inability stays inability.
+/// Two locally shaped positive nodes repeat a target introduction; only the retained fold changes the outcome's category.
+/// ´claim:history:mock-retained-fold-corruption´
+/// ´test:unit:retained-fold-corruption´
+#[test]
+fn retained_fold_corruption() {
+    let meter = &mut Meter::new();
+    let origin = fold::normalize(&target_changes(&[(7, 1)], &[]), meter).unwrap();
+    let child = fold::normalize(&target_changes(&[(7, 2)], &[]), meter).unwrap();
+    let parent = fold::apply(&fold::CanonicalState::default(), &origin, meter).unwrap();
+    assert_eq!(
+        fold::apply(&parent, &child, meter),
+        Err(fold::Failure::Refused(InputRefusal::DuplicateTarget))
+    );
+    let path = super::ResolvedPath {
+        nodes: vec![
+            super::PathNode {
+                position: PositionId([1; 32]),
+                decoded: codec::DecodedPosition {
+                    parent: None,
+                    word: Word([0; 32]),
+                    changes: origin,
+                },
+            },
+            super::PathNode {
+                position: PositionId([2; 32]),
+                decoded: codec::DecodedPosition {
+                    parent: Some(PositionId([1; 32])),
+                    word: Word([3; 32]),
+                    changes: child,
+                },
+            },
+        ],
+    };
+    assert_eq!(path.fold_through(0, meter), Ok(parent));
+    assert_eq!(path.fold_through(1, meter), Err(Unable::CorruptHistory));
+    assert_eq!(path.fold_through(2, meter), Err(Unable::CorruptHistory));
+    let mut exhausted = Meter::new();
+    exhausted.work(u64::MAX).unwrap();
+    assert_eq!(path.fold_through(0, &mut exhausted), Err(Unable::UsageNotRepresentable));
+}
+
 fn check_position_size_boundary(scope: ScopeId, interpretation: Interpretation, meter: &mut Meter) {
     let rows = |last_width| Changes {
         new_rows: vec![],

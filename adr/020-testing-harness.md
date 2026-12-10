@@ -170,7 +170,7 @@
 | pn-host::storage | active | unit | pn-host-memory-and-postgresql | service | 12 |
 | pn-host::storage-tree | active | integration | pn-host-postgresql | service | 32 |
 | pn-host::transport-evidence | active | unit | pn-host-postgresql | service | 1 |
-| pn-oracle-consumer::values | active | public-surface | pn-oracle-consumer-rust | fast | 6 |
+| pn-oracle-consumer::values | active | public-surface | pn-oracle-consumer-rust | fast | 8 |
 | pn-records | active | unit | pn-records-rust | fast | 8 |
 | pn-records-doctests | active | doctest | pn-records-rust | fast | 4 |
 | pn-records::authentication-disclosures | active | public-surface | pn-records-rust | fast | 1 |
