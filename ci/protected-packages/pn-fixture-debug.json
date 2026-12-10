@@ -1293,14 +1293,14 @@
         "serde",
         "value"
       ],
-      "source": "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42",
+      "source": "git+https://github.com/siedelweber/pn-transport?rev=d0c619e276479cb9be9ff760fe5602a824fc1b65#d0c619e276479cb9be9ff760fe5602a824fc1b65",
       "checksum": null
     },
     {
       "name": "pn-cddl-serde",
       "version": "0.1.0",
       "features": [],
-      "source": "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42",
+      "source": "git+https://github.com/siedelweber/pn-transport?rev=d0c619e276479cb9be9ff760fe5602a824fc1b65#d0c619e276479cb9be9ff760fe5602a824fc1b65",
       "checksum": null
     },
     {
@@ -1319,7 +1319,7 @@
         "hash-protocol",
         "naming"
       ],
-      "source": "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42",
+      "source": "git+https://github.com/siedelweber/pn-transport?rev=d0c619e276479cb9be9ff760fe5602a824fc1b65#d0c619e276479cb9be9ff760fe5602a824fc1b65",
       "checksum": null
     },
     {
@@ -1328,7 +1328,7 @@
       "features": [
         "default"
       ],
-      "source": "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42",
+      "source": "git+https://github.com/siedelweber/pn-transport?rev=d0c619e276479cb9be9ff760fe5602a824fc1b65#d0c619e276479cb9be9ff760fe5602a824fc1b65",
       "checksum": null
     },
     {
@@ -1349,7 +1349,7 @@
         "derive",
         "naming"
       ],
-      "source": "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42",
+      "source": "git+https://github.com/siedelweber/pn-transport?rev=d0c619e276479cb9be9ff760fe5602a824fc1b65#d0c619e276479cb9be9ff760fe5602a824fc1b65",
       "checksum": null
     },
     {
@@ -1385,13 +1385,22 @@
       "checksum": null
     },
     {
+      "name": "pn-graphql-cbor",
+      "version": "0.1.0",
+      "features": [
+        "engine"
+      ],
+      "source": "git+https://github.com/siedelweber/pn-transport?rev=d0c619e276479cb9be9ff760fe5602a824fc1b65#d0c619e276479cb9be9ff760fe5602a824fc1b65",
+      "checksum": null
+    },
+    {
       "name": "pn-hash",
       "version": "0.1.0",
       "features": [
         "blake3",
         "default"
       ],
-      "source": "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42",
+      "source": "git+https://github.com/siedelweber/pn-transport?rev=d0c619e276479cb9be9ff760fe5602a824fc1b65#d0c619e276479cb9be9ff760fe5602a824fc1b65",
       "checksum": null
     },
     {
@@ -1407,7 +1416,7 @@
       "name": "pn-interchange",
       "version": "0.1.0",
       "features": [],
-      "source": "git+https://github.com/siedelweber/pn-transport?rev=2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42#2466875fe38e73c72a51ef4a9e1d76b2d6b6ba42",
+      "source": "git+https://github.com/siedelweber/pn-transport?rev=d0c619e276479cb9be9ff760fe5602a824fc1b65#d0c619e276479cb9be9ff760fe5602a824fc1b65",
       "checksum": null
     },
     {

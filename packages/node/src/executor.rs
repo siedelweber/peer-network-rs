@@ -1,20 +1,19 @@
 //! Bounded in-process byte entry for the unserved control edition.
 //! (´[PEERNETWORK-amend:api:node-package]´) (´[PEERNETWORK-amend:api:control-message-errors]´)
 
-use async_graphql::{
+use pn_graphql_cbor::engine::{
     Context, EmptySubscription, Object, Request, Response, Schema, ServerError, SimpleObject, Value as GraphValue,
     extensions::{Extension, ExtensionContext, ExtensionFactory, NextExecute},
 };
-use async_graphql_parser::{
-    Error as ParserError, Positioned, parse_query,
-    types::{Directive, DocumentOperations, ExecutableDocument, OperationDefinition, OperationType, Selection, SelectionSet},
+use pn_graphql_cbor::parser::{
+    Positioned,
+    types::{Directive, OperationType},
 };
 use pn_interchange::{
     DecodeError, EncodingError, EncodingUsage, Map, ResponseView, ResponseWriteError, Text, TransportLimits, TransportMessage,
     TransportUsage, Value, write_transport_response,
 };
 use std::{
-    collections::BTreeSet,
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -23,6 +22,7 @@ use std::{
 };
 
 use crate::admission as admitted_source;
+use pn_graphql_cbor as graphql_cbor;
 
 /// A refusal for which no response message exists.
 /// (´[PEERNETWORK-amend:api:control-message-errors]´)
@@ -92,6 +92,19 @@ impl Limits {
             depth: self.input_nesting,
             nesting: self.cbor_nesting,
             work: self.decoding_work,
+        }
+    }
+
+    fn graphql_limits(&self) -> graphql_cbor::Limits {
+        graphql_cbor::Limits {
+            source_bytes: self.graphql_source,
+            tokens: self.lexical_tokens,
+            source_nesting: self.source_nesting,
+            selection_depth: self.selection_depth,
+            root_selections: self.root_selections,
+            fields: self.fields,
+            aliases: self.aliases,
+            fragment_work: self.fragment_work,
         }
     }
 }
@@ -351,6 +364,29 @@ impl Refusal {
     }
 }
 
+fn graphql_refusal(error: graphql_cbor::Refusal) -> Refusal {
+    use graphql_cbor::{Refusal as GraphqlRefusal, Resource};
+    match error {
+        GraphqlRefusal::LexicalSyntax | GraphqlRefusal::ParserSyntax => Refusal::malformed(),
+        GraphqlRefusal::ParserDepth | GraphqlRefusal::DefaultDocument => Refusal::unsupported(None),
+        GraphqlRefusal::OperationSelection
+        | GraphqlRefusal::MissingFragment
+        | GraphqlRefusal::FragmentCycle
+        | GraphqlRefusal::GraphWalkLimit => Refusal::invalid(),
+        GraphqlRefusal::Allocation => Refusal::limit(None),
+        GraphqlRefusal::Limit(resource) => Refusal::unsupported(Some(match resource {
+            Resource::SourceBytes => "graphql_source",
+            Resource::Tokens => "lexical_tokens",
+            Resource::SourceNesting => "source_nesting",
+            Resource::SelectionDepth => "selection_depth",
+            Resource::RootSelections => "root_selections",
+            Resource::Fields => "fields",
+            Resource::Aliases => "aliases",
+            Resource::FragmentWork => "fragment_work",
+        })),
+    }
+}
+
 struct Permit<'a>(&'a AtomicUsize);
 
 impl Drop for Permit<'_> {
@@ -384,6 +420,12 @@ fn boundary(context: &ExecutionContext, deadline: Instant) -> Result<(), Refusal
     } else {
         Ok(())
     }
+}
+
+fn start_execution(context: &ExecutionContext, deadline: Instant) -> Result<(Permit<'_>, Result<(), Refusal>), Refusal> {
+    boundary(context, deadline)?;
+    let permit = admit_concurrency(context)?;
+    Ok((permit, boundary(context, deadline)))
 }
 
 fn decode_refusal(error: &DecodeError) -> Result<Refusal, EntryError> {
@@ -473,365 +515,47 @@ fn message(value: &Value) -> Result<Message<'_>, Refusal> {
     })
 }
 
-fn number_token(bytes: &[u8], mut i: usize) -> Result<usize, Refusal> {
-    if bytes[i] == b'-' {
-        i += 1;
-    }
-    match bytes.get(i) {
-        Some(b'0') => i += 1,
-        Some(b'1'..=b'9') => {
-            i += 1;
-            while i < bytes.len() && bytes[i].is_ascii_digit() {
-                i += 1;
-            }
-        }
-        _ => return Err(Refusal::malformed()),
-    }
-    if bytes.get(i) == Some(&b'.') {
-        i += 1;
-        if !bytes.get(i).is_some_and(u8::is_ascii_digit) {
-            return Err(Refusal::malformed());
-        }
-        while i < bytes.len() && bytes[i].is_ascii_digit() {
-            i += 1;
-        }
-    }
-    if matches!(bytes.get(i), Some(b'e' | b'E')) {
-        i += 1;
-        if matches!(bytes.get(i), Some(b'+' | b'-')) {
-            i += 1;
-        }
-        if !bytes.get(i).is_some_and(u8::is_ascii_digit) {
-            return Err(Refusal::malformed());
-        }
-        while i < bytes.len() && bytes[i].is_ascii_digit() {
-            i += 1;
-        }
-    }
-    Ok(i)
-}
-
-fn string_token(bytes: &[u8], mut i: usize) -> Result<usize, Refusal> {
-    if bytes.get(i..i + 3) == Some(b"\"\"\"") {
-        i += 3;
-        while i + 2 < bytes.len() {
-            if bytes.get(i..i + 4) == Some(b"\\\"\"\"") {
-                i += 4;
-                continue;
-            }
-            if bytes[i..i + 3] == *b"\"\"\"" {
-                break;
-            }
-            i += 1;
-        }
-        if i + 2 >= bytes.len() {
-            return Err(Refusal::malformed());
-        }
-        return Ok(i + 3);
-    }
-    i += 1;
-    while i < bytes.len() {
-        if bytes[i] == b'\\' {
-            if matches!(bytes.get(i + 1), Some(b'\r' | b'\n')) {
-                return Err(Refusal::malformed());
-            }
-            i = i.saturating_add(2);
-        } else if bytes[i] == b'"' {
-            return Ok(i + 1);
-        } else if matches!(bytes[i], b'\r' | b'\n') {
-            return Err(Refusal::malformed());
-        } else {
-            i += 1;
-        }
-    }
-    Err(Refusal::malformed())
-}
-
-fn lexical(source: &str, limits: &Limits) -> Result<(), Refusal> {
-    if source.len() > limits.graphql_source {
-        return Err(Refusal::unsupported(Some("graphql_source")));
-    }
-    let bytes = source.as_bytes();
-    let mut i = 0;
-    let mut tokens = 0usize;
-    let mut open = Vec::new();
-    while i < bytes.len() {
-        let start = i;
-        let byte = bytes[i];
-        if matches!(byte, b'\t' | b' ' | b'\r' | b'\n' | b',') {
-            i += 1;
-            continue;
-        }
-        if bytes.get(i..i + 3) == Some(&[0xef, 0xbb, 0xbf]) {
-            i += 3;
-            continue;
-        }
-        if byte == b'#' {
-            while i < bytes.len() && !matches!(bytes[i], b'\r' | b'\n') {
-                i += 1;
-            }
-            continue;
-        }
-        if matches!(byte, b')' | b']' | b'}') {
-            let expected = match byte {
-                b')' => b'(',
-                b']' => b'[',
-                _ => b'{',
-            };
-            if open.pop() != Some(expected) {
-                return Err(Refusal::malformed());
-            }
-            i += 1;
-        } else if byte == b'"' {
-            i = string_token(bytes, i)?;
-        } else if byte.is_ascii_alphabetic() || byte == b'_' {
-            i += 1;
-            while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
-                i += 1;
-            }
-        } else if byte.is_ascii_digit() || byte == b'-' {
-            i = number_token(bytes, i)?;
-        } else if byte == b'.' && bytes.get(i..i + 3) == Some(b"...") {
-            i += 3;
-        } else if matches!(byte, b'!' | b'$' | b'&' | b'(' | b':' | b'=' | b'@' | b'[' | b'{' | b'|') {
-            i += 1;
-        } else {
-            return Err(Refusal::malformed());
-        }
-        tokens = tokens.checked_add(1).ok_or(Refusal::unsupported(Some("lexical_tokens")))?;
-        if tokens > limits.lexical_tokens {
-            return Err(Refusal::unsupported(Some("lexical_tokens")));
-        }
-        if matches!(byte, b'(' | b'[' | b'{') {
-            if open.len() >= limits.source_nesting {
-                return Err(Refusal::unsupported(Some("source_nesting")));
-            }
-            open.try_reserve(1).map_err(|_| Refusal::limit(None))?;
-            open.push(byte);
-        }
-        debug_assert!(i > start);
-    }
-    if !open.is_empty() {
-        return Err(Refusal::malformed());
-    }
-    Ok(())
-}
-
-fn selected_operation<'a>(
-    document: &'a ExecutableDocument,
-    name: Option<&str>,
-) -> Result<&'a async_graphql_parser::types::OperationDefinition, Refusal> {
-    match (&document.operations, name) {
-        (DocumentOperations::Single(operation), None) => Ok(&operation.node),
-        (DocumentOperations::Multiple(operations), Some(name)) => operations
-            .iter()
-            .find(|(key, _)| key.as_str() == name)
-            .map(|(_, operation)| &operation.node)
-            .ok_or(Refusal::invalid()),
-        (DocumentOperations::Multiple(operations), None) if operations.len() == 1 => operations
-            .values()
-            .next()
-            .map(|operation| &operation.node)
-            .ok_or(Refusal::invalid()),
-        _ => Err(Refusal::invalid()),
-    }
-}
-
-fn fragment_set<'a>(document: &'a ExecutableDocument, name: &str) -> Result<&'a SelectionSet, Refusal> {
-    document
-        .fragments
-        .iter()
-        .find(|(key, _)| key.as_str() == name)
-        .map(|(_, fragment)| &fragment.node.selection_set.node)
-        .ok_or(Refusal::invalid())
-}
-
-struct GraphFrame<'a> {
-    name: Option<&'a str>,
-    set: &'a SelectionSet,
-    next: usize,
-}
-
-fn check_fragment_graph<'a>(
-    document: &'a ExecutableDocument,
-    root: &'a SelectionSet,
-    tokens: usize,
-) -> Result<BTreeSet<&'a str>, Refusal> {
-    let mut stack = Vec::new();
-    stack.try_reserve(1).map_err(|_| Refusal::limit(None))?;
-    stack.push(GraphFrame {
-        name: None,
-        set: root,
-        next: 0,
-    });
-    let mut active = BTreeSet::new();
-    let mut complete = BTreeSet::new();
-    while let Some(frame) = stack.last_mut() {
-        if frame.next == frame.set.items.len() {
-            if let Some(name) = frame.name {
-                active.remove(name);
-                complete.insert(name);
-            }
-            stack.pop();
-            continue;
-        }
-        let selection = &frame.set.items[frame.next].node;
-        frame.next += 1;
-        let (name, set) = match selection {
-            Selection::FragmentSpread(spread) => {
-                let name = spread.node.fragment_name.node.as_str();
-                (Some(name), fragment_set(document, name)?)
-            }
-            Selection::InlineFragment(fragment) => (None, &fragment.node.selection_set.node),
-            Selection::Field(field) => (None, &field.node.selection_set.node),
-        };
-        if let Some(name) = name {
-            if active.contains(name) {
-                return Err(Refusal::invalid());
-            }
-            if complete.contains(name) {
-                continue;
-            }
-            active.insert(name);
-        }
-        if stack.len() >= tokens {
-            return Err(Refusal::invalid());
-        }
-        stack.try_reserve(1).map_err(|_| Refusal::limit(None))?;
-        stack.push(GraphFrame { name, set, next: 0 });
-    }
-    Ok(complete)
-}
-
-struct ExpandFrame<'a> {
-    set: &'a SelectionSet,
-    next: usize,
-    depth: usize,
-}
-
-struct Expansion {
-    cost: Option<usize>,
-    roots: usize,
-    unsupported_field: bool,
-    unadmitted_directive: bool,
-}
-
 fn has_unadmitted_directive(directives: &[Positioned<Directive>]) -> bool {
     directives
         .iter()
         .any(|directive| !matches!(directive.node.name.node.as_str(), "skip" | "include"))
 }
 
-fn directive_profile_invalid(
-    document: &ExecutableDocument,
-    operation: &OperationDefinition,
-    reached: &BTreeSet<&str>,
-    selections_invalid: bool,
-) -> bool {
+fn directive_profile_invalid(admitted: &graphql_cbor::Admitted<'_, '_>, selections_invalid: bool) -> bool {
     selections_invalid
-        || has_unadmitted_directive(&operation.directives)
-        || document
+        || has_unadmitted_directive(&admitted.operation().directives)
+        || admitted
+            .document()
             .fragments
             .iter()
-            .any(|(name, fragment)| reached.contains(name.as_str()) && has_unadmitted_directive(&fragment.node.directives))
+            .any(|(name, fragment)| admitted.reaches(name.as_str()) && has_unadmitted_directive(&fragment.node.directives))
 }
 
-fn count_expansion(
-    document: &ExecutableDocument,
-    operation: &async_graphql_parser::types::OperationDefinition,
-    limits: &Limits,
-) -> Result<Expansion, Refusal> {
-    let mut stack = Vec::new();
-    stack.try_reserve(1).map_err(|_| Refusal::limit(None))?;
-    stack.push(ExpandFrame {
-        set: &operation.selection_set.node,
-        next: 0,
-        depth: 0,
-    });
-    let mut fields = 0usize;
-    let mut roots = 0usize;
-    let mut aliases = 0usize;
-    let mut fragments = 0usize;
-    let mut unsupported_field = false;
-    let mut unadmitted_directive = false;
-    while let Some(frame) = stack.last_mut() {
-        if frame.next == frame.set.items.len() {
-            stack.pop();
-            continue;
-        }
-        let selection = &frame.set.items[frame.next].node;
-        frame.next += 1;
-        let depth = frame.depth;
-        let directives = match selection {
-            Selection::FragmentSpread(spread) => &spread.node.directives,
-            Selection::InlineFragment(fragment) => &fragment.node.directives,
-            Selection::Field(field) => &field.node.directives,
-        };
-        unadmitted_directive |= has_unadmitted_directive(directives);
-        match selection {
-            Selection::FragmentSpread(spread) => {
-                fragments = fragments.checked_add(1).ok_or(Refusal::unsupported(Some("fragment_work")))?;
-                if fragments > limits.fragment_work {
-                    return Err(Refusal::unsupported(Some("fragment_work")));
-                }
-                let set = fragment_set(document, spread.node.fragment_name.node.as_str())?;
-                stack.try_reserve(1).map_err(|_| Refusal::limit(None))?;
-                stack.push(ExpandFrame { set, next: 0, depth });
-            }
-            Selection::InlineFragment(fragment) => {
-                stack.try_reserve(1).map_err(|_| Refusal::limit(None))?;
-                stack.push(ExpandFrame {
-                    set: &fragment.node.selection_set.node,
-                    next: 0,
-                    depth,
-                });
-            }
-            Selection::Field(field) => {
-                let next_depth = depth.checked_add(1).ok_or(Refusal::unsupported(Some("selection_depth")))?;
-                if next_depth > limits.selection_depth {
-                    return Err(Refusal::unsupported(Some("selection_depth")));
-                }
-                fields = fields.checked_add(1).ok_or(Refusal::unsupported(Some("fields")))?;
-                if fields > limits.fields {
-                    return Err(Refusal::unsupported(Some("fields")));
-                }
-                if field.node.alias.is_some() {
-                    aliases = aliases.checked_add(1).ok_or(Refusal::unsupported(Some("aliases")))?;
-                    if aliases > limits.aliases {
-                        return Err(Refusal::unsupported(Some("aliases")));
-                    }
-                }
-                let name = field.node.name.node.as_str();
-                if matches!(name, "__schema" | "__type" | "__typename") {
-                    unsupported_field = true;
-                }
-                if next_depth == 1 {
-                    if matches!(name, "inspect" | "administer") {
-                        unsupported_field = true;
-                    }
-                    roots = roots.checked_add(1).ok_or(Refusal::unsupported(Some("root_selections")))?;
-                    if roots > limits.root_selections {
-                        return Err(Refusal::unsupported(Some("root_selections")));
-                    }
-                }
-                if !field.node.selection_set.node.items.is_empty() {
-                    stack.try_reserve(1).map_err(|_| Refusal::limit(None))?;
-                    stack.push(ExpandFrame {
-                        set: &field.node.selection_set.node,
-                        next: 0,
-                        depth: next_depth,
-                    });
-                }
-            }
-        }
+fn control_profile_and_cost(
+    context: &ExecutionContext,
+    deadline: Instant,
+    message: &Message<'_>,
+    admitted: &graphql_cbor::Admitted<'_, '_>,
+    unsupported_field: bool,
+    unadmitted_directive: bool,
+) -> Result<Option<usize>, Refusal> {
+    if matches!(admitted.operation().ty, OperationType::Query | OperationType::Subscription)
+        || unsupported_field
+        || !admitted.operation().variable_definitions.is_empty()
+    {
+        return Err(Refusal::unsupported(None));
     }
-    let cost = limits.start_weight.checked_mul(roots);
-    Ok(Expansion {
-        cost,
-        roots,
-        unsupported_field,
-        unadmitted_directive,
-    })
+    if admitted.counts().roots != 1 {
+        return Err(Refusal::invalid());
+    }
+    boundary(context, deadline)?;
+    if message.variables.is_some_and(|bindings| !bindings.is_empty()) {
+        return Err(Refusal::invalid());
+    }
+    if directive_profile_invalid(admitted, unadmitted_directive) {
+        return Err(Refusal::invalid());
+    }
+    Ok(context.limits.start_weight.checked_mul(admitted.counts().roots))
 }
 
 #[derive(Clone)]
@@ -848,7 +572,7 @@ impl ExtensionFactory for CostGate {
     }
 }
 
-#[async_graphql::async_trait::async_trait]
+#[pn_graphql_cbor::engine::async_trait::async_trait]
 impl Extension for CostGate {
     #[doc = "Justified: Resolver cost checking inherits the enclosing byte execution span and reports its refusal through that result."]
     async fn execute(&self, context: &ExtensionContext<'_>, operation_name: Option<&str>, next: NextExecute<'_>) -> Response {
@@ -863,7 +587,7 @@ impl Extension for CostGate {
 
 struct ControlQuery;
 
-#[Object(name = "ControlQuery")]
+#[Object(crate = "::pn_graphql_cbor::engine", name = "ControlQuery")]
 impl ControlQuery {
     async fn unavailable(&self) -> Option<bool> {
         None
@@ -873,14 +597,14 @@ impl ControlQuery {
 struct ControlMutation;
 
 #[derive(Clone, SimpleObject)]
-#[graphql(name = "ControlStartResult")]
+#[graphql(crate = "::pn_graphql_cbor::engine", name = "ControlStartResult")]
 struct ControlStartResult {
     ready: bool,
     edition: String,
     failure: Option<String>,
 }
 
-#[Object(name = "ControlMutation")]
+#[Object(crate = "::pn_graphql_cbor::engine", name = "ControlMutation")]
 impl ControlMutation {
     #[doc = "Justified: The private start decision inherits the enclosing byte execution span and returns its closed result through that entry."]
     async fn start(&self, context: &Context<'_>) -> ControlStartResult {
@@ -1089,7 +813,8 @@ fn refuse(context: &ExecutionContext, refusal: Refusal) -> Result<TransportMessa
 
 async fn dispatch_graphql(
     context: &ExecutionContext,
-    message: &Message<'_>,
+    source: &str,
+    operation_name: Option<&str>,
     deadline: Instant,
     cost: Option<usize>,
 ) -> Result<Response, Refusal> {
@@ -1109,8 +834,8 @@ async fn dispatch_graphql(
         deadline,
         edition: context.edition.clone(),
     };
-    let mut request = Request::new(message.query).data(run);
-    if let Some(name) = message.operation_name {
+    let mut request = Request::new(source).data(run);
+    if let Some(name) = operation_name {
         request = request.operation_name(name);
     }
     #[cfg(test)]
@@ -1148,14 +873,11 @@ pub async fn execute(bytes: &[u8], context: &ExecutionContext) -> Result<Transpo
     let deadline = Instant::now()
         .checked_add(Duration::from_nanos(nanoseconds))
         .ok_or(EntryError::Configuration)?;
-    if let Err(refusal) = boundary(context, deadline) {
-        return refuse(context, refusal);
-    }
-    let _permit = match admit_concurrency(context) {
-        Ok(permit) => permit,
+    let (_permit, after_admission) = match start_execution(context, deadline) {
+        Ok(admission) => admission,
         Err(refusal) => return refuse(context, refusal),
     };
-    if let Err(refusal) = boundary(context, deadline) {
+    if let Err(refusal) = after_admission {
         return refuse(context, refusal);
     }
 
@@ -1179,64 +901,69 @@ pub async fn execute(bytes: &[u8], context: &ExecutionContext) -> Result<Transpo
     if let Err(refusal) = boundary(context, deadline) {
         return refuse(context, refusal);
     }
-    if let Err(refusal) = lexical(message.query, &context.limits) {
-        return refuse(context, refusal);
-    }
-    if let Err(refusal) = boundary(context, deadline) {
-        return refuse(context, refusal);
-    }
-    let document = match parse_query(message.query) {
-        Ok(document) => document,
-        Err(ParserError::RecursionLimitExceeded) => return refuse(context, Refusal::unsupported(None)),
-        Err(_) => return refuse(context, Refusal::malformed()),
+    let graphql_limits = context.limits.graphql_limits();
+    let lexed = match graphql_cbor::lexical(message.query, &graphql_limits) {
+        Ok(lexed) => lexed,
+        Err(error) => return refuse(context, graphql_refusal(error)),
     };
     if let Err(refusal) = boundary(context, deadline) {
         return refuse(context, refusal);
     }
-    let operation = match selected_operation(&document, message.operation_name) {
-        Ok(operation) => operation,
+    let parsed = match graphql_cbor::parse(lexed) {
+        Ok(parsed) => parsed,
+        Err(error) => return refuse(context, graphql_refusal(error)),
+    };
+    if let Err(refusal) = boundary(context, deadline) {
+        return refuse(context, refusal);
+    }
+    let selected = match graphql_cbor::select(&parsed, message.operation_name) {
+        Ok(selected) => selected,
+        Err(error) => return refuse(context, graphql_refusal(error)),
+    };
+    if let Err(refusal) = boundary(context, deadline) {
+        return refuse(context, refusal);
+    }
+    let reachable = match graphql_cbor::graph(selected) {
+        Ok(reachable) => reachable,
+        Err(error) => return refuse(context, graphql_refusal(error)),
+    };
+    if let Err(refusal) = boundary(context, deadline) {
+        return refuse(context, refusal);
+    }
+    let mut unsupported_field = false;
+    let mut unadmitted_directive = false;
+    let counted = match graphql_cbor::count(reachable, |item| match item {
+        graphql_cbor::Inspection::Directives(directives) => {
+            unadmitted_directive |= has_unadmitted_directive(directives);
+        }
+        graphql_cbor::Inspection::Field { field, depth } => {
+            let name = field.name.node.as_str();
+            unsupported_field |=
+                matches!(name, "__schema" | "__type" | "__typename") || (depth == 1 && matches!(name, "inspect" | "administer"));
+        }
+    }) {
+        Ok(counted) => counted,
+        Err(error) => return refuse(context, graphql_refusal(error)),
+    };
+    if let Err(refusal) = boundary(context, deadline) {
+        return refuse(context, refusal);
+    }
+    let admitted = match graphql_cbor::check_default(counted) {
+        Ok(admitted) => admitted,
+        Err(error) => return refuse(context, graphql_refusal(error)),
+    };
+    let cost = match control_profile_and_cost(
+        context,
+        deadline,
+        &message,
+        &admitted,
+        unsupported_field,
+        unadmitted_directive,
+    ) {
+        Ok(cost) => cost,
         Err(refusal) => return refuse(context, refusal),
     };
-    if let Err(refusal) = boundary(context, deadline) {
-        return refuse(context, refusal);
-    }
-    let reached = match check_fragment_graph(&document, &operation.selection_set.node, context.limits.lexical_tokens) {
-        Ok(reached) => reached,
-        Err(refusal) => return refuse(context, refusal),
-    };
-    if let Err(refusal) = boundary(context, deadline) {
-        return refuse(context, refusal);
-    }
-    let expansion = match count_expansion(&document, operation, &context.limits) {
-        Ok(expansion) => expansion,
-        Err(refusal) => return refuse(context, refusal),
-    };
-    if let Err(refusal) = boundary(context, deadline) {
-        return refuse(context, refusal);
-    }
-    let extra_operations = matches!(&document.operations, DocumentOperations::Multiple(operations) if operations.len() > 1);
-    if matches!(operation.ty, OperationType::Query | OperationType::Subscription)
-        || expansion.unsupported_field
-        || extra_operations
-        || document.fragments.keys().any(|name| !reached.contains(name.as_str()))
-        || !operation.variable_definitions.is_empty()
-    {
-        return refuse(context, Refusal::unsupported(None));
-    }
-    if expansion.roots != 1 {
-        return refuse(context, Refusal::invalid());
-    }
-    if let Err(refusal) = boundary(context, deadline) {
-        return refuse(context, refusal);
-    }
-    if message.variables.is_some_and(|bindings| !bindings.is_empty()) {
-        return refuse(context, Refusal::invalid());
-    }
-    if directive_profile_invalid(&document, operation, &reached, expansion.unadmitted_directive) {
-        return refuse(context, Refusal::invalid());
-    }
-
-    let response = match dispatch_graphql(context, &message, deadline, expansion.cost).await {
+    let response = match dispatch_graphql(context, admitted.source(), message.operation_name, deadline, cost).await {
         Ok(response) => response,
         Err(refusal) => return refuse(context, refusal),
     };
@@ -1246,7 +973,7 @@ pub async fn execute(bytes: &[u8], context: &ExecutionContext) -> Result<Transpo
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use async_graphql::futures_util::FutureExt;
+    use pn_graphql_cbor::engine::futures_util::FutureExt;
 
     const EDITION: &str =
         "schema=org.peer-network.test.api-control-schema@1.0.0;register=org.peer-network.test.api-control-register@1.0.0";
@@ -1740,10 +1467,10 @@ pub(crate) mod tests {
     /// ´test:unit:served-scaffold-query-refuses´
     #[test]
     fn served_scaffold_query_refuses() {
-        use async_graphql_parser::types::{TypeKind, TypeSystemDefinition};
+        use pn_graphql_cbor::parser::types::{TypeKind, TypeSystemDefinition};
 
         let source = include_str!("../schema/control.graphql");
-        let parsed = async_graphql_parser::parse_schema(source).expect("committed SDL parses");
+        let parsed = pn_graphql_cbor::parser::parse_schema(source).expect("committed SDL parses");
         let scaffold = parsed.definitions.into_iter().any(|definition| match definition {
             TypeSystemDefinition::Type(definition) if definition.node.name.node == "ControlQuery" => {
                 matches!(definition.node.kind, TypeKind::Object(object) if object.fields.iter().any(|field| {
@@ -1829,8 +1556,14 @@ pub(crate) mod tests {
         deep.push_str(" } }");
         let mut deep_limits = limits();
         deep_limits.source_nesting = 100;
-        assert!(lexical(&deep, &deep_limits).is_ok(), "finite walk admits deep valid source");
-        assert!(matches!(parse_query(&deep), Err(ParserError::RecursionLimitExceeded)));
+        assert!(
+            graphql_cbor::lexical(&deep, &deep_limits.graphql_limits()).is_ok(),
+            "finite walk admits deep valid source"
+        );
+        assert!(matches!(
+            graphql_cbor::parser::parse_query(&deep),
+            Err(graphql_cbor::parser::Error::RecursionLimitExceeded)
+        ));
         let deep_state = start();
         let deep_calls = deep_state.count.clone();
         let deep_message = run(&request(&deep), &self::context(deep_limits, deep_state)).expect("typed depth guard message");
@@ -1949,8 +1682,14 @@ pub(crate) mod tests {
         let carriage = "# ignored until carriage return\rmutation { start { ready } }";
         let bom = "\u{feff}mutation { start { ready } }";
         for source in [carriage, bom] {
-            assert!(lexical(source, &limits()).is_ok(), "walk admits parser source");
-            assert!(parse_query(source).is_ok(), "locked parser admits source");
+            assert!(
+                graphql_cbor::lexical(source, &limits().graphql_limits()).is_ok(),
+                "walk admits parser source"
+            );
+            assert!(
+                graphql_cbor::parser::parse_query(source).is_ok(),
+                "locked parser admits source"
+            );
             let response = run(&request(source), &context).expect("lexical neighbour dispatches");
             let data = read(&response);
             assert!(optional_member(member(&data, "data"), "start").is_some());
@@ -1958,9 +1697,9 @@ pub(crate) mod tests {
         assert_eq!(calls.load(Ordering::Acquire), 2);
 
         let escaped_block = r#"mutation { start(arg: """a \""" b""") { ready } }"#;
-        assert!(lexical(escaped_block, &limits()).is_ok());
+        assert!(graphql_cbor::lexical(escaped_block, &limits().graphql_limits()).is_ok());
         assert!(
-            parse_query(escaped_block).is_ok(),
+            graphql_cbor::parser::parse_query(escaped_block).is_ok(),
             "escaped triple quote stays in block string"
         );
         let invalid = run(&request(escaped_block), &context).expect("schema-invalid argument response");
@@ -1969,12 +1708,58 @@ pub(crate) mod tests {
 
         let mut narrow = limits();
         narrow.source_nesting = 1;
-        assert_eq!(lexical(carriage, &narrow), Err(Refusal::unsupported(Some("source_nesting"))));
+        assert!(matches!(
+            graphql_cbor::lexical(carriage, &narrow.graphql_limits()),
+            Err(graphql_cbor::Refusal::Limit(graphql_cbor::Resource::SourceNesting))
+        ));
         let refused = run(&request(carriage), &self::context(narrow, start())).expect("hidden nesting refusal");
         assert_eq!(
             error_class(&refused),
             ("Unsupported".to_owned(), Some("source_nesting".to_owned()))
         );
+    }
+
+    /// Claim: Each bounded GraphQL resource refuses through the byte entry with its node key before start runs.
+    /// ´claim:executor:graphql-resource-keys´
+    /// ´test:unit:graphql-resource-keys´
+    #[test]
+    fn graphql_resource_keys() {
+        use graphql_cbor::Resource;
+
+        let ordinary = "mutation { start { ready } }";
+        let two_roots = "mutation { a: start { ready } b: start { ready } }";
+        let two_spreads = "mutation { ...Part ...Part } fragment Part on ControlMutation { start { ready } }";
+        for (resource, key, source) in [
+            (Resource::SourceBytes, "graphql_source", ordinary),
+            (Resource::Tokens, "lexical_tokens", ordinary),
+            (Resource::SourceNesting, "source_nesting", ordinary),
+            (Resource::SelectionDepth, "selection_depth", ordinary),
+            (Resource::RootSelections, "root_selections", two_roots),
+            (Resource::Fields, "fields", ordinary),
+            (Resource::Aliases, "aliases", two_roots),
+            (Resource::FragmentWork, "fragment_work", two_spreads),
+        ] {
+            let mut caps = limits();
+            match resource {
+                Resource::SourceBytes => caps.graphql_source = 1,
+                Resource::Tokens => caps.lexical_tokens = 1,
+                Resource::SourceNesting => caps.source_nesting = 1,
+                Resource::SelectionDepth => caps.selection_depth = 1,
+                Resource::RootSelections => caps.root_selections = 1,
+                Resource::Fields => caps.fields = 1,
+                Resource::Aliases => caps.aliases = 1,
+                Resource::FragmentWork => caps.fragment_work = 1,
+            }
+            let state = start();
+            let calls = state.count.clone();
+            let message = run(&request(source), &context(caps, state)).expect("bounded GraphQL refusal");
+            assert_eq!(
+                error_class(&message),
+                ("Unsupported".to_owned(), Some(key.to_owned())),
+                "{key}"
+            );
+            assert_eq!(calls.load(Ordering::Acquire), 0, "{key} refuses before start");
+        }
     }
 
     /// Claim: Decode work is an independent pre-dispatch ceiling; a sufficient work cap admits the same bytes.

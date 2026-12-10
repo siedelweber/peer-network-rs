@@ -12,13 +12,10 @@ debug-observation = ["cli-common/debug-observation"]
 fixture = ["dep:pn-fixtures", "dep:pn-host"]
 
 [dependencies]
-async-graphql = { version = "=7.2.1", default-features = false }
-async-graphql-parser = { version = "=7.2.1", default-features = false }
-async-graphql-value = { version = "=7.2.1", default-features = false }
-async-graphql-derive = { version = "=7.2.1", default-features = false }
 clap.workspace = true
 cli-common.workspace = true
 pn-interchange.workspace = true
+pn-graphql-cbor.workspace = true
 pn-fixtures = { path = "../fixtures", optional = true }
 pn-host = { path = "../host", optional = true }
 secrecy.workspace = true

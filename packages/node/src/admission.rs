@@ -2,7 +2,7 @@
 // (´verif:node:admission´)
 
 #[cfg(any(test, debug_assertions))]
-use async_graphql_parser::{
+use pn_graphql_cbor::parser::{
     parse_schema,
     types::{TypeKind, TypeSystemDefinition},
 };

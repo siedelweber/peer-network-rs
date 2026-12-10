@@ -194,7 +194,7 @@
 | pn-wallet::rpc | active | integration | pn-wallet-elements | service | 11 |
 | pn-wallet::wire | active | integration | pn-wallet-rust | extended | 1 |
 | pn::control_schema | active | integration | pn-rust | fast | 4 |
-| pn::unit | active | unit | pn-rust | fast | 53 |
+| pn::unit | active | unit | pn-rust | fast | 54 |
 | records-records | active | integration | pn-records-rust | fast | 20 |
 | records-verification | active | integration | pn-records-rust | fast | 20 |
 | records-workload-benchmarks | active | integration | pn-records-rust | fast | 1 |

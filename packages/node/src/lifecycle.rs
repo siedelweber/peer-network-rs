@@ -1008,7 +1008,7 @@ fn known_ceiling(key: &str) -> Option<&'static str> {
 pub(crate) mod tests {
     use super::*;
     use crate::executor::DraftRefusal;
-    use async_graphql::futures_util::FutureExt;
+    use pn_graphql_cbor::engine::futures_util::FutureExt;
     use pn_interchange::{ResponseView, write_transport_response};
 
     const EDITION: &str =
