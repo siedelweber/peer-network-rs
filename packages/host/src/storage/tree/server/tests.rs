@@ -775,6 +775,140 @@ pub(in crate::storage::tree) async fn audit_clear_negative_chunk(store: &mut Ser
     ).await.unwrap();
 }
 
+/// Administrator damage after open: drop the chunk-length check, raise the
+/// result's chunk count and append an empty chunk at the new last ordinal, so
+/// the count, ordinals and byte total stay consistent. Returns that ordinal.
+pub(in crate::storage::tree) async fn audit_empty_chunk(store: &mut ServerTree, scope: &EpochScope, identity: Identity) -> i64 {
+    let encoded = ServerReader::scope(scope).unwrap();
+    let scope = encoded.text().unwrap();
+    let client = store.session.client();
+    client
+        .batch_execute("ALTER TABLE public.pn_epoch_package_chunks DROP CONSTRAINT pn_epoch_package_chunks_bytes_check")
+        .await
+        .unwrap();
+    let ordinal: i64 = client
+        .query_one(
+            "UPDATE public.pn_epoch_results SET package_chunks=package_chunks+1 WHERE scope=$1 AND identity=$2 RETURNING package_chunks-1",
+            &[&scope, &&identity[..]],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(
+        client
+            .execute(
+                "INSERT INTO public.pn_epoch_package_chunks(scope,identity,ordinal,bytes) VALUES ($1,$2,$3,''::bytea)",
+                &[&scope, &&identity[..], &ordinal],
+            )
+            .await
+            .unwrap(),
+        1
+    );
+    ordinal
+}
+
+pub(in crate::storage::tree) async fn audit_clear_empty_chunk(
+    store: &mut ServerTree,
+    scope: &EpochScope,
+    identity: Identity,
+    ordinal: i64,
+) {
+    let encoded = ServerReader::scope(scope).unwrap();
+    let scope = encoded.text().unwrap();
+    let client = store.session.client();
+    assert_eq!(
+        client
+            .execute(
+                "DELETE FROM public.pn_epoch_package_chunks WHERE scope=$1 AND identity=$2 AND ordinal=$3",
+                &[&scope, &&identity[..], &ordinal],
+            )
+            .await
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        client
+            .execute(
+                "UPDATE public.pn_epoch_results SET package_chunks=package_chunks-1 WHERE scope=$1 AND identity=$2",
+                &[&scope, &&identity[..]],
+            )
+            .await
+            .unwrap(),
+        1
+    );
+    client
+        .batch_execute(
+            "ALTER TABLE public.pn_epoch_package_chunks ADD CONSTRAINT pn_epoch_package_chunks_bytes_check CHECK (octet_length(bytes) BETWEEN 1 AND 262144)",
+        )
+        .await
+        .unwrap();
+}
+
+/// The vintage form of the empty-chunk damage on the first stored debit key.
+/// Returns that key and the appended ordinal.
+pub(in crate::storage::tree) async fn audit_empty_vintage_chunk(
+    store: &mut ServerTree,
+) -> (String, Vec<u8>, String, String, String, i64) {
+    let client = store.session.client();
+    client
+        .batch_execute("ALTER TABLE public.pn_epoch_debit_chunks DROP CONSTRAINT pn_epoch_debit_chunks_bytes_check")
+        .await
+        .unwrap();
+    let row = client
+        .query_one(
+            "UPDATE public.pn_epoch_debits SET vintage_chunks=vintage_chunks+1 WHERE (scope,origin,author,act_sequence,act_family)=(SELECT scope,origin,author,act_sequence,act_family FROM public.pn_epoch_debits ORDER BY scope,origin,author,act_sequence,act_family LIMIT 1) RETURNING scope,origin,author,act_sequence,act_family,vintage_chunks-1",
+            &[],
+        )
+        .await
+        .unwrap();
+    let chunk: (String, Vec<u8>, String, String, String, i64) =
+        (row.get(0), row.get(1), row.get(2), row.get(3), row.get(4), row.get(5));
+    assert_eq!(
+        client
+            .execute(
+                "INSERT INTO public.pn_epoch_debit_chunks VALUES ($1,$2,$3,$4,$5,$6,''::bytea)",
+                &[&chunk.0, &chunk.1, &chunk.2, &chunk.3, &chunk.4, &chunk.5],
+            )
+            .await
+            .unwrap(),
+        1
+    );
+    chunk
+}
+
+pub(in crate::storage::tree) async fn audit_clear_empty_vintage_chunk(
+    store: &mut ServerTree,
+    chunk: &(String, Vec<u8>, String, String, String, i64),
+) {
+    let client = store.session.client();
+    assert_eq!(
+        client
+            .execute(
+                "DELETE FROM public.pn_epoch_debit_chunks WHERE scope=$1 AND origin=$2 AND author=$3 AND act_sequence=$4 AND act_family=$5 AND ordinal=$6",
+                &[&chunk.0, &chunk.1, &chunk.2, &chunk.3, &chunk.4, &chunk.5],
+            )
+            .await
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        client
+            .execute(
+                "UPDATE public.pn_epoch_debits SET vintage_chunks=vintage_chunks-1 WHERE scope=$1 AND origin=$2 AND author=$3 AND act_sequence=$4 AND act_family=$5",
+                &[&chunk.0, &chunk.1, &chunk.2, &chunk.3, &chunk.4],
+            )
+            .await
+            .unwrap(),
+        1
+    );
+    client
+        .batch_execute(
+            "ALTER TABLE public.pn_epoch_debit_chunks ADD CONSTRAINT pn_epoch_debit_chunks_bytes_check CHECK (octet_length(bytes) BETWEEN 1 AND 262144)",
+        )
+        .await
+        .unwrap();
+}
+
 pub(in crate::storage::tree) async fn audit_unmapped_closure(store: &mut ServerTree) -> (String, String, String) {
     let client = store.session.client();
     let source = client

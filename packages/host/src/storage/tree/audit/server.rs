@@ -1087,6 +1087,7 @@ impl ServerSource {
             }
             let bytes = chunk
                 .bytes(3)
+                .filter(|bytes| !bytes.is_empty())
                 .ok_or_else(|| meter.refused(StorageError::CorruptHistory, chunk_site))?;
             total = total
                 .checked_add(bytes.len())
@@ -1224,6 +1225,7 @@ impl ServerSource {
             }
             let bytes = chunk
                 .bytes(6)
+                .filter(|bytes| !bytes.is_empty())
                 .ok_or_else(|| meter.refused(StorageError::CorruptHistory, chunk_site))?;
             total = total
                 .checked_add(bytes.len())

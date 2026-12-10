@@ -337,3 +337,72 @@ fn tree_audit_server_location() {
         assert_eq!(tree.audit(allowance, &mut usage).await.unwrap().fields(), before.fields());
     });
 }
+
+/// Claim: An empty package chunk and an empty vintage chunk, each appended with a matching header count after the chunk-length constraint is dropped, refuse `CorruptHistory` at the chunk's complete key without inventory, and the repaired fixture audits unchanged.
+/// ´claim:history:tree-audit-server-chunk-bound´
+/// ´test:unit:tree-audit-server-chunk-bound´
+#[test]
+fn tree_audit_server_chunk_bound() {
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    runtime.block_on(async {
+        let mut tree = empty_store().await;
+        let memory = tests::setup_named(false, "storage-tree-audit.json").await;
+        let (scope, identity) = tests::audit_root();
+        let allowance = AuditBudget {
+            page_rows: 64,
+            rows: 1_000_000,
+            allocation_bytes: 1_000_000_000,
+            retained_bytes: 1_000_000_000,
+            items: 10_000_000,
+        };
+        let mut usage = AuditUsage::default();
+        let before = tree.audit(allowance, &mut usage).await.unwrap();
+        assert_eq!(
+            before.fields(),
+            memory.audit(allowance, &mut AuditUsage::default()).unwrap().fields()
+        );
+
+        let ordinal = tests::audit_empty_chunk(&mut tree, &scope, identity).await;
+        let failure = tree
+            .audit(allowance, &mut usage)
+            .await
+            .expect_err("empty package chunk refuses");
+        let AuditFailure::Refused {
+            error: crate::storage::tree::Error::Storage(StorageError::CorruptHistory),
+            location,
+        } = failure
+        else {
+            panic!("empty package chunk class and location: {failure:?}");
+        };
+        assert_eq!(location.relation(), Some("pn_epoch_package_chunks"));
+        assert_eq!(location.key_len(), 3);
+        assert_eq!(location.key_text(0), Some(tests::audit_scope(&scope).as_str()));
+        assert_eq!(location.key_bytes(1), Some(identity.as_slice()));
+        assert_eq!(location.key_integer(2), Some(i128::from(ordinal)));
+        tests::audit_clear_empty_chunk(&mut tree, &scope, identity, ordinal).await;
+        assert_eq!(tree.audit(allowance, &mut usage).await.unwrap().fields(), before.fields());
+
+        let chunk = tests::audit_empty_vintage_chunk(&mut tree).await;
+        let failure = tree
+            .audit(allowance, &mut usage)
+            .await
+            .expect_err("empty vintage chunk refuses");
+        let AuditFailure::Refused {
+            error: crate::storage::tree::Error::Storage(StorageError::CorruptHistory),
+            location,
+        } = failure
+        else {
+            panic!("empty vintage chunk class and location: {failure:?}");
+        };
+        assert_eq!(location.relation(), Some("pn_epoch_debit_chunks"));
+        assert_eq!(location.key_len(), 6);
+        assert_eq!(location.key_text(0), Some(chunk.0.as_str()));
+        assert_eq!(location.key_bytes(1), Some(chunk.1.as_slice()));
+        assert_eq!(location.key_text(2), Some(chunk.2.as_str()));
+        assert_eq!(location.key_text(3), Some(chunk.3.as_str()));
+        assert_eq!(location.key_text(4), Some(chunk.4.as_str()));
+        assert_eq!(location.key_integer(5), Some(i128::from(chunk.5)));
+        tests::audit_clear_empty_vintage_chunk(&mut tree, &chunk).await;
+        assert_eq!(tree.audit(allowance, &mut usage).await.unwrap().fields(), before.fields());
+    });
+}
