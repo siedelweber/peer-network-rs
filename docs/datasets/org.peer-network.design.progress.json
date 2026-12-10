@@ -823,7 +823,7 @@
       "record_granular": 0,
       "record_routes": [],
       "records": [
-        "PEERNETWORK::cav:devnet:assurance"
+        "PEERNETWORK::amend:devnet:burn-obligation-labels"
       ],
       "routes": [],
       "status": "designed",
@@ -1102,8 +1102,7 @@
       "record_granular": 0,
       "record_routes": [],
       "records": [
-        "PEERNETWORK::amend:devnet:burn-obligation-labels",
-        "PEERNETWORK::cav:devnet:assurance"
+        "PEERNETWORK::amend:devnet:burn-obligation-labels"
       ],
       "routes": [],
       "status": "designed",
@@ -1165,7 +1164,6 @@
         "PEERNETWORK::amend:decomposition:marker-settlement",
         "PEERNETWORK::amend:devnet:burn-obligation-labels",
         "PEERNETWORK::amend:devnet:marker-settlement",
-        "PEERNETWORK::cav:devnet:assurance",
         "PEERNETWORK::dec:design:burn-boundary",
         "PEERNETWORK::inv:design:units",
         "PEERNETWORK::req:vision:burn-boundary"
@@ -3799,10 +3797,8 @@
       "crate": "pn-records",
       "elsewhere": [
         "docs/datasets/org.peer-network.design.questions.json",
-        "docs/design/author-token.md",
         "docs/design/questions.md",
-        "docs/inputs/design-questions.toml",
-        "docs/templates/docs/design/author-token.md.j2"
+        "docs/inputs/design-questions.toml"
       ],
       "holds": [],
       "kind": "type",
@@ -3810,7 +3806,7 @@
       "portions": [
         {
           "clause": "Premise only: Registration anchors an existing pair rather than creating its identity",
-          "record": "PEERNETWORK::conv:author:qualification"
+          "record": "PEERNETWORK::rule:devnet:author-token"
         }
       ],
       "record_granular": 0,
@@ -33867,8 +33863,8 @@
           "record": "PEERNETWORK::amend:design:publication-three-inventory"
         },
         {
-          "clause": "Claimed part: Only the required realization disclosures are carried; external economic and settlement assurance is explicitly not established.",
-          "record": "PEERNETWORK::cav:devnet:assurance"
+          "clause": "Claimed part: Only the retained local realization disclosures are carried; external economic and settlement assurance is explicitly not established.",
+          "record": "PEERNETWORK::amend:devnet:burn-obligation-labels"
         },
         {
           "clause": "Claimed part: The finite-history oracle compares supplied disclosures and recognition; external destruction and settlement remain an explicit hold.",
@@ -34989,12 +34985,12 @@
         "ci/deployment_claims.py",
         "ci/design.py",
         "docs/datasets/org.peer-network.testing.deployment-edges.json",
-        "docs/design/author-token.md",
+        "docs/design/act-epoch-concept.md",
         "docs/design/lineage.md",
         "docs/inputs/deployment-edges.toml",
         "docs/templates/adr/006-identity-adjudication.md.j2",
         "docs/templates/adr/019-development-network.md.j2",
-        "docs/templates/docs/design/author-token.md.j2",
+        "docs/templates/docs/design/act-epoch-concept.md.j2",
         "docs/templates/docs/design/lineage.md.j2"
       ],
       "holds": [],

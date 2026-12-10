@@ -59,7 +59,7 @@ The table routes to statements of kind `inv` only, at their defining places. A p
 | --- | --- |
 | [Label calculus](adr/001-label-calculus.md) | Invariants (`sec:labels:invariants`) |
 | [Environment kinds](adr/002-environment-kinds.md) | Invariants (`sec:kinds:invariants`); Attestation (`sec:kinds:attestation`) |
-| [Identity adjudication](adr/006-identity-adjudication.md) | Common document representation (`sec:identity:common-documents`); Oracle prefix document representation (`sec:identity:oracle-prefix-documents`) |
+| [Identity adjudication](adr/006-identity-adjudication.md) | Common document representation (`sec:identity:common-documents`) |
 | [Interchange consumer contract](adr/008-interchange-conventions.md) | Initial-release patch (`inv:interchange:initial-release-patch`) |
 | [Durable storage](adr/015-durable-storage.md) | Record (`sec:storage:record`) |
 | [Observability](adr/016-observability.md) | Record (`sec:observe:record`) |
@@ -69,7 +69,6 @@ The table routes to statements of kind `inv` only, at their defining places. A p
 | [Budgeting concept](docs/design/budgeting.md) | Admission and consumption (`sec:budget:admission`) |
 | [Implementation design](docs/design/implementation.md) | Purpose (`sec:design:purpose`); Architecture (`sec:design:architecture`); Records (`sec:design:records`); Graph (`sec:design:graph`); Admission (`sec:design:admission`); Publication (`sec:design:publication`); Observability (`sec:design:observability`) |
 | [Act and epoch documents](docs/design/act-epoch-concept.md) | (`inv:actepoch:static-closure`); (`inv:actepoch:independent-members`); (`inv:actepoch:part-separation`); (`inv:actepoch:type-placement`); (`inv:actepoch:no-extension`); (`inv:actepoch:witness-separation`); (`inv:actepoch:host-free-authorship`); (`inv:actepoch:reference-closure`); (`inv:actepoch:removal-neutrality`); (`inv:actepoch:spent-membership`) |
-| [Oracle contract](docs/design/oracle-contract.md) | (`inv:oracle:model-determinism`) |
 | [Oracle reading](docs/design/oracle.md) | (`inv:oracle:order`); (`inv:oracle:frame`); (`inv:oracle:authority`); (`inv:oracle:naming`) |
 
 **Rule (Invariant routes)** · `rule:foundation:contributing-invariant-routes` A change that mints a statement of kind `inv` in a place not routed by this table adds its route in the same change, so a reader can reach the new statement from this guide. A change that leaves a routed place with no statement of kind `inv` removes that route in the same change, so every route still leads to an invariant statement.

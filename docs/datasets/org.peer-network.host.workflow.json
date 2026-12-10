@@ -117,7 +117,7 @@
       "recovery": "Lost response is unknown effect; replacements retain the intersection of every recorded attempt."
     },
     {
-      "action": "Verify the burn output, its asset and amount, and its lineage transaction at the required depth; its mapped effect is defined by (`spec:oracle:contract`).",
+      "action": "Verify the burn output, its asset and amount, and its lineage transaction at the required depth; its mapped effect is defined by (`[ELEMENTSORACLE-spec:oraclelaw:contract]`).",
       "category": "recovery",
       "name": "settlement",
       "recovery": "Read the current chain at the required depth; a reorg may change the selected attempt, and incomplete scans remain unavailable."

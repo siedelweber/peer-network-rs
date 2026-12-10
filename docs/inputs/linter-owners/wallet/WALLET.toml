@@ -1,4 +1,4 @@
 "name" = "WALLET"
 "position" = 6
 "partitions" = [{ "position" = 2, "value" = { "name" = "wallet-package", "owner" = "WALLET", "pattern" = "%s\"packages/wallet/\" *VCHAR" } }]
-"may_cite" = [{ "position" = 10, "value" = { "owner" = "WALLET", "target" = "PEERNETWORK" } }, { "position" = 11, "value" = { "owner" = "WALLET", "target" = "CLICOMMON" } }, { "position" = 12, "value" = { "owner" = "WALLET", "target" = "TESTKIT" } }, { position = 43, value = { owner = "WALLET", target = "ACTAUTH" } }]
+"may_cite" = [{ "position" = 99, "value" = { "owner" = "WALLET", "target" = "ELEMENTSORACLE" } }, { "position" = 10, "value" = { "owner" = "WALLET", "target" = "PEERNETWORK" } }, { "position" = 11, "value" = { "owner" = "WALLET", "target" = "CLICOMMON" } }, { "position" = 12, "value" = { "owner" = "WALLET", "target" = "TESTKIT" } }, { position = 43, value = { owner = "WALLET", target = "ACTAUTH" } }]

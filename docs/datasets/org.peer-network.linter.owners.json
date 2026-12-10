@@ -9,6 +9,10 @@
     {
       "imports": [
         {
+          "owner": "ELEMENTSORACLE",
+          "registry": ".linter/imports/elements-oracle.toml"
+        },
+        {
           "owner": "CLICOMMON",
           "registry": ".linter/imports/pn-common-clicommon.toml"
         },
@@ -433,6 +437,26 @@
         {
           "owner": "EXECWRAP",
           "target": "PNTRANSPORT"
+        },
+        {
+          "owner": "PEERNETWORK",
+          "target": "ELEMENTSORACLE"
+        },
+        {
+          "owner": "EPOCH",
+          "target": "ELEMENTSORACLE"
+        },
+        {
+          "owner": "RECORDS",
+          "target": "ELEMENTSORACLE"
+        },
+        {
+          "owner": "WALLET",
+          "target": "ELEMENTSORACLE"
+        },
+        {
+          "owner": "VERIFICATION",
+          "target": "ELEMENTSORACLE"
         }
       ],
       "name": "declaration",

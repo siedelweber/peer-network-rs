@@ -708,16 +708,16 @@
     },
     {
       "conditional_on": "",
-      "reason": "Only the required realization disclosures are carried; external economic and settlement assurance is explicitly not established.",
+      "reason": "Only the retained local realization disclosures are carried; external economic and settlement assurance is explicitly not established.",
       "relation": "realizes",
-      "source": "PEERNETWORK::cav:devnet:assurance",
+      "source": "PEERNETWORK::amend:devnet:burn-obligation-labels",
       "target": "subsec:deployment:realization-observations"
     },
     {
       "conditional_on": "",
       "reason": "This preserves the earlier declaration and account's integration hold without asserting implementation, custody or private entropy.",
       "relation": "realizes",
-      "source": "PEERNETWORK::conv:author:holds",
+      "source": "PEERNETWORK::rule:identity:author-approval-checks",
       "target": "PEERNETWORK::open:identity:act-realization-admission"
     },
     {
