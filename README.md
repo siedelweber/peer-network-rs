@@ -12,6 +12,8 @@ One named specification makes a reference identify its authority without repeati
 
 **Section (design)** · `sec:foundation:area-design` If the implementation design fails, locally correct crates can disagree on public inputs, numerical verdicts or replay and cannot establish the concept as a whole. The design (`spec:design:implementation`) fixes contracts, mechanisms and the evidence required before their claims are implemented.
 
+**Section (storetruth)** · `sec:foundation:area-storetruth` The stored-truth concept (`spec:storetruth:concept`) classifies retained facts, their determining inputs and local original state. It stages replay as the consistency check while the storage records and code remain in force.
+
 **Section (lineage)** · `sec:foundation:area-lineage` The oracle contract (`spec:oracle:contract`) defines token crossings, digest windows, burns and marker recognition; the oracle reading (`spec:oracle:concept`) compares epoch commitments with its projected mappings and words. Lineage premises and realization (`spec:lineage:concept`) retain the covenant and evidence obligations.
 
 **Section (author)** · `sec:foundation:area-author` Identity, token control and signing delegation have different authority. The author-token concept (`spec:author:concept`) explains their relation in an epoch, with qualification, retirement and implementation holds at their existing owners. The oracle contract (`spec:oracle:contract`) and oracle reading (`spec:oracle:concept`) preserve this identity and evidence distinction in the designed and unbuilt intersection-window successor; the present admission remains until the identity and development-profile owners admit its replacing cut.
