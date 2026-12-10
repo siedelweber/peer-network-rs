@@ -70,6 +70,8 @@ fn plain_value_comparison() {
             amount: Amount::from_be_bytes(&[7]).unwrap(),
         }],
         target_coverage: TargetCoverage::Complete,
+        included_totals: vec![],
+        included_total_coverage: pn_oracle_consumer::TargetCoverage::Complete,
     };
     let context = Context {
         scope: prepared.scope,
@@ -108,6 +110,8 @@ fn target_reading() -> (pn_oracle_consumer::Context, pn_oracle_consumer::Prepare
         rows: vec![],
         totals: vec![],
         target_coverage: TargetCoverage::Complete,
+        included_totals: vec![],
+        included_total_coverage: pn_oracle_consumer::TargetCoverage::Complete,
     };
     let context = Context {
         scope: prepared.scope,
@@ -256,6 +260,8 @@ fn comparison_usage_not_representable() {
         }],
         totals: vec![],
         target_coverage: TargetCoverage::Complete,
+        included_totals: vec![],
+        included_total_coverage: pn_oracle_consumer::TargetCoverage::Complete,
     };
     let context = Context {
         scope: prepared.scope,
@@ -277,4 +283,80 @@ fn comparison_usage_not_representable() {
     assert_eq!(report.stage, Stage::Reserve);
     assert_eq!(report.outcome, Read::Unable(Unable::UsageNotRepresentable));
     assert_eq!(report.usage, Usage::default());
+}
+
+/// Claim: Movement-local equality distinguishes present zero, warranted absence and unavailable coverage independently of cumulative Gross.
+/// Positive and zero inclusions, omission, independent coverage flags and malformed supplied rows exercise each answer boundary.
+/// ´claim:oracle:included-total-questions´
+/// ´test:integration:included-total-questions´
+#[test]
+fn included_total_questions() {
+    use pn_oracle_consumer::{Question, Read, TargetCoverage, TotalRow, Truth, Unable, compare_values};
+    let target = OpaqueTarget([7; 32]);
+    let amount = |value| Amount::from_be_bytes(&[value]).unwrap();
+    let (context, mut prepared) = target_reading();
+    prepared.totals.push(TotalRow {
+        target,
+        amount: amount(9),
+    });
+    prepared.included_totals.push(TotalRow {
+        target,
+        amount: amount(0),
+    });
+    let question = |value: Option<u8>| Question::IncludedTotalEquals {
+        target,
+        amount: value.map(amount),
+    };
+    for (value, truth) in [(Some(0), Truth::Holds), (None, Truth::Violated), (Some(1), Truth::Violated)] {
+        assert_eq!(
+            compare_values(context, &prepared, &[question(value)]).outcome,
+            Read::Ready(vec![truth])
+        );
+    }
+    prepared.included_totals[0].amount = amount(2);
+    assert_eq!(
+        compare_values(context, &prepared, &[question(Some(2))]).outcome,
+        Read::Ready(vec![Truth::Holds])
+    );
+    prepared.included_totals.clear();
+    assert_eq!(
+        compare_values(context, &prepared, &[question(None), question(Some(0)), question(None)]).outcome,
+        Read::Ready(vec![Truth::Holds, Truth::Violated, Truth::NotEvaluated])
+    );
+    prepared.included_total_coverage = TargetCoverage::Missing;
+    assert_eq!(
+        compare_values(context, &prepared, &[question(None)]).outcome,
+        Read::Unable(Unable::TargetCoverageMissing)
+    );
+    assert_eq!(
+        compare_values(
+            context,
+            &prepared,
+            &[Question::GrossEquals {
+                target,
+                amount: amount(9)
+            }]
+        )
+        .outcome,
+        Read::Ready(vec![Truth::Holds])
+    );
+    prepared.included_total_coverage = TargetCoverage::Complete;
+    prepared.target_coverage = TargetCoverage::Missing;
+    assert_eq!(
+        compare_values(context, &prepared, &[question(None)]).outcome,
+        Read::Ready(vec![Truth::Holds])
+    );
+    for targets in [[target, target], [OpaqueTarget([8; 32]), target]] {
+        prepared.included_totals = targets
+            .into_iter()
+            .map(|target| TotalRow {
+                target,
+                amount: amount(0),
+            })
+            .collect();
+        assert_eq!(
+            compare_values(context, &prepared, &[question(None)]).outcome,
+            Read::Refused(pn_oracle_consumer::InputRefusal::InvalidChanges)
+        );
+    }
 }

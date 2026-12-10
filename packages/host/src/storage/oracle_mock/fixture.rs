@@ -23,9 +23,10 @@ pub async fn bootstrap(session: &mut Session) -> Result<(), StorageError> {
             observed(transaction.batch_execute(Statement::MockGrantRuntime)).await?;
         }
         let identity = observed(transaction.query(Statement::MockIdentity, &[])).await?;
-        if identity.len() != 1 || identity[0].get::<_, String>(0) != catalogue::IDENTITY {
+        if identity.len() != 1 {
             return Err(StorageError::SchemaIdentity);
         }
+        catalogue::admit_identity(&identity[0].get::<_, String>(0))?;
         let checked: bool = observed(transaction.query_one(Statement::MockVerifyCatalogue, &[]))
             .await?
             .get(0);
@@ -101,6 +102,8 @@ pub enum Fault {
     WrongColumn,
     MissingConstraint,
     WrongIdentity,
+    SupersededIdentity,
+    UnequalMagic,
     ExtraRuntimeGrant,
     ColumnRuntimeGrant,
 }
@@ -116,6 +119,8 @@ pub async fn damage(session: &mut Session, fault: Fault) -> Result<(), StorageEr
         Fault::WrongColumn => Statement::MockDamageWrongColumn,
         Fault::MissingConstraint => Statement::MockDamageMissingConstraint,
         Fault::WrongIdentity => Statement::MockDamageWrongIdentity,
+        Fault::SupersededIdentity => Statement::MockDamageSupersededIdentity,
+        Fault::UnequalMagic => Statement::MockDamageUnequalMagic,
         Fault::ExtraRuntimeGrant => Statement::MockDamageExtraRuntimeGrant,
         Fault::ColumnRuntimeGrant => Statement::MockDamageColumnRuntimeGrant,
     };

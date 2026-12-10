@@ -57,6 +57,104 @@ fn target_changes(totals: &[(u8, u8)], increments: &[(u8, u8)]) -> Changes {
     }
 }
 
+/// Claim: Complete position framing retains zero inclusions independently of the accumulated amount, with minimal magnitudes and unchanged positive framing.
+/// Literal preimages are assembled without the encoder or normalizer; omission, introduction and increment occupy distinct content while the admitted hash backend supplies the residue.
+/// ´claim:history:mock-included-total-identity´
+/// ´test:unit:included-total-identity-vectors´
+#[test]
+fn included_total_identity_vectors() {
+    let scope = ScopeId([1; 32]);
+    let interpretation = Interpretation([2; 32]);
+    let parent = PositionId([3; 32]);
+    let meter = &mut Meter::new();
+    let mut identities = Vec::new();
+    for (has_parent, introduction, value) in [(false, true, 0), (true, true, 0), (true, false, 0), (true, false, 2)] {
+        let changes = if introduction {
+            target_changes(&[(7, value)], &[])
+        } else {
+            target_changes(&[], &[(7, value)])
+        };
+        let normalized = fold::normalize(&changes, meter).unwrap();
+        let mut literal = b"PN-oracle-mock-position-v0\0".to_vec();
+        literal.extend_from_slice(&[1; 32]);
+        literal.extend_from_slice(&[2; 32]);
+        literal.push(u8::from(has_parent));
+        if has_parent {
+            literal.extend_from_slice(&[3; 32]);
+        }
+        literal.extend_from_slice(&[if has_parent { 4 } else { 0 }; 32]);
+        literal.extend_from_slice(&0_u32.to_be_bytes());
+        literal.extend_from_slice(&u32::from(introduction).to_be_bytes());
+        if !introduction {
+            literal.extend_from_slice(&1_u32.to_be_bytes());
+        }
+        literal.extend_from_slice(&[7; 32]);
+        literal.extend_from_slice(&1_u32.to_be_bytes());
+        literal.push(value);
+        if introduction {
+            literal.extend_from_slice(&0_u32.to_be_bytes());
+        }
+        literal.extend_from_slice(&0_u32.to_be_bytes());
+        let mut independent = Blake3Hasher::new();
+        independent.write(&literal);
+        let expected = PositionId(independent.finish());
+        let encoded = codec::encode(
+            scope,
+            interpretation,
+            has_parent.then_some(parent),
+            Word([if has_parent { 4 } else { 0 }; 32]),
+            &normalized,
+            meter,
+        )
+        .unwrap();
+        assert_eq!(encoded, (expected, literal));
+        let decoded = codec::decode(&encoded.1, scope, interpretation, meter).unwrap();
+        assert_eq!(decoded.changes, normalized);
+        identities.push(expected);
+        if has_parent && !introduction && value == 0 {
+            for base in [0, 9] {
+                let existing = fold::apply(
+                    &fold::CanonicalState::default(),
+                    &fold::normalize(&target_changes(&[(7, base)], &[]), meter).unwrap(),
+                    meter,
+                )
+                .unwrap();
+                assert_eq!(fold::apply(&existing, &decoded.changes, meter).unwrap(), existing);
+            }
+            let created = fold::apply(&fold::CanonicalState::default(), &decoded.changes, meter).unwrap();
+            assert_eq!(created.totals[0].amount, vec![0]);
+        }
+    }
+    let empty = fold::normalize(&target_changes(&[], &[]), meter).unwrap();
+    let omitted = codec::encode(scope, interpretation, Some(parent), Word([4; 32]), &empty, meter)
+        .unwrap()
+        .0;
+    assert!(!identities.contains(&omitted));
+    for (index, identity) in identities.iter().enumerate() {
+        assert!(!identities[..index].contains(identity));
+    }
+}
+
+/// Claim: The mock layout admits only its complete allocated name and magic, refusing superseded or mismatched identities before decoding content.
+/// The same storage-owned admission function serves bootstrap and runtime open; a matching control and name/magic variations isolate identity from content validity.
+/// ´claim:oracle:mock-layout-replacement´
+/// ´test:unit:superseded-mock-layout´
+#[test]
+fn superseded_mock_layout() {
+    assert_eq!(super::catalogue::admit_identity("pn-host/oracle-mock/v0#00000004"), Ok(()));
+    for identity in [
+        "pn-host/oracle-mock/v0",
+        "pn-host/oracle-mock/v0#",
+        "pn-host/oracle-mock/v0#00000003",
+        "wrong#00000004",
+    ] {
+        assert_eq!(
+            super::catalogue::admit_identity(identity),
+            Err(super::StorageError::SchemaIdentity)
+        );
+    }
+}
+
 /// Claim: The pure fold retains zero inclusion separately from cumulative state, introduces zero targets and refuses duplicate changes atomically.
 /// Equal cumulative results from zero inclusion and omission retain unequal movement content; rejected transitions leave the parent intact.
 /// ´claim:history:mock-included-total-fold´
@@ -96,27 +194,6 @@ fn included_total_fold() {
         Err(fold::Failure::Refused(InputRefusal::InvalidChanges))
     );
     assert_eq!(parent, omitted);
-}
-
-/// Claim: The current position admission refuses zero target totals and increments without altering their supplied content.
-/// Positive and empty controls pass the same boundary, independently of the zero-capable pure fold.
-/// ´claim:history:mock-held-position-domain´
-/// ´test:unit:held-position-zero-refusal´
-#[test]
-fn held_position_zero_refusal() {
-    let meter = &mut Meter::new();
-    for changes in [target_changes(&[(7, 0)], &[]), target_changes(&[], &[(7, 0)])] {
-        let normalized = fold::normalize(&changes, meter).unwrap();
-        assert_eq!(
-            super::admit_position_changes(&normalized, meter),
-            Err(fold::Failure::Refused(InputRefusal::InvalidAmount))
-        );
-        assert_eq!(normalized, fold::normalize(&changes, meter).unwrap());
-    }
-    for changes in [target_changes(&[], &[]), target_changes(&[(7, 1)], &[(8, 2)])] {
-        let normalized = fold::normalize(&changes, meter).unwrap();
-        assert_eq!(super::admit_position_changes(&normalized, meter), Ok(()));
-    }
 }
 
 /// Claim: Parent-relative failure in retained positions is corruption, while the same supplied change remains an input refusal and usage inability stays inability.

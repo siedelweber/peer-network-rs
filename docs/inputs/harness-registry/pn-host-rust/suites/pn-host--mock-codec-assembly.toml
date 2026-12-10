@@ -8,4 +8,4 @@ tier = "fast"
 budget = "pure-suite"
 cases = []
 [configurations]
-"pn-host/gate/oracle-mock" = ["pn-host::storage::oracle_mock::tests::identity_vectors", "pn-host::storage::oracle_mock::tests::invariant_sites", "pn-host::storage::oracle_mock::tests::mock_target_creation", "pn-host::storage::oracle_mock::tests::included_total_fold", "pn-host::storage::oracle_mock::tests::held_position_zero_refusal", "pn-host::storage::oracle_mock::tests::retained_fold_corruption"]
+"pn-host/gate/oracle-mock" = ["pn-host::storage::oracle_mock::tests::identity_vectors", "pn-host::storage::oracle_mock::tests::invariant_sites", "pn-host::storage::oracle_mock::tests::mock_target_creation", "pn-host::storage::oracle_mock::tests::included_total_fold", "pn-host::storage::oracle_mock::tests::included_total_identity_vectors", "pn-host::storage::oracle_mock::tests::superseded_mock_layout", "pn-host::storage::oracle_mock::tests::retained_fold_corruption"]

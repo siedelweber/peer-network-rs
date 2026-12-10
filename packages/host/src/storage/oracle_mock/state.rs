@@ -185,8 +185,18 @@ fn map_read<T>(error: Failure) -> Read<T> {
     read_failure(error)
 }
 
-fn prepared_delivery_length(state: &CanonicalState) -> Result<u64, Unable> {
-    let mut total = 139_usize;
+fn prepared_delivery_length(state: &CanonicalState, changes: &super::fold::CanonicalChanges) -> Result<u64, Unable> {
+    let mut total = 144_usize;
+    for amount in changes
+        .new_totals
+        .iter()
+        .map(|row| &row.amount)
+        .chain(changes.increments.iter().map(|row| &row.amount))
+    {
+        total = total
+            .checked_add(32 + 4 + amount.len())
+            .ok_or(Unable::UsageNotRepresentable)?;
+    }
     for row in &state.rows {
         total = total.checked_add(32 + 4).ok_or(Unable::UsageNotRepresentable)?;
         for set in &row.keys {
@@ -204,6 +214,43 @@ fn prepared_delivery_length(state: &CanonicalState) -> Result<u64, Unable> {
             .ok_or(Unable::UsageNotRepresentable)?;
     }
     u64::try_from(total).map_err(|_| Unable::UsageNotRepresentable)
+}
+
+fn prepared_included_totals(changes: &super::fold::CanonicalChanges, meter: &mut Meter) -> Result<Vec<TotalRow>, Unable> {
+    let count = changes
+        .new_totals
+        .len()
+        .checked_add(changes.increments.len())
+        .ok_or(Unable::UsageNotRepresentable)?;
+    let mut included_totals = meter.vector::<TotalRow>(count)?;
+    let mut introduced = changes.new_totals.iter().peekable();
+    let mut increments = changes.increments.iter().peekable();
+    while introduced.peek().is_some() || increments.peek().is_some() {
+        meter.work(1)?;
+        let take_new = match (introduced.peek(), increments.peek()) {
+            (Some(left), Some(right)) => {
+                let (order, work) = fold::cmp_target(left.target, right.target);
+                meter.work(work)?;
+                order.is_lt()
+            }
+            (Some(_), None) => true,
+            _ => false,
+        };
+        let (target, bytes) = if take_new {
+            let row = introduced.next().ok_or(Unable::CorruptHistory)?;
+            (row.target, &row.amount)
+        } else {
+            let row = increments.next().ok_or(Unable::CorruptHistory)?;
+            (row.target, &row.amount)
+        };
+        meter.work(u64::try_from(bytes.len()).map_err(|_| Unable::UsageNotRepresentable)?)?;
+        meter.allocation(u64::try_from(bytes.len()).map_err(|_| Unable::UsageNotRepresentable)?)?;
+        included_totals.push(TotalRow {
+            target,
+            amount: fold::amount(bytes).map_err(super::retained_failure)?,
+        });
+    }
+    Ok(included_totals)
 }
 
 impl MockStore {
@@ -338,7 +385,6 @@ impl MockStore {
                 return Err(Write::Refused(InputRefusal::BoundExceeded));
             }
             *stage = Stage::Evaluate;
-            super::admit_position_changes(&normalized, meter).map_err(map_write)?;
             let (child, content) =
                 super::codec::encode(self.scope, self.interpretation, Some(base_position), word, &normalized, meter)
                     .map_err(map_write)?;
@@ -915,7 +961,13 @@ async fn prepare_path(
     };
     let canonical = path.fold_through(index, meter).map_err(Read::Unable)?;
     *stage = Stage::Reserve;
-    let delivery = prepared_delivery_length(&canonical).map_err(Read::Unable)?;
+    let changes = &path
+        .nodes
+        .get(index)
+        .ok_or(Read::Unable(Unable::CorruptHistory))?
+        .decoded
+        .changes;
+    let delivery = prepared_delivery_length(&canonical, changes).map_err(Read::Unable)?;
     meter.delivery(delivery).map_err(Read::Unable)?;
     let mut rows = meter.vector::<Row>(canonical.rows.len()).map_err(Read::Unable)?;
     for item in canonical.rows {
@@ -932,6 +984,7 @@ async fn prepare_path(
             amount: fold::amount(&item.amount).map_err(|error| Read::Unable(super::retained_failure(error)))?,
         });
     }
+    let included_totals = prepared_included_totals(changes, meter).map_err(Read::Unable)?;
     let view = PreparedView {
         resolved_revision: revision_number,
         returned_revision: revision_number,
@@ -952,6 +1005,8 @@ async fn prepare_path(
         rows,
         totals,
         target_coverage: TargetCoverage::Complete,
+        included_totals,
+        included_total_coverage: TargetCoverage::Complete,
     };
     Ok(prepared)
 }

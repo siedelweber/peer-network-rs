@@ -70,7 +70,7 @@ fn cmp_actor(left: Actor, right: Actor) -> (Ordering, u64) {
     cmp_bytes(&left.0, &right.0)
 }
 
-fn cmp_target(left: OpaqueTarget, right: OpaqueTarget) -> (Ordering, u64) {
+pub(super) fn cmp_target(left: OpaqueTarget, right: OpaqueTarget) -> (Ordering, u64) {
     cmp_bytes(&left.0, &right.0)
 }
 

@@ -144,6 +144,8 @@ pub struct Prepared {
     pub rows: Vec<Row>,
     pub totals: Vec<TotalRow>,
     pub target_coverage: TargetCoverage,
+    pub included_totals: Vec<TotalRow>,
+    pub included_total_coverage: TargetCoverage,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TargetCoverage {
@@ -154,6 +156,7 @@ pub enum TargetCoverage {
 pub enum Question {
     WordEquals(Word),
     GrossEquals { target: OpaqueTarget, amount: Amount },
+    IncludedTotalEquals { target: OpaqueTarget, amount: Option<Amount> },
     AnyKey { actor: Actor, candidates: Vec<Word> },
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -284,6 +287,43 @@ fn canonical_rows(rows: &[Row], totals: &[TotalRow]) -> bool {
     totals.windows(2).all(|pair| pair[0].target < pair[1].target)
 }
 
+fn comparison_work(prepared: &Prepared, questions: &[Question]) -> Option<u64> {
+    let visits = prepared
+        .totals
+        .len()
+        .checked_add(prepared.included_totals.len())
+        .and_then(|count| u64::try_from(count).ok())
+        .and_then(|initial| {
+            prepared.rows.iter().try_fold(initial, |total, row| {
+                row.keys.iter().try_fold(total.checked_add(1)?, |count, set| {
+                    count.checked_add(u64::try_from(set.0.len()).ok()?.checked_add(1)?)
+                })
+            })
+        });
+    let visits = visits.and_then(|visits| {
+        prepared.included_totals.iter().try_fold(visits, |total, row| {
+            total.checked_add(u64::try_from(row.amount.as_bytes().len()).ok()?)
+        })
+    });
+    let candidates = questions.iter().try_fold(0_u64, |total, question| {
+        let more = match question {
+            Question::AnyKey { candidates, .. } => u64::try_from(candidates.len()).ok()?,
+            Question::IncludedTotalEquals { amount, .. } => amount
+                .as_ref()
+                .map_or(Some(0), |value| u64::try_from(value.as_bytes().len()).ok())?,
+            Question::WordEquals(_) | Question::GrossEquals { .. } => 0,
+        };
+        total.checked_add(more)
+    });
+    visits.zip(candidates).and_then(|(visits, candidates)| {
+        u64::try_from(questions.len())
+            .ok()
+            .and_then(|count| count.checked_add(1))
+            .and_then(|count| count.checked_mul(visits.checked_mul(candidates.checked_add(1)?)?.checked_add(1)?))
+            .and_then(|count| count.checked_mul(64))
+    })
+}
+
 /// Evaluate the supported value questions over a complete, validated reading.
 /// (´[PEERNETWORK-def:api:mock-value-questions]´)
 #[must_use]
@@ -291,27 +331,7 @@ fn canonical_rows(rows: &[Row], totals: &[TotalRow]) -> bool {
 pub fn compare_values(context: Context, prepared: &Prepared, questions: &[Question]) -> Report<Read<Vec<Truth>>> {
     let mut usage = Usage::default();
     let mut stage = Stage::Reserve;
-    let visits = u64::try_from(prepared.totals.len()).ok().and_then(|initial| {
-        prepared.rows.iter().try_fold(initial, |total, row| {
-            row.keys.iter().try_fold(total.checked_add(1)?, |count, set| {
-                count.checked_add(u64::try_from(set.0.len()).ok()?.checked_add(1)?)
-            })
-        })
-    });
-    let candidates = questions.iter().try_fold(0_u64, |total, question| {
-        let more = match question {
-            Question::AnyKey { candidates, .. } => u64::try_from(candidates.len()).ok()?,
-            Question::WordEquals(_) | Question::GrossEquals { .. } => 0,
-        };
-        total.checked_add(more)
-    });
-    let needed = visits.zip(candidates).and_then(|(visits, candidates)| {
-        u64::try_from(questions.len())
-            .ok()
-            .and_then(|count| count.checked_add(1))
-            .and_then(|count| count.checked_mul(visits.checked_mul(candidates.checked_add(1)?)?.checked_add(1)?))
-            .and_then(|count| count.checked_mul(64))
-    });
+    let needed = comparison_work(prepared, questions);
     let output = questions.len().checked_mul(std::mem::size_of::<Truth>());
     let sizes = needed
         .zip(output.and_then(|size| u64::try_from(size).ok()))
@@ -321,11 +341,15 @@ pub fn compare_values(context: Context, prepared: &Prepared, questions: &[Questi
             usage.work = work;
             usage.allocation = allocation;
             usage.delivery = delivery;
-            if canonical_rows(&prepared.rows, &prepared.totals) {
+            if canonical_rows(&prepared.rows, &prepared.totals) && canonical_rows(&[], &prepared.included_totals) {
                 if prepared.target_coverage == TargetCoverage::Missing
                     && questions
                         .iter()
                         .any(|question| matches!(question, Question::GrossEquals { .. }))
+                    || (prepared.included_total_coverage == TargetCoverage::Missing
+                        && questions
+                            .iter()
+                            .any(|question| matches!(question, Question::IncludedTotalEquals { .. })))
                 {
                     return Report {
                         context,
@@ -361,6 +385,14 @@ pub fn compare_values(context: Context, prepared: &Prepared, questions: &[Questi
                                 .iter()
                                 .find(|row| row.target == *target)
                                 .map_or(amount.as_bytes() == [0], |row| row.amount == *amount),
+                            Question::IncludedTotalEquals { target, amount } => {
+                                prepared
+                                    .included_totals
+                                    .iter()
+                                    .find(|row| row.target == *target)
+                                    .map(|row| &row.amount)
+                                    == amount.as_ref()
+                            }
                             Question::AnyKey { actor, candidates } => {
                                 prepared.rows.iter().find(|row| row.actor == *actor).is_some_and(|row| {
                                     row.keys.iter().any(|set| set.0.iter().any(|word| candidates.contains(word)))

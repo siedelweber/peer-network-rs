@@ -87,25 +87,6 @@ fn retained_failure(error: Failure) -> Unable {
     }
 }
 
-// The admitted position recipe remains positive-only independently of the pure fold.
-// (´[PEERNETWORK-def:identity:mock-position]´)
-// Justified: The existing fixed input refusal remains inline without allocation.
-#[expect(clippy::result_large_err)]
-fn admit_position_changes(changes: &fold::CanonicalChanges, meter: &mut Meter) -> Result<(), Failure> {
-    for amount in changes
-        .new_totals
-        .iter()
-        .map(|row| row.amount.as_slice())
-        .chain(changes.increments.iter().map(|item| item.amount.as_slice()))
-    {
-        meter.work(1)?;
-        if amount == [0] {
-            return Err(Failure::Refused(InputRefusal::InvalidAmount));
-        }
-    }
-    Ok(())
-}
-
 fn exact_reuse(previous: &[u8], candidate: &[u8]) -> Result<(), Unable> {
     if previous == candidate {
         Ok(())
@@ -323,7 +304,6 @@ impl MockStore {
                 return Err(Write::Refused(InputRefusal::BoundExceeded));
             }
             *stage = Stage::Evaluate;
-            admit_position_changes(&normalized, meter).map_err(write_failure)?;
             let (identity, content) =
                 codec::encode(self.scope, self.interpretation, parent, word, &normalized, meter).map_err(write_failure)?;
             meter.rows(1).map_err(Write::Unable)?;
@@ -399,9 +379,10 @@ impl MockStore {
             let identity = observed(transaction.query(Statement::MockIdentity, &[]))
                 .await
                 .map_err(|error| Read::Unable(unavailable(error)))?;
-            if identity.len() != 1 || identity[0].get::<_, String>(0) != catalogue::IDENTITY {
-                return Err(Read::Unable(Unable::CorruptHistory));
+            if identity.len() != 1 {
+                return Err(Read::Unable(unavailable(StorageError::SchemaIdentity)));
             }
+            catalogue::admit_identity(&identity[0].get::<_, String>(0)).map_err(|error| Read::Unable(unavailable(error)))?;
             let checked: bool = observed(transaction.query_one(Statement::MockVerifyCatalogue, &[]))
                 .await
                 .map_err(|error| Read::Unable(unavailable(error)))?

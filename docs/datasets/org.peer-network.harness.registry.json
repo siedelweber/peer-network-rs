@@ -2746,7 +2746,8 @@
           "pn-host::storage::oracle_mock::tests::invariant_sites",
           "pn-host::storage::oracle_mock::tests::mock_target_creation",
           "pn-host::storage::oracle_mock::tests::included_total_fold",
-          "pn-host::storage::oracle_mock::tests::held_position_zero_refusal",
+          "pn-host::storage::oracle_mock::tests::included_total_identity_vectors",
+          "pn-host::storage::oracle_mock::tests::superseded_mock_layout",
           "pn-host::storage::oracle_mock::tests::retained_fold_corruption"
         ]
       },
@@ -2975,7 +2976,8 @@
         "pn-oracle-consumer::values::plain_value_comparison",
         "pn-oracle-consumer::values::separate_target_token_domains",
         "pn-oracle-consumer::values::present_target_zero",
-        "pn-oracle-consumer::values::comparison_usage_not_representable"
+        "pn-oracle-consumer::values::comparison_usage_not_representable",
+        "pn-oracle-consumer::values::included_total_questions"
       ],
       "configurations": {
         "pn-oracle-consumer/gate/default": [
@@ -2986,7 +2988,8 @@
           "pn-oracle-consumer::values::plain_value_comparison",
           "pn-oracle-consumer::values::separate_target_token_domains",
           "pn-oracle-consumer::values::present_target_zero",
-          "pn-oracle-consumer::values::comparison_usage_not_representable"
+          "pn-oracle-consumer::values::comparison_usage_not_representable",
+          "pn-oracle-consumer::values::included_total_questions"
         ]
       },
       "implementation": "pn-oracle-consumer-rust",
@@ -3310,7 +3313,7 @@
           "pn-verification::oracle_mock_service::value_questions",
           "pn-verification::oracle_mock_service::observation",
           "pn-verification::oracle_mock_service::chaotic_readings",
-          "pn-verification::oracle_mock_service::zero_persistence_boundary"
+          "pn-verification::oracle_mock_service::included_total_persistence"
         ]
       },
       "implementation": "pn-oracle-mock-postgresql",

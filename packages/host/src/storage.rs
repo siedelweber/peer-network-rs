@@ -552,6 +552,10 @@ enum Statement {
     #[cfg(feature = "oracle-mock")]
     MockDamageWrongIdentity,
     #[cfg(feature = "oracle-mock")]
+    MockDamageSupersededIdentity,
+    #[cfg(feature = "oracle-mock")]
+    MockDamageUnequalMagic,
+    #[cfg(feature = "oracle-mock")]
     MockDamageExtraRuntimeGrant,
     #[cfg(feature = "oracle-mock")]
     MockDamageColumnRuntimeGrant,
@@ -693,6 +697,14 @@ impl Statement {
             #[cfg(feature = "oracle-mock")]
             Self::MockDamageWrongIdentity => {
                 r"ALTER TABLE public.pn_mock_identity DROP CONSTRAINT pn_mock_identity_identity_check; UPDATE public.pn_mock_identity SET identity='wrong' WHERE singleton=1"
+            }
+            #[cfg(feature = "oracle-mock")]
+            Self::MockDamageSupersededIdentity => {
+                r"ALTER TABLE public.pn_mock_identity DROP CONSTRAINT IF EXISTS pn_mock_identity_identity_check; UPDATE public.pn_mock_identity SET identity='pn-host/oracle-mock/v0' WHERE singleton=1"
+            }
+            #[cfg(feature = "oracle-mock")]
+            Self::MockDamageUnequalMagic => {
+                r"ALTER TABLE public.pn_mock_identity DROP CONSTRAINT IF EXISTS pn_mock_identity_identity_check; UPDATE public.pn_mock_identity SET identity='pn-host/oracle-mock/v0#00000003' WHERE singleton=1"
             }
             #[cfg(feature = "oracle-mock")]
             Self::MockDamageExtraRuntimeGrant => r"GRANT UPDATE ON public.pn_mock_scopes TO pn_mock_runtime",

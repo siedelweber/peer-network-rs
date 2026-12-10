@@ -270,9 +270,6 @@ pub(super) fn decode(
             return Err(Unable::CorruptHistory);
         }
         let amount = cursor.magnitude(meter)?;
-        if amount == [0] {
-            return Err(Unable::CorruptHistory);
-        }
         new_totals.push(CanonicalTotal { target, amount });
     }
     let count = cursor.count()?;
@@ -286,9 +283,6 @@ pub(super) fn decode(
             return Err(Unable::CorruptHistory);
         }
         let amount = cursor.magnitude(meter)?;
-        if amount == [0] {
-            return Err(Unable::CorruptHistory);
-        }
         increments.push(CanonicalIncrement { target, amount });
     }
     let count = cursor.count()?;

@@ -117,12 +117,20 @@ fn reading<T: std::fmt::Debug>(answer: Read<T>) -> T {
     }
 }
 
-/// Claim: The admitted mock position boundary refuses zero on append and acceptance without publishing a position, binding or revision.
-/// Unchanged selection and historical readings bracket each refusal; a positive retry succeeds and survives reopening the same scope.
-/// ´claim:oracle:mock-zero-persistence-boundary´
-/// ´test:integration:zero-persistence-boundary´
+fn assert_included(mock: &Mock, prepared: &Prepared, target: u8, amount: Option<u8>) {
+    let question = Question::IncludedTotalEquals {
+        target: opaque_target(target),
+        amount: amount.map(magnitude),
+    };
+    assert_eq!(reading(mock.compare(prepared, &[question]).outcome), vec![Truth::Holds]);
+}
+
+/// Claim: Durable movement inclusions survive append, acceptance and reopening without inheriting an ancestor's inclusion or changing an earlier reading.
+/// Zero introduction, existing-target zero, absent-target zero and omission share cumulative controls while exact through-position questions distinguish their content.
+/// ´claim:oracle:mock-included-total-persistence´
+/// ´test:integration:included-total-persistence´
 #[test]
-fn zero_persistence_boundary() {
+fn included_total_persistence() {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -130,63 +138,85 @@ fn zero_persistence_boundary() {
         .block_on(async {
             let scope = ScopeId([71; 32]);
             let mut mock = Mock::new(setup_store_in("values", scope).await);
-            let initial = reading(mock.selection(SelectionRequest::Current).await.outcome);
             let mut zero_origin = origin();
             zero_origin.new_totals[0].amount = magnitude(0);
-            assert_eq!(
-                mock.append(None, word(0), &zero_origin).await.outcome,
-                Write::Refused(InputRefusal::InvalidAmount)
-            );
-            assert_eq!(reading(mock.selection(SelectionRequest::Current).await.outcome), initial);
-            let root = written(mock.append(None, word(0), &origin()).await.outcome);
+            let root = written(mock.append(None, word(0), &zero_origin).await.outcome);
+            assert_eq!(written(mock.append(None, word(0), &zero_origin).await.outcome), root);
             written(mock.select(Revision(0), &Target::Position(root)).await.outcome);
-            let selected = reading(mock.selection(SelectionRequest::Current).await.outcome);
             let subject = Subject::Proposed {
                 revision: Revision(1),
                 word: word(5),
             };
             let before = reading(mock.prepare(subject).await.outcome);
-            let mut new_zero = empty();
-            new_zero.new_totals.push(TotalRow {
+            assert_eq!(before.included_totals[0].amount.as_bytes(), &[0]);
+            let mut changes = empty();
+            changes.new_totals.push(TotalRow {
                 target: opaque_target(9),
                 amount: magnitude(0),
             });
-            let mut existing_zero = increment();
-            existing_zero.increments[0].amount = magnitude(0);
-            let mut absent_zero = empty();
-            absent_zero.increments.push(Increment {
-                target: opaque_target(9),
+            changes.increments.push(Increment {
+                target: opaque_target(3),
                 amount: magnitude(0),
             });
-            for changes in [new_zero, existing_zero, absent_zero] {
-                assert_eq!(
-                    mock.append(Some(root), word(5), &changes).await.outcome,
-                    Write::Refused(InputRefusal::InvalidAmount)
-                );
-                assert_eq!(
-                    mock.accept_epoch(Revision(1), word(5), &changes).await.outcome,
-                    Write::Refused(InputRefusal::InvalidAmount)
-                );
-                assert_eq!(reading(mock.selection(SelectionRequest::Current).await.outcome), selected);
-                assert_eq!(reading(mock.prepare(subject).await.outcome), before);
-            }
-            let accepted = written(mock.accept_epoch(Revision(1), word(5), &increment()).await.outcome);
+            changes.increments.push(Increment {
+                target: opaque_target(8),
+                amount: magnitude(0),
+            });
+            let appended = written(mock.append(Some(root), word(5), &changes).await.outcome);
+            let accepted = written(mock.accept_epoch(Revision(1), word(5), &changes).await.outcome);
+            assert_eq!(accepted.position, appended);
             assert_eq!(accepted.revision, Revision(2));
-            let after = reading(mock.selection(SelectionRequest::Current).await.outcome);
-            assert_eq!(after.accepted.len(), 1);
-            let mut reopened = Mock::new(setup_store_in("values", scope).await);
-            assert_eq!(reading(reopened.selection(SelectionRequest::Current).await.outcome), after);
-            assert_eq!(reading(reopened.prepare(subject).await.outcome), before);
-            let future = reading(
-                reopened
-                    .prepare(Subject::Proposed {
-                        revision: Revision(2),
-                        word: word(6),
-                    })
-                    .await
-                    .outcome,
+            assert_eq!(
+                written(mock.accept_epoch(Revision(1), word(5), &changes).await.outcome),
+                accepted
             );
-            assert_eq!(future.totals[0].amount.as_bytes(), &[12]);
+            let child_subject = Subject::Proposed {
+                revision: Revision(2),
+                word: word(6),
+            };
+            let child = reading(mock.prepare(child_subject).await.outcome);
+            assert_eq!(
+                child.included_totals.iter().map(|row| row.target).collect::<Vec<_>>(),
+                vec![opaque_target(3), opaque_target(8), opaque_target(9)]
+            );
+            assert_included(&mock, &child, 8, Some(0));
+            let omitted = written(mock.accept_epoch(Revision(2), word(6), &empty()).await.outcome);
+            assert_eq!(omitted.revision, Revision(3));
+            let after = reading(
+                mock.prepare(Subject::Proposed {
+                    revision: Revision(3),
+                    word: word(7),
+                })
+                .await
+                .outcome,
+            );
+            assert_eq!(after.totals, child.totals);
+            assert_eq!(after.included_totals, [] as [TotalRow; 0]);
+            assert_included(&mock, &after, 8, None);
+            let gross = Question::GrossEquals {
+                target: opaque_target(8),
+                amount: magnitude(0),
+            };
+            assert_eq!(reading(mock.compare(&after, &[gross]).outcome), vec![Truth::Holds]);
+            let carried = reading(
+                mock.prepare(Subject::Carried {
+                    revision: Revision(3),
+                    index: 1,
+                })
+                .await
+                .outcome,
+            );
+            let bound = reading(mock.prepare(Subject::Accepted { word: word(6) }).await.outcome);
+            assert_eq!(carried.included_totals, child.included_totals);
+            assert_eq!(bound.included_totals, child.included_totals);
+            assert_eq!(bound.through, child.through);
+            let mut reopened = Mock::new(setup_store_in("values", scope).await);
+            assert_eq!(reading(reopened.prepare(subject).await.outcome), before);
+            assert_eq!(reading(reopened.prepare(child_subject).await.outcome), child);
+            assert_eq!(
+                reading(reopened.prepare(Subject::Accepted { word: word(6) }).await.outcome),
+                bound
+            );
         });
 }
 
@@ -816,6 +846,20 @@ fn catalogue_and_privileges() {
                     MockStore::open(runtime, ScopeId([21; 32]), Interpretation([22; 32])).await,
                     Err(Read::Unable(Unable::CorruptHistory))
                 ));
+                if matches!(fault, Fault::WrongIdentity) {
+                    // The owner refuses the old name and unequal magic before reading any retained position.
+                    // (´[HOST-claim:oracle:mock-layout-replacement]´)
+                    assert_eq!(fixture::bootstrap(&mut owner).await, Err(StorageError::SchemaIdentity));
+                    for obsolete in [Fault::SupersededIdentity, Fault::UnequalMagic] {
+                        fixture::damage(&mut owner, obsolete).await.unwrap();
+                        assert_eq!(fixture::bootstrap(&mut owner).await, Err(StorageError::SchemaIdentity));
+                        let runtime = fixture_session(name, true).await;
+                        assert!(matches!(
+                            MockStore::open(runtime, ScopeId([21; 32]), Interpretation([22; 32])).await,
+                            Err(Read::Unable(Unable::CorruptHistory))
+                        ));
+                    }
+                }
             }
         });
 }
