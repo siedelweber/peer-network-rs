@@ -95,6 +95,8 @@ impl<'a> Contract<'a> for MemoryTree<'a> {
             | Damage::EmptyChunk
             | Damage::ReferenceOrder
             | Damage::DuplicateMembership
+            | Damage::RepeatedAncestorAct
+            | Damage::ReoriginatedIntroduction
             | Damage::CrossSiblingOrigin
             | Damage::UnsupportedLaw
             | Damage::ParentDepth
@@ -327,9 +329,11 @@ impl<'a> MemoryTree<'a> {
                 let introduction = row.introductions.first_mut().unwrap();
                 introduction.chunks.push(introduction.chunks[0]);
             }
-            Damage::EmptyChunk => row.chunks[0] = &[],
+            Damage::EmptyChunk => row.chunks.insert(0, &[]),
             Damage::ReferenceOrder => row.references.swap(0, 1),
             Damage::DuplicateMembership => row.introductions.push(row.introductions[0].clone()),
+            Damage::RepeatedAncestorAct => row.introductions[1] = row.introductions[0].clone(),
+            Damage::ReoriginatedIntroduction => row.introductions[0].origin = *forks().main[0].event().1,
             Damage::CrossSiblingOrigin => {
                 row.references
                     .iter_mut()
@@ -550,6 +554,8 @@ pub(super) enum Damage {
     WrongForkParent,
     CrossSiblingOrigin,
     DuplicateAncestorAct,
+    RepeatedAncestorAct,
+    ReoriginatedIntroduction,
     IneffectiveSelection,
     MissingLaw,
     UnsupportedLaw,

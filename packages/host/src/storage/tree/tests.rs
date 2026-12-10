@@ -1385,7 +1385,7 @@ fn tree_read_content_damage() {
     }
 }
 
-/// Claim: Damaged descriptors, cross-branch origins, duplicate ancestor acts, ineffective selections and unsupported stored laws refuse on exact and tip reads without a result or a retained-state change.
+/// Claim: Damaged descriptors, cross-branch origins, duplicate or repeated ancestor acts, re-originated debit introductions, ineffective selections and unsupported stored laws refuse on exact and tip reads without a result or a retained-state change.
 /// ´claim:history:tree-read-structure-damage´
 /// ´test:unit:tree-read-structure-damage´
 #[test]
@@ -1399,6 +1399,8 @@ fn tree_read_structure_damage() {
         Damage::WrongForkParent,
         Damage::CrossSiblingOrigin,
         Damage::DuplicateAncestorAct,
+        Damage::RepeatedAncestorAct,
+        Damage::ReoriginatedIntroduction,
         Damage::IneffectiveSelection,
         Damage::MissingLaw,
         Damage::UnsupportedLaw,
@@ -1408,10 +1410,10 @@ fn tree_read_structure_damage() {
         Damage::InvalidMinimum,
     ] {
         let target = &f.main[3];
-        let owner = if matches!(damage, Damage::DuplicateAncestorAct) {
-            &f.main[2]
-        } else {
-            target
+        let owner = match damage {
+            Damage::DuplicateAncestorAct | Damage::ReoriginatedIntroduction => &f.main[2],
+            Damage::RepeatedAncestorAct => &f.main[0],
+            _ => target,
         };
         let mut store = read_store();
         store.damage(target, owner, damage);
