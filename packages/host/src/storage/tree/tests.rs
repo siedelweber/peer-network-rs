@@ -1287,6 +1287,59 @@ fn tree_read_index_damage() {
     }
 }
 
+/// Claim: A reference permutation pointing outside its retained references refuses `CorruptHistory` on both an exact read and a new write, without mutating the damaged tree.
+/// ´claim:history:tree-reference-index-damage´
+/// ´test:unit:tree-reference-index-damage´
+#[test]
+fn tree_reference_index_damage() {
+    let f = forks();
+    let mut reader_store = read_store();
+    let mut poisoned = 0;
+    for input in [&f.main[0], &f.main[1], &f.side[2], &f.main[2], &f.main[3], &f.other_root[0]] {
+        let node = reader_store.results.get_mut(&(input.event().0, *input.event().1)).unwrap();
+        if !node.reference_index.is_empty() {
+            node.reference_index.fill(node.references.len());
+            poisoned += 1;
+        }
+    }
+    assert!(poisoned > 0);
+    let before = snapshot(&reader_store);
+    assert_eq!(
+        reader_store
+            .reader(read_budget())
+            .exact(f.main[3].event().0, *f.main[3].event().1),
+        Err(Error::Storage(StorageError::CorruptHistory))
+    );
+    assert_eq!(snapshot(&reader_store), before);
+
+    let mut writer_store = MemoryTree::default();
+    assert_eq!(
+        writer_store.install_generation(&f.generation, read_budget(), &mut Usage::default()),
+        Ok(true)
+    );
+    for input in [&f.main[0], &f.main[1]] {
+        assert!(
+            writer_store
+                .commit(input, Some("unstable"), read_budget(), &mut Usage::default())
+                .is_ok()
+        );
+    }
+    let parent = writer_store
+        .results
+        .get_mut(&(f.main[1].event().0, *f.main[1].event().1))
+        .unwrap();
+    assert_ne!(parent.reference_index.len(), 0);
+    parent.reference_index.fill(parent.references.len());
+    let before = snapshot(&writer_store);
+    assert_eq!(
+        writer_store
+            .commit(&f.main[2], Some("unstable"), read_budget(), &mut Usage::default())
+            .map(|journal| journal.inserted),
+        Err(Error::Storage(StorageError::CorruptHistory))
+    );
+    assert_eq!(snapshot(&writer_store), before);
+}
+
 /// Claim: Ten damaged content and membership shapes refuse on both exact and tip reads without a result or a retained-state change.
 /// ´claim:history:tree-read-content-damage´
 /// ´test:unit:tree-read-content-damage´

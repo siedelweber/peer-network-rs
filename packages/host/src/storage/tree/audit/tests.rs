@@ -443,3 +443,64 @@ fn tree_audit_memory_content() {
     assert_eq!(location.key_text(4), Some(selected.version.key.as_str()));
     assert_eq!(snapshot(&tree), damaged);
 }
+
+/// Claim: An appended empty package chunk or vintage chunk refuses `CorruptHistory` at its chunk location without inventory; removing either empty-chunk check would leave the reconstructed bytes unchanged and accept that damage.
+/// ´claim:history:tree-audit-memory-chunk-bound´
+/// ´test:unit:tree-audit-memory-chunk-bound´
+#[test]
+fn tree_audit_memory_chunk_bound() {
+    let mut tree = fork_tree(true);
+    let before = audit(&tree);
+    let child = &forks().main[3];
+    let key = (child.event().0, *child.event().1);
+    let node = tree.results.get_mut(&key).unwrap();
+    let package_slot = node.chunks.len();
+    node.chunks.push(&[]);
+    let damaged = snapshot(&tree);
+    let Err(AuditFailure::Refused {
+        error: Error::Storage(StorageError::CorruptHistory),
+        location,
+    }) = tree.audit(allowance(), &mut AuditUsage::default())
+    else {
+        panic!("empty package chunk must refuse")
+    };
+    assert_eq!(location.relation(), Some("pn_epoch_package_chunks"));
+    assert_eq!(location.key_integer(2), Some(package_slot as i128));
+    assert_eq!(snapshot(&tree), damaged);
+    tree.results.get_mut(&key).unwrap().chunks.pop();
+    assert_eq!(audit(&tree), before);
+
+    let vintage = &forks().main[2];
+    let vintage_key = (vintage.event().0, *vintage.event().1);
+    let introduction = tree
+        .results
+        .get_mut(&vintage_key)
+        .unwrap()
+        .introductions
+        .iter_mut()
+        .find(|introduction| !introduction.chunks.is_empty())
+        .expect("fork fixture has a vintage chunk");
+    let vintage_slot = introduction.chunks.len();
+    introduction.chunks.push(&[]);
+    let damaged = snapshot(&tree);
+    let Err(AuditFailure::Refused {
+        error: Error::Storage(StorageError::CorruptHistory),
+        location,
+    }) = tree.audit(allowance(), &mut AuditUsage::default())
+    else {
+        panic!("empty vintage chunk must refuse")
+    };
+    assert_eq!(location.relation(), Some("pn_epoch_debit_chunks"));
+    assert_eq!(location.key_integer(5), Some(vintage_slot as i128));
+    assert_eq!(snapshot(&tree), damaged);
+    tree.results
+        .get_mut(&vintage_key)
+        .unwrap()
+        .introductions
+        .iter_mut()
+        .find(|introduction| introduction.chunks.last().is_some_and(|chunk| chunk.is_empty()))
+        .unwrap()
+        .chunks
+        .pop();
+    assert_eq!(audit(&tree), before);
+}

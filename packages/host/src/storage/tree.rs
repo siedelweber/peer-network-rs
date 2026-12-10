@@ -389,6 +389,24 @@ struct Node<'a> {
     observations: Vec<&'a Version>,
     introductions: Vec<Introduction<'a>>,
 }
+impl<'a> Node<'a> {
+    fn reference_for(&self, use_: &DeclarationUse) -> Result<Option<&Selected<'a>>, Error> {
+        let target = coordinate(use_);
+        let mut first = 0;
+        let mut end = self.reference_index.len();
+        while first < end {
+            let middle = first + (end - first) / 2;
+            let index = *self.reference_index.get(middle).ok_or(StorageError::CorruptHistory)?;
+            let reference = self.references.get(index).ok_or(StorageError::CorruptHistory)?;
+            match coordinate(reference.use_).cmp(&target) {
+                std::cmp::Ordering::Less => first = middle + 1,
+                std::cmp::Ordering::Greater => end = middle,
+                std::cmp::Ordering::Equal => return Ok(Some(reference)),
+            }
+        }
+        Ok(None)
+    }
+}
 #[derive(Clone, Debug)]
 struct Introduction<'a> {
     origin: Identity,
@@ -664,17 +682,11 @@ impl<'a> MemoryTree<'a> {
         meter.reserve(&mut references, input.declarations().len())?;
         for use_ in input.declarations() {
             let origin = if unqualified(use_.version.family) {
-                let inherited = prior
-                    .map(|p| {
-                        meter.row(|| {
-                            p.reference_index
-                                .binary_search_by(|&i| coordinate(p.references[i].use_).cmp(&coordinate(use_)))
-                                .ok()
-                                .map(|at| &p.references[p.reference_index[at]])
-                        })
-                    })
-                    .transpose()?
-                    .flatten();
+                let inherited = if let Some(p) = prior {
+                    meter.row(|| p.reference_for(use_))??
+                } else {
+                    None
+                };
                 if let Some(inherited) = inherited {
                     if inherited.use_ != use_ {
                         return Err(StorageError::SelectedContentMismatch.into());
@@ -976,8 +988,7 @@ impl<'a> MemoryTree<'a> {
             };
             if self
                 .generations
-                .get(first..)
-                .and_then(|remaining| remaining.get(1))
+                .get(first + 1)
                 .is_some_and(|next| next.declaration.scope == *scope)
             {
                 return Err(StorageError::CorruptHistory.into());

@@ -2,7 +2,7 @@
 //! (´[PEERNETWORK-amend:storage:admitted-reads]´)
 use super::{
     DebitVintage, EpochScope, Error, Identity, Installed, MemoryTree, Meter, Node, Range, ReadBudget, Selected, StorageError,
-    Usage, coordinate, scope_check, unqualified,
+    Usage, scope_check, unqualified,
 };
 
 /// Public retained evidence; this does not reconstruct an admitted capability.
@@ -255,13 +255,7 @@ impl<'s, 'a> Reader<'s, 'a> {
             }
             let original = self
                 .meter
-                .row(|| {
-                    origin
-                        .reference_index
-                        .binary_search_by(|&i| coordinate(origin.references[i].use_).cmp(&coordinate(expected)))
-                        .ok()
-                        .map(|i| &origin.references[origin.reference_index[i]])
-                })?
+                .row(|| origin.reference_for(expected))??
                 .ok_or(StorageError::CorruptHistory)?;
             if original.origin != reference.origin || original.use_ != expected {
                 return Err(StorageError::CorruptHistory.into());
@@ -272,17 +266,11 @@ impl<'s, 'a> Reader<'s, 'a> {
                     Error::Storage(StorageError::ReadLimit) => e,
                     _ => StorageError::CorruptHistory.into(),
                 })?;
-                let inherited = parent
-                    .map(|p| {
-                        self.meter.row(|| {
-                            p.reference_index
-                                .binary_search_by(|&i| coordinate(p.references[i].use_).cmp(&coordinate(expected)))
-                                .ok()
-                                .map(|i| &p.references[p.reference_index[i]])
-                        })
-                    })
-                    .transpose()?
-                    .flatten();
+                let inherited = if let Some(p) = parent {
+                    self.meter.row(|| p.reference_for(expected))??
+                } else {
+                    None
+                };
                 if inherited.is_some_and(|p| p.origin != reference.origin || p.use_ != expected)
                     || (inherited.is_none() && reference.origin != *identity)
                 {

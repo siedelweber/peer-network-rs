@@ -6,7 +6,7 @@ mod result;
 thread_local! {static FETCHES:std::cell::Cell<usize>=const {std::cell::Cell::new(0)};static EVENTS:std::cell::Cell<usize>=const {std::cell::Cell::new(0)};}
 thread_local! {static DELIVERY_SWAP:std::cell::Cell<bool>=const {std::cell::Cell::new(false)};}
 pub(in crate::storage::tree) fn deliver(statement: Statement, rows: &mut [StatementRow]) {
-    if matches!(statement, Statement::ReadEpochReferences) && DELIVERY_SWAP.replace(false) && rows.len() >= 2 {
+    if matches!(statement, Statement::ReadEpochReferences) && rows.len() >= 2 && DELIVERY_SWAP.replace(false) {
         rows.swap(0, 1);
     }
 }
