@@ -16,7 +16,6 @@ from contextlib import contextmanager
 # Event containment under rule:devperf:comparison, not a service latency claim.
 HANG_SECONDS = 600
 POSTGRESQL_PORTS = range(22100, 22120)
-ELEMENTS_PORTS = range(22120, 22160)
 MOCK_CASES = (
     'oracle-mock-movements', 'oracle-mock-selection-shapes', 'oracle-mock-locked-carrier',
     'oracle-mock-base-conflict', 'oracle-mock-frontier', 'oracle-mock-concurrent',

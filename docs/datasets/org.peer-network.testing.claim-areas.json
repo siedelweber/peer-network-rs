@@ -333,7 +333,7 @@
       "contract": "WALLET::sec:wallet:area-wallet",
       "owner": "WALLET",
       "register": "WALLET::sec:wallet:area-wallet",
-      "stake": "If public layout decoding drops a field or accepts an ambiguous target, chain evidence can be misattributed or a hostile length can exhaust the reader."
+      "stake": "If public layout decoding drops a field, chain evidence can be misattributed, and a hostile length can exhaust the reader."
     },
     {
       "area": "membership",

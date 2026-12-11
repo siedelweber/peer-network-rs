@@ -380,7 +380,7 @@ step tests-host-database-observation cargo test -p pn-host --lib database_observ
 step tests-host-public cargo test -p pn-host --test public --offline --locked --profile gate --no-fail-fast
 step test-host-mock-pure cargo test -p pn-host --lib storage::oracle_mock::tests \
     --no-default-features --features oracle-mock --offline --locked --profile gate
-step tests-wallet-direct cargo test -p pn-wallet --lib --test layout --test wire --test allocation \
+step tests-wallet-direct cargo test -p pn-wallet --lib --test layout --test allocation \
     --offline --locked --profile gate --no-fail-fast
 step tests-node-no-default cargo test -p pn --no-default-features --offline --locked --profile gate --no-fail-fast
 step tests-node-debug cargo test -p pn --no-default-features --features debug-observation \
@@ -389,7 +389,7 @@ step tests-node-fixture cargo test -p pn --no-default-features --features fixtur
     --offline --locked --profile gate --no-fail-fast
 step tests-node-fixture-debug cargo test -p pn --no-default-features --features debug-observation,fixture \
     --offline --locked --profile gate --no-fail-fast
-printf 'TESTS-OMITTED=pn-host:lib,doctests:service-or-unreviewed;pn-wallet:test-rpc:elements-service\n'
+printf 'TESTS-OMITTED=pn-host:lib,doctests:service-or-unreviewed\n'
 step documents-generate cargo run -p documents --offline --locked --profile gate -- generate check
 step documents-render cargo run -p documents --offline --locked --profile gate -- render check
 step control-register-publication cargo run -p pn --example control_register --offline --locked --profile gate -- . check

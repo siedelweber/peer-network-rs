@@ -42,12 +42,6 @@ pub enum Refusal {
     Flag,
     /// The maintained decoder refuses the framed object.
     Codec,
-    /// Issuance and peg-in transactions are not evidence transactions.
-    EvidenceInput,
-    /// The output is missing, confidential or in a different asset.
-    EvidenceOutput,
-    /// The permanent destruction target has a different run/request binding.
-    Target,
 }
 
 /// Public transaction fields; encoded subfields retain their complete layout.
@@ -433,82 +427,6 @@ pub fn decode_block(bytes: &[u8], limits: Limits) -> Result<Block, Refusal> {
             header: bytes[..header_end].to_vec(),
             transactions,
         })
-    })();
-    if result.is_err() {
-        tracing::info!(outcome = "refusal");
-    }
-    result
-}
-
-pub(crate) fn valid_limits(limits: Limits) -> bool {
-    Reader::new(&[], limits).is_ok()
-}
-
-pub(crate) fn decode_header(bytes: &[u8], limits: Limits) -> Result<(), Refusal> {
-    let mut reader = Reader::new(bytes, limits)?;
-    reader.header()?;
-    if reader.pos != bytes.len() {
-        return Err(Refusal::Trailing);
-    }
-    let header: elements::BlockHeader = elements::encode::deserialize(bytes).map_err(|_| Refusal::Codec)?;
-    drop(header);
-    Ok(())
-}
-
-/// Select only explicit evidence with a permanent `OP_RETURN` run/request target.
-/// (´sig:wallet:evidence-amount´)
-///
-/// # Errors
-/// Refuses unsupported evidence forms, a different asset or an absent or different target.
-#[tracing::instrument(
-    name = "sig:design:devnet",
-    fields(
-        execution_owner = "WALLET",
-        claim_owner = "PEERNETWORK",
-        claim_label = "sig:design:devnet",
-        operation = "evidence-amount",
-        source_item = "decoder::evidence_amount"
-    ),
-    ret
-)]
-pub fn evidence_amount(
-    tx: &Transaction,
-    index: usize,
-    asset: &[u8; 32],
-    run: &[u8; 32],
-    target: &[u8; 32],
-    request: &[u8; 32],
-) -> Result<u64, Refusal> {
-    let result = (|| {
-        let tx = &tx.fields;
-        if tx.inputs.iter().any(|input| input.pegin || input.has_issuance) {
-            return Err(Refusal::EvidenceInput);
-        }
-        let output = tx.outputs.get(index).ok_or(Refusal::EvidenceOutput)?;
-        if output.asset.first() != Some(&1)
-            || output.asset.get(1..) != Some(asset.as_slice())
-            || output.value.len() != 9
-            || output.value[0] != 1
-            || output.nonce != [0]
-        {
-            return Err(Refusal::EvidenceOutput);
-        }
-        let script = &output.script;
-        if script.len() != 100
-            || script[..2] != [0x6a, 0x20]
-            || script[34] != 0x20
-            || script[67] != 0x20
-            || script[2..34] != *run
-            || script[35..67] != *target
-            || script[68..] != *request
-        {
-            return Err(Refusal::Target);
-        }
-        let amount = u64::from_be_bytes(output.value[1..].try_into().map_err(|_| Refusal::EvidenceOutput)?);
-        if amount == 0 {
-            return Err(Refusal::EvidenceOutput);
-        }
-        Ok(amount)
     })();
     if result.is_err() {
         tracing::info!(outcome = "refusal");

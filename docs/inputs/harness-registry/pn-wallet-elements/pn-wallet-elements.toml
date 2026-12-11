@@ -1,5 +1,0 @@
-kind = "implementation"
-name = "pn-wallet-elements"
-evidence = "real"
-contract = "Elements release branch elements-29.x at 21e8aea70d62a3ec1d48cd84e837d175985aec93: genesis provisioning, cookie rotation, node-signed fixture blocks and settlement forks; recognition held"
-edition = "21e8aea70d62a3ec1d48cd84e837d175985aec93"

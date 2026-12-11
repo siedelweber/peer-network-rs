@@ -104,11 +104,6 @@ Authors: David Tolnay &lt;dtolnay@gmail.com&gt;
 
 License: MIT OR Apache-2.0
 Source: registry+https://github.com/rust-lang/crates.io-index
-## atomic-waker 1.1.2
-
-License: Apache-2.0 OR MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Stjepan Glavina &lt;stjepang@gmail.com&gt;; Contributors to futures-rs
 ## autocfg 1.5.1
 
 License: Apache-2.0 OR MIT
@@ -557,16 +552,6 @@ Authors: RustCrypto Developers
 License: MIT OR Apache-2.0
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: Alex Crichton &lt;alex@alexcrichton.com&gt;; Carl Lerche &lt;me@carllerche.com&gt;; Sean McArthur &lt;sean@seanmonstar.com&gt;
-## http-body 1.1.0
-
-License: MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Carl Lerche &lt;me@carllerche.com&gt;; Lucio Franco &lt;luciofranco14@gmail.com&gt;; Sean McArthur &lt;sean@seanmonstar.com&gt;
-## http-body-util 0.1.5
-
-License: MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Carl Lerche &lt;me@carllerche.com&gt;; Lucio Franco &lt;luciofranco14@gmail.com&gt;; Sean McArthur &lt;sean@seanmonstar.com&gt;
 ## httparse 1.10.1
 
 License: MIT OR Apache-2.0
@@ -582,16 +567,6 @@ Authors: Pyfisch &lt;pyfisch@posteo.org&gt;
 License: MIT OR Apache-2.0
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: RustCrypto Developers
-## hyper 1.12.0
-
-License: MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Sean McArthur &lt;sean@seanmonstar.com&gt;
-## hyper-util 0.1.21
-
-License: MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Sean McArthur &lt;sean@seanmonstar.com&gt;
 ## icu_casemap 1.5.1
 
 License: Unicode-3.0
@@ -1501,21 +1476,6 @@ Source: registry+https://github.com/rust-lang/crates.io-index
 
 License: MIT OR Apache-2.0
 Source: registry+https://github.com/rust-lang/crates.io-index
-## tower 0.5.3
-
-License: MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Tower Maintainers &lt;team@tower-rs.com&gt;
-## tower-layer 0.3.3
-
-License: MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Tower Maintainers &lt;team@tower-rs.com&gt;
-## tower-service 0.3.3
-
-License: MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Tower Maintainers &lt;team@tower-rs.com&gt;
 ## tracing 0.1.44
 
 License: MIT
@@ -1546,11 +1506,6 @@ Authors: Tokio Contributors &lt;team@tokio.rs&gt;
 License: MIT
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: Eliza Weisman &lt;eliza@buoyant.io&gt;; David Barsky &lt;me@davidbarsky.com&gt;; Tokio Contributors &lt;team@tokio.rs&gt;
-## try-lock 0.2.5
-
-License: MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Sean McArthur &lt;sean@seanmonstar.com&gt;
 ## typenum 1.20.1
 
 License: MIT OR Apache-2.0
@@ -1622,11 +1577,6 @@ Source: git+https://github.com/siedelweber/descriptor-wallet?rev&#x3D;373fea7abd
 
 License: AGPL-3.0-only
 Source: git+https://github.com/siedelweber/descriptor-wallet?rev&#x3D;373fea7abd230aae17ffde3bd027657f04388b46#373fea7abd230aae17ffde3bd027657f04388b46
-## want 0.3.2
-
-License: MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Sean McArthur &lt;sean@seanmonstar.com&gt;
 ## wasi 0.11.1+wasi-snapshot-preview1
 
 License: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
@@ -5173,7 +5123,7 @@ limitations under the License.
 
 ### Apache License 2.0
 
-Used by: addr2line 0.25.1, ahash 0.8.12, arrayvec 0.7.8, async-io 2.6.0, atomic-waker 1.1.2, autocfg 1.5.1, backtrace 0.3.76, base64 0.22.1, base64 0.23.1, bitflags 2.13.2, bumpalo 3.20.3, cast 0.3.0, cc 1.10.0, cfg-if 1.0.5, concurrent-queue 2.5.0, criterion-plot 0.8.2, criterion 0.8.2, crossbeam-utils 0.8.23, displaydoc 0.2.7, either 1.19.0, equivalent 1.0.3, errno 0.3.14, fastrand 2.5.0, find-msvc-tools 0.1.15, fixedbitset 0.5.7, fnv 1.0.7, form_urlencoded 1.2.2, futures-lite 2.6.1, gimli 0.32.3, hashbrown 0.15.5, hashbrown 0.17.1, heck 0.5.0, hermit-abi 0.5.3, httparse 1.10.1, indexmap 2.14.2, itertools 0.13.0, js-sys 0.3.106, lazy_static 1.5.1, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.34, mime 0.3.18, minijinja 3.0.2, num-bigint 0.4.8, num-complex 0.4.6, num-integer 0.1.47, num-rational 0.4.2, num-traits 0.2.19, object 0.37.3, object 0.39.1, once_cell 1.21.4, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, pest 2.9.6, petgraph 0.8.3, polling 3.11.0, postgres-protocol 0.6.12, postgres-types 0.2.14, proptest 1.12.0, prost-derive 0.14.4, prost 0.14.4, regex-automata 0.4.18, regex-syntax 0.8.11, regex 1.13.1, rustc-demangle 0.1.28, rustc-hash 1.1.0, rustix 1.1.6, rusty-fork 0.3.1, scopeguard 1.2.0, signal-hook-registry 1.4.8, signal-hook 0.4.6, smallvec 1.16.3, socket2 0.6.5, stable_deref_trait 1.2.1, stacker 0.1.25, tempfile 3.27.0, thousands 0.2.0, thread_local 1.1.10, tinytemplate 1.2.1, tokio-postgres 0.7.18, ucd-trie 0.1.7, unicode-bidi 0.3.18, unicode-normalization 0.1.26, unicode-properties 0.1.4, unicode-width 0.2.2, version_check 0.9.5, wait-timeout 0.2.1, wasi 0.11.1+wasi-snapshot-preview1, wasi 0.14.7+wasi-0.2.4, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen-macro-support 0.2.129, wasm-bindgen-macro 0.2.129, wasm-bindgen-shared 0.2.129, wasm-bindgen 0.2.129, web-sys 0.3.106, wit-bindgen 0.57.1
+Used by: addr2line 0.25.1, ahash 0.8.12, arrayvec 0.7.8, async-io 2.6.0, autocfg 1.5.1, backtrace 0.3.76, base64 0.22.1, base64 0.23.1, bitflags 2.13.2, bumpalo 3.20.3, cast 0.3.0, cc 1.10.0, cfg-if 1.0.5, concurrent-queue 2.5.0, criterion-plot 0.8.2, criterion 0.8.2, crossbeam-utils 0.8.23, displaydoc 0.2.7, either 1.19.0, equivalent 1.0.3, errno 0.3.14, fastrand 2.5.0, find-msvc-tools 0.1.15, fixedbitset 0.5.7, fnv 1.0.7, form_urlencoded 1.2.2, futures-lite 2.6.1, gimli 0.32.3, hashbrown 0.15.5, hashbrown 0.17.1, heck 0.5.0, hermit-abi 0.5.3, httparse 1.10.1, indexmap 2.14.2, itertools 0.13.0, js-sys 0.3.106, lazy_static 1.5.1, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.34, mime 0.3.18, minijinja 3.0.2, num-bigint 0.4.8, num-complex 0.4.6, num-integer 0.1.47, num-rational 0.4.2, num-traits 0.2.19, object 0.37.3, object 0.39.1, once_cell 1.21.4, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, pest 2.9.6, petgraph 0.8.3, polling 3.11.0, postgres-protocol 0.6.12, postgres-types 0.2.14, proptest 1.12.0, prost-derive 0.14.4, prost 0.14.4, regex-automata 0.4.18, regex-syntax 0.8.11, regex 1.13.1, rustc-demangle 0.1.28, rustc-hash 1.1.0, rustix 1.1.6, rusty-fork 0.3.1, scopeguard 1.2.0, signal-hook-registry 1.4.8, signal-hook 0.4.6, smallvec 1.16.3, socket2 0.6.5, stable_deref_trait 1.2.1, stacker 0.1.25, tempfile 3.27.0, thousands 0.2.0, thread_local 1.1.10, tinytemplate 1.2.1, tokio-postgres 0.7.18, ucd-trie 0.1.7, unicode-bidi 0.3.18, unicode-normalization 0.1.26, unicode-properties 0.1.4, unicode-width 0.2.2, version_check 0.9.5, wait-timeout 0.2.1, wasi 0.11.1+wasi-snapshot-preview1, wasi 0.14.7+wasi-0.2.4, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen-macro-support 0.2.129, wasm-bindgen-macro 0.2.129, wasm-bindgen-shared 0.2.129, wasm-bindgen 0.2.129, web-sys 0.3.106, wit-bindgen 0.57.1
 
                               Apache License
                         Version 2.0, January 2004
@@ -7520,32 +7470,6 @@ THE SOFTWARE.
 
 ### MIT License
 
-Used by: hyper 1.12.0
-
-Copyright (c) 2014-2026 Sean McArthur
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-
-
-### MIT License
-
 Used by: bech32 0.11.1
 
 Copyright (c) 2017 Clark Moody
@@ -7634,61 +7558,6 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-
-
-
-### MIT License
-
-Used by: want 0.3.2
-
-Copyright (c) 2018-2019 Sean McArthur
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-
-
-
-### MIT License
-
-Used by: try-lock 0.2.5
-
-Copyright (c) 2018-2023 Sean McArthur
-Copyright (c) 2016 Alex Crichton
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
 
 
 
@@ -7810,70 +7679,6 @@ DEALINGS IN THE SOFTWARE.
 
 ### MIT License
 
-Used by: tower-layer 0.3.3, tower-service 0.3.3, tower 0.5.3
-
-Copyright (c) 2019 Tower Contributors
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-
-
-### MIT License
-
-Used by: http-body-util 0.1.5, http-body 1.1.0
-
-Copyright (c) 2019-2026 Sean McArthur & Hyper Contributors
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-
-
-### MIT License
-
 Used by: metrics 0.24.6
 
 Copyright (c) 2021 Metrics Contributors
@@ -7895,32 +7700,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-
-
-### MIT License
-
-Used by: hyper-util 0.1.21
-
-Copyright (c) 2023-2025 Sean McArthur
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
 
 
 

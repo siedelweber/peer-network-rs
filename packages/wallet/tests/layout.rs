@@ -2,7 +2,7 @@
 mod oracle;
 
 use pn_testkit::proptest::{self, prelude::*};
-use pn_wallet::{Limits, Refusal, decode_block, decode_transaction, evidence_amount};
+use pn_wallet::{Limits, Refusal, decode_block, decode_transaction};
 
 fn limits() -> Limits {
     Limits {
@@ -94,7 +94,7 @@ fn compare(actual: &pn_wallet::Transaction, expected: &oracle::Transaction) {
     }
 }
 
-/// Claim: The maintained adapter and an independent byte-only oracle agree on every exposed field of explicit, confidential, issuance, peg-in and explicit-nonce layouts, retaining all five transactions and the evidence beside a non-evidence explicit nonce.
+/// Claim: The maintained adapter and an independent byte-only oracle agree on every exposed field of explicit, confidential, issuance, peg-in and explicit-nonce layouts, retaining all five transactions beside an explicit nonce.
 /// ´claim:wallet:full-layouts-preserve-nonevidence-transactions´
 /// ´test:integration:full-layouts´
 #[test]
@@ -137,64 +137,9 @@ fn full_layouts() {
     let (header, transactions) = oracle::block(&block).unwrap();
     assert_eq!(decoded.header, header);
     assert_eq!(decoded.transactions.len(), 5);
-    assert_eq!(
-        evidence_amount(&decoded.transactions[0], 0, &[2; 32], &[3; 32], &[4; 32], &[5; 32]),
-        Ok(17)
-    );
-    assert_eq!(
-        evidence_amount(&decoded.transactions[4], 0, &[2; 32], &[3; 32], &[4; 32], &[5; 32]),
-        Err(Refusal::EvidenceOutput)
-    );
     for (a, b) in decoded.transactions.iter().zip(&transactions) {
         compare(a, b);
     }
-}
-
-/// Claim: Only positive explicit amounts in the named asset and exact run, permanent target and request commitment qualify; issuance, peg-in, confidential outputs, wrong assets and changed or absent commitments refuse.
-/// ´claim:wallet:explicit-evidence-binds-target-run-and-request´
-/// ´test:integration:explicit-evidence´
-#[test]
-fn explicit_evidence() {
-    let bytes = transaction((false, false, false), false, 17);
-    let tx = decode_transaction(&bytes, limits()).unwrap();
-    assert_eq!(evidence_amount(&tx, 0, &[2; 32], &[3; 32], &[4; 32], &[5; 32]), Ok(17));
-    assert_eq!(
-        evidence_amount(&tx, 0, &[8; 32], &[3; 32], &[4; 32], &[5; 32]),
-        Err(Refusal::EvidenceOutput)
-    );
-    for (run, target, request) in [(8, 4, 5), (3, 8, 5), (3, 4, 8)] {
-        assert_eq!(
-            evidence_amount(&tx, 0, &[2; 32], &[run; 32], &[target; 32], &[request; 32]),
-            Err(Refusal::Target)
-        );
-    }
-    assert_eq!(
-        evidence_amount(&tx, 1, &[2; 32], &[3; 32], &[4; 32], &[5; 32]),
-        Err(Refusal::EvidenceOutput)
-    );
-    let zero = decode_transaction(&transaction((false, false, false), false, 0), limits()).unwrap();
-    assert_eq!(
-        evidence_amount(&zero, 0, &[2; 32], &[3; 32], &[4; 32], &[5; 32]),
-        Err(Refusal::EvidenceOutput)
-    );
-    for (confidential, issuance, pegin, cause) in [
-        (true, false, false, Refusal::EvidenceOutput),
-        (false, true, false, Refusal::EvidenceInput),
-        (false, false, true, Refusal::EvidenceInput),
-    ] {
-        let bytes = transaction((confidential, issuance, pegin), false, 17);
-        let tx = decode_transaction(&bytes, limits()).unwrap();
-        assert_eq!(evidence_amount(&tx, 0, &[2; 32], &[3; 32], &[4; 32], &[5; 32]), Err(cause));
-    }
-    let mut absent = bytes.clone();
-    let script_start = absent.len() - 105;
-    absent[script_start] = 0;
-    absent.drain(script_start + 1..script_start + 101);
-    let absent = decode_transaction(&absent, limits()).unwrap();
-    assert_eq!(
-        evidence_amount(&absent, 0, &[2; 32], &[3; 32], &[4; 32], &[5; 32]),
-        Err(Refusal::Target)
-    );
 }
 
 /// Claim: Hostile length prefixes refuse before their requested contents are available; truncation, trailing bytes, nonminimal counts, invalid flags and script/witness limits remain distinct bounded refusals.

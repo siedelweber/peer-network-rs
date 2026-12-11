@@ -1,6 +1,6 @@
 [package]
 name = "pn-wallet"
-description = "Bounded public Elements layouts and secret-owning read-only RPC; spending disabled"
+description = "Bounded public Elements layouts and token history; no node connection, signing or spending"
 authors.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,23 +13,13 @@ fuzzing = []
 
 [dependencies]
 pn-act-authentication = { path = "../act-authentication" }
-pn-environment-context.workspace = true
 elements = { version = "=0.27.0", git = "https://github.com/siedelweber/rust-elements", rev = "18a37771e1dea2b008e752541afbac7aef7c614c", default-features = false }
 tracing.workspace = true
-secrecy.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-hyper = { workspace = true, features = ["client", "http1"] }
-hyper-util = { workspace = true, features = ["tokio"] }
-http-body-util.workspace = true
-tower = { workspace = true, features = ["limit", "timeout"] }
-tokio = { version = "=1.54.1", default-features = false, features = ["rt", "net", "time"] }
 
 [dev-dependencies]
 dhat = "=0.3.3"
-cli-common.workspace = true
 pn-testkit.workspace = true
-pn-environment-context = { workspace = true, features = ["test-support"] }
+serde_json.workspace = true
 
 [lints]
 workspace = true
