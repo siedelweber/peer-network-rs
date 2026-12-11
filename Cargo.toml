@@ -104,7 +104,7 @@ debug-assertions = true
 overflow-checks = true
 
 [patch.crates-io]
-secp256k1 = { git = "https://github.com/siedelweber/rust-secp256k1", rev = "bb5d882fef10d460e39992e5351e5b5095e5b429" }
-secp256k1-sys = { git = "https://github.com/siedelweber/rust-secp256k1", rev = "bb5d882fef10d460e39992e5351e5b5095e5b429" }
-secp256k1-zkp = { git = "https://github.com/siedelweber/rust-secp256k1-zkp", rev = "82bf440ae43747589247e4e3c8e4e42e601e3add" }
-secp256k1-zkp-sys = { git = "https://github.com/siedelweber/rust-secp256k1-zkp", rev = "82bf440ae43747589247e4e3c8e4e42e601e3add" }
+secp256k1 = { git = "https://github.com/siedelweber/rust-secp256k1", rev = "8e970eb7d90277a67349b8e35c472e2c62da0973" }
+secp256k1-sys = { git = "https://github.com/siedelweber/rust-secp256k1", rev = "8e970eb7d90277a67349b8e35c472e2c62da0973" }
+secp256k1-zkp = { git = "https://github.com/siedelweber/rust-secp256k1-zkp", rev = "616c6138d37163b409a67b36cf61f81573f966cc" }
+secp256k1-zkp-sys = { git = "https://github.com/siedelweber/rust-secp256k1-zkp", rev = "616c6138d37163b409a67b36cf61f81573f966cc" }

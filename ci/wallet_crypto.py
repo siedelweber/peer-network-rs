@@ -152,8 +152,8 @@ def check_record(record):
 def check_native_cleanup(root, source_root):
     """Compare the pinned sys crate with its upstream head."""
     location = 'https://github.com/siedelweber/rust-secp256k1'
-    revision = 'bb5d882fef10d460e39992e5351e5b5095e5b429'
-    upstream = '56efc3b23a5ac3d7cc6b05a9e50648eca955c0a2'
+    revision = '8e970eb7d90277a67349b8e35c472e2c62da0973'
+    upstream = 'ddac26e8f3073ddd0946a7968930ca6638e3944d'
     base = Path(os.environ['PN_INSTALLATION_GIT_OBJECTS'])
     key = hashlib.sha256((location + '\n' + revision).encode()).hexdigest()[:24]
     repository = base / f'{key}.git'

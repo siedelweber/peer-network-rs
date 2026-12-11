@@ -2308,7 +2308,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 [[package]]
 name = "secp256k1"
 version = "0.33.1"
-source = "git+https://github.com/siedelweber/rust-secp256k1?rev=bb5d882fef10d460e39992e5351e5b5095e5b429#bb5d882fef10d460e39992e5351e5b5095e5b429"
+source = "git+https://github.com/siedelweber/rust-secp256k1?rev=8e970eb7d90277a67349b8e35c472e2c62da0973#8e970eb7d90277a67349b8e35c472e2c62da0973"
 dependencies = [
  "getrandom 0.3.4",
  "hex-conservative",
@@ -2319,7 +2319,7 @@ dependencies = [
 [[package]]
 name = "secp256k1-sys"
 version = "0.14.1"
-source = "git+https://github.com/siedelweber/rust-secp256k1?rev=bb5d882fef10d460e39992e5351e5b5095e5b429#bb5d882fef10d460e39992e5351e5b5095e5b429"
+source = "git+https://github.com/siedelweber/rust-secp256k1?rev=8e970eb7d90277a67349b8e35c472e2c62da0973#8e970eb7d90277a67349b8e35c472e2c62da0973"
 dependencies = [
  "cc",
 ]
@@ -2327,7 +2327,7 @@ dependencies = [
 [[package]]
 name = "secp256k1-zkp"
 version = "0.12.0"
-source = "git+https://github.com/siedelweber/rust-secp256k1-zkp?rev=82bf440ae43747589247e4e3c8e4e42e601e3add#82bf440ae43747589247e4e3c8e4e42e601e3add"
+source = "git+https://github.com/siedelweber/rust-secp256k1-zkp?rev=616c6138d37163b409a67b36cf61f81573f966cc#616c6138d37163b409a67b36cf61f81573f966cc"
 dependencies = [
  "bitcoin-private",
  "hex-conservative",
@@ -2339,7 +2339,7 @@ dependencies = [
 [[package]]
 name = "secp256k1-zkp-sys"
 version = "0.11.0"
-source = "git+https://github.com/siedelweber/rust-secp256k1-zkp?rev=82bf440ae43747589247e4e3c8e4e42e601e3add#82bf440ae43747589247e4e3c8e4e42e601e3add"
+source = "git+https://github.com/siedelweber/rust-secp256k1-zkp?rev=616c6138d37163b409a67b36cf61f81573f966cc#616c6138d37163b409a67b36cf61f81573f966cc"
 dependencies = [
  "cc",
 ]

@@ -1095,22 +1095,22 @@ Authors: bluss
 ## secp256k1 0.33.1
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-secp256k1?rev&#x3D;bb5d882fef10d460e39992e5351e5b5095e5b429#bb5d882fef10d460e39992e5351e5b5095e5b429
+Source: git+https://github.com/siedelweber/rust-secp256k1?rev&#x3D;8e970eb7d90277a67349b8e35c472e2c62da0973#8e970eb7d90277a67349b8e35c472e2c62da0973
 Authors: Dawid Ciężarkiewicz &lt;dpc@ucore.info&gt;; Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
 ## secp256k1-sys 0.14.1
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-secp256k1?rev&#x3D;bb5d882fef10d460e39992e5351e5b5095e5b429#bb5d882fef10d460e39992e5351e5b5095e5b429
+Source: git+https://github.com/siedelweber/rust-secp256k1?rev&#x3D;8e970eb7d90277a67349b8e35c472e2c62da0973#8e970eb7d90277a67349b8e35c472e2c62da0973
 Authors: Dawid Ciężarkiewicz &lt;dpc@ucore.info&gt;; Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;; Steven Roose &lt;steven@stevenroose.org&gt;
 ## secp256k1-zkp 0.12.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-secp256k1-zkp?rev&#x3D;82bf440ae43747589247e4e3c8e4e42e601e3add#82bf440ae43747589247e4e3c8e4e42e601e3add
+Source: git+https://github.com/siedelweber/rust-secp256k1-zkp?rev&#x3D;616c6138d37163b409a67b36cf61f81573f966cc#616c6138d37163b409a67b36cf61f81573f966cc
 Authors: Dawid Ciężarkiewicz &lt;dpc@ucore.info&gt;; Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;; Lucas Soriano &lt;lucas@comit.network&gt;; Thomas Eizinger &lt;thomas@comit.network&gt;
 ## secp256k1-zkp-sys 0.11.0
 
 License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-secp256k1-zkp?rev&#x3D;82bf440ae43747589247e4e3c8e4e42e601e3add#82bf440ae43747589247e4e3c8e4e42e601e3add
+Source: git+https://github.com/siedelweber/rust-secp256k1-zkp?rev&#x3D;616c6138d37163b409a67b36cf61f81573f966cc#616c6138d37163b409a67b36cf61f81573f966cc
 Authors: Dawid Ciężarkiewicz &lt;dpc@ucore.info&gt;; Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;; Steven Roose &lt;steven@stevenroose.org&gt;; Lucas Soriano &lt;lucas@comit.network&gt;; Thomas Eizinger &lt;thomas@comit.network&gt;
 ## secrecy 0.10.3
 
