@@ -346,12 +346,11 @@ pub enum DependencyProjection {
     Tombstoned(Position),
 }
 
-/// Provisional representation bound, pending bite 2's published parameter.
-/// Identifier byte bounds are also held there; this is not a paper-derived limit.
+/// Provisional representation bound; identifier byte bounds are absent; this is not a paper-derived limit.
 /// (´def:acts:dependencies´)
 pub const MAX_DEPENDENCIES: usize = 1024;
 
-/// Provisional asserted-parent count bound, pending bite 2 parameters and byte bounds.
+/// Provisional asserted-parent representation bound.
 /// (´def:acts:dependencies´)
 pub const MAX_ASSERTED_PARENTS: usize = 1024;
 

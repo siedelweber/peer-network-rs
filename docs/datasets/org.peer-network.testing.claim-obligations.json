@@ -2292,19 +2292,6 @@
       "witnessed_labels": []
     },
     {
-      "claims": [],
-      "closing_condition": "Attach test-site evidence with reviewed premises and passing source/configuration-matched results for the supported surface.",
-      "closing_step": "Assigned domain bite, with evidence review in bite 11",
-      "hold": "PEERNETWORK::open:testing:obligation-evidence",
-      "missing": "Reviewed ordinary claim citations and scoped premises for req:design:limits",
-      "name": "PEERNETWORK::req:design:limits",
-      "owner": "Domain implementer and repository reviewer",
-      "path": "docs/design/implementation.md",
-      "realizers": [],
-      "status": "held",
-      "witnessed_labels": []
-    },
-    {
       "claims": [
         "WALLET::claim:wallet:rpc-http-acquisition-is-bounded",
         "WALLET::claim:wallet:rpc-deadline-is-fixed-across-phases"
