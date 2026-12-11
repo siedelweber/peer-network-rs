@@ -24,7 +24,7 @@ name = "process"
 path = "tests/process.rs"
 
 [dependencies]
-pn-secret-home = { path = "../secret-home" }
+wallet-secret-memory.workspace = true
 cli-common.workspace = true
 clap.workspace = true
 tracing.workspace = true

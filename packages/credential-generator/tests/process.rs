@@ -91,7 +91,11 @@ for case in ('normal','reverse','default','missing','closed'):
 ",
     );
     script.push_str(FULL_DEVICE_CONTROL);
-    script.push_str(r"ar,aw=os.pipe(); br,bw=os.pipe(); p=None
+    script.push_str(FULL_PIPE_CONTROL);
+    script
+}
+
+const FULL_PIPE_CONTROL: &str = r"ar,aw=os.pipe(); br,bw=os.pipe(); p=None
 try:
     capacity=fcntl.fcntl(aw,fcntl.F_GETPIPE_SZ)
     assert os.write(aw,b'Z'*capacity)==capacity, 'fixture fills the entire pipe'
@@ -107,8 +111,18 @@ try:
                 try: event=json.loads(line)
                 except ValueError: continue
                 detail=event.get('detail',{})
-                if detail.get('arguments',{}).get('source_item')=='OperationsProtection::credential':
+                arguments=detail.get('arguments',{})
+                if arguments.get('source_item')=='home::OperationsProtection::credential':
+                    assert event.get('name')=='spec:wdguide:memory-observation', 'producer construction event name'
+                    assert arguments.get('execution_owner')=='DESCRIPTORWALLET', 'producer construction execution owner'
+                    assert arguments.get('claim_owner')=='DESCRIPTORWALLET', 'producer construction claim owner'
+                    assert arguments.get('claim_label')=='spec:wdguide:memory-observation', 'producer construction claim label'
                     construction=event.get('operation_id')
+                fields=event.get('fields',{})
+                if construction is None and event.get('kind')=='span_envelope' and fields.get('source_item')=='home::OperationsProtection::credential':
+                    assert fields.get('execution_owner')=='DESCRIPTORWALLET' and fields.get('claim_owner')=='DESCRIPTORWALLET', 'producer construction span owners'
+                    assert fields.get('claim_label')=='spec:wdguide:memory-observation' and event.get('origin_name')=='spec:wdguide:memory-observation', 'producer construction span label'
+                    raise AssertionError('producer construction has a span envelope but no metered start and completion')
                 if construction is not None and event.get('operation_id')==construction and event.get('event_kind')=='completion' and detail.get('outcome')=='success':
                     ready=True
         if ready: break
@@ -128,9 +142,7 @@ finally:
     for fd in (ar,aw,br,bw):
         if fd is not None: os.close(fd)
 print('process protocol passed')
-");
-    script
-}
+";
 
 const FULL_DEVICE_CONTROL: &str = r"ar,aw=os.pipe(); br,bw=os.pipe(); p=None
 full=open('/dev/full','wb')

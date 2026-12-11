@@ -673,7 +673,7 @@ checksum = "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486"
 [[package]]
 name = "cli-common"
 version = "0.1.0"
-source = "git+https://github.com/siedelweber/pn-common?rev=887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68"
+source = "git+https://github.com/siedelweber/pn-common?rev=2036ca064c0387a0955842742368910f2dbd342e#2036ca064c0387a0955842742368910f2dbd342e"
 dependencies = [
  "bytes",
  "clap",
@@ -2077,24 +2077,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "pn-credential-derivation"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "hmac",
- "pbkdf2",
- "sha2",
- "tracing",
-]
-
-[[package]]
 name = "pn-credential-generator"
 version = "0.1.0"
 dependencies = [
  "clap",
  "cli-common",
- "pn-secret-home",
  "tracing",
+ "wallet-secret-memory",
 ]
 
 [[package]]
@@ -2151,7 +2140,7 @@ dependencies = [
 [[package]]
 name = "pn-environment-context"
 version = "0.1.0"
-source = "git+https://github.com/siedelweber/pn-common?rev=887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68"
+source = "git+https://github.com/siedelweber/pn-common?rev=2036ca064c0387a0955842742368910f2dbd342e#2036ca064c0387a0955842742368910f2dbd342e"
 dependencies = [
  "clap",
  "serde_core",
@@ -2230,7 +2219,6 @@ dependencies = [
  "pbkdf2",
  "pn-act-authentication",
  "pn-act-profile",
- "pn-credential-derivation",
  "pn-document",
  "pn-domain-types",
  "pn-epoch",
@@ -2246,6 +2234,7 @@ dependencies = [
  "tokio",
  "tokio-postgres",
  "tracing",
+ "wallet-credential-derivation",
 ]
 
 [[package]]
@@ -2295,20 +2284,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "pn-secret-home"
-version = "0.1.0"
-dependencies = [
- "getrandom 0.4.3",
- "pn-credential-derivation",
- "rustix",
- "tracing",
- "zeroize",
-]
-
-[[package]]
 name = "pn-testkit"
 version = "0.1.0"
-source = "git+https://github.com/siedelweber/pn-common?rev=887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68"
+source = "git+https://github.com/siedelweber/pn-common?rev=2036ca064c0387a0955842742368910f2dbd342e#2036ca064c0387a0955842742368910f2dbd342e"
 dependencies = [
  "proptest",
  "serde_json",
@@ -3411,6 +3389,30 @@ checksum = "29790946404f91d9c5d06f9874efddea1dc06c5efe94541a7d6863108e3a5e4b"
 dependencies = [
  "same-file",
  "winapi-util",
+]
+
+[[package]]
+name = "wallet-credential-derivation"
+version = "0.1.0"
+source = "git+https://github.com/siedelweber/descriptor-wallet?rev=373fea7abd230aae17ffde3bd027657f04388b46#373fea7abd230aae17ffde3bd027657f04388b46"
+dependencies = [
+ "base64 0.23.1",
+ "hmac",
+ "pbkdf2",
+ "sha2",
+ "tracing",
+]
+
+[[package]]
+name = "wallet-secret-memory"
+version = "0.1.0"
+source = "git+https://github.com/siedelweber/descriptor-wallet?rev=373fea7abd230aae17ffde3bd027657f04388b46#373fea7abd230aae17ffde3bd027657f04388b46"
+dependencies = [
+ "getrandom 0.4.3",
+ "rustix",
+ "tracing",
+ "wallet-credential-derivation",
+ "zeroize",
 ]
 
 [[package]]

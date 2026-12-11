@@ -176,7 +176,7 @@ step() {
     printf ' OWN_USER_S=%s OWN_SYS_S=%s\n' "${own_user:-unavailable}" "${own_sys:-unavailable}"
 }
 
-first_party=(pn pn-credential-generator documents execwrap pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-secret-home pn-act-authentication pn-credential-derivation pn-fixtures pn-domain-types pn-oracle-consumer pn-oracle-mock)
+first_party=(pn pn-credential-generator documents execwrap pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-act-authentication pn-fixtures pn-domain-types pn-oracle-consumer pn-oracle-mock)
 package_args=()
 for package in "${first_party[@]}"; do package_args+=(-p "$package"); done
 PN_TEST_WORKSPACE_METADATA=$(mktemp "${TMPDIR:-/tmp}/pn-workspace-metadata.XXXXXX") || exit 2

@@ -12,10 +12,11 @@ consumer = "pn-replay"
 [[rows]]
 name = "infrastructure"
 status = "accepted"
-host_dependencies = ["reviewed PostgreSQL client", "pn-wallet (optional development-network feature)", "pn-credential-derivation", "pn-oracle-consumer (optional development-only oracle-mock feature)", "pn-hash/blake3"]
+host_dependencies = ["reviewed PostgreSQL client", "pn-wallet (optional development-network feature)", "wallet-credential-derivation at the reviewed descriptor-wallet pin", "pn-oracle-consumer (optional development-only oracle-mock feature)", "pn-hash/blake3"]
 added_crates = [
-  { name = "pn-credential-generator", role = "Terminal protected credential generation and named delivery", dependencies = ["pn-secret-home", "cli-common", "clap", "tracing"], optional = [] },
-  { name = "pn-credential-derivation", role = "Shared borrowed salted-challenge primitives and verifier formatting", dependencies = ["reviewed hmac", "reviewed pbkdf2", "reviewed sha2", "reviewed base64", "tracing"], optional = [] },
+  { name = "pn-credential-generator", role = "Terminal protected credential generation and named delivery", dependencies = ["wallet-secret-memory at the reviewed descriptor-wallet pin", "cli-common", "clap", "tracing"], optional = [] },
+  { name = "wallet-credential-derivation", role = "Pinned shared borrowed salted-challenge primitives and verifier formatting", dependencies = ["reviewed hmac", "reviewed pbkdf2", "reviewed sha2", "reviewed base64", "tracing"], optional = [] },
+  { name = "wallet-secret-memory", role = "Pinned owner of the closed operations credential and secret mapping", dependencies = ["wallet-credential-derivation", "reviewed rustix", "reviewed zeroize", "reviewed getrandom", "tracing"], optional = [] },
   { name = "pn", role = "Node schema, service and lifecycle", dependencies = ["pn-host", "pn-records", "pn-interchange"], optional = ["pn-readouts"] },
   { name = "pn-wallet", role = "Only Elements integration; chain evidence and wallet spending/recovery", dependencies = ["reviewed Elements RPC client", "pn-act-authentication", "pn-environment-context"], optional = [] },
   { name = "pn-client", role = "GraphQL node counterpart and client workflows", dependencies = ["pn-wallet", "pn-records", "pn-interchange", "pn-act-profile"], optional = [] },

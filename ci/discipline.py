@@ -296,14 +296,6 @@ def source_findings(path, source, mode, forced_test=False, forced_support=False)
         test_tree |= bool(re.match(r"\s*#\[\s*(?:test|cfg\s*\([^]]*\btest\b)", following))
         item_follows = bool(re.match(r"\s*(?:#\[[^]]+\]\s*)*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:fn|struct|enum|impl|trait|const|static|type|mod)\b", following))
         names = suppressions[0].group(1).strip()
-        # This one inventoried production mechanism requires Rust's reason form.
-        # The complete source/register join below checks each item and unsafe block.
-        home_expect = (path.as_posix() == 'packages/secret-home/src/lib.rs'
-                       and re.fullmatch(r'\s*expect\s*\(\s*unsafe_code\s*,\s*reason\s*=\s*\)\s*', body)
-                       and not match.group(1) and not test_tree and justified
-                       and re.match(r'\s*fn\s+(?:map|protect|lock|bytes|unlock|unmap)\s*\(', following))
-        if home_expect:
-            continue
         named = bool(re.fullmatch(r"[a-z_][a-z_0-9]*(?:::[a-z_][a-z_0-9]*)?(?:\s*,\s*[a-z_][a-z_0-9]*(?:::[a-z_][a-z_0-9]*)?)*\s*,?", names))
         groups = {"warnings", "unused", "all", "pedantic", "nursery", "complexity", "correctness", "perf", "style", "suspicious", "deprecated_safe", "future_incompatible", "let_underscore", "nonstandard_style", "rust_2018_compatibility", "rust_2018_idioms", "rust_2021_compatibility", "rust_2024_compatibility"}
         named &= not any(name.strip().split("::")[-1] in groups for name in names.split(","))
@@ -318,127 +310,27 @@ def source_findings(path, source, mode, forced_test=False, forced_support=False)
 
 
 def credential_receiver_findings(sources):
-    """Confine acquisition and the operations-only public home surface."""
-    home = pathlib.Path('packages/secret-home/src/delivery.rs')
-    findings = []
-    calls = []
-    for path, source in sources.items():
-        code = rust_code(source)
-        for match in re.finditer(r'\b(?:pidfd_getfd|ForeignRawFd)\b', code):
-            calls.append((path, match.group(), match.start()))
-        if re.search(r'\buse\s+rustix\s*::\s*process\s*::\s*\*', code):
-            findings.append(f'{path}: foreign-number interfaces cannot be imported by wildcard')
-    if len(calls) != 1 or calls[0][:2] != (home, 'pidfd_getfd'):
-        return findings + ['foreign-number census requires the one named acquisition call']
-    code = re.sub(r'\s+', '', rust_code(sources[home]))
-    required = (
-        'fn duplicate(process:&OwnedFd,number:i32)',
-        'rustix::process::pidfd_getfd(process,number,PidfdGetfdFlags::empty())',
-        'rustix::process::pidfd_open(rustix::process::getpid(),PidfdFlags::empty())',
-        'duplicate(&process,3)',
-        'duplicate(&process,4)',
-        'ifATTEMPTED.swap(true,Ordering::SeqCst)',
-    )
-    for expression in required:
-        if re.sub(r'\s+', '', expression) not in code:
-            findings.append('named acquisition invariant missing: '+expression)
-    if len(re.findall(r'duplicate\(', code)) != 3:
-        findings.append('named acquisition requires only its two fixed duplicate calls')
-    if re.search(r'pub(?:\([^)]*\))?fnduplicate\(', code):
-        findings.append('named acquisition duplicate helper must remain private')
-    entry = re.search(r'pubfnacquire_receivers\(\)->Result<\(PasswordReceiver,VerifierReceiver\),AcquisitionError>\{', code)
-    expected = 'pubfnacquire_receivers()->Result<(PasswordReceiver,VerifierReceiver),AcquisitionError>{ifATTEMPTED.swap(true,Ordering::SeqCst){returnErr(AcquisitionError::InvalidConvention);}acquire()}'
-    if entry is None or not code[entry.start():].startswith(expected) or len(re.findall(r'\bacquire\b', rust_code(sources[home]))) != 2:
-        findings.append('private acquisition requires the sole latched tail call')
-    module_code = rust_code(sources[home])
-    test_ranges = [(match.start(), item_end(module_code, match.end()))
-                   for match in re.finditer(r'#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]', module_code)]
-    if any(not any(start <= match.start() < end for start, end in test_ranges)
-           for match in re.finditer(r'\bmod\s+(?:r#)?\w+\s*[;{]', module_code)):
-        findings.append('named delivery forbids non-test child modules')
-    public = re.findall(r'\bpub(?:\([^)]*\))?\s+(?:(?:async|const|unsafe)\s+)?(?:(?:fn|struct|enum|type|mod|use|static|const|trait)\s+)?(\w+)', rust_code(sources[home]))
-    if sorted(public) != sorted(('AcquisitionError', 'PasswordReceiver', 'VerifierReceiver', 'acquire_receivers', 'DeliveryError', 'accepted', 'kind', 'DeliveryFailure', 'deliver_password', 'deliver_verifier')):
-        findings.append('named delivery public item roster differs')
+    """Confine the consumer to the published credential facade and first acquisition."""
     generator = pathlib.Path('packages/credential-generator/src/main.rs')
-    lib = pathlib.Path('packages/secret-home/src/lib.rs')
-    home_tests = {p for p in test_sources(sources) if p.is_relative_to(home.parent.parent)}
+    findings = []
     for path, source in sources.items():
-        if path in home_tests:
-            continue
         code = rust_code(source)
-        if path == home:
-            code = re.sub(r'pub\s+fn\s+acquire_receivers\b', 'pub fn ', code, count=1)
-        if path == lib:
-            code = code.replace('pub use delivery::{AcquisitionError, DeliveryError, DeliveryFailure, PasswordReceiver, VerifierReceiver, acquire_receivers};', '')
         if path == generator:
-            code = re.sub(r'(fn\s+main\s*\(\s*\)\s*->\s*ExitCode\s*\{\s*cli_common::select_observation_policy_or_exit\(\s*\);\s*cli_common::install_json_panic_hook\(\s*\);\s*let\s+receivers\s*=\s*)pn_secret_home::acquire_receivers\(\);', r'\1permitted_entry();', code, count=1)
-        if re.search(r'\bacquire_receivers\b', code):
-            findings.append(f'{path}: acquisition reference outside the sole first entry or owning tests')
-        roles = r'\b(?:PasswordReceiver|VerifierReceiver)\b'
-        for match in re.finditer(r'\bimpl\b[^{}]*\{', code):
-            header = match.group()
-            if re.search(roles, header) and not (path == home and re.fullmatch(r'impl\s+std::fmt::Debug\s+for\s+(?:PasswordReceiver|VerifierReceiver)\s*\{', header)):
-                findings.append(f'{path}: receiver conversion or duplication implementation refuses')
-        if re.search(r'\btype\b[^;]*'+roles, code) or re.search(roles+r'\s+as\s+\w+', code):
-            findings.append(f'{path}: receiver alias refuses')
-        for match in re.finditer(r'\bpub(?:\([^)]*\))?\s+fn\s+(\w+)\b[^{};]*?->([^{};]*)', code):
-            if re.search(roles, match.group(2)):
-                findings.append(f'{path}: public receiver-producing constructor refuses')
-        if path == home:
-            for role in ('PasswordReceiver','VerifierReceiver'):
-                if not re.search(r'pub struct '+role+r'\(File\);', code):
-                    findings.append('receiver constructor must remain private: '+role)
-                if re.search(r'#\[derive\([^]]*\)\]\s*pub struct '+role, code):
-                    findings.append('receiver derived implementation refuses: '+role)
-    if generator in sources:
-        entry = re.sub(r'\s+', '', rust_code(sources[generator]))
-        prefix = 'fnmain()->ExitCode{cli_common::select_observation_policy_or_exit();cli_common::install_json_panic_hook();letreceivers=pn_secret_home::acquire_receivers();'
-        if prefix not in entry:
-            findings.append('generator acquisition lacks its closed non-descriptor prefix')
-    root = sources.get(lib, '')
-    root_code = rust_code(root)
-    public = re.findall(r'\bpub(?:\([^)]*\))?\s+(?:(?:async|const|unsafe)\s+)?(?:(?:fn|struct|enum|type|mod|use|static|const|trait)\s+)?(\w+)', root_code)
-    expected_public = ('delivery', 'Error', 'OperationsProtection', 'for_credential', 'credential',
-                       'CredentialError', 'OperationsCredential', 'complete')
-    if sorted(public) != sorted(expected_public):
-        findings.append('secret home root public item roster differs from operations-only surface')
-    expected_reexport = 'pub use delivery::{AcquisitionError, DeliveryError, DeliveryFailure, PasswordReceiver, VerifierReceiver, acquire_receivers};'
-    if root.count(expected_reexport) != 1 or len(re.findall(r'\bpub\s+use\b', root_code)) != 1:
-        findings.append('secret home public receiver/error re-export differs')
-    if not re.search(r'pub\s+struct\s+OperationsProtection\s*\(\s*Protection\s*\)\s*;', root_code):
-        findings.append('operations protection requires one private mechanism field')
-    carrier = re.search(r'pub\s+struct\s+OperationsCredential\s*\{[^}]*\}', root_code)
-    if carrier is None or re.search(r'\bpub\s+', carrier.group()[carrier.group().index('{'):]):
-        findings.append('operations credential fields must remain private')
-
-    def public_methods(code, name):
-        methods = []
-        for match in re.finditer(r'\bimpl\s+' + name + r'\s*\{', code):
-            body = code[match.start():item_end(code, match.start())]
-            methods.extend(re.findall(r'\bpub\s+fn\s+(\w+)\s*\(', body))
-        return methods
-
-    if sorted(public_methods(root_code, 'OperationsProtection')) != ['credential', 'for_credential']:
-        findings.append('operations protection public method roster differs')
-    operations_methods = public_methods(root_code, 'OperationsCredential') + public_methods(module_code, 'OperationsCredential')
-    if sorted(operations_methods) != ['complete', 'deliver_password', 'deliver_verifier']:
-        findings.append('operations credential public method roster differs')
-    for name in ('Protection', 'Home', 'Staging'):
-        if public_methods(root_code, name):
-            findings.append(f'generic {name} has a public method')
-    for pattern, description in (
-            (r'#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]\s*struct\s+Staging\b', 'staging'),
-            (r'#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]\s*fn\s+generate\b', 'arbitrary generation'),
-            (r'#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]\s*fn\s+import\b', 'fixture import')):
-        if len(re.findall(pattern, root_code)) != 1:
-            findings.append(f'generic {description} must be exact-test-only')
-    if re.search(r'\bimpl\s+(?:From|Into|TryFrom|TryInto|Deref|DerefMut|AsRef|AsMut|Borrow|BorrowMut|Clone|Copy)\b[^{}]*\b(?:OperationsProtection|OperationsCredential)\b', root_code):
-        findings.append('operations carrier conversion or extraction implementation refuses')
-    for path, source in sources.items():
-        if path.is_relative_to(lib.parent.parent) or path == generator or path in home_tests:
-            continue
-        if re.search(r'\b(?:OperationsProtection|OperationsCredential)\b', rust_code(source)):
-            findings.append(f'{path}: operations home reference outside its owning package or generator')
+            code = code.replace(
+                'let receivers = wallet_secret_memory::credential::acquire_receivers();',
+                'let receivers = permitted_entry();',
+                1,
+            )
+        if re.search(r'\b(?:acquire_receivers|wallet_key)\b', code):
+            findings.append(f'{path}: wallet acquisition or wallet key reference outside the first entry')
+        if re.search(r'wallet_secret_memory\s*::\s*(?:home|wallet_key|Protection|Home|Staging)\b', code):
+            findings.append(f'{path}: generic or wallet-key secret access refuses')
+    entry = re.sub(r'\s+', '', rust_code(sources.get(generator, '')))
+    prefix = ('fnmain()->ExitCode{cli_common::select_observation_policy_or_exit();'
+              'cli_common::install_json_panic_hook();'
+              'letreceivers=wallet_secret_memory::credential::acquire_receivers();')
+    if prefix not in entry:
+        findings.append('generator acquisition lacks its closed non-descriptor prefix')
     return findings
 
 
@@ -516,48 +408,13 @@ def credential_model_findings(sources, manifest):
 
 
 def unsafe_inventory(sources, rows):
-    """Join every first-party unsafe block to the closed owning-mapping mechanism."""
-    path = pathlib.Path('packages/secret-home/src/lib.rs')
-    calls = {'map': 'rustix::mm::mmap_anonymous', 'protect': 'rustix::mm::madvise',
-             'lock': 'rustix::mm::mlock', 'bytes': 'std::slice::from_raw_parts_mut',
-             'unlock': 'rustix::mm::munlock', 'unmap': 'rustix::mm::munmap'}
-    findings, observed = [], []
-    keys = [(row.get('path'), row.get('function')) for row in rows]
-    if len(set(keys)) != len(keys) or set(keys) != {(str(path), name) for name in calls}:
-        findings.append('unsafe inventory is not the six declared mapping sites')
-    by_key = dict(zip(keys, rows))
-    normalize = lambda value: re.sub(r'\s+', '', re.sub(r',\s*\)', ')', value))
-    for file, source in sources.items():
-        code = rust_code(source)
-        methods = [(m, item_end(code, m.end())) for m in re.finditer(r'\bfn\s+(\w+)\b', code)]
-        for token in re.finditer(r'\bunsafe\b', code):
-            enclosing = [(m, end) for m, end in methods if m.start() < token.start() < end]
-            if file != path or not enclosing or not re.match(r'\s*\{', code[token.end():]):
-                findings.append(f'{file}: unsafe outside a declared private mapping block')
-                continue
-            method, end = enclosing[-1]
-            name = method.group(1)
-            row = by_key.get((str(file), name))
-            if row is None:
-                findings.append(f'{file}: undeclared unsafe site {name}')
-                continue
-            opening = code.index('{', token.end())
-            closing = item_end(code, opening)
-            expression = source[opening+1:closing-1].strip()
-            prefix = source[:method.start()]
-            attribute = re.search(r'#\[expect\(unsafe_code,\s*reason\s*=\s*"[^"\n]+"\)\]\s*$', prefix)
-            comment = source[method.end():token.start()]
-            valid = (set(row) == {'path','function','label','expression','safety'}
-                     and attribute is not None
-                     and expression.startswith(calls[name] + '(')
-                     and normalize(expression) == normalize(row['expression'])
-                     and '// SAFETY: '+row['safety'] in comment
-                     and '(´[PEERNETWORK-'+row['label']+']´)' in comment)
-            if not valid:
-                findings.append(f'{file}: mapping safety argument, expression or item permission differs: {name}')
-            observed.append((str(file), name))
-    if sorted(observed) != sorted(keys):
-        findings.append('unsafe sites differ from the inventory')
+    """The consumer has no mapping blocks after the wallet takes ownership."""
+    findings = []
+    if rows:
+        findings.append('consumer unsafe inventory must be empty after the wallet uptake')
+    for path, source in sources.items():
+        if re.search(r'\bunsafe\b', rust_code(source)):
+            findings.append(f'{path}: first-party unsafe site outside the published wallet')
     return findings
 
 

@@ -14,7 +14,7 @@ from source_sites import StructuralError
 FEATURE_CLASSES = {
     'pn': {'debug-observation': 'production', 'fixture': 'production'},
     'documents': {'debug-observation': 'production'}, 'execwrap': {}, 'pn-act-authentication': {}, 'pn-act-profile': {},
-    'pn-credential-derivation': {}, 'pn-credential-generator': {'debug-observation': 'production'},
+    'pn-credential-generator': {'debug-observation': 'production'},
     'pn-epoch': {'default': 'production', 'test-support': 'development-only'},
     'pn-fixtures': {},
     'pn-graph': {},
@@ -23,7 +23,7 @@ FEATURE_CLASSES = {
     'pn-domain-types': {'default': 'production', 'pre-v1': 'production'},
     'pn-records': {'test-support': 'development-only'},
     'pn-oracle-consumer': {}, 'pn-oracle-mock': {},
-    'pn-secret-home': {}, 'pn-verification': {'oracle-mock-service': 'development-only'},
+    'pn-verification': {'oracle-mock-service': 'development-only'},
     'pn-wallet': {'default': 'production', 'fuzzing': 'development-only'},
 }
 
@@ -41,7 +41,7 @@ EXTERNAL_FEATURES = {
     'pn-envelope': {'default': 'production', 'derive': 'production', 'naming': 'production'},
     'pn-cddl-serde': {},
 }
-PN_COMMON_SOURCE = 'git+https://github.com/siedelweber/pn-common?rev=887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68'
+PN_COMMON_SOURCE = 'git+https://github.com/siedelweber/pn-common?rev=2036ca064c0387a0955842742368910f2dbd342e#2036ca064c0387a0955842742368910f2dbd342e'
 PN_TRANSPORT_SOURCE = 'git+https://github.com/siedelweber/pn-transport?rev=9166fe78b05e982be95713022652636d8ae65add#9166fe78b05e982be95713022652636d8ae65add'
 EXTERNAL_SOURCES = {name: PN_COMMON_SOURCE for name in ('cli-common', 'pn-environment-context', 'pn-testkit')}
 EXTERNAL_SOURCES.update({name: PN_TRANSPORT_SOURCE for name in (
@@ -50,10 +50,10 @@ EXTERNAL_SOURCES.update({name: PN_TRANSPORT_SOURCE for name in (
 PACKAGE_CLASSES = {
     'pn': 'production', 'documents': 'production', 'execwrap': 'production',
     'pn-act-authentication': 'production', 'pn-act-profile': 'production',
-    'pn-credential-derivation': 'production', 'pn-credential-generator': 'production',
+    'pn-credential-generator': 'production',
     'pn-epoch': 'production', 'pn-fixtures': 'production', 'pn-graph': 'production',
     'pn-host': 'production', 'pn-domain-types': 'production',
-    'pn-records': 'production', 'pn-secret-home': 'production',
+    'pn-records': 'production',
     'pn-oracle-consumer': 'production', 'pn-oracle-mock': 'development-only',
     'pn-verification': 'development-only', 'pn-wallet': 'production',
 }

@@ -14,7 +14,7 @@ development-network = ["dep:pn-wallet"]
 oracle-mock = ["dep:pn-oracle-consumer"]
 
 [dependencies]
-pn-credential-derivation = { path = "../credential-derivation" }
+wallet-credential-derivation.workspace = true
 pn-wallet = { path = "../wallet", optional = true }
 pn-oracle-consumer = { workspace = true, optional = true }
 pn-hash = { workspace = true, default-features = false, features = ["blake3"] }

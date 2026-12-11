@@ -14,7 +14,9 @@ impl Stages for Controlled {
         if self.construction {
             Ok(())
         } else {
-            Err(Failure::Construction(CredentialError::Home(pn_secret_home::Error::Entropy)))
+            Err(Failure::Construction(CredentialError::Home(
+                wallet_secret_memory::Error::Entropy,
+            )))
         }
     }
     fn password(&mut self) -> Result<usize, DeliveryError> {
@@ -45,7 +47,7 @@ fn lifecycle() {
             Ok(63),
             Err(DeliveryError {
                 accepted: 7,
-                kind: pn_secret_home::DeliveryFailure::Write,
+                kind: wallet_secret_memory::credential::DeliveryFailure::Write,
             }),
         ] {
             for verifier in [
@@ -53,7 +55,7 @@ fn lifecycle() {
                 Ok(134),
                 Err(DeliveryError {
                     accepted: 0,
-                    kind: pn_secret_home::DeliveryFailure::ClosedReader,
+                    kind: wallet_secret_memory::credential::DeliveryFailure::ClosedReader,
                 }),
             ] {
                 for completion in [Ok(()), Err(CredentialError::Completion)] {

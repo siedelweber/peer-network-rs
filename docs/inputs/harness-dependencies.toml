@@ -102,7 +102,7 @@ name = "pn-testkit"
 version = "0.1.0"
 license = "AGPL-3.0-only"
 features = []
-source = "pn-common public Git package manifest at 887b5d9d01ed853dc193c90a5214309453603b68; development dependency"
+source = "pn-common public Git package manifest at 2036ca064c0387a0955842742368910f2dbd342e; development dependency"
 role = "development-only support"
 
 [[rows]]

@@ -1,4 +1,4 @@
 name = "ORACLEMOCK"
-position = 18
-partitions = [{ position = 22, value = { name = "oracle-mock-package", owner = "ORACLEMOCK", pattern = '%s"packages/oracle-mock/" *VCHAR' } }]
-may_cite = [{ position = 82, value = { owner = "ORACLEMOCK", target = "PEERNETWORK" } }, { position = 83, value = { owner = "ORACLEMOCK", target = "HOST" } }, { position = 84, value = { owner = "ORACLEMOCK", target = "ORACLEPORT" } }, { position = 85, value = { owner = "ORACLEMOCK", target = "CLICOMMON" } }]
+position = 16
+partitions = [{ "position" = 20, "value" = { name = "oracle-mock-package", owner = "ORACLEMOCK", pattern = '%s"packages/oracle-mock/" *VCHAR' } }]
+may_cite = [{ "position" = 78, "value" = { owner = "ORACLEMOCK", target = "PEERNETWORK" } }, { "position" = 79, "value" = { owner = "ORACLEMOCK", target = "HOST" } }, { "position" = 80, "value" = { owner = "ORACLEMOCK", target = "ORACLEPORT" } }, { "position" = 81, "value" = { owner = "ORACLEMOCK", target = "CLICOMMON" } }]

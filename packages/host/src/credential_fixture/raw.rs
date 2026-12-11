@@ -796,12 +796,12 @@ impl RawSession {
 #[test]
 fn public_wire_vectors() {
     assert!(
-        HELPER_BODY.contains(&format!("[$]{}:", pn_credential_derivation::MAX_ITERATIONS)),
+        HELPER_BODY.contains(&format!("[$]{}:", wallet_credential_derivation::MAX_ITERATIONS)),
         "helper work factor equals derivation bound"
     );
     assert_eq!(
         PUBLIC_VERIFIER.len(),
-        pn_credential_derivation::VERIFIER_LENGTH,
+        wallet_credential_derivation::VERIFIER_LENGTH,
         "public verifier matches derivation framing"
     );
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();

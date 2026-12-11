@@ -62,13 +62,6 @@
       "name": "pn-act-profile-rust"
     },
     {
-      "contract": "borrowed salted-challenge primitives and exact verifier formatting",
-      "edition": "credential-derivation-1",
-      "evidence": "pure",
-      "kind": "implementation",
-      "name": "pn-credential-derivation-rust"
-    },
-    {
       "contract": "terminal protected generation and completion model",
       "edition": "credential-generator-1",
       "evidence": "pure",
@@ -144,13 +137,6 @@
       "evidence": "pure",
       "kind": "implementation",
       "name": "pn-rust"
-    },
-    {
-      "contract": "owned Linux mapping and process protection",
-      "edition": "secret-home-1",
-      "evidence": "pure",
-      "kind": "implementation",
-      "name": "pn-secret-home-rust"
     },
     {
       "contract": "Elements release branch elements-29.x at 21e8aea70d62a3ec1d48cd84e837d175985aec93: genesis provisioning, cookie rotation, node-signed fixture blocks and settlement forks; recognition held",
@@ -1359,20 +1345,6 @@
       "kind": "suite",
       "level": "unit",
       "name": "pn-act-profile",
-      "runner": "nextest",
-      "status": "active",
-      "tier": "fast"
-    },
-    {
-      "budget": "pure-suite",
-      "cases": [
-        "pn-credential-derivation::tests::independent_vectors",
-        "pn-credential-derivation::tests::bounds_and_representations"
-      ],
-      "implementation": "pn-credential-derivation-rust",
-      "kind": "suite",
-      "level": "unit",
-      "name": "pn-credential-derivation::unit",
       "runner": "nextest",
       "status": "active",
       "tier": "fast"
@@ -3219,52 +3191,6 @@
       "kind": "suite",
       "level": "integration",
       "name": "pn-records::successor_marker",
-      "runner": "nextest",
-      "status": "active",
-      "tier": "fast"
-    },
-    {
-      "budget": "pure-suite",
-      "cases": [
-        "pn-secret-home::integration::kernel_limits"
-      ],
-      "implementation": "pn-secret-home-rust",
-      "kind": "suite",
-      "level": "integration",
-      "name": "pn-secret-home::integration",
-      "runner": "nextest",
-      "status": "active",
-      "tier": "fast"
-    },
-    {
-      "budget": "pure-suite",
-      "cases": [
-        "pn-secret-home::delivery::tests::write_outcomes",
-        "pn-secret-home::delivery::tests::diagnostics",
-        "pn-secret-home::delivery::tests::protocol",
-        "pn-secret-home::delivery::tests::closed_standard_streams",
-        "pn-secret-home::delivery::tests::validation",
-        "pn-secret-home::delivery::tests::protected_delivery",
-        "pn-secret-home::delivery::tests::closed_reader",
-        "pn-secret-home::tests::declared_budget",
-        "pn-secret-home::tests::credential_vectors",
-        "pn-secret-home::tests::credential_refusals",
-        "pn-secret-home::tests::credential_diagnostics",
-        "pn-secret-home::tests::completion_controls",
-        "pn-secret-home::tests::completion_repeat",
-        "pn-secret-home::tests::completion_diagnostics",
-        "pn-secret-home::tests::kernel_home",
-        "pn-secret-home::tests::acquisition",
-        "pn-secret-home::tests::ownership",
-        "pn-secret-home::tests::namespace_identity",
-        "pn-secret-home::tests::no_deref",
-        "pn-secret-home::tests::descriptor_exhaustion",
-        "pn-secret-home::tests::foreign_pid"
-      ],
-      "implementation": "pn-secret-home-rust",
-      "kind": "suite",
-      "level": "unit",
-      "name": "pn-secret-home::unit",
       "runner": "nextest",
       "status": "active",
       "tier": "fast"

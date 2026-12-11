@@ -302,7 +302,7 @@
       "name": "cli-common",
       "version": "0.1.0",
       "features": [],
-      "source": "git+https://github.com/siedelweber/pn-common?rev=887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68",
+      "source": "git+https://github.com/siedelweber/pn-common?rev=2036ca064c0387a0955842742368910f2dbd342e#2036ca064c0387a0955842742368910f2dbd342e",
       "checksum": null
     },
     {
@@ -1300,13 +1300,6 @@
       "checksum": null
     },
     {
-      "name": "pn-credential-derivation",
-      "version": "0.1.0",
-      "features": [],
-      "source": "workspace:packages/credential-derivation",
-      "checksum": null
-    },
-    {
       "name": "pn-document",
       "version": "0.1.0",
       "features": [
@@ -1354,7 +1347,7 @@
       "features": [
         "parse"
       ],
-      "source": "git+https://github.com/siedelweber/pn-common?rev=887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68",
+      "source": "git+https://github.com/siedelweber/pn-common?rev=2036ca064c0387a0955842742368910f2dbd342e#2036ca064c0387a0955842742368910f2dbd342e",
       "checksum": null
     },
     {
@@ -2334,6 +2327,13 @@
       "features": [],
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "checksum": "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+    },
+    {
+      "name": "wallet-credential-derivation",
+      "version": "0.1.0",
+      "features": [],
+      "source": "git+https://github.com/siedelweber/descriptor-wallet?rev=373fea7abd230aae17ffde3bd027657f04388b46#373fea7abd230aae17ffde3bd027657f04388b46",
+      "checksum": null
     },
     {
       "name": "whoami",

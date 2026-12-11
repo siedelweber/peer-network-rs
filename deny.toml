@@ -6,6 +6,7 @@ unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 allow-git = [
+  "https://github.com/siedelweber/descriptor-wallet",
   "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum",
   "https://github.com/siedelweber/pn-common",
   "https://github.com/siedelweber/pn-transport",

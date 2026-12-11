@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 exclude = ["packages/wallet/fuzz"]
-members = ["packages/node", "packages/credential-generator", "packages/documents", "packages/execwrap", "packages/records", "packages/verification", "packages/host", "packages/wallet", "packages/graph", "packages/epoch", "packages/act-profile", "packages/secret-home", "packages/act-authentication", "packages/credential-derivation", "packages/fixtures", "packages/domain-types", "packages/oracle-consumer", "packages/oracle-mock"]
+members = ["packages/node", "packages/credential-generator", "packages/documents", "packages/execwrap", "packages/records", "packages/verification", "packages/host", "packages/wallet", "packages/graph", "packages/epoch", "packages/act-profile", "packages/act-authentication", "packages/fixtures", "packages/domain-types", "packages/oracle-consumer", "packages/oracle-mock"]
 
 [workspace.package]
 authors = ["Peer Network contributors"]
@@ -12,9 +12,8 @@ version = "0.1.0"
 license = "AGPL-3.0-only"
 
 [workspace.dependencies]
-rustix = { version = "=1.1.6", features = ["mm", "process"] }
-zeroize = { version = "=1.9.1", default-features = false }
-getrandom = { version = "=0.4.3", default-features = false }
+wallet-credential-derivation = { git = "https://github.com/siedelweber/descriptor-wallet", rev = "373fea7abd230aae17ffde3bd027657f04388b46" }
+wallet-secret-memory = { git = "https://github.com/siedelweber/descriptor-wallet", rev = "373fea7abd230aae17ffde3bd027657f04388b46" }
 hyper = { version = "=1.12.0", default-features = false }
 tower = { version = "=0.5.3", default-features = false }
 hyper-util = { version = "=0.1.21", default-features = false }
@@ -24,7 +23,7 @@ petgraph = { version = "0.8", features = ["serde-1"] }
 nrz-scalar = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum", rev = "2628abd36f8b700c60a35e5a9134b7f7c8ed2367" }
 nrz-accuracy = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum", rev = "2628abd36f8b700c60a35e5a9134b7f7c8ed2367" }
 nrz-cas = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum", rev = "2628abd36f8b700c60a35e5a9134b7f7c8ed2367" }
-pn-testkit = { git = "https://github.com/siedelweber/pn-common", rev = "887b5d9d01ed853dc193c90a5214309453603b68", version = "0.1.0" }
+pn-testkit = { git = "https://github.com/siedelweber/pn-common", rev = "2036ca064c0387a0955842742368910f2dbd342e", version = "0.1.0" }
 pn-cddl-serde = { git = "https://github.com/siedelweber/pn-transport", rev = "9166fe78b05e982be95713022652636d8ae65add" }
 pn-document = { git = "https://github.com/siedelweber/pn-transport", rev = "9166fe78b05e982be95713022652636d8ae65add" }
 pn-envelope = { git = "https://github.com/siedelweber/pn-transport", rev = "9166fe78b05e982be95713022652636d8ae65add" }
@@ -36,8 +35,8 @@ pn-oracle-consumer = { path = "packages/oracle-consumer" }
 pn-oracle-mock = { path = "packages/oracle-mock" }
 # Measurement only; plotting and parallel analysis are unnecessary for owned smoke runs.
 criterion = { version = "0.8", default-features = false }
-cli-common = { git = "https://github.com/siedelweber/pn-common", rev = "887b5d9d01ed853dc193c90a5214309453603b68", version = "0.1.0" }
-pn-environment-context = { git = "https://github.com/siedelweber/pn-common", rev = "887b5d9d01ed853dc193c90a5214309453603b68", version = "0.1.0", default-features = false }
+cli-common = { git = "https://github.com/siedelweber/pn-common", rev = "2036ca064c0387a0955842742368910f2dbd342e", version = "0.1.0" }
+pn-environment-context = { git = "https://github.com/siedelweber/pn-common", rev = "2036ca064c0387a0955842742368910f2dbd342e", version = "0.1.0", default-features = false }
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }

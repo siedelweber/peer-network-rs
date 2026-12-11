@@ -9,9 +9,9 @@ use crate::{
 use base64::{Engine, engine::general_purpose::STANDARD};
 use cli_common::observation::EnvironmentSelection;
 use hmac::{Hmac, KeyInit, Mac};
-use pn_credential_derivation::{Input, Output};
 use secrecy::{ExposeSecret, ExposeSecretMut, SecretBox};
 use sha2::Sha256;
+use wallet_credential_derivation::{Input, Output};
 
 const DERIVATION_LIMIT: usize = 2;
 static DERIVATIONS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(DERIVATION_LIMIT);
@@ -60,15 +60,15 @@ pub(crate) const ITERATIONS: std::ops::RangeInclusive<u32> = 4096..=600_000;
 // Keep the transport admission inside the shared primitive boundary before a permit or keyed operation.
 const _: () = {
     assert!(
-        crate::secret::LIMIT == pn_credential_derivation::INPUT_LIMIT,
+        crate::secret::LIMIT == wallet_credential_derivation::INPUT_LIMIT,
         "host derivation input bound"
     );
     assert!(
-        *ITERATIONS.start() == pn_credential_derivation::MIN_ITERATIONS,
+        *ITERATIONS.start() == wallet_credential_derivation::MIN_ITERATIONS,
         "host derivation minimum work"
     );
     assert!(
-        *ITERATIONS.end() == pn_credential_derivation::MAX_ITERATIONS,
+        *ITERATIONS.end() == wallet_credential_derivation::MAX_ITERATIONS,
         "host derivation maximum work"
     );
 };
@@ -105,7 +105,7 @@ fn attribute(message: &[u8], key: u8) -> Result<&[u8], Refusal> {
 #[allow(clippy::disallowed_methods)]
 fn mac(key: &[u8], bytes: &[u8], place: Place) -> Result<SecretBox<[u8; 32]>, Refusal> {
     let mut output = SecretBox::new(Box::new([0; 32]));
-    pn_credential_derivation::mac(
+    wallet_credential_derivation::mac(
         Input(key),
         Input(bytes),
         Output(output.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-host-scram-mac-1]´) */)),
@@ -159,7 +159,7 @@ async fn derive(
         #[cfg(test)]
         derive_progress_probe(&password);
         let mut salted = SecretBox::new(Box::new([0; 32]));
-        pn_credential_derivation::salted_password(
+        wallet_credential_derivation::salted_password(
             Input(password.expose_bytes(/* (´[PEERNETWORK-cav:observe:secret-host-scram-derive-buffer-3]´) */)),
             Input(salt.as_bytes()),
             iterations,
@@ -349,7 +349,7 @@ pub(crate) async fn login(socket: &mut Socket, config: &Configuration) -> Result
         Place::ClientKey,
     )?;
     let mut stored = SecretBox::new(Box::new([0; 32]));
-    pn_credential_derivation::stored_key(
+    wallet_credential_derivation::stored_key(
         Input(client_key.expose_secret(/* (´[PEERNETWORK-cav:observe:secret-host-scram-login-4]´) */)),
         Output(stored.expose_secret_mut(/* (´[PEERNETWORK-cav:observe:secret-host-scram-login-5]´) */)),
     )

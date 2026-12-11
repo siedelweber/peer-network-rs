@@ -20,7 +20,7 @@
       "added_crates": [
         {
           "dependencies": [
-            "pn-secret-home",
+            "wallet-secret-memory at the reviewed descriptor-wallet pin",
             "cli-common",
             "clap",
             "tracing"
@@ -37,9 +37,21 @@
             "reviewed base64",
             "tracing"
           ],
-          "name": "pn-credential-derivation",
+          "name": "wallet-credential-derivation",
           "optional": [],
-          "role": "Shared borrowed salted-challenge primitives and verifier formatting"
+          "role": "Pinned shared borrowed salted-challenge primitives and verifier formatting"
+        },
+        {
+          "dependencies": [
+            "wallet-credential-derivation",
+            "reviewed rustix",
+            "reviewed zeroize",
+            "reviewed getrandom",
+            "tracing"
+          ],
+          "name": "wallet-secret-memory",
+          "optional": [],
+          "role": "Pinned owner of the closed operations credential and secret mapping"
         },
         {
           "dependencies": [
@@ -123,7 +135,7 @@
       "host_dependencies": [
         "reviewed PostgreSQL client",
         "pn-wallet (optional development-network feature)",
-        "pn-credential-derivation",
+        "wallet-credential-derivation at the reviewed descriptor-wallet pin",
         "pn-oracle-consumer (optional development-only oracle-mock feature)",
         "pn-hash/blake3"
       ],

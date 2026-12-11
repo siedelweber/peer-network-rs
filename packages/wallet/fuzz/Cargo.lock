@@ -901,7 +901,7 @@ dependencies = [
 [[package]]
 name = "pn-environment-context"
 version = "0.1.0"
-source = "git+https://github.com/siedelweber/pn-common?rev=887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68"
+source = "git+https://github.com/siedelweber/pn-common?rev=2036ca064c0387a0955842742368910f2dbd342e#2036ca064c0387a0955842742368910f2dbd342e"
 dependencies = [
  "serde_core",
 ]

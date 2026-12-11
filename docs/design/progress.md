@@ -50,7 +50,6 @@
 | pn | 15 | 0 |
 | pn-act-authentication | 13 | 0 |
 | pn-act-profile | 13 | 0 |
-| pn-credential-derivation | 7 | 0 |
 | pn-credential-generator | 9 | 0 |
 | pn-epoch | 55 | 19 |
 | pn-fixtures | 5 | 0 |
@@ -60,7 +59,6 @@
 | pn-readouts | 0 | 0 |
 | pn-records | 55 | 19 |
 | pn-replay | 0 | 0 |
-| pn-secret-home | 11 | 0 |
 | pn-testkit | 18 | 0 |
 | pn-verification | 7 | 0 |
 | pn-wallet | 44 | 0 |

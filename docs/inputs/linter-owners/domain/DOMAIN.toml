@@ -1,4 +1,4 @@
 name = "DOMAIN"
-position = 16
-partitions = [{ position = 20, value = { name = "domain-types-package", owner = "DOMAIN", pattern = '%s"packages/domain-types/" *VCHAR' } }]
-may_cite = [{ position = 69, value = { owner = "DOMAIN", target = "PEERNETWORK" } }, { position = 70, value = { owner = "DOMAIN", target = "DOCMODEL" } }, { position = 71, value = { owner = "DOMAIN", target = "ENVELOPE" } }, { position = 72, value = { owner = "DOMAIN", target = "CDDLSERDE" } }, { position = 73, value = { owner = "DOMAIN", target = "HASH" } }]
+position = 14
+partitions = [{ "position" = 18, "value" = { name = "domain-types-package", owner = "DOMAIN", pattern = '%s"packages/domain-types/" *VCHAR' } }]
+may_cite = [{ "position" = 65, "value" = { owner = "DOMAIN", target = "PEERNETWORK" } }, { "position" = 66, "value" = { owner = "DOMAIN", target = "DOCMODEL" } }, { "position" = 67, "value" = { owner = "DOMAIN", target = "ENVELOPE" } }, { "position" = 68, "value" = { owner = "DOMAIN", target = "CDDLSERDE" } }, { "position" = 69, "value" = { owner = "DOMAIN", target = "HASH" } }]

@@ -1,13 +1,49 @@
-# Generated from pn-common 887b5d9d01ed853dc193c90a5214309453603b68, TESTKIT export.
 namespace = "class.linter.labels"
 version = [1, 0, 0]
 labels = [
+  { label = "amend:testkit:harness-foundation-evidence", head = "Amendment (Harness foundation evidence)", kind = "amend", file = "packages/testkit/README.md" },
+  { label = "claim:testkit:all-predicates-retain-identity", head = "fn runner_results() {", kind = "claim", file = "packages/testkit/tests/public.rs" },
+  { label = "claim:testkit:duplicate-roster-prevents-effects", head = "fn duplicate_roster() {", kind = "claim", file = "packages/testkit/src/lib.rs" },
+  { label = "claim:testkit:external-consumer-context", head = "fn external_consumer_context() -> io::Result<()> {", kind = "claim", file = "packages/testkit/src/paths.rs" },
+  { label = "claim:testkit:generator-edition-vector", head = "fn generator_vector() {", kind = "claim", file = "packages/testkit/src/lib.rs" },
+  { label = "claim:testkit:property-configuration-follows-environment", head = "fn property_configuration() {", kind = "claim", file = "packages/testkit/src/lib.rs" },
   { label = "claim:testkit:recorded-seed-replays-a-shrunk-failure", head = "fn replay_and_shrink() {", kind = "claim", file = "packages/testkit/src/lib.rs" },
+  { label = "claim:testkit:runtime-context-controls", head = "fn runtime_context_controls() -> io::Result<()> {", kind = "claim", file = "packages/testkit/src/paths.rs" },
+  { label = "claim:testkit:runtime-refusals", head = "fn runtime_refusals() -> io::Result<()> {", kind = "claim", file = "packages/testkit/src/paths.rs" },
+  { label = "claim:testkit:runtime-workspace-controls-paths", head = "fn workspace_relocation() -> io::Result<()> {", kind = "claim", file = "packages/testkit/src/paths.rs" },
+  { label = "claim:testkit:seed-and-fault-replay", head = "fn controlled_replay() {", kind = "claim", file = "packages/testkit/tests/integration.rs" },
+  { label = "def:testkit:case", head = "Definition (case)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "def:testkit:controls", head = "Definition (Replay and faults)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "def:testkit:declaration-error", head = "Definition (declaration error)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "def:testkit:fault-at", head = "Definition (fault at)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "def:testkit:fault-plan", head = "Definition (fault plan)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "def:testkit:fault-plan-new", head = "Definition (fault plan new)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "def:testkit:property-config", head = "Definition (Property configuration)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "def:testkit:result", head = "Definition (result)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "def:testkit:run", head = "Definition (run)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "def:testkit:runner-interface", head = "Definition (Runner)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "def:testkit:runtime-path", head = "Definition (Runtime test paths)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "def:testkit:seeded", head = "Definition (seeded)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "def:testkit:seeded-new", head = "Definition (seeded new)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "def:testkit:seeded-next", head = "Definition (seeded next)", kind = "def", file = "packages/testkit/README.md" },
+  { label = "guide:testkit:support", head = "Development support", kind = "guide", file = "packages/testkit/README.md" },
+  { label = "impl:testkit:support", head = "Implementation remark (support)", kind = "impl", file = "packages/testkit/README.md" },
+  { label = "sec:testkit:area-testkit", head = "Section (testkit)", kind = "sec", file = "packages/testkit/README.md" },
+  { label = "test:integration:controlled-replay", head = "fn controlled_replay() {", kind = "test", file = "packages/testkit/tests/integration.rs" },
+  { label = "test:integration:runner-results", head = "fn runner_results() {", kind = "test", file = "packages/testkit/tests/public.rs" },
+  { label = "test:unit:duplicate-roster", head = "fn duplicate_roster() {", kind = "test", file = "packages/testkit/src/lib.rs" },
+  { label = "test:unit:external-consumer-context", head = "fn external_consumer_context() -> io::Result<()> {", kind = "test", file = "packages/testkit/src/paths.rs" },
+  { label = "test:unit:generator-vector", head = "fn generator_vector() {", kind = "test", file = "packages/testkit/src/lib.rs" },
+  { label = "test:unit:property-configuration", head = "fn property_configuration() {", kind = "test", file = "packages/testkit/src/lib.rs" },
+  { label = "test:unit:replay-and-shrink", head = "fn replay_and_shrink() {", kind = "test", file = "packages/testkit/src/lib.rs" },
+  { label = "test:unit:runtime-context-controls", head = "fn runtime_context_controls() -> io::Result<()> {", kind = "test", file = "packages/testkit/src/paths.rs" },
+  { label = "test:unit:runtime-refusals", head = "fn runtime_refusals() -> io::Result<()> {", kind = "test", file = "packages/testkit/src/paths.rs" },
+  { label = "test:unit:workspace-relocation", head = "fn workspace_relocation() -> io::Result<()> {", kind = "test", file = "packages/testkit/src/paths.rs" },
 ]
 
 [source]
 owner = "TESTKIT"
-commit = "887b5d9d01ed853dc193c90a5214309453603b68"
+commit = "2036ca064c0387a0955842742368910f2dbd342e"
 
 [kinds]
 environments = [

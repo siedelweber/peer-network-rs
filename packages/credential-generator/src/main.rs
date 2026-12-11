@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::process::ExitCode;
 
-use pn_secret_home::{
+use wallet_secret_memory::credential::{
     AcquisitionError, CredentialError, DeliveryError, OperationsCredential, OperationsProtection, PasswordReceiver,
     VerifierReceiver,
 };
@@ -21,7 +21,7 @@ struct Args {
 fn main() -> ExitCode {
     cli_common::select_observation_policy_or_exit("pn-credential-generator");
     cli_common::install_json_panic_hook("pn-credential-generator");
-    let receivers = pn_secret_home::acquire_receivers();
+    let receivers = wallet_secret_memory::credential::acquire_receivers();
     let protection = receivers.as_ref().ok().map(|_| OperationsProtection::for_credential());
     let args = match cli_common::parse_args_from::<Args, _, _>(std::env::args_os()) {
         Ok(args) => args,
@@ -64,13 +64,13 @@ fn main() -> ExitCode {
 )]
 fn entry(
     receivers: Result<(PasswordReceiver, VerifierReceiver), AcquisitionError>,
-    protection: Option<Result<OperationsProtection, pn_secret_home::Error>>,
+    protection: Option<Result<OperationsProtection, wallet_secret_memory::Error>>,
 ) -> Result<BTreeMap<&'static str, usize>, Failure> {
     let environment = cli_common::observation::EnvironmentSelection::denied();
     tracing::info!(address = ?environment.value(std::env::var_os("LISTEN_PID")), count = ?environment.value(std::env::var_os("LISTEN_FDS")), names = ?environment.value(std::env::var_os("LISTEN_FDNAMES")), identity = ?environment.value(std::env::var_os("LISTEN_PIDFDID")), "public receiver convention");
     let (password, verifier) = receivers.map_err(Failure::Acquisition)?;
     let protection = protection
-        .ok_or(Failure::Protection(pn_secret_home::Error::Protection))?
+        .ok_or(Failure::Protection(wallet_secret_memory::Error::Protection))?
         .map_err(Failure::Protection)?;
     terminal(&mut Production {
         password: Some(password),
@@ -85,7 +85,7 @@ fn entry(
 #[derive(Debug)]
 enum Failure {
     Acquisition(AcquisitionError),
-    Protection(pn_secret_home::Error),
+    Protection(wallet_secret_memory::Error),
     Construction(CredentialError),
     Delivery {
         password: Result<usize, DeliveryError>,
@@ -179,7 +179,7 @@ impl Stages for Production {
 fn missing() -> DeliveryError {
     DeliveryError {
         accepted: 0,
-        kind: pn_secret_home::DeliveryFailure::Home,
+        kind: wallet_secret_memory::credential::DeliveryFailure::Home,
     }
 }
 

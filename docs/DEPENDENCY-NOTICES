@@ -302,7 +302,7 @@ Source: registry+https://github.com/rust-lang/crates.io-index
 ## cli-common 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-common?rev&#x3D;887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68
+Source: git+https://github.com/siedelweber/pn-common?rev&#x3D;2036ca064c0387a0955842742368910f2dbd342e#2036ca064c0387a0955842742368910f2dbd342e
 Authors: Peer Network contributors
 ## cmov 0.5.4
 
@@ -978,11 +978,6 @@ Authors: Peer Network contributors
 License: AGPL-3.0-only
 Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;9166fe78b05e982be95713022652636d8ae65add#9166fe78b05e982be95713022652636d8ae65add
 Authors: Peer Network contributors
-## pn-credential-derivation 0.1.0
-
-License: AGPL-3.0-only
-Source: workspace path
-Authors: Peer Network contributors
 ## pn-credential-generator 0.1.0
 
 License: AGPL-3.0-only
@@ -1011,7 +1006,7 @@ Authors: Peer Network contributors
 ## pn-environment-context 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-common?rev&#x3D;887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68
+Source: git+https://github.com/siedelweber/pn-common?rev&#x3D;2036ca064c0387a0955842742368910f2dbd342e#2036ca064c0387a0955842742368910f2dbd342e
 Authors: Peer Network contributors
 ## pn-epoch 0.1.0
 
@@ -1062,15 +1057,10 @@ Authors: Peer Network contributors
 License: AGPL-3.0-only
 Source: workspace path
 Authors: Peer Network contributors
-## pn-secret-home 0.1.0
-
-License: AGPL-3.0-only
-Source: workspace path
-Authors: Peer Network contributors
 ## pn-testkit 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-common?rev&#x3D;887b5d9d01ed853dc193c90a5214309453603b68#887b5d9d01ed853dc193c90a5214309453603b68
+Source: git+https://github.com/siedelweber/pn-common?rev&#x3D;2036ca064c0387a0955842742368910f2dbd342e#2036ca064c0387a0955842742368910f2dbd342e
 Authors: Peer Network contributors
 ## pn-verification 0.1.0
 
@@ -1624,6 +1614,14 @@ Authors: Alex Crichton &lt;alex@alexcrichton.com&gt;
 License: Unlicense OR MIT
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: Andrew Gallant &lt;jamslam@gmail.com&gt;
+## wallet-credential-derivation 0.1.0
+
+License: AGPL-3.0-only
+Source: git+https://github.com/siedelweber/descriptor-wallet?rev&#x3D;373fea7abd230aae17ffde3bd027657f04388b46#373fea7abd230aae17ffde3bd027657f04388b46
+## wallet-secret-memory 0.1.0
+
+License: AGPL-3.0-only
+Source: git+https://github.com/siedelweber/descriptor-wallet?rev&#x3D;373fea7abd230aae17ffde3bd027657f04388b46#373fea7abd230aae17ffde3bd027657f04388b46
 ## want 0.3.2
 
 License: MIT
@@ -1799,7 +1797,7 @@ Authors: David Tolnay &lt;dtolnay@gmail.com&gt;
 
 ### GNU Affero General Public License v3.0 only
 
-Used by: nrz-accuracy 0.1.0, nrz-cas 0.1.0, nrz-scalar 0.1.0, cli-common 0.1.0, pn-environment-context 0.1.0, pn-testkit 0.1.0, pn-cbor-serde 0.1.0, pn-cddl-serde 0.1.0, pn-document-derive 0.1.0, pn-document 0.1.0, pn-envelope 0.1.0, pn-graphql-cbor 0.1.0, pn-hash 0.1.0, pn-interchange 0.1.0, pn-act-authentication 0.1.0, pn-act-profile 0.1.0, pn-credential-derivation 0.1.0, pn-credential-generator 0.1.0, documents 0.1.0, pn-domain-types 0.1.0, pn-epoch 0.1.0, execwrap 0.1.0, pn-fixtures 0.1.0, pn-graph 0.1.0, pn-host 0.1.0, pn 0.1.0, pn-oracle-consumer 0.1.0, pn-oracle-mock 0.1.0, pn-records 0.1.0, pn-secret-home 0.1.0, pn-verification 0.1.0, pn-wallet 0.1.0
+Used by: nrz-accuracy 0.1.0, nrz-cas 0.1.0, nrz-scalar 0.1.0, wallet-credential-derivation 0.1.0, wallet-secret-memory 0.1.0, cli-common 0.1.0, pn-environment-context 0.1.0, pn-testkit 0.1.0, pn-cbor-serde 0.1.0, pn-cddl-serde 0.1.0, pn-document-derive 0.1.0, pn-document 0.1.0, pn-envelope 0.1.0, pn-graphql-cbor 0.1.0, pn-hash 0.1.0, pn-interchange 0.1.0, pn-act-authentication 0.1.0, pn-act-profile 0.1.0, pn-credential-generator 0.1.0, documents 0.1.0, pn-domain-types 0.1.0, pn-epoch 0.1.0, execwrap 0.1.0, pn-fixtures 0.1.0, pn-graph 0.1.0, pn-host 0.1.0, pn 0.1.0, pn-oracle-consumer 0.1.0, pn-oracle-mock 0.1.0, pn-records 0.1.0, pn-verification 0.1.0, pn-wallet 0.1.0
 
 The source declares AGPL-3.0-only. The canonical terms are at
 https://www.gnu.org/licenses/agpl-3.0.txt, as the repository's LICENSE-CODE states.

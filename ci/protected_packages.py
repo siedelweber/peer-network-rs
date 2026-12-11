@@ -68,7 +68,7 @@ def bind_sources(root, rows):
 
 def required_packages(root):
     """Protect every binary whose own closure contains either secret-handling root."""
-    required = {'pn-secret-home','pn-credential-derivation'}
+    required = {'wallet-secret-memory', 'wallet-credential-derivation'}
     metadata = json.loads(subprocess.run(
         ['cargo','metadata','--offline','--locked','--no-deps','--format-version=1'],
         cwd=root,text=True,capture_output=True,check=True).stdout)
@@ -106,6 +106,54 @@ def compare(package, expected, actual):
                          json.dumps(expected,sort_keys=True)+' actual='+json.dumps(actual,sort_keys=True))
 
 
+def external_manifest(root, record):
+    """Find the locked Git package's own workspace for its development tests."""
+    package = record['package']
+    expected = [row for row in record['closure'] if row['name'] == package]
+    if len(expected) != 1:
+        raise ValueError('ambiguous protected root: '+package)
+    if expected[0]['source'].startswith('workspace:'):
+        return None
+    metadata = json.loads(subprocess.run(
+        ['cargo','metadata','--offline','--locked','--format-version=1'],
+        cwd=root,text=True,capture_output=True,check=True).stdout)
+    matches = [row for row in metadata['packages']
+               if row['name'] == package and row['version'] == expected[0]['version']
+               and row.get('source') == expected[0]['source']]
+    if len(matches) != 1:
+        raise ValueError('protected Git package has no unique manifest: '+package)
+    if matches[0]['id'] in metadata['workspace_members']:
+        return None
+    return matches[0]['manifest_path']
+
+
+def resolve_record(root, record):
+    """Resolve Git roots in their own workspace, then bind to this lock."""
+    package = record['package']
+    selection = record['selection']
+    manifest = external_manifest(root, record)
+    if manifest is None:
+        return resolve(root, package, features=tuple(selection['features']), default=selection['default'])
+    manifest = Path(manifest)
+    producer_root = next((parent for parent in manifest.parents if (parent/'Cargo.lock').is_file()), None)
+    if producer_root is None:
+        raise ValueError('protected Git package has no locked workspace: '+package)
+    rows = resolve(producer_root, package, features=tuple(selection['features']), default=selection['default'])
+    root_row = [row for row in record['closure'] if row['name'] == package]
+    if len(root_row) != 1 or not root_row[0]['source'].startswith('git+'):
+        raise ValueError('protected Git root has no unique source: '+package)
+    source = root_row[0]['source']
+    locked = tomllib.loads((root/'Cargo.lock').read_text())['package']
+    for row in rows:
+        selected_source = source if row['source'].startswith('workspace:') else row['source']
+        matches = [item for item in locked if (item['name'], item['version'], item.get('source'))
+                   == (row['name'], row['version'], selected_source)]
+        if len(matches) != 1 or matches[0].get('checksum') != row['checksum']:
+            raise ValueError('protected producer dependency differs from consumer lock: '+row['name'])
+        row['source'] = selected_source
+    return rows
+
+
 def check(root, run_tests=False):
     records = root/'ci/protected-packages'
     rows = sorted(records.glob('*.json'))
@@ -136,12 +184,20 @@ def check(root, run_tests=False):
         package = record['package']
         selection = record['selection']
         features = tuple(selection['features'])
-        compare(package+' features='+','.join(features),record['closure'],resolve(root,package,features=features,default=selection['default']))
+        compare(package+' features='+','.join(features),record['closure'],resolve_record(root,record))
         print('PROTECTED-PACKAGE package='+package+' features='+','.join(features)+' closure=matched',flush=True)
         if run_tests:
-            args = ['--features',','.join(features)] if features else []
+            args = [] if selection['default'] else ['--no-default-features']
+            if features:
+                args.extend(['--features',','.join(features)])
             subprocess.run(['cargo','build','--offline','--locked','--profile','gate','-p',package,*args],cwd=root,check=True)
-            subprocess.run(['cargo','test','--offline','--locked','--profile','gate','-p',package,*args],cwd=root,check=True)
+            manifest = external_manifest(root, record)
+            command = ['cargo','test','--offline','--locked','-p',package,*args]
+            if manifest is None:
+                command.extend(['--profile','gate'])
+            else:
+                command.extend(['--manifest-path',manifest])
+            subprocess.run(command,cwd=root,check=True)
 
 
 def main():
