@@ -154,7 +154,7 @@ try:
     assert len(os.read(ar,1024))==64 and len(os.read(br,1024))==135, 'private deliveries completed before result publication'
     rows=[json.loads(line) for line in err.splitlines()]
     errors=[row for row in rows if row.get('level')=='ERROR']
-    assert len(errors)==1 and errors[0].get('origin_name')=='dec:output:policy', 'one labelled generator result error'
+    assert len(errors)==1 and errors[0]['fields']['claim_label']=='dec:output:policy', 'one labelled generator result error'
     assert errors[0]['fields']['failure_place']=='result_write', 'generator error names the result writer'
     assert '[environment withheld]' in json.dumps(errors[0]), 'generator error follows denied environment selection'
     roots=[row for row in rows if row.get('operation')=='Command' and row.get('event_kind')=='completion']

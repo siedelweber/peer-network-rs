@@ -27,7 +27,7 @@ fn node_host_help_full_device() {
         .collect();
     let errors: Vec<_> = records.iter().filter(|row| row["level"] == "ERROR").collect();
     assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0]["origin_name"], "dec:output:policy");
+    assert_eq!(errors[0]["fields"]["claim_label"], "dec:output:policy");
     assert_eq!(errors[0]["fields"]["failure_place"], "result_write");
     assert!(errors[0].to_string().contains("[environment withheld]"));
     let roots: Vec<_> = records

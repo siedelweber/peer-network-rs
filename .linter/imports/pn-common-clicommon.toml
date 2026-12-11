@@ -112,6 +112,7 @@ labels = [
   { label = "claim:cli:public-content-encoding-is-lossless", head = "fn public_content_encoding() {", kind = "claim", file = "packages/cli-common/src/observation/tests.rs" },
   { label = "claim:cli:public-control-record-roundtrip", head = "fn control_record_roundtrip() {", kind = "claim", file = "packages/cli-common/tests/public.rs" },
   { label = "claim:cli:public-error-content-is-complete", head = "fn public_error_content_is_complete() {", kind = "claim", file = "packages/cli-common/src/tests/mod.rs" },
+  { label = "claim:cli:publication-failure-site", head = "fn publication_failure_site_is_separate() {", kind = "claim", file = "packages/cli-common/src/observation/tests.rs" },
   { label = "claim:cli:publication-modes-name-their-octal-contract", head = "fn publication_modes_name_their_octal_contract() {", kind = "claim", file = "packages/cli-common/src/tests/mod.rs" },
   { label = "claim:cli:recursive-observation-is-loss-not-recursion", head = "fn recursive_observation() {", kind = "claim", file = "packages/cli-common/src/observation/tests.rs" },
   { label = "claim:cli:relative-and-absolute-spellings-of-one-destination-are-aliased", head = "fn relative_and_absolute_spellings_of_one_destination_are_aliased() {", kind = "claim", file = "packages/cli-common/src/tests/mod.rs" },
@@ -308,6 +309,7 @@ labels = [
   { label = "test:unit:profile-support-callsite", head = "fn profile_support_callsite() {", kind = "test", file = "packages/cli-common/src/observation/profile.rs" },
   { label = "test:unit:provider-bridge", head = "fn provider_bridge() {", kind = "test", file = "packages/cli-common/src/observation/tests.rs" },
   { label = "test:unit:public-content-encoding", head = "fn public_content_encoding() {", kind = "test", file = "packages/cli-common/src/observation/tests.rs" },
+  { label = "test:unit:publication-failure-site-is-separate", head = "fn publication_failure_site_is_separate() {", kind = "test", file = "packages/cli-common/src/observation/tests.rs" },
   { label = "test:unit:recursive-observation", head = "fn recursive_observation() {", kind = "test", file = "packages/cli-common/src/observation/tests.rs" },
   { label = "test:unit:secret-representations", head = "fn secret_representations() {", kind = "test", file = "packages/cli-common/src/observation/tests.rs" },
   { label = "test:unit:separate-checked-profiles", head = "fn separate_checked_profiles() {", kind = "test", file = "packages/cli-common/src/observation/profile.rs" },
@@ -322,7 +324,7 @@ labels = [
 
 [source]
 owner = "CLICOMMON"
-commit = "2a084a30074651bb62cb42c1bd783a8d92c1f5d9"
+commit = "6cb2ede241248499c25fcf1b2d14b0813460fcbd"
 
 [kinds]
 environments = [

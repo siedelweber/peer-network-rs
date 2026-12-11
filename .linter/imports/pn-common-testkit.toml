@@ -43,7 +43,7 @@ labels = [
 
 [source]
 owner = "TESTKIT"
-commit = "2a084a30074651bb62cb42c1bd783a8d92c1f5d9"
+commit = "6cb2ede241248499c25fcf1b2d14b0813460fcbd"
 
 [kinds]
 environments = [

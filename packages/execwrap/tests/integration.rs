@@ -599,3 +599,151 @@ fn observation_preserves_child_results() {
     );
     assert!(records.iter().any(|r| r["kind"] == "metric_summary"));
 }
+
+/// Claim: A bounded child span keeps the old public operation identities and metric declarations at default and trace after the observation profile moves to this repository.
+/// ´test:integration:generic-profile-observation-correspondence´
+#[test]
+fn generic_profile_observation_correspondence() {
+    let golden: serde_json::Value =
+        serde_json::from_str(include_str!("data/pre_generic_observation.json")).expect("old-pin observation golden");
+    for mode in ["default", "trace"] {
+        let output = execwrap()
+            .env("PN_OBSERVE_LEVEL", mode)
+            .args(["--", "sh", "-c", "printf public; exit 7"])
+            .output()
+            .expect("bounded child runs");
+        assert_eq!(output.status.code(), Some(7));
+        assert_eq!(output.stdout, b"public");
+        complete_capture(&output.stderr);
+        let records: Vec<serde_json::Value> = std::str::from_utf8(&output.stderr)
+            .expect("observation utf8")
+            .lines()
+            .map(|line| serde_json::from_str(line).expect("observation row"))
+            .collect();
+        let summary = records
+            .iter()
+            .find(|row| row["kind"] == "metric_summary")
+            .expect("metric summary");
+        assert_eq!(summary["metrics"]["declared_series"], golden[mode]["declared_series"]);
+        assert_eq!(
+            summary["metrics"]["declared_but_unobserved"],
+            golden[mode]["declared_but_unobserved"]
+        );
+        let fields = [
+            "kind",
+            "event_kind",
+            "name",
+            "execution_owner",
+            "claim_owner",
+            "claim_label",
+            "operation",
+            "level",
+        ];
+        let mut identities: Vec<_> = records
+            .iter()
+            .map(|row| {
+                fields
+                    .iter()
+                    .map(|field| row.get(field).cloned().unwrap_or(serde_json::Value::Null))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        identities.sort_by_key(|row| serde_json::Value::Array(row.clone()).to_string());
+        assert_eq!(
+            serde_json::Value::Array(identities.into_iter().map(serde_json::Value::Array).collect()),
+            golden[mode]["identities"]
+        );
+    }
+}
+
+/// Claim: Exact string-recorded producer owner and claim pairs select the two wallet operation series in both emission modes; altered labels and Debug or Display recordings select neither.
+/// ´test:integration:wallet-profile-selectors-are-exact´
+#[test]
+fn wallet_profile_selectors_are_exact() {
+    if std::env::var_os("PN_TEST_WALLET_PROFILE_SELECTORS").is_some() {
+        let guard = cli_common::observation::bootstrap(true, false, tracing::Level::INFO, &compiled_records_operations::PROFILE)
+            .expect("consumer profile installs");
+        for label in ["spec:wdguide:memory-observation", "spec:wdguide:derivation-observation"] {
+            let span = tracing::info_span!("wallet_fixture", execution_owner = "DESCRIPTORWALLET", claim_label = label);
+            let _entered = span.enter();
+            tracing::info!("public fixture");
+        }
+        let changed = tracing::info_span!(
+            "wallet_fixture",
+            execution_owner = "DESCRIPTORWALLET",
+            claim_label = "spec:wdguide:memory-observation-extra"
+        );
+        drop(changed);
+        let display = tracing::info_span!(
+            "wallet_fixture",
+            execution_owner = "DESCRIPTORWALLET",
+            claim_label = %"spec:wdguide:memory-observation"
+        );
+        drop(display);
+        let debug = tracing::info_span!(
+            "wallet_fixture",
+            execution_owner = "DESCRIPTORWALLET",
+            claim_label = ?"spec:wdguide:derivation-observation"
+        );
+        drop(debug);
+        let wrong_owner = tracing::info_span!(
+            "wallet_fixture",
+            execution_owner = "ANOTHEROWNER",
+            claim_label = "spec:wdguide:memory-observation"
+        );
+        drop(wrong_owner);
+        drop(guard);
+        return;
+    }
+    for mode in ["default", "trace"] {
+        let output = Command::new(std::env::current_exe().expect("test executable"))
+            .args(["--exact", "wallet_profile_selectors_are_exact", "--nocapture"])
+            .env("PN_TEST_WALLET_PROFILE_SELECTORS", "1")
+            .env("PN_OBSERVE_LEVEL", mode)
+            .output()
+            .expect("wallet selector witness runs");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let records: Vec<serde_json::Value> = std::str::from_utf8(&output.stderr)
+            .expect("observation utf8")
+            .lines()
+            .filter_map(|line| serde_json::from_str(line).ok())
+            .collect();
+        for (operation, stem) in [
+            (
+                "WalletSecretMemory",
+                "descriptorwallet__descriptorwallet__spec__wdguide__memory_observation",
+            ),
+            (
+                "WalletCredentialDerivation",
+                "descriptorwallet__descriptorwallet__spec__wdguide__derivation_observation",
+            ),
+        ] {
+            for (event_kind, suffix) in [("start", "started_operations"), ("completion", "completed_operations")] {
+                if mode == "trace" {
+                    assert_eq!(
+                        records
+                            .iter()
+                            .filter(|row| row["kind"] == "metering"
+                                && row["operation"] == operation
+                                && row["event_kind"] == event_kind)
+                            .count(),
+                        1,
+                        "{mode} {operation} {event_kind} record"
+                    );
+                } else {
+                    let summary = records
+                        .iter()
+                        .find(|row| row["kind"] == "metric_summary")
+                        .expect("metric summary");
+                    let instruments = summary["metrics"]["instruments"].as_array().expect("observed instruments");
+                    let name = format!("{stem}__{suffix}");
+                    let row = instruments.iter().find(|row| row["name"] == name).expect("wallet metric");
+                    assert_eq!(row["counter"], 1, "{mode} {operation} {event_kind} metric");
+                }
+            }
+        }
+    }
+}
+
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
