@@ -1,5 +1,6 @@
 {
   "old_pin": "2036ca064c0387a0955842742368910f2dbd342e",
+  "consumer_commit": "895e0be9c7ee8ce0e14f97d8ff79c02923a8b045",
   "capture": "PN_OBSERVE_LEVEL={default,trace} execwrap -- sh -c 'printf public; exit 7'",
   "default": {
     "declared_series": 945,

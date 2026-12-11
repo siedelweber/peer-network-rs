@@ -1,10 +1,12 @@
 {
   "old_pin": "2036ca064c0387a0955842742368910f2dbd342e",
+  "source_reading": "These tables are a reading of the named source files at old_pin; the commands fetch those files and do not mechanically extract the tables.",
   "source_commands": [
     "git show 2036ca064c0387a0955842742368910f2dbd342e:packages/cli-common/src/observation.rs",
     "git show 2036ca064c0387a0955842742368910f2dbd342e:packages/cli-common/src/observation_metrics.rs",
     "git show 2036ca064c0387a0955842742368910f2dbd342e:packages/cli-common/src/lib.rs",
-    "git show 2036ca064c0387a0955842742368910f2dbd342e:packages/cli-common/src/observation_export.rs"
+    "git show 2036ca064c0387a0955842742368910f2dbd342e:packages/cli-common/src/observation_export.rs",
+    "git show 2036ca064c0387a0955842742368910f2dbd342e:packages/cli-common/src/publication.rs"
   ],
   "operations": [
     [
@@ -300,5 +302,46 @@
     "peer-network-command",
     "peer-network-observation",
     "peer-network-observation"
-  ]
+  ],
+  "operation_claim_owners": {
+    "default": "PEERNETWORK",
+    "WalletSecretMemory": "DESCRIPTORWALLET",
+    "WalletCredentialDerivation": "DESCRIPTORWALLET"
+  },
+  "core": ["Command", "Bootstrap", "Child"],
+  "site_owners": ["CLICOMMON", "PEERNETWORK"],
+  "site_span_name_note": "PublicationFailure is a later event-only binding: the old events had no separate span name. Status and MetricSummary are also event-only. Their listed names reproduce the current validated profile fields, not observed old spans.",
+  "site_span_names": {
+    "CommandScope": "rule:observe:spans",
+    "Runner": "rule:observe:spans",
+    "Publication": "rule:observe:spans",
+    "PublicationFailure": "dec:output:policy",
+    "Status": "dec:observe:sinks",
+    "TraceEnvelope": "rule:observe:spans",
+    "MetricSummary": "conv:observe:metrics",
+    "ExportDelivery": "proposal:observe:export"
+  },
+  "delivery_attribution": ["CLICOMMON", "PEERNETWORK", "proposal:observe:export", "proposal:observe:export"],
+  "selection": {
+    "priority_order": ["command source item before execution owner", "owner arms are mutually exclusive", "DOMAIN is an owner arm with two additional predicates", "DESCRIPTORWALLET is an owner arm selected by string-recorded claim label"],
+    "command_source_items": ["run_stdout_json_command", "run_no_stdout_command", "run_no_stdout_command_async", "run_check_command", "run_document_mode", "execute"],
+    "owner_selectors": [
+      ["DOCUMENTS", "Document"], ["INTERCHANGE", "Interchange"], ["RECORDS", "Records"],
+      ["HOST", "Host"], ["WALLET", "Wallet"], ["GRAPH", "Graph"], ["FIXTURES", "Fixtures"],
+      ["EPOCH", "Epoch"], ["ACTPROFILE", "ActProfile"], ["GENERATOR", "CredentialGenerator"],
+      ["CLICOMMON", "PublicCli"], ["EXECWRAP", "PublicExec"]
+    ],
+    "public_cli_condition": "adopted_root_id.is_none()",
+    "domain": ["Records", [["execution_owner", "DOMAIN"], ["operation", "gross-amount-from-be-bytes"], ["source_item", "frame::GrossAmount::from_be_bytes"]]],
+    "wallet": [
+      ["WalletSecretMemory", [["execution_owner", "DESCRIPTORWALLET"], ["claim_label", "spec:wdguide:memory-observation"]]],
+      ["WalletCredentialDerivation", [["execution_owner", "DESCRIPTORWALLET"], ["claim_label", "spec:wdguide:derivation-observation"]]]
+    ],
+    "intended_differences": {
+      "removed_command_source_item": ["run_document_mode", "Its old span left pn-common with document mode; no current span has this source item."],
+      "added_command_source_item": ["run_check_write_command", "The current check-write runner has this source coordinate; it replaces the retired command-selector position, without claiming it is the old operation."],
+      "removed_owner_selector": ["WALLET", "Wallet", "The pn-wallet producer left before generic uptake; no current span has this owner."],
+      "owner_arm_order": "The current distinct-owner selectors follow the generic owner selectors; their predicates cannot overlap."
+    }
+  }
 }
