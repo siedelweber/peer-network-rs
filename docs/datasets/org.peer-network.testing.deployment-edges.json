@@ -477,13 +477,6 @@
     },
     {
       "conditional_on": "",
-      "reason": "The integration roadmap carries the public body field and exact bindings, not a concealment guarantee.",
-      "relation": "realizes",
-      "source": "PEERNETWORK::amend:design:token-authentication",
-      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
-    },
-    {
-      "conditional_on": "",
       "reason": "The review obligations retain the fresh-entropy requirement without claiming that the requirement establishes unpredictability.",
       "relation": "realizes",
       "source": "PEERNETWORK::amend:harness:authentication-review-needs",
@@ -610,31 +603,10 @@
     },
     {
       "conditional_on": "",
-      "reason": "The retirement rule uses the signed body field and unchanged identity, not proposal concealment.",
-      "relation": "realizes",
-      "source": "PEERNETWORK::amend:identity:key-retirement",
-      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
-    },
-    {
-      "conditional_on": "",
       "reason": "This uses the specified public format and held implementation boundary, without asserting private entropy or custody.",
       "relation": "realizes",
       "source": "PEERNETWORK::amend:identity:material-three-admission",
       "target": "PEERNETWORK::amend:identity:formation-three"
-    },
-    {
-      "conditional_on": "",
-      "reason": "This admits a bounded declaration representation and its comparison, not a selected external case or its truth.",
-      "relation": "realizes",
-      "source": "PEERNETWORK::amend:identity:paper-case-declaration",
-      "target": "def:comparator:burn-provenance-oracle"
-    },
-    {
-      "conditional_on": "",
-      "reason": "This admits a bounded declaration representation and its comparison, not a selected external case or its truth.",
-      "relation": "realizes",
-      "source": "PEERNETWORK::amend:identity:paper-case-declaration",
-      "target": "def:graph:author-authority-oracle"
     },
     {
       "conditional_on": "",
@@ -1037,7 +1009,7 @@
     },
     {
       "conditional_on": "",
-      "reason": "This retains the historical required fields and the successor admission hold, not private entropy or a new authority implementation.",
+      "reason": "This records the historical field and holds the successor admission, not private entropy or a new authority implementation.",
       "relation": "realizes",
       "source": "PEERNETWORK::open:actepoch:authority-boundary",
       "target": "PEERNETWORK::amend:identity:act-proposal-admission"
@@ -1510,13 +1482,6 @@
       "relation": "realizes",
       "source": "PEERNETWORK::rule:design:ridge-comparison",
       "target": "PEERNETWORK::open:design:binding-ridge-controller-admission"
-    },
-    {
-      "conditional_on": "",
-      "reason": "Public reconstruction reads the structural field without claiming the private opening or its entropy.",
-      "relation": "realizes",
-      "source": "PEERNETWORK::rule:devnet:author-public-evidence",
-      "target": "PEERNETWORK::amend:identity:act-proposal-admission"
     },
     {
       "conditional_on": "",

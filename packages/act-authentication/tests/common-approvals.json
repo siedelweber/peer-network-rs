@@ -25,19 +25,19 @@
     {
       "historical_recipe": "pn-act-authentication/actor-proposal/v0",
       "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
-      "message": "5a1e9d75acf8ee8f96dffc61cdc690b0b692b5265f76dc40b5022dbe9ea6e196",
+      "message": "0feffb1ba9b30f53f1a15550758bdb7e644f5390544a0bcf0d75f1cd18b81619",
       "role": "proposal",
-      "signature_first": "0d9ddf0f7e787aa9e211fca57ef74e03f55052f4cbf49cd6f20d42bff16f05c0",
-      "signature_second": "e985761bf1f747f249eb168ac844b704bfc300cbfaa11b2b815d793959811e2b",
+      "signature_first": "167e2c60729b7f592503ba53f79d3f4493ddce211cc1f883794d0e56ed57caed",
+      "signature_second": "e36b77d6a75c7eeb9ae0e8a78602fd3c1c37ab7650afc79c73236acdf1748373",
       "source_case": 3
     },
     {
       "historical_recipe": "pn-act-authentication/actor-approval/v0",
       "key": "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
-      "message": "1ce3eecda90205cb762842732356eb8527137cb58450d0da220d91fcefeebc04",
+      "message": "7245dd249b1a2d7b192bef78b246704516f1396ee07b43e9c2d29b57a288e982",
       "role": "approval",
-      "signature_first": "dce17a554585a255db9449ca7b2e332cee6ce47b7f0c1de95bdba9c8d594c636",
-      "signature_second": "fce762278524e6f455d820a1bfd424e7e6a9a2fcbeff1e645e749dd73acd8ace",
+      "signature_first": "898954eb5b85f772b390810b5575c28665954b9be009fa0e13fae4454af1d57e",
+      "signature_second": "72c170ca3ad2ea5b93f3436abd5de6282903cb15f207b20d2b2e8b95dda6a4c5",
       "source_case": 3
     }
   ],

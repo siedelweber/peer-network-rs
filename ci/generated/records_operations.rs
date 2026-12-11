@@ -1,5 +1,5 @@
 // Generated from ci/observation-registry by ci/observe.py --write-operation-vocabulary.
-pub(super) const RECORDS_OPERATIONS: [&str; 101] = [
+pub(super) const RECORDS_OPERATIONS: [&str; 97] = [
     "assemble-boundary-inputs",
     "assess-marker",
     "authentication-disclosure",
@@ -17,10 +17,6 @@ pub(super) const RECORDS_OPERATIONS: [&str; 101] = [
     "binary64-fraction-parts",
     "bind-constants",
     "bind-marker-policy",
-    "cases-case-scope-validate",
-    "cases-component-ref-validate",
-    "cases-local-authority-declaration-validate",
-    "cases-paper-case-declaration-validate",
     "closure-assess-openings",
     "closure-closureact-h-actor-approval",
     "closure-closureact-h-epoch",

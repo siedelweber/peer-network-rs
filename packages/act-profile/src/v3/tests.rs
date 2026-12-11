@@ -236,7 +236,7 @@ fn body_order() {
         panic!("fixture body array");
     };
     let mut fields = fields.as_slice().to_vec();
-    fields[9] = Value::Text("not bytes".to_owned().into());
+    fields[8] = Value::Text("not bytes".to_owned().into());
     assert_eq!(body_from_projection(&array(fields.clone())), Err(ProfileError::BodyShape));
     fields.pop();
     assert_eq!(body_from_projection(&array(fields)), Err(ProfileError::BodyShape));

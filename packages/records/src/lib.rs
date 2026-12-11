@@ -34,10 +34,6 @@ pub mod commitments;
 /// (´[PEERNETWORK-amend:identity:closure-components]´)
 pub mod closure;
 
-/// Typed declarations used by the caller-selected successor boundary.
-/// (´[PEERNETWORK-amend:identity:paper-case-declaration]´)
-pub mod cases;
-
 /// Named untrusted act handshake disclosures.
 /// (´def:acts:authentication-disclosure´)
 pub mod authentication;

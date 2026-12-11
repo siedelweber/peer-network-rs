@@ -11,27 +11,27 @@ from pathlib import Path
 
 
 LEAF_GOLDENS = {
-    "0:PN-verified-act-v0": "5c790aab42081413d2fc9a1994a8f81b8a77706925a5b6c778d9da9a8604bf0c",
-    "0:PN-act-approval-v0": "0264196508e7704797cd637ef2f91786a72aeef31f1a3fb84d337255310ef26f",
-    "3:PN-verified-act-v0": "776b4ab0673026c7bb13b813daebdb505076ab0e387461ccdff7c1ef23cff6ae",
-    "3:PN-act-approval-v0": "1ce3eecda90205cb762842732356eb8527137cb58450d0da220d91fcefeebc04",
-    "7:PN-verified-act-v0": "aa70fbb7a140001bd780b1333c4cc042bc8e975cef7d8daedb9d0cdf1d0519dc",
-    "7:PN-act-approval-v0": "5f600690117cc8b3a9c0855c1459d97b7313024e40d7c6cbbc517bd78eb5ea9c",
-    "0:PN-act-proposal-v0": "db6249c521f73036417fe81e37468322c0f2f4540628d86dcf424771af6b65d8",
+    "0:PN-verified-act-v0": "a5b0c62f116b2b23e9653b4951afc55a530ff96ad549fb1c8b41ba424a659530",
+    "0:PN-act-approval-v0": "1c629583ddd2557eaa3b1488a29af3dc406e93bc7cbc95cdf18961c9944fcb10",
+    "3:PN-verified-act-v0": "b5f6789a7e19765fe5523464d2d110915e0fb7ba1699d87fbe25960dad039ab7",
+    "3:PN-act-approval-v0": "7245dd249b1a2d7b192bef78b246704516f1396ee07b43e9c2d29b57a288e982",
+    "7:PN-verified-act-v0": "b7b5f3b9a7cc9c3c740eba0c52dd7db4e83afc80d623b3031607e678ab2993d1",
+    "7:PN-act-approval-v0": "105163384513be69dc9a7c61ca95507ec439324ed088261930c6a909c7fcad02",
+    "0:PN-act-proposal-v0": "2e8a495105cab868d249cc9e2f0e583f3af90c90da70b171ecfed6cfc2853727",
     "0:PN-content-pre-v0": "3232972298fb79ee7a4206a3b506fd78c80e21e8f4d7f89d62e1de46e482d403",
-    "0:PN-content-v0": "cf1936b1e4c090947a4be4ef9f7297f4a355d5e8b39ab5b223525c96bbf19534",
+    "0:PN-content-v0": "2056629c965f885ff55b4edaddbfb6d0147fd09b5b2aa3e84fc2b3c356c6d970",
     "0:PN-dependency-pre-v0": "90b308e9a22a4015596027cb58d8ff76b38171a19d08fa989dc1466fb38be2cd",
-    "0:PN-dependency-v0": "6c112f6f4cfcb0372d0046cc0e596a4a0a8698079c8c5672d9b3ee3d74d06632",
-    "3:PN-act-proposal-v0": "5a1e9d75acf8ee8f96dffc61cdc690b0b692b5265f76dc40b5022dbe9ea6e196",
+    "0:PN-dependency-v0": "b5ae9677f00ac4a79cd07ce04043192ab99fa4816fe38069b95b1497e4fc4838",
+    "3:PN-act-proposal-v0": "0feffb1ba9b30f53f1a15550758bdb7e644f5390544a0bcf0d75f1cd18b81619",
     "3:PN-content-pre-v0": "63c07f4723aa0c578a350b40c4dd0b3a984d0a091de66e0a211905412c4d6668",
-    "3:PN-content-v0": "b065b3e2938293cf55a58ce89a6d4716aa8b2f876cc2e28177cee2132c269289",
+    "3:PN-content-v0": "362efb1480633bcf35b7681cff25a6fcf6ad305c1935481a9d8cbaf0c151feef",
     "3:PN-dependency-pre-v0": "575775b595e474c8566c87140b4d865062097e6215d2b6b4250776d5950b76d7",
-    "3:PN-dependency-v0": "f1e8cb070586151dcf7f674618586daf499da9171cb49467b8b753df243e483d",
-    "7:PN-act-proposal-v0": "641b53c5286bbce8ccfa879d73df0530756e72b1815b0e1700c2616f7d5dfcd9",
+    "3:PN-dependency-v0": "928b9a098b5c1d7c90d4dbb41b57fe434a2f29b9a7a66c354f36d3461538b295",
+    "7:PN-act-proposal-v0": "03e62223f5e03b89721b67f2c9d0b551d5db66eaa42caf7b5349fefec7cca219",
     "7:PN-content-pre-v0": "29a1c8a7db1cd1e8e2faa28a62759251202d8dba0dc3c9a9fa4f301799cbfefd",
-    "7:PN-content-v0": "63c1f36d2c71831f21b0d16656f9a0bfb784b06d04c423f14636b0a922ff289c",
+    "7:PN-content-v0": "6cffe23a44d049c69898ce9c67f87e33873b53465db9a75fea7f49ec3755fda6",
     "7:PN-dependency-pre-v0": "16f349974bd893d687b5953fb74750bf1413a939dc3f193993b102888a7f65a6",
-    "7:PN-dependency-v0": "4aa889b86484e70eadb86bc64a83b75d03e6505ecbeb8310d0e54ba1350be1f0"
+    "7:PN-dependency-v0": "b26f691de8bfe118f227fd47dc9a0efb6fe5880569910aaaed0a484c7b14c2ac"
 }
 
 
@@ -76,8 +76,7 @@ def vectors(leaf=None):
         names = {'Opinion': ['polarity', 'reaction'], 'Tag': ['confidence', 'relevance']}.get(family, [])
         quantities = sorted([[name+suffix, number, 'one', 0] for name in names for suffix, number in (('.denominator', 2), ('.numerator', 1))])
         deps = [['act', author, n, 'Registration'] for n in range(count)]
-        retirement = bytes(range(32))
-        body = [identity, retirement, 'paired' if paired else 'binary', legs, quantities, None, deps, [], None, b'\xff\x00opaque' if count else b'']
+        body = [identity, 'paired' if paired else 'binary', legs, quantities, None, deps, [], None, b'\xff\x00opaque' if count else b'']
         ny = identity[2].to_bytes(8, 'big')+bytes([11])*32
         nd = identity[2].to_bytes(8, 'big')+bytes([21])*32
         payload = b'content' if count else b''
@@ -128,7 +127,7 @@ def boundaries():
     limit = 2097152
     n = limit - len(pre(b'')) - 4
     assert len(pre(bytes(n))) == limit
-    body = [identity, bytes(range(32)), 'binary', [['binary', ['named','addr',identity[1]], ['named','prof',identity[1]]]], [], None, [], [], None, b'']
+    body = [identity, 'binary', [['binary', ['named','addr',identity[1]], ['named','prof',identity[1]]]], [], None, [], [], None, b'']
     def encoded(extension):
         return canonical(body[:-1] + [extension])
     m = 1048576 - len(encoded(b'')) - 4
@@ -145,7 +144,7 @@ def boundaries():
         rows.append(dict(name='carriage'+str(n), fill_byte=0, count=n,
                          encoded_bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
                          result='valid', carriage='valid' if n == 65536 else 'Bound'))
-    return dict(identity=identity, nonce=nonce.hex(), body_without_extension=body[:-1][0:1]+[{'bytes':bytes(range(32)).hex()}]+body[2:-1], rows=rows)
+    return dict(identity=identity, nonce=nonce.hex(), body_without_extension=body[:-1], rows=rows)
 
 
 def refusals():
@@ -183,19 +182,18 @@ def refusal_vectors():
         ('body-nonpreferred', {'body_bytes': 'replace first array head by longer form'}, 'Canonical'),
         ('body-short', {'body_bytes': 'truncate final byte'}, 'Canonical'),
         ('body-shape', {'body': 'remove extension member'}, 'BodyShape'),
-        ('body-extension-type', {'body[9]': 'text rather than bytes'}, 'BodyShape'),
+        ('body-extension-type', {'body[8]': 'text rather than bytes'}, 'BodyShape'),
         ('body-author', {'body[0].author': 'foreign run'}, 'BodyShape'),
-        ('body-retirement', {'body[1]': '31 bytes'}, 'BodyShape'),
-        ('body-legs', {'body[3]': 'remove required leg'}, 'BodyShape'),
-        ('body-quantity', {'body[4][0].denominator': 0}, 'BodyShape'),
-        ('body-parent-order', {'body[6]': 'descending ids'}, 'BodyShape'),
-        ('body-protocols', {'body[7]': ['unexpected']}, 'BodyShape'),
-        ('body-settlement', {'body[8]': ['Accept']}, 'BodyShape'),
+        ('body-legs', {'body[2]': 'remove required leg'}, 'BodyShape'),
+        ('body-quantity', {'body[3][0].denominator': 0}, 'BodyShape'),
+        ('body-parent-order', {'body[5]': 'descending ids'}, 'BodyShape'),
+        ('body-protocols', {'body[6]': ['unexpected']}, 'BodyShape'),
+        ('body-settlement', {'body[7]': ['Accept']}, 'BodyShape'),
         ('body-authored-pair', {'expected.body.quantity': '2/4 instead of 1/2'}, 'Body'),
     ): add(name, 'B3', change, expected)
-    add('body-bound-and-shape', 'B3', {'body[9]': 'extension+1', 'body[0].family': 'unknown'}, 'Bound', scope='overlap')
+    add('body-bound-and-shape', 'B3', {'body[8]': 'extension+1', 'body[0].family': 'unknown'}, 'Bound', scope='overlap')
     for name, change, expected in (
-        ('proposal-recipe-body', {'P.recipe': 'v2', 'body[9]': 'extension+1'}, 'Recipe'),
+        ('proposal-recipe-body', {'P.recipe': 'v2', 'body[8]': 'extension+1'}, 'Recipe'),
         ('proposal-ny', {'N_Y': '39 bytes'}, 'Blinding'),
         ('proposal-nd', {'N_D': '41 bytes'}, 'Blinding'),
         ('proposal-hy-width', {'hY': '31 bytes'}, 'ContentPreDigest'),

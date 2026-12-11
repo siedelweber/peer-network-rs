@@ -107,7 +107,6 @@ fn body(family: &str) -> v3::ProposalBody {
         _ => None,
     };
     v3::ProposalBody {
-        retirement_point: [0; 32],
         legs: roles
             .iter()
             .map(|role| CandidateLeg {

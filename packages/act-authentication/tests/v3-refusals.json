@@ -46,7 +46,7 @@
       "owner": "B3",
       "base_case": 3,
       "change": {
-        "body[9]": "text rather than bytes"
+        "body[8]": "text rather than bytes"
       },
       "expected": "BodyShape",
       "scope": "public"
@@ -62,21 +62,11 @@
       "scope": "public"
     },
     {
-      "name": "body-retirement",
-      "owner": "B3",
-      "base_case": 3,
-      "change": {
-        "body[1]": "31 bytes"
-      },
-      "expected": "BodyShape",
-      "scope": "public"
-    },
-    {
       "name": "body-legs",
       "owner": "B3",
       "base_case": 3,
       "change": {
-        "body[3]": "remove required leg"
+        "body[2]": "remove required leg"
       },
       "expected": "BodyShape",
       "scope": "public"
@@ -86,7 +76,7 @@
       "owner": "B3",
       "base_case": 3,
       "change": {
-        "body[4][0].denominator": 0
+        "body[3][0].denominator": 0
       },
       "expected": "BodyShape",
       "scope": "public"
@@ -96,7 +86,7 @@
       "owner": "B3",
       "base_case": 3,
       "change": {
-        "body[6]": "descending ids"
+        "body[5]": "descending ids"
       },
       "expected": "BodyShape",
       "scope": "public"
@@ -106,7 +96,7 @@
       "owner": "B3",
       "base_case": 3,
       "change": {
-        "body[7]": [
+        "body[6]": [
           "unexpected"
         ]
       },
@@ -118,7 +108,7 @@
       "owner": "B3",
       "base_case": 3,
       "change": {
-        "body[8]": [
+        "body[7]": [
           "Accept"
         ]
       },
@@ -140,7 +130,7 @@
       "owner": "B3",
       "base_case": 3,
       "change": {
-        "body[9]": "extension+1",
+        "body[8]": "extension+1",
         "body[0].family": "unknown"
       },
       "expected": "Bound",
@@ -152,7 +142,7 @@
       "base_case": 3,
       "change": {
         "P.recipe": "v2",
-        "body[9]": "extension+1"
+        "body[8]": "extension+1"
       },
       "expected": "Recipe",
       "scope": "public"
@@ -449,5 +439,5 @@
       "scope": "public"
     }
   ],
-  "cases_sha256": "07d3ab4d69bbf3efcfb83495de146d7cb3ed2579a31b9a3acaf3bf570cbe9019"
+  "cases_sha256": "18f02bbc80b53f17a32e7a4ac52f8f58f3e64c1408922a6faf90e4696ed366c7"
 }

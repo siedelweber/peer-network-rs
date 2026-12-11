@@ -6,27 +6,27 @@ import sys
 from pathlib import Path
 
 CARRIER_LEAF_GOLDENS = {
-    '0:PN-verified-act-v0': '5c790aab42081413d2fc9a1994a8f81b8a77706925a5b6c778d9da9a8604bf0c',
-    '0:PN-act-approval-v0': '0264196508e7704797cd637ef2f91786a72aeef31f1a3fb84d337255310ef26f',
-    '3:PN-verified-act-v0': 'c802f27cd2a5757573ee865e4e71bd80ec0caf459ae05e627ef104636d293a0c',
-    '3:PN-act-approval-v0': '1e9826acd7f40abd069308339a7b29d4165cdd0268490bd7185fca0070ce1bc1',
-    '7:PN-verified-act-v0': '95eb44d2e8735a242921d06a8ee3531c581bd943784d98e29595388624ce2136',
-    '7:PN-act-approval-v0': 'b8f370bd89e7eaab3c0f16b7453a630b2e6a23a960dccd5bfc403a50b5228c86',
-    '0:PN-act-proposal-v0': 'db6249c521f73036417fe81e37468322c0f2f4540628d86dcf424771af6b65d8',
+    '0:PN-verified-act-v0': 'a5b0c62f116b2b23e9653b4951afc55a530ff96ad549fb1c8b41ba424a659530',
+    '0:PN-act-approval-v0': '1c629583ddd2557eaa3b1488a29af3dc406e93bc7cbc95cdf18961c9944fcb10',
+    '3:PN-verified-act-v0': '814379df4931bf0f7784a14a13bb86ae210c174f0683b61b83a66b1ea93f791a',
+    '3:PN-act-approval-v0': 'c8bcaf86ab3a329f5e447d63c22f62e0b33e8c8881560e96dd47e1c505a59863',
+    '7:PN-verified-act-v0': '5b267091125d986631450fd0555f208e6c268686d6c265c94df6aea36b433a86',
+    '7:PN-act-approval-v0': 'e23e497fdc7d5cd26ff773b02590f02cf1bbcf7183cb889ee53aef69c19b3490',
+    '0:PN-act-proposal-v0': '2e8a495105cab868d249cc9e2f0e583f3af90c90da70b171ecfed6cfc2853727',
     '0:PN-content-pre-v0': '3232972298fb79ee7a4206a3b506fd78c80e21e8f4d7f89d62e1de46e482d403',
-    '0:PN-content-v0': 'cf1936b1e4c090947a4be4ef9f7297f4a355d5e8b39ab5b223525c96bbf19534',
+    '0:PN-content-v0': '2056629c965f885ff55b4edaddbfb6d0147fd09b5b2aa3e84fc2b3c356c6d970',
     '0:PN-dependency-pre-v0': '90b308e9a22a4015596027cb58d8ff76b38171a19d08fa989dc1466fb38be2cd',
-    '0:PN-dependency-v0': '6c112f6f4cfcb0372d0046cc0e596a4a0a8698079c8c5672d9b3ee3d74d06632',
-    '3:PN-act-proposal-v0': 'd71c00a19999d399cac1325e4b9d300f4a6250d550158d2f706d6905d432b46c',
+    '0:PN-dependency-v0': 'b5ae9677f00ac4a79cd07ce04043192ab99fa4816fe38069b95b1497e4fc4838',
+    '3:PN-act-proposal-v0': '5b9b90f2cef0d28be5173c0d6ae43e16698488be0d78af536dd7812aa9ec6bfd',
     '3:PN-content-pre-v0': '63c07f4723aa0c578a350b40c4dd0b3a984d0a091de66e0a211905412c4d6668',
-    '3:PN-content-v0': 'a096f80f49dcdfad9396632c841e50826d6551362183756c8ee3d1b38bed6602',
+    '3:PN-content-v0': 'e07dbfb3e21c4bf3d90a8c1b124020b40b8317f87dd43a234cfaf9184aad460b',
     '3:PN-dependency-pre-v0': '575775b595e474c8566c87140b4d865062097e6215d2b6b4250776d5950b76d7',
-    '3:PN-dependency-v0': '64678755a6aba7d511069279317ddd2738006b9b978539047782d5dfee570f8c',
-    '7:PN-act-proposal-v0': '3a044b6c3f04ca57480f9c6238aa4c4867fb0e46fe6f1eae7ac161416bcf3446',
+    '3:PN-dependency-v0': '60449d48a0c84143fafb61575fe8f98e0e5dfad2a07ed62bdd0a6cb335f817fe',
+    '7:PN-act-proposal-v0': '4d6e7645528fedab2a005433a4b4e9d4f685f0a2b2535675e51cb862edd462d0',
     '7:PN-content-pre-v0': '29a1c8a7db1cd1e8e2faa28a62759251202d8dba0dc3c9a9fa4f301799cbfefd',
-    '7:PN-content-v0': 'a022c227fbd78e26c1c6e4076b0cb4381b1d93c5878b2d8718a5d8f02c05ffe7',
+    '7:PN-content-v0': '28ac7014eb034167e8635fc4d1624f59483b5a18a0051a41c9c8902255d8d0cd',
     '7:PN-dependency-pre-v0': '16f349974bd893d687b5953fb74750bf1413a939dc3f193993b102888a7f65a6',
-    '7:PN-dependency-v0': '65c46f7826c4a6976f0a1ecd2bcfef6630fed5bbb2a88e331547a58d294cb611',
+    '7:PN-dependency-v0': 'a51a2277a4097f396322bab2027b2f0fcc503ab3256f76550c5c1d117e00d498',
 }
 BOUNDARY_GOLDENS = {
     'D-byte-above': '20a5032418408763ad5fc7d41711a25af7941fc2a7778378a164310c7cdb79c1',
@@ -76,8 +76,7 @@ def vectors(leaf=None):
         names = {'Opinion': ['polarity', 'reaction'], 'Tag': ['confidence', 'relevance']}.get(family, [])
         quantities = sorted([[name+suffix, number, 'one', 0] for name in names for suffix, number in (('.denominator', 2), ('.numerator', 1))])
         deps = [['act', author, n, 'Registration'] for n in range(count)]
-        retirement = bytes(range(32))
-        body = [identity, retirement, 'paired' if paired else 'binary', legs, quantities, None, [], [], None, b'\xff\x00opaque' if count else b'']
+        body = [identity, 'paired' if paired else 'binary', legs, quantities, None, [], [], None, b'\xff\x00opaque' if count else b'']
         ny = identity[2].to_bytes(8, 'big')+bytes([11])*32
         nd = identity[2].to_bytes(8, 'big')+bytes([21])*32
         payload = b'content' if count else b''

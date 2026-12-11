@@ -68,7 +68,6 @@ pub enum ProfileError {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProposalBody {
     pub id: ActId,
-    pub retirement_point: [u8; 32],
     pub body: StructuralBody,
     pub legs: Vec<CandidateLeg>,
     pub protocol_references: Vec<PublicReference>,
@@ -160,7 +159,6 @@ fn structural_value(body: &ProposalBody) -> Value {
     };
     array([
         identifier(&body.id),
-        Value::Bytes(Bytes::from(body.retirement_point.to_vec())),
         text(match structure.layout {
             Layout::Binary => "binary",
             Layout::Paired => "paired",
@@ -289,7 +287,6 @@ fn parse_settlement(value: &Value) -> Result<Option<pn_records::SettlementRefere
 fn parse_body(value: &Value) -> Result<ProposalBody, ProfileError> {
     let [
         identity,
-        retirement,
         layout,
         legs,
         quantities,
@@ -303,10 +300,6 @@ fn parse_body(value: &Value) -> Result<ProposalBody, ProfileError> {
         return Err(ProfileError::BodyShape);
     };
     let identity = id(identity)?;
-    let Value::Bytes(retirement) = retirement else {
-        return Err(ProfileError::BodyShape);
-    };
-    let retirement_point = retirement.as_slice().try_into().map_err(|_| ProfileError::BodyShape)?;
     let layout = match string(layout)? {
         "binary" => Layout::Binary,
         "paired" => Layout::Paired,
@@ -367,7 +360,6 @@ fn parse_body(value: &Value) -> Result<ProposalBody, ProfileError> {
     };
     Ok(ProposalBody {
         id: identity,
-        retirement_point,
         body: StructuralBody {
             layout,
             quantities,
