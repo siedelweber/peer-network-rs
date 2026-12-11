@@ -71,7 +71,7 @@
           ],
           "name": "pn-wallet",
           "optional": [],
-          "role": "Only Elements integration; chain evidence and wallet spending/recovery"
+          "role": "Package being retired; its remaining Elements layout decoder and token history await the oracle domain's replacement"
         },
         {
           "dependencies": [
