@@ -1,4 +1,4 @@
 name = "GENERATOR"
-position = 12
-partitions = [{ "position" = 16, "value" = { name = "credential-generator-package", owner = "GENERATOR", pattern = '%s"packages/credential-generator/" *VCHAR' } }]
-may_cite = [{ "position" = 51, "value" = { owner = "GENERATOR", target = "PEERNETWORK" } }, { "position" = 52, "value" = { owner = "GENERATOR", target = "DESCRIPTORWALLET" } }, { "position" = 53, "value" = { owner = "GENERATOR", target = "CLICOMMON" } }]
+position = 11
+partitions = [{ "position" = 15, "value" = { name = "credential-generator-package", owner = "GENERATOR", pattern = '%s"packages/credential-generator/" *VCHAR' } }]
+may_cite = [{ "position" = 46, "value" = { owner = "GENERATOR", target = "PEERNETWORK" } }, { "position" = 47, "value" = { owner = "GENERATOR", target = "DESCRIPTORWALLET" } }, { "position" = 48, "value" = { owner = "GENERATOR", target = "CLICOMMON" } }]

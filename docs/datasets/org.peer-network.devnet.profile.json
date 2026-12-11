@@ -177,57 +177,7 @@
           "version": "0.11.2"
         }
       ],
-      "wallet_case_groups": [
-        {
-          "cases": [
-            "exact versions, checksums, unified features and C modules",
-            "pinned toolchain and both C provenance records",
-            "invalid generator, commitment and public-key encodings",
-            "invalid proof metadata and encodings without claiming proof verification",
-            "global-context first use, entropy failure, concurrency, lifetime and fork review",
-            "confinement rejects aliases, re-exports and non-adapter use"
-          ],
-          "name": "crypto",
-          "title": "Codec base-library admission"
-        },
-        {
-          "cases": [
-            "full layout and inclusion with confidential non-evidence transactions",
-            "issuance and peg-in non-evidence layouts and witnesses",
-            "malformed prefixes, truncated and trailing bytes",
-            "independent decoder and raw vector agreement",
-            "hostile count prefixes and nested allocation measured by counting allocator"
-          ],
-          "name": "layout",
-          "title": "Complete block layouts"
-        },
-        {
-          "cases": [
-            "missing service, wrong binary, run, genesis or mode refused",
-            "nontrivial declared challenge and invalid block signature refused by real node",
-            "genesis asset outputs, ownership and fixed stock independently reconciled",
-            "reissuance tokens and reachable issuance, peg and subsidy paths tested and disclosed",
-            "all supported funding paths and pre-opening transfers audited for distribution bypass",
-            "transfers, fees and grants give zero burn; destruction gives exact amount",
-            "harness producer credential isolated from read-only adapter"
-          ],
-          "name": "profile",
-          "title": "Real chain and fixed stock"
-        },
-        {
-          "cases": [
-            "depth immediately below and at the declared threshold",
-            "shallow replacement and pinned-floor fault",
-            "duplicate outpoints and aliases cannot double count",
-            "wrong policy edition and lineage refused",
-            "missing or ambiguous opening and unavailable evidence refused",
-            "non-development adapter refusal",
-            "old evidence reads unchanged; epoch snapshot derivation remains bite 5"
-          ],
-          "name": "settlement",
-          "title": "Settlement and carriers"
-        }
-      ],
+      "wallet_case_groups": [],
       "wallet_closure_status": "informational evaluation snapshot dated 2026-10-25; elements package closure refreshed 2026-11-15 from syn 3.0.9 to syn 3.0.10 for the current decoder boundary check; other candidate closures retain the evaluated versions; exact package versions and features are re-reviewed and pinned at implementation admission",
       "wallet_connection_attempts": 8,
       "wallet_connection_window_seconds": 60,

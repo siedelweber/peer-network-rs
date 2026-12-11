@@ -124,7 +124,6 @@ def provision_git_objects(root, packages):
 
 GRAPHS = (
     ('Cargo.toml', 'Cargo.lock', True),
-    ('packages/wallet/fuzz/Cargo.toml', 'packages/wallet/fuzz/Cargo.lock', False),
 )
 
 

@@ -325,13 +325,6 @@ register = "HOST::sec:declarations:area-declarations"
 contract = "HOST::sec:declarations:area-declarations"
 
 [[rows]]
-owner = "WALLET"
-area = "wallet"
-stake = "If public layout decoding drops a field, chain evidence can be misattributed, and a hostile length can exhaust the reader."
-register = "WALLET::sec:wallet:area-wallet"
-contract = "WALLET::sec:wallet:area-wallet"
-
-[[rows]]
 owner = "GRAPH"
 area = "membership"
 stake = "Dropping or duplicating an act across dependent blocks changes the proposed whole-act union and can separate a causal ancestor from its dependent."

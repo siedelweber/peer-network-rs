@@ -139,13 +139,6 @@
       "name": "pn-rust"
     },
     {
-      "contract": "bounded public Elements layout decoding and independent field oracle",
-      "edition": "wallet-layout-1",
-      "evidence": "pure",
-      "kind": "implementation",
-      "name": "pn-wallet-rust"
-    },
-    {
       "default_features": true,
       "features": [],
       "kind": "configuration",
@@ -2815,10 +2808,7 @@
         "pn-host::public::boundary_components::paper_boundary_order",
         "pn-host::public::boundary_components::paper_boundary_values",
         "pn-host::public::boundary_components::paper_declaration_order",
-        "pn-host::public::boundary_components::paper_declaration_values",
-        "pn-host::public::authority::account_scan_ceiling",
-        "pn-host::public::authority::pinned_authority",
-        "pn-host::public::authority::retirement_path_maximum"
+        "pn-host::public::boundary_components::paper_declaration_values"
       ],
       "implementation": "pn-host-rust",
       "kind": "suite",
@@ -3301,53 +3291,6 @@
       "kind": "suite",
       "level": "public-surface",
       "name": "pn-verification::title",
-      "runner": "nextest",
-      "status": "active",
-      "tier": "fast"
-    },
-    {
-      "budget": "pure-suite",
-      "cases": [
-        "pn-wallet::token::tests::multiple_tokens",
-        "pn-wallet::token::tests::token_qualification",
-        "pn-wallet::token::tests::token_limits",
-        "pn-wallet::token::tests::token_spends",
-        "pn-wallet::decoder::owned::owned_secrets",
-        "pn-wallet::decoder::tests::global_context_initialization"
-      ],
-      "implementation": "pn-wallet-rust",
-      "kind": "suite",
-      "level": "unit",
-      "name": "pn-wallet",
-      "runner": "nextest",
-      "status": "active",
-      "tier": "fast"
-    },
-    {
-      "budget": "pure-suite",
-      "cases": [
-        "pn-wallet::allocation::decoder_reservations"
-      ],
-      "implementation": "pn-wallet-rust",
-      "kind": "suite",
-      "level": "integration",
-      "name": "pn-wallet::allocation",
-      "runner": "nextest",
-      "status": "active",
-      "tier": "fast"
-    },
-    {
-      "budget": "pure-suite",
-      "cases": [
-        "pn-wallet::layout::full_layouts",
-        "pn-wallet::layout::hostile_prefixes",
-        "pn-wallet::layout::invalid_curve_encodings",
-        "pn-wallet::layout::decoder_campaign"
-      ],
-      "implementation": "pn-wallet-rust",
-      "kind": "suite",
-      "level": "integration",
-      "name": "pn-wallet::layout",
       "runner": "nextest",
       "status": "active",
       "tier": "fast"

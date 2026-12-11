@@ -296,8 +296,7 @@ build_mock = { package = "pn-testkit", path = "../mock", optional = true }
         root = Path(__file__).resolve().parent.parent
         locked = tomllib.loads((root / 'Cargo.lock').read_text())['package']
         expected = {('criterion', '0.8.2'), ('criterion-plot', '0.8.2'),
-                    ('proptest', '1.12.0'), ('rusty-fork', '0.3.1'),
-                    ('dhat', '0.3.3')}
+                    ('proptest', '1.12.0'), ('rusty-fork', '0.3.1')}
         rows = [package for package in locked
                 if (package['name'], package['version']) in expected]
         self.assertEqual(len(rows), len(expected))

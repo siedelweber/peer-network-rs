@@ -1,4 +1,4 @@
 name = "NODE"
-position = 11
-partitions = [{ "position" = 15, "value" = { name = "node-package", owner = "NODE", pattern = '%s"packages/node/" *VCHAR' } }]
-may_cite = [{ "position" = 55, "value" = { owner = "NODE", target = "CLICOMMON" } }, { "position" = 50, "value" = { owner = "NODE", target = "INTERCHANGE" } }, { "position" = 49, "value" = { owner = "NODE", target = "PEERNETWORK" } }, { "position" = 63, "value" = { owner = "NODE", target = "FIXTURES" } }, { "position" = 64, "value" = { owner = "NODE", target = "HOST" } }]
+position = 10
+partitions = [{ "position" = 14, "value" = { name = "node-package", owner = "NODE", pattern = '%s"packages/node/" *VCHAR' } }]
+may_cite = [{ "position" = 50, "value" = { owner = "NODE", target = "CLICOMMON" } }, { "position" = 45, "value" = { owner = "NODE", target = "INTERCHANGE" } }, { "position" = 44, "value" = { owner = "NODE", target = "PEERNETWORK" } }, { "position" = 58, "value" = { owner = "NODE", target = "FIXTURES" } }, { "position" = 59, "value" = { owner = "NODE", target = "HOST" } }]

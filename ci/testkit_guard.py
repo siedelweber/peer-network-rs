@@ -18,13 +18,11 @@ FEATURE_CLASSES = {
     'pn-epoch': {'default': 'production', 'test-support': 'development-only'},
     'pn-fixtures': {},
     'pn-graph': {},
-    'pn-host': {'default': 'production', 'development-network': 'production',
-                'oracle-mock': 'development-only'},
+    'pn-host': {'default': 'production', 'oracle-mock': 'development-only'},
     'pn-domain-types': {'default': 'production', 'pre-v1': 'production'},
     'pn-records': {'test-support': 'development-only'},
     'pn-oracle-consumer': {}, 'pn-oracle-mock': {},
     'pn-verification': {'oracle-mock-service': 'development-only'},
-    'pn-wallet': {'default': 'production', 'fuzzing': 'development-only'},
 }
 
 # The selected external sources keep development features forbidden on normal
@@ -55,12 +53,12 @@ PACKAGE_CLASSES = {
     'pn-host': 'production', 'pn-domain-types': 'production',
     'pn-records': 'production',
     'pn-oracle-consumer': 'production', 'pn-oracle-mock': 'development-only',
-    'pn-verification': 'development-only', 'pn-wallet': 'production',
+    'pn-verification': 'development-only',
 }
 EXTERNAL_SUPPORT_CLASSES = {'pn-testkit': 'development-only'}
 REGISTRY_DEVELOPMENT = {
     ('criterion', '0.8.2'), ('criterion-plot', '0.8.2'),
-    ('proptest', '1.12.0'), ('rusty-fork', '0.3.1'), ('dhat', '0.3.3'),
+    ('proptest', '1.12.0'), ('rusty-fork', '0.3.1'),
 }
 TREE_PACKAGE = re.compile(r'^([^\s]+) v([^\s]+)(?: \(([^)]*)\))?(?: \(([^)]*)\))? features=(.*)$')
 

@@ -407,7 +407,6 @@ fn validate_output(document: &str) -> Result<()> {
                 | "packages/verification/README.md"
                 | "packages/host/README.md"
                 | "packages/fixtures/README.md"
-                | "packages/wallet/README.md"
                 | "packages/graph/README.md"
                 | "packages/epoch/README.md"
                 | "packages/act-profile/README.md"

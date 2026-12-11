@@ -99,22 +99,6 @@
           "target": "GRAPH"
         },
         {
-          "owner": "WALLET",
-          "target": "PEERNETWORK"
-        },
-        {
-          "owner": "WALLET",
-          "target": "CLICOMMON"
-        },
-        {
-          "owner": "WALLET",
-          "target": "TESTKIT"
-        },
-        {
-          "owner": "HOST",
-          "target": "WALLET"
-        },
-        {
           "owner": "HOST",
           "target": "INTERCHANGE"
         },
@@ -225,10 +209,6 @@
         {
           "owner": "ACTAUTH",
           "target": "PEERNETWORK"
-        },
-        {
-          "owner": "WALLET",
-          "target": "ACTAUTH"
         },
         {
           "owner": "ACTAUTH",
@@ -439,10 +419,6 @@
           "target": "ELEMENTSORACLE"
         },
         {
-          "owner": "WALLET",
-          "target": "ELEMENTSORACLE"
-        },
-        {
           "owner": "VERIFICATION",
           "target": "ELEMENTSORACLE"
         },
@@ -459,7 +435,6 @@
         "RECORDS",
         "VERIFICATION",
         "HOST",
-        "WALLET",
         "GRAPH",
         "EPOCH",
         "ACTPROFILE",
@@ -481,11 +456,6 @@
           "name": "graph-package",
           "owner": "GRAPH",
           "pattern": "%s\"packages/graph/\" *VCHAR"
-        },
-        {
-          "name": "wallet-package",
-          "owner": "WALLET",
-          "pattern": "%s\"packages/wallet/\" *VCHAR"
         },
         {
           "name": "host-package",

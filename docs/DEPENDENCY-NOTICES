@@ -7,15 +7,6 @@ Generated from the selected Cargo graph and its verified sources.
 License: BSD-2-Clause
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: Josh Teeter&lt;joshteeter@gmail.com&gt;
-## addr2line 0.25.1
-
-License: Apache-2.0 OR MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-## adler2 2.0.1
-
-License: 0BSD OR MIT OR Apache-2.0
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Jonas Schievink &lt;jonasschievink@gmail.com&gt;; oyvindln &lt;oyvindln@users.noreply.github.com&gt;
 ## ahash 0.8.12
 
 License: MIT OR Apache-2.0
@@ -109,16 +100,6 @@ Source: registry+https://github.com/rust-lang/crates.io-index
 License: Apache-2.0 OR MIT
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: Josh Stone &lt;cuviper@gmail.com&gt;
-## backtrace 0.3.76
-
-License: MIT OR Apache-2.0
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: The Rust Project Developers
-## base58ck 0.5.0
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
 ## base64 0.22.1
 
 License: MIT OR Apache-2.0
@@ -129,11 +110,6 @@ Authors: Marshall Pierce &lt;marshall@mpierce.org&gt;
 License: MIT OR Apache-2.0
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: Marshall Pierce &lt;marshall@mpierce.org&gt;
-## bech32 0.11.1
-
-License: MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Clark Moody; Andrew Poelstra; Tobin Harding
 ## bit-set 0.11.1
 
 License: Apache-2.0 OR MIT
@@ -144,76 +120,11 @@ Authors: Alexis Beingessner &lt;a.beingessner@gmail.com&gt;
 License: Apache-2.0 OR MIT
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: Alexis Beingessner &lt;a.beingessner@gmail.com&gt;
-## bitcoin 0.33.0-beta
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
-## bitcoin-addresses 0.0.0
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
-## bitcoin-consensus-encoding 1.3.0
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;; Nick Johnson &lt;nick@yonson.dev&gt;; Tobin C. Harding &lt;me@tobin.cc&gt;
-## bitcoin-crypto 0.4.0
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
-## bitcoin-internals 0.8.2
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;; The Rust Bitcoin developers
-## bitcoin-io 0.6.0
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Matt Corallo &lt;birchneutea@mattcorallo.com&gt;
-## bitcoin-key-expression 0.1.0
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
-## bitcoin-network-kind 1.0.0
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
-## bitcoin-p2p-messages 0.1.0
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
-## bitcoin-primitives 0.104.0
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;; Tobin C. Harding &lt;me@tobin.cc&gt;
 ## bitcoin-private 0.1.0
 
 License: CC0-1.0
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;; The Rust Bitcoin developers
-## bitcoin-taproot-primitives 0.2.0
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
-## bitcoin-units 0.7.0
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;; Tobin C. Harding &lt;me@tobin.cc&gt;
-## bitcoin_hashes 1.2.0
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-bitcoin?rev&#x3D;e78b19e36be6f198c117e174519edb9ac5e8592a#e78b19e36be6f198c117e174519edb9ac5e8592a
-Authors: Andrew Poelstra &lt;apoelstra@wpsoftware.net&gt;
 ## bitflags 2.13.2
 
 License: MIT OR Apache-2.0
@@ -377,11 +288,6 @@ Authors: Ted Driggs &lt;ted.driggs@outlook.com&gt;
 License: MIT
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: Ted Driggs &lt;ted.driggs@outlook.com&gt;
-## dhat 0.3.3
-
-License: MIT OR Apache-2.0
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Nicholas Nethercote &lt;n.nethercote@gmail.com&gt;
 ## digest 0.11.3
 
 License: MIT OR Apache-2.0
@@ -401,11 +307,6 @@ Authors: Peer Network contributors
 
 License: MIT OR Apache-2.0
 Source: registry+https://github.com/rust-lang/crates.io-index
-## elements 0.27.0
-
-License: CC0-1.0
-Source: git+https://github.com/siedelweber/rust-elements?rev&#x3D;18a37771e1dea2b008e752541afbac7aef7c614c#18a37771e1dea2b008e752541afbac7aef7c614c
-Authors: Andrew Poelstra &lt;apoelstra@blockstream.com&gt;
 ## encoding_rs 0.8.44
 
 License: (Apache-2.0 OR MIT) AND BSD-3-Clause
@@ -511,10 +412,6 @@ Authors: The Rand Project Developers
 License: MIT OR Apache-2.0
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: The Rand Project Developers
-## gimli 0.32.3
-
-License: MIT OR Apache-2.0
-Source: registry+https://github.com/rust-lang/crates.io-index
 ## half 2.7.1
 
 License: MIT OR Apache-2.0
@@ -749,16 +646,6 @@ Authors: Sean McArthur &lt;sean@seanmonstar.com&gt;
 License: Apache-2.0
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: Armin Ronacher &lt;armin.ronacher@active-4.com&gt;
-## miniz_oxide 0.8.9
-
-License: MIT OR Zlib OR Apache-2.0
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Frommi &lt;daniil.liferenko@gmail.com&gt;; oyvindln &lt;oyvindln@users.noreply.github.com&gt;; Rich Geldreich richgel99@gmail.com
-## mintex 0.1.4
-
-License: Apache-2.0
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: garypen &lt;garypen@gmail.com&gt;
 ## mio 1.2.4
 
 License: MIT
@@ -826,10 +713,6 @@ Source: registry+https://github.com/rust-lang/crates.io-index
 ## objc2-system-configuration 0.3.2
 
 License: Zlib OR Apache-2.0 OR MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-## object 0.37.3
-
-License: Apache-2.0 OR MIT
 Source: registry+https://github.com/rust-lang/crates.io-index
 ## object 0.39.1
 
@@ -1042,11 +925,6 @@ Authors: Peer Network contributors
 License: AGPL-3.0-only
 Source: workspace path
 Authors: Peer Network contributors
-## pn-wallet 0.1.0
-
-License: AGPL-3.0-only
-Source: workspace path
-Authors: Peer Network contributors
 ## polling 3.11.0
 
 License: Apache-2.0 OR MIT
@@ -1184,16 +1062,6 @@ Authors: The Rust Project Developers; Andrew Gallant &lt;jamslam@gmail.com&gt;
 License: Apache-2.0 OR MPL-2.0
 Source: git+https://github.com/siedelweber/regexml?rev&#x3D;3f9fe69c2d6364087409caac7aacee6d56b17f92#3f9fe69c2d6364087409caac7aacee6d56b17f92
 Authors: Regexml contributors
-## rustc-demangle 0.1.28
-
-License: MIT OR Apache-2.0
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Alex Crichton &lt;alex@alexcrichton.com&gt;
-## rustc-hash 1.1.0
-
-License: Apache-2.0 OR MIT
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: The Rust Project Developers
 ## rustix 1.1.6
 
 License: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
@@ -1411,11 +1279,6 @@ Authors: David Tolnay &lt;dtolnay@gmail.com&gt;
 License: MIT OR Apache-2.0
 Source: registry+https://github.com/rust-lang/crates.io-index
 Authors: David Tolnay &lt;dtolnay@gmail.com&gt;
-## thousands 0.2.0
-
-License: MIT OR Apache-2.0
-Source: registry+https://github.com/rust-lang/crates.io-index
-Authors: Jesse A. Tov &lt;jesse.tov@gmail.com&gt;
 ## thread_local 1.1.10
 
 License: MIT OR Apache-2.0
@@ -1747,7 +1610,7 @@ Authors: David Tolnay &lt;dtolnay@gmail.com&gt;
 
 ### GNU Affero General Public License v3.0 only
 
-Used by: nrz-accuracy 0.1.0, nrz-cas 0.1.0, nrz-scalar 0.1.0, wallet-credential-derivation 0.1.0, wallet-secret-memory 0.1.0, cli-common 0.1.0, pn-environment-context 0.1.0, pn-testkit 0.1.0, pn-cbor-serde 0.1.0, pn-cddl-serde 0.1.0, pn-document-derive 0.1.0, pn-document 0.1.0, pn-envelope 0.1.0, pn-graphql-cbor 0.1.0, pn-hash 0.1.0, pn-interchange 0.1.0, pn-act-authentication 0.1.0, pn-act-profile 0.1.0, pn-credential-generator 0.1.0, documents 0.1.0, pn-domain-types 0.1.0, pn-epoch 0.1.0, execwrap 0.1.0, pn-fixtures 0.1.0, pn-graph 0.1.0, pn-host 0.1.0, pn 0.1.0, pn-oracle-consumer 0.1.0, pn-oracle-mock 0.1.0, pn-records 0.1.0, pn-verification 0.1.0, pn-wallet 0.1.0
+Used by: nrz-accuracy 0.1.0, nrz-cas 0.1.0, nrz-scalar 0.1.0, wallet-credential-derivation 0.1.0, wallet-secret-memory 0.1.0, cli-common 0.1.0, pn-environment-context 0.1.0, pn-testkit 0.1.0, pn-cbor-serde 0.1.0, pn-cddl-serde 0.1.0, pn-document-derive 0.1.0, pn-document 0.1.0, pn-envelope 0.1.0, pn-graphql-cbor 0.1.0, pn-hash 0.1.0, pn-interchange 0.1.0, pn-act-authentication 0.1.0, pn-act-profile 0.1.0, pn-credential-generator 0.1.0, documents 0.1.0, pn-domain-types 0.1.0, pn-epoch 0.1.0, execwrap 0.1.0, pn-fixtures 0.1.0, pn-graph 0.1.0, pn-host 0.1.0, pn 0.1.0, pn-oracle-consumer 0.1.0, pn-oracle-mock 0.1.0, pn-records 0.1.0, pn-verification 0.1.0
 
 The source declares AGPL-3.0-only. The canonical terms are at
 https://www.gnu.org/licenses/agpl-3.0.txt, as the repository's LICENSE-CODE states.
@@ -2834,7 +2697,7 @@ Used by: zerocopy-derive 0.8.63, zerocopy 0.8.63
 
 ### Apache License 2.0
 
-Used by: ciborium-io 0.2.2, ciborium-ll 0.2.2, ciborium 0.2.2, minijinja 3.0.2, mintex 0.1.4, opentelemetry-proto 0.33.1, unarray 0.1.4
+Used by: ciborium-io 0.2.2, ciborium-ll 0.2.2, ciborium 0.2.2, minijinja 3.0.2, opentelemetry-proto 0.33.1, unarray 0.1.4
 
                                  Apache License
                            Version 2.0, January 2004
@@ -5123,7 +4986,7 @@ limitations under the License.
 
 ### Apache License 2.0
 
-Used by: addr2line 0.25.1, ahash 0.8.12, arrayvec 0.7.8, async-io 2.6.0, autocfg 1.5.1, backtrace 0.3.76, base64 0.22.1, base64 0.23.1, bitflags 2.13.2, bumpalo 3.20.3, cast 0.3.0, cc 1.10.0, cfg-if 1.0.5, concurrent-queue 2.5.0, criterion-plot 0.8.2, criterion 0.8.2, crossbeam-utils 0.8.23, displaydoc 0.2.7, either 1.19.0, equivalent 1.0.3, errno 0.3.14, fastrand 2.5.0, find-msvc-tools 0.1.15, fixedbitset 0.5.7, fnv 1.0.7, form_urlencoded 1.2.2, futures-lite 2.6.1, gimli 0.32.3, hashbrown 0.15.5, hashbrown 0.17.1, heck 0.5.0, hermit-abi 0.5.3, httparse 1.10.1, indexmap 2.14.2, itertools 0.13.0, js-sys 0.3.106, lazy_static 1.5.1, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.34, mime 0.3.18, minijinja 3.0.2, num-bigint 0.4.8, num-complex 0.4.6, num-integer 0.1.47, num-rational 0.4.2, num-traits 0.2.19, object 0.37.3, object 0.39.1, once_cell 1.21.4, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, pest 2.9.6, petgraph 0.8.3, polling 3.11.0, postgres-protocol 0.6.12, postgres-types 0.2.14, proptest 1.12.0, prost-derive 0.14.4, prost 0.14.4, regex-automata 0.4.18, regex-syntax 0.8.11, regex 1.13.1, rustc-demangle 0.1.28, rustc-hash 1.1.0, rustix 1.1.6, rusty-fork 0.3.1, scopeguard 1.2.0, signal-hook-registry 1.4.8, signal-hook 0.4.6, smallvec 1.16.3, socket2 0.6.5, stable_deref_trait 1.2.1, stacker 0.1.25, tempfile 3.27.0, thousands 0.2.0, thread_local 1.1.10, tinytemplate 1.2.1, tokio-postgres 0.7.18, ucd-trie 0.1.7, unicode-bidi 0.3.18, unicode-normalization 0.1.26, unicode-properties 0.1.4, unicode-width 0.2.2, version_check 0.9.5, wait-timeout 0.2.1, wasi 0.11.1+wasi-snapshot-preview1, wasi 0.14.7+wasi-0.2.4, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen-macro-support 0.2.129, wasm-bindgen-macro 0.2.129, wasm-bindgen-shared 0.2.129, wasm-bindgen 0.2.129, web-sys 0.3.106, wit-bindgen 0.57.1
+Used by: ahash 0.8.12, arrayvec 0.7.8, async-io 2.6.0, autocfg 1.5.1, base64 0.22.1, base64 0.23.1, bitflags 2.13.2, bumpalo 3.20.3, cast 0.3.0, cc 1.10.0, cfg-if 1.0.5, concurrent-queue 2.5.0, criterion-plot 0.8.2, criterion 0.8.2, crossbeam-utils 0.8.23, displaydoc 0.2.7, either 1.19.0, equivalent 1.0.3, errno 0.3.14, fastrand 2.5.0, find-msvc-tools 0.1.15, fixedbitset 0.5.7, fnv 1.0.7, form_urlencoded 1.2.2, futures-lite 2.6.1, hashbrown 0.15.5, hashbrown 0.17.1, heck 0.5.0, hermit-abi 0.5.3, httparse 1.10.1, indexmap 2.14.2, itertools 0.13.0, js-sys 0.3.106, lazy_static 1.5.1, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.34, mime 0.3.18, minijinja 3.0.2, num-bigint 0.4.8, num-complex 0.4.6, num-integer 0.1.47, num-rational 0.4.2, num-traits 0.2.19, object 0.39.1, once_cell 1.21.4, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, pest 2.9.6, petgraph 0.8.3, polling 3.11.0, postgres-protocol 0.6.12, postgres-types 0.2.14, proptest 1.12.0, prost-derive 0.14.4, prost 0.14.4, regex-automata 0.4.18, regex-syntax 0.8.11, regex 1.13.1, rustix 1.1.6, rusty-fork 0.3.1, scopeguard 1.2.0, signal-hook-registry 1.4.8, signal-hook 0.4.6, smallvec 1.16.3, socket2 0.6.5, stable_deref_trait 1.2.1, stacker 0.1.25, tempfile 3.27.0, thread_local 1.1.10, tinytemplate 1.2.1, tokio-postgres 0.7.18, ucd-trie 0.1.7, unicode-bidi 0.3.18, unicode-normalization 0.1.26, unicode-properties 0.1.4, unicode-width 0.2.2, version_check 0.9.5, wait-timeout 0.2.1, wasi 0.11.1+wasi-snapshot-preview1, wasi 0.14.7+wasi-0.2.4, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen-macro-support 0.2.129, wasm-bindgen-macro 0.2.129, wasm-bindgen-shared 0.2.129, wasm-bindgen 0.2.129, web-sys 0.3.106, wit-bindgen 0.57.1
 
                               Apache License
                         Version 2.0, January 2004
@@ -6149,7 +6012,7 @@ limitations under the License.
 
 ### Apache License 2.0
 
-Used by: adler2 2.0.1, proc-macro-crate 3.5.0
+Used by: proc-macro-crate 3.5.0
 
                               Apache License
                         Version 2.0, January 2004
@@ -6980,7 +6843,7 @@ limitations under the License.
 
 ### Apache License 2.0
 
-Used by: anes 0.1.6, anyhow 1.0.104, async-trait 0.1.92, asynk-strim 0.1.5, blake3 1.8.8, constant_time_eq 0.6.2, dhat 0.3.3, enum_dispatch 0.3.13, half 2.7.1, ident_case 1.0.1, itoa 1.0.18, libc 0.2.191, miniz_oxide 0.8.9, objc2-core-foundation 0.3.2, objc2-system-configuration 0.3.2, opentelemetry-http 0.33.1, opentelemetry-otlp 0.33.1, opentelemetry 0.33.1, opentelemetry_sdk 0.33.1, pin-project-lite 0.2.17, portable-atomic 1.15.0, proc-macro2 1.0.107, quote 1.0.47, r-efi 5.3.0, r-efi 6.0.0, rand 0.10.3, rand 0.9.5, rand_chacha 0.9.0, rand_xorshift 0.5.0, rustversion 1.0.23, ryu 1.0.23, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, serde_urlencoded 0.7.1, shlex 2.0.1, simdutf8 0.1.5, syn 2.0.119, syn 3.0.10, thiserror-impl 2.0.21, thiserror 2.0.21, unicode-ident 1.0.27, utf8parse 0.2.2, wasite 1.0.2, whoami 2.1.3, winapi-i686-pc-windows-gnu 0.4.0, winapi-x86_64-pc-windows-gnu 0.4.0
+Used by: anes 0.1.6, anyhow 1.0.104, async-trait 0.1.92, asynk-strim 0.1.5, blake3 1.8.8, constant_time_eq 0.6.2, enum_dispatch 0.3.13, half 2.7.1, ident_case 1.0.1, itoa 1.0.18, libc 0.2.191, objc2-core-foundation 0.3.2, objc2-system-configuration 0.3.2, opentelemetry-http 0.33.1, opentelemetry-otlp 0.33.1, opentelemetry 0.33.1, opentelemetry_sdk 0.33.1, pin-project-lite 0.2.17, portable-atomic 1.15.0, proc-macro2 1.0.107, quote 1.0.47, r-efi 5.3.0, r-efi 6.0.0, rand 0.10.3, rand 0.9.5, rand_chacha 0.9.0, rand_xorshift 0.5.0, rustversion 1.0.23, ryu 1.0.23, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, serde_urlencoded 0.7.1, shlex 2.0.1, simdutf8 0.1.5, syn 2.0.119, syn 3.0.10, thiserror-impl 2.0.21, thiserror 2.0.21, unicode-ident 1.0.27, utf8parse 0.2.2, wasite 1.0.2, whoami 2.1.3, winapi-i686-pc-windows-gnu 0.4.0, winapi-x86_64-pc-windows-gnu 0.4.0
 
 Apache License
 Version 2.0, January 2004
@@ -7188,7 +7051,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### Creative Commons Zero v1.0 Universal
 
-Used by: base58ck 0.5.0, bitcoin-addresses 0.0.0, bitcoin-consensus-encoding 1.3.0, bitcoin-crypto 0.4.0, bitcoin-internals 0.8.2, bitcoin-io 0.6.0, bitcoin-key-expression 0.1.0, bitcoin-network-kind 1.0.0, bitcoin-p2p-messages 0.1.0, bitcoin-primitives 0.104.0, bitcoin-taproot-primitives 0.2.0, bitcoin-units 0.7.0, bitcoin 0.33.0-beta, bitcoin_hashes 1.2.0, bitcoin-private 0.1.0
+Used by: bitcoin-private 0.1.0
 
 
 Creative Commons Legal Code
@@ -7316,7 +7179,7 @@ express Statement of Purpose.
 
 ### Creative Commons Zero v1.0 Universal
 
-Used by: elements 0.27.0, secp256k1-zkp-sys 0.11.0, secp256k1-zkp 0.12.0, secp256k1-zkp 0.12.0, secp256k1-sys 0.14.1, secp256k1 0.33.1, secp256k1 0.33.1, hex-conservative 1.3.0
+Used by: secp256k1-zkp-sys 0.11.0, secp256k1-zkp 0.12.0, secp256k1-zkp 0.12.0, secp256k1-sys 0.14.1, secp256k1 0.33.1, secp256k1 0.33.1, hex-conservative 1.3.0
 
 
 Creative Commons Legal Code
@@ -7465,38 +7328,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-
-
-
-### MIT License
-
-Used by: bech32 0.11.1
-
-Copyright (c) 2017 Clark Moody
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
 
 
 

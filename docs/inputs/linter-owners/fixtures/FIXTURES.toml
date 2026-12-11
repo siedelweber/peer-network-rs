@@ -1,10 +1,10 @@
 name = "FIXTURES"
-position = 13
-partitions = [{ "position" = 17, "value" = { name = "fixtures-package", owner = "FIXTURES", pattern = '%s"packages/fixtures/" *VCHAR' } }]
+position = 12
+partitions = [{ "position" = 16, "value" = { name = "fixtures-package", owner = "FIXTURES", pattern = '%s"packages/fixtures/" *VCHAR' } }]
 may_cite = [
-  { "position" = 58, "value" = { owner = "FIXTURES", target = "PEERNETWORK" } },
-  { "position" = 59, "value" = { owner = "FIXTURES", target = "HOST" } },
-  { "position" = 60, "value" = { owner = "FIXTURES", target = "EPOCH" } },
-  { "position" = 61, "value" = { owner = "FIXTURES", target = "RECORDS" } },
-  { "position" = 62, "value" = { owner = "FIXTURES", target = "INTERCHANGE" } },
+  { "position" = 53, "value" = { owner = "FIXTURES", target = "PEERNETWORK" } },
+  { "position" = 54, "value" = { owner = "FIXTURES", target = "HOST" } },
+  { "position" = 55, "value" = { owner = "FIXTURES", target = "EPOCH" } },
+  { "position" = 56, "value" = { owner = "FIXTURES", target = "RECORDS" } },
+  { "position" = 57, "value" = { owner = "FIXTURES", target = "INTERCHANGE" } },
 ]

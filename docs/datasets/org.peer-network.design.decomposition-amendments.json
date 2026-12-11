@@ -67,15 +67,6 @@
         },
         {
           "dependencies": [
-            "pn-act-authentication"
-          ],
-          "name": "pn-wallet",
-          "optional": [],
-          "role": "Package being retired; its remaining Elements layout decoder and token history await the oracle domain's replacement"
-        },
-        {
-          "dependencies": [
-            "pn-wallet",
             "pn-records",
             "pn-interchange",
             "pn-act-profile"
@@ -132,7 +123,6 @@
       ],
       "host_dependencies": [
         "reviewed PostgreSQL client",
-        "pn-wallet (optional development-network feature)",
         "wallet-credential-derivation at the reviewed descriptor-wallet pin",
         "pn-oracle-consumer (optional development-only oracle-mock feature)",
         "pn-hash/blake3"

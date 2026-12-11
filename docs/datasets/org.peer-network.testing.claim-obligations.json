@@ -3382,97 +3382,6 @@
       "witnessed_labels": []
     },
     {
-      "case_census": [
-        "exact versions, checksums, unified features and C modules",
-        "pinned toolchain and both C provenance records",
-        "invalid generator, commitment and public-key encodings",
-        "invalid proof metadata and encodings without claiming proof verification",
-        "global-context first use, entropy failure, concurrency, lifetime and fork review",
-        "confinement rejects aliases, re-exports and non-adapter use"
-      ],
-      "claims": [],
-      "closing_condition": "Supply scoped test-site claims and joined results for every case, with omissions and incomplete real-service evidence refused; reviewed case census: exact versions, checksums, unified features and C modules; pinned toolchain and both C provenance records; invalid generator, commitment and public-key encodings; invalid proof metadata and encodings without claiming proof verification; global-context first use, entropy failure, concurrency, lifetime and fork review; confinement rejects aliases, re-exports and non-adapter use.",
-      "closing_step": "Bite 2 wallet integration, before enabling the adapter",
-      "hold": "PEERNETWORK::open:design:devnet-evidence",
-      "missing": "Versions, checksums, unified features and C modules, the pinned toolchain and both C provenance records, curve and proof encodings and confinement have scoped claims; entropy-failure execution and the fork review keep the global-context case and the group held.",
-      "name": "PEERNETWORK::verif:devnet:wallet-crypto",
-      "owner": "Bite 2 wallet implementer with independent integration review",
-      "path": "adr/019-development-network.md",
-      "realizers": [],
-      "status": "held",
-      "witnessed_labels": []
-    },
-    {
-      "case_census": [
-        "full layout and inclusion with confidential non-evidence transactions",
-        "issuance and peg-in non-evidence layouts and witnesses",
-        "malformed prefixes, truncated and trailing bytes",
-        "independent decoder and raw vector agreement",
-        "hostile count prefixes and nested allocation measured by counting allocator"
-      ],
-      "claims": [
-        "WALLET::claim:wallet:decoder-reservations-have-measured-bounds",
-        "WALLET::claim:wallet:full-layouts-preserve-nonevidence-transactions",
-        "WALLET::claim:wallet:hostile-prefixes-refuse-before-codec-allocation"
-      ],
-      "closing_condition": "Supply scoped test-site claims and joined results for every case, with omissions and incomplete real-service evidence refused; reviewed case census: full layout and inclusion with confidential non-evidence transactions; issuance and peg-in non-evidence layouts and witnesses; malformed prefixes, truncated and trailing bytes; independent decoder and raw vector agreement; hostile count prefixes and nested allocation measured by counting allocator.",
-      "closing_step": "Bite 2 wallet integration, before enabling the adapter",
-      "evidence_paragraph": "WALLET::amend:wallet:layout-evidence",
-      "hold": "",
-      "missing": "Outside scope: real-chain inclusion, relay policy and service evidence remain held with the wallet integration implementer.",
-      "name": "PEERNETWORK::verif:devnet:wallet-layout",
-      "owner": "Bite 2 wallet implementer with independent integration review",
-      "path": "adr/019-development-network.md",
-      "premises": "The five layout cases run through the public adapter, byte-only independent oracle and per-vector heap profiler; the former explicit evidence selection and its two cases are retired unused.",
-      "realizers": [],
-      "status": "scoped-supported",
-      "witnessed_labels": []
-    },
-    {
-      "case_census": [
-        "missing service, wrong binary, run, genesis or mode refused",
-        "nontrivial declared challenge and invalid block signature refused by real node",
-        "genesis asset outputs, ownership and fixed stock independently reconciled",
-        "reissuance tokens and reachable issuance, peg and subsidy paths tested and disclosed",
-        "all supported funding paths and pre-opening transfers audited for distribution bypass",
-        "transfers, fees and grants give zero burn; destruction gives exact amount",
-        "harness producer credential isolated from read-only adapter"
-      ],
-      "claims": [],
-      "closing_condition": "Supply scoped test-site claims and joined results for every case, with omissions and incomplete real-service evidence refused; reviewed case census: missing service, wrong binary, run, genesis or mode refused; nontrivial declared challenge and invalid block signature refused by real node; genesis asset outputs, ownership and fixed stock independently reconciled; reissuance tokens and reachable issuance, peg and subsidy paths tested and disclosed; all supported funding paths and pre-opening transfers audited for distribution bypass; transfers, fees and grants give zero burn; destruction gives exact amount; harness producer credential isolated from read-only adapter.",
-      "closing_step": "Bite 2 wallet integration, before enabling the adapter",
-      "hold": "PEERNETWORK::open:design:devnet-evidence",
-      "missing": "No executed claim for this case census: missing service, wrong binary, run, genesis or mode refused; nontrivial declared challenge and invalid block signature refused by real node; genesis asset outputs, ownership and fixed stock independently reconciled; reissuance tokens and reachable issuance, peg and subsidy paths tested and disclosed; all supported funding paths and pre-opening transfers audited for distribution bypass; transfers, fees and grants give zero burn; destruction gives exact amount; harness producer credential isolated from read-only adapter.",
-      "name": "PEERNETWORK::verif:devnet:wallet-profile",
-      "owner": "Bite 2 wallet implementer with independent integration review",
-      "path": "adr/019-development-network.md",
-      "realizers": [],
-      "status": "held",
-      "witnessed_labels": []
-    },
-    {
-      "case_census": [
-        "depth immediately below and at the declared threshold",
-        "shallow replacement and pinned-floor fault",
-        "duplicate outpoints and aliases cannot double count",
-        "wrong policy edition and lineage refused",
-        "missing or ambiguous opening and unavailable evidence refused",
-        "non-development adapter refusal",
-        "old evidence reads unchanged; epoch snapshot derivation remains bite 5"
-      ],
-      "claims": [],
-      "closing_condition": "Supply scoped test-site claims and joined results for every case, with omissions and incomplete real-service evidence refused; reviewed case census: depth immediately below and at the declared threshold; shallow replacement and pinned-floor fault; duplicate outpoints and aliases cannot double count; wrong policy edition and lineage refused; missing or ambiguous opening and unavailable evidence refused; non-development adapter refusal; old evidence reads unchanged. The registered bite-5 snapshot case refers to the remaining real-chain integration under open:design:devnet-evidence and verif:design:devnet-conformance, not a missing compiler or a bite-5 persistence carrier.",
-      "closing_step": "Bite 2 wallet integration, before enabling the adapter",
-      "hold": "PEERNETWORK::open:design:devnet-evidence",
-      "missing": "No current claim supports a case: the former pn-wallet settlement carrier and its depth, replacement, pinned-floor and outpoint witnesses are retired unused. Wrong policy edition and lineage and missing or ambiguous openings need the marker policy carriers of pn-records and host recognition, and the non-development adapter refusal needs the pn-host guard, so the group stays held. Compiled snapshot derivation has scoped bite-5 support. Its pinned real-chain burn samples, first-accepted increments and ledger-vintage integration remain held under open:design:devnet-evidence and verif:design:devnet-conformance, owned by the epoch, adapter and API implementers with the devnet operator. The admitted ledger/result carrier and its PostgreSQL evidence belong to bite 8 under open:host:admitted-epoch-result, owned by the epoch and host implementers.",
-      "name": "PEERNETWORK::verif:devnet:wallet-settlement",
-      "owner": "Bite 2 wallet implementer with independent integration review",
-      "path": "adr/019-development-network.md",
-      "realizers": [],
-      "status": "held",
-      "witnessed_labels": []
-    },
-    {
       "claims": [],
       "closing_condition": "Complete the actor-document admission dossier and coordinated consumers, register independent assertions at the admitted owning sites, and provide source/configuration-matched passing evidence without reinterpreting historical carriers.",
       "closing_step": "Actor-document cuts AD1 through AD5 under tab:identity:actor-cuts; no application enablement before the coordinated cut",
@@ -3615,24 +3524,18 @@
       "case_census": [
         "daemon asset identifiers",
         "canonical PNAK1 decoding against retained historical key digests",
-        "local qualification and shared declarations",
-        "supported spend type bytes",
-        "bounds before reservation"
+        "one canonical qualification script"
       ],
       "claims": [
         "ACTAUTH::claim:authentication:asset-identifiers-match-daemon",
         "ACTAUTH::claim:authentication:key-scripts-match-historical-values",
-        "ACTAUTH::claim:authentication:qualification-is-one-canonical-script",
-        "WALLET::claim:wallet:token-qualification-is-local",
-        "WALLET::claim:wallet:token-inventories-precede-reservation",
-        "WALLET::claim:wallet:token-spend-commitment-is-per-input",
-        "WALLET::claim:wallet:shared-declarations-follow-only-qualified-tokens"
+        "ACTAUTH::claim:authentication:qualification-is-one-canonical-script"
       ],
-      "closing_condition": "Execute asset derivation, historical-script decoding, canonical qualification, per-token and reservation controls; historical key-hash recomputation remains outside the entry.",
+      "closing_condition": "Execute asset derivation, historical-script decoding and canonical qualification controls; historical key-hash recomputation remains outside the entry.",
       "closing_step": "Before public signature fixture verification",
-      "evidence_paragraph": "WALLET::rec:wallet:token-evidence",
+      "evidence_paragraph": "ACTAUTH::rec:authentication:evidence",
       "hold": "",
-      "missing": "Signature verification and complete chain evidence remain held.",
+      "missing": "Signature verification and complete chain evidence remain held; the former local token qualification, shared-declaration, spend-type and reservation-bound controls are retired with pn-wallet's token history.",
       "name": "PEERNETWORK::verif:identity:token-fixtures",
       "owner": "Authentication public fixture implementation",
       "path": "adr/006-identity-adjudication.md",

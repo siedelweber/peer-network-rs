@@ -329,13 +329,6 @@
       "stake": "Persisting a later edition must not replace the exact constants selected at an earlier boundary."
     },
     {
-      "area": "wallet",
-      "contract": "WALLET::sec:wallet:area-wallet",
-      "owner": "WALLET",
-      "register": "WALLET::sec:wallet:area-wallet",
-      "stake": "If public layout decoding drops a field, chain evidence can be misattributed, and a hostile length can exhaust the reader."
-    },
-    {
       "area": "membership",
       "contract": "GRAPH::def:membership:partition",
       "owner": "GRAPH",

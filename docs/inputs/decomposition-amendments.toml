@@ -12,14 +12,13 @@ consumer = "pn-replay"
 [[rows]]
 name = "infrastructure"
 status = "accepted"
-host_dependencies = ["reviewed PostgreSQL client", "pn-wallet (optional development-network feature)", "wallet-credential-derivation at the reviewed descriptor-wallet pin", "pn-oracle-consumer (optional development-only oracle-mock feature)", "pn-hash/blake3"]
+host_dependencies = ["reviewed PostgreSQL client", "wallet-credential-derivation at the reviewed descriptor-wallet pin", "pn-oracle-consumer (optional development-only oracle-mock feature)", "pn-hash/blake3"]
 added_crates = [
   { name = "pn-credential-generator", role = "Terminal protected credential generation and named delivery", dependencies = ["wallet-secret-memory at the reviewed descriptor-wallet pin", "cli-common", "clap", "tracing"], optional = [] },
   { name = "wallet-credential-derivation", role = "Pinned shared borrowed salted-challenge primitives and verifier formatting", dependencies = ["reviewed hmac", "reviewed pbkdf2", "reviewed sha2", "reviewed base64", "tracing"], optional = [] },
   { name = "wallet-secret-memory", role = "Pinned owner of the closed operations credential and secret mapping", dependencies = ["wallet-credential-derivation", "reviewed rustix", "reviewed zeroize", "reviewed getrandom", "tracing"], optional = [] },
   { name = "pn", role = "Node schema, service and lifecycle", dependencies = ["pn-host", "pn-records", "pn-interchange"], optional = ["pn-readouts"] },
-  { name = "pn-wallet", role = "Package being retired; its remaining Elements layout decoder and token history await the oracle domain's replacement", dependencies = ["pn-act-authentication"], optional = [] },
-  { name = "pn-client", role = "GraphQL node counterpart and client workflows", dependencies = ["pn-wallet", "pn-records", "pn-interchange", "pn-act-profile"], optional = [] },
+  { name = "pn-client", role = "GraphQL node counterpart and client workflows", dependencies = ["pn-records", "pn-interchange", "pn-act-profile"], optional = [] },
   { name = "pn-command", role = "Node and client JSON command presentation", dependencies = ["pn-client", "pn", "cli-common"], optional = [] },
   { name = "pn-testkit", role = "Development-only generic runners, models and mocks from pinned pn-common; no production imports", dependencies = [], optional = [] },
   { name = "pn-environment-context", role = "Host-environment selection and guarded values from pinned pn-common; private completion after full parsing", dependencies = ["serde_core with alloc"], optional = ["clap (parse feature)"] },

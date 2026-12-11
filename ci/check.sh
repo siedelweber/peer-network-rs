@@ -176,7 +176,7 @@ step() {
     printf ' OWN_USER_S=%s OWN_SYS_S=%s\n' "${own_user:-unavailable}" "${own_sys:-unavailable}"
 }
 
-first_party=(pn pn-credential-generator documents execwrap pn-records pn-verification pn-host pn-wallet pn-graph pn-epoch pn-act-profile pn-act-authentication pn-fixtures pn-domain-types pn-oracle-consumer pn-oracle-mock)
+first_party=(pn pn-credential-generator documents execwrap pn-records pn-verification pn-host pn-graph pn-epoch pn-act-profile pn-act-authentication pn-fixtures pn-domain-types pn-oracle-consumer pn-oracle-mock)
 package_args=()
 for package in "${first_party[@]}"; do package_args+=(-p "$package"); done
 PN_TEST_WORKSPACE_METADATA=$(mktemp "${TMPDIR:-/tmp}/pn-workspace-metadata.XXXXXX") || exit 2
@@ -234,10 +234,9 @@ check_domain_publications() {
 }
 check_dependency_notices() {
     local manifest output tmp status
-    for scope in root wallet-fuzz; do
+    for scope in root; do
         case $scope in
             root) manifest=Cargo.toml; output=docs/DEPENDENCY-NOTICES ;;
-            wallet-fuzz) manifest=packages/wallet/fuzz/Cargo.toml; output=packages/wallet/fuzz/NOTICE-DEPENDENCIES ;;
         esac
         tmp=$(mktemp "${TMPDIR:-/tmp}/pn-notices.XXXXXX") || return 2
         if [[ $scope == root ]]; then
@@ -270,7 +269,6 @@ selected = {(row['name'], row['version']) for row in selected_lock_packages(root
 credited = set()
 for path in (
     'docs/DEPENDENCY-NOTICES',
-    'packages/wallet/fuzz/NOTICE-DEPENDENCIES',
 ):
     for line in (root / path).read_text().splitlines():
         if line == '## Licence texts and source notices':
@@ -293,10 +291,9 @@ require_dependency_license_summary() {
 }
 check_dependency_licenses() {
     local graph manifest output status
-    for graph in root wallet-fuzz; do
+    for graph in root; do
         case $graph in
             root) manifest=Cargo.toml ;;
-            wallet-fuzz) manifest=packages/wallet/fuzz/Cargo.toml ;;
         esac
         if [[ $graph == root ]]; then
             output=$("$CARGO_DENY_BIN" --config deny.toml --manifest-path "$manifest" --workspace \
@@ -369,7 +366,7 @@ step dependency-notices check_dependency_notices
 step dependency-licenses check_dependency_licenses
 step feature-classification python3 -B ci/testkit_guard.py --tests
 step observation-vocabulary python3 -B ci/observe.py --check-operation-vocabulary
-step tests-no-services cargo test --workspace --exclude pn-host --exclude pn-wallet \
+step tests-no-services cargo test --workspace --exclude pn-host \
     --offline --locked --profile gate --no-fail-fast
 step act-approval-fixtures check_approval_fixtures
 step domain-publications check_domain_publications
@@ -380,8 +377,6 @@ step tests-host-database-observation cargo test -p pn-host --lib database_observ
 step tests-host-public cargo test -p pn-host --test public --offline --locked --profile gate --no-fail-fast
 step test-host-mock-pure cargo test -p pn-host --lib storage::oracle_mock::tests \
     --no-default-features --features oracle-mock --offline --locked --profile gate
-step tests-wallet-direct cargo test -p pn-wallet --lib --test layout --test allocation \
-    --offline --locked --profile gate --no-fail-fast
 step tests-node-no-default cargo test -p pn --no-default-features --offline --locked --profile gate --no-fail-fast
 step tests-node-debug cargo test -p pn --no-default-features --features debug-observation \
     --offline --locked --profile gate --no-fail-fast

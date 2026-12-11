@@ -103,17 +103,6 @@
       "case_count_kind": "configured-successful-cases; persisted regressions run additionally",
       "cases": 256,
       "dependency": "proptest 1.12.0",
-      "edition": "wallet-layout-1",
-      "generator": "packages/wallet/tests/layout.rs",
-      "name": "pn-wallet::layout::decoder_campaign",
-      "regressions": "packages/wallet/proptest-regressions",
-      "seed_policy": "source-v1"
-    },
-    {
-      "algorithm": "cc",
-      "case_count_kind": "configured-successful-cases; persisted regressions run additionally",
-      "cases": 256,
-      "dependency": "proptest 1.12.0",
       "edition": "records-dag-1/graph-partition-1",
       "generator": "packages/records/src/test_support.rs",
       "name": "pn-graph::properties::generated_partitions",

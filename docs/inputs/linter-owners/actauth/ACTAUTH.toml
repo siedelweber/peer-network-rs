@@ -1,4 +1,4 @@
 name = "ACTAUTH"
-position = 10
-partitions = [{ "position" = 14, "value" = { name = "act-authentication-package", owner = "ACTAUTH", pattern = '%s"packages/act-authentication/" *VCHAR' } }]
-may_cite = [{ "position" = 41, "value" = { owner = "ACTAUTH", target = "PEERNETWORK" } }, { "position" = 43, "value" = { owner = "ACTAUTH", target = "ACTPROFILE" } }, { "position" = 44, "value" = { owner = "ACTAUTH", target = "INTERCHANGE" } }, { "position" = 45, "value" = { owner = "ACTAUTH", target = "RECORDS" } }, { "position" = 70, "value" = { owner = "ACTAUTH", target = "DOMAIN" } }, { "position" = 71, "value" = { owner = "ACTAUTH", target = "DOCMODEL" } }, { "position" = 72, "value" = { owner = "ACTAUTH", target = "HASH" } }]
+position = 9
+partitions = [{ "position" = 13, "value" = { name = "act-authentication-package", owner = "ACTAUTH", pattern = '%s"packages/act-authentication/" *VCHAR' } }]
+may_cite = [{ "position" = 37, "value" = { owner = "ACTAUTH", target = "PEERNETWORK" } }, { "position" = 38, "value" = { owner = "ACTAUTH", target = "ACTPROFILE" } }, { "position" = 39, "value" = { owner = "ACTAUTH", target = "INTERCHANGE" } }, { "position" = 40, "value" = { owner = "ACTAUTH", target = "RECORDS" } }, { "position" = 65, "value" = { owner = "ACTAUTH", target = "DOMAIN" } }, { "position" = 66, "value" = { owner = "ACTAUTH", target = "DOCMODEL" } }, { "position" = 67, "value" = { owner = "ACTAUTH", target = "HASH" } }]

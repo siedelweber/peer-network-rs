@@ -12,7 +12,6 @@
       "client_bite": 8,
       "client_decision": "decided",
       "client_dependencies": [
-        "pn-wallet",
         "pn-records",
         "pn-interchange",
         "pn-act-profile"
