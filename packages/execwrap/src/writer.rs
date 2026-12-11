@@ -72,7 +72,7 @@ impl Writer {
         props: StreamProps,
         debug: bool,
     ) -> Self {
-        let observation = cli_common::observation::scope(
+        let observation = crate::observation_scope::scope(
             "EXECWRAP",
             "rule:observe:spans",
             "writer::Writer::new",

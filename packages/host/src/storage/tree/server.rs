@@ -47,7 +47,7 @@ impl ServerTree {
     /// No operation or transport probe is made by this method.
     #[must_use]
     pub fn session_end(&self) -> SessionEnd {
-        let operation = cli_common::observation::scope(
+        let operation = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "storage::tree::server::ServerTree::session_end",

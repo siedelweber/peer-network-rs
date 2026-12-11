@@ -204,7 +204,7 @@ impl Payload {
     /// # Errors
     /// Refuses a package exceeding the declared bound.
     pub fn constants(value: &pn_records::constants::ConstantsEdition) -> Result<Self, StorageError> {
-        let span = cli_common::observation::scope("HOST", "sig:design:storage", "storage::Payload::constants", value);
+        let span = crate::observation_scope::scope("HOST", "sig:design:storage", "storage::Payload::constants", value);
         let result = Self::encoded(Family::Constants, encoding::constants(value), None);
         span.finish(&result);
         result
@@ -214,7 +214,7 @@ impl Payload {
     /// # Errors
     /// Refuses a package exceeding the declared bound.
     pub fn rule(value: &Value) -> Result<Self, StorageError> {
-        let span = cli_common::observation::scope("HOST", "sig:design:storage", "storage::Payload::rule", value);
+        let span = crate::observation_scope::scope("HOST", "sig:design:storage", "storage::Payload::rule", value);
         let result = Self::encoded(Family::Rule, value.clone(), None);
         span.finish(&result);
         result
@@ -224,7 +224,7 @@ impl Payload {
     /// # Errors
     /// Refuses a package exceeding the declared bound.
     pub fn marker_policy(value: &pn_records::burn::ValidatedPolicy) -> Result<Self, StorageError> {
-        let span = cli_common::observation::scope("HOST", "sig:design:storage", "storage::Payload::marker_policy", value);
+        let span = crate::observation_scope::scope("HOST", "sig:design:storage", "storage::Payload::marker_policy", value);
         let (policy, burn) = value.disclosure();
         let result = Self::encoded(
             Family::MarkerPolicy,
@@ -239,7 +239,7 @@ impl Payload {
     /// # Errors
     /// Refuses a package exceeding the declared bound.
     pub fn lineage(value: &pn_records::burn::ValidatedMarkerHistory) -> Result<Self, StorageError> {
-        let span = cli_common::observation::scope("HOST", "sig:design:storage", "storage::Payload::lineage", value);
+        let span = crate::observation_scope::scope("HOST", "sig:design:storage", "storage::Payload::lineage", value);
         let result = Self::encoded(Family::Lineage, encoding::disclosure(value), None);
         span.finish(&result);
         result
@@ -249,7 +249,7 @@ impl Payload {
     /// # Errors
     /// Refuses a package exceeding the declared bound.
     pub fn burn_publication(value: &pn_records::burn::ValidatedBurn) -> Result<Self, StorageError> {
-        let span = cli_common::observation::scope("HOST", "sig:design:storage", "storage::Payload::burn_publication", value);
+        let span = crate::observation_scope::scope("HOST", "sig:design:storage", "storage::Payload::burn_publication", value);
         let result = Self::encoded(Family::BurnPublication, encoding::publication(value.publication()), None);
         span.finish(&result);
         result
@@ -259,7 +259,7 @@ impl Payload {
     /// # Errors
     /// Refuses a package exceeding the declared bound; recognition refusal remains public evidence.
     pub fn recognition(value: &pn_records::burn::ValidatedMarkerHistory) -> Result<Self, StorageError> {
-        let span = cli_common::observation::scope("HOST", "sig:design:storage", "storage::Payload::recognition", value);
+        let span = crate::observation_scope::scope("HOST", "sig:design:storage", "storage::Payload::recognition", value);
         let input = encoding::disclosure(value);
         let commitment = digest(DISCLOSURE_RECIPE, &input.to_canonical_bytes());
         let output = pn_records::burn::recognize_markers(value);
@@ -459,7 +459,7 @@ impl MemoryStore {
         version: Version,
         predecessor: Option<&Predecessor>,
     ) -> Result<bool, StorageError> {
-        let span = cli_common::observation::scope(
+        let span = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "storage::MemoryStore::append_effective_successor",
@@ -491,7 +491,7 @@ impl MemoryStore {
     /// # Errors
     /// Refuses an absent required value or corrupted interval history.
     pub fn load_boundary(&self, at: u64, required: &[(Family, String)]) -> Result<Boundary, StorageError> {
-        let span = cli_common::observation::scope(
+        let span = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "storage::MemoryStore::load_boundary",
@@ -506,7 +506,7 @@ impl MemoryStore {
     /// # Errors
     /// Refuses corruption without interpreting damaged rows as absence.
     pub fn audit_history(&self) -> Result<(), StorageError> {
-        let span = cli_common::observation::scope("HOST", "sig:design:storage", "storage::MemoryStore::audit_history", &());
+        let span = crate::observation_scope::scope("HOST", "sig:design:storage", "storage::MemoryStore::audit_history", &());
         let result = (|| {
             for rows in self.history.values() {
                 for row in rows {
@@ -1066,7 +1066,7 @@ impl RequestState {
     }
     pub(crate) fn take(&self) -> Option<ServerError> {
         self.event("take");
-        let operation = cli_common::observation::scope("HOST", "sig:design:storage", "Session::take_server_error", self);
+        let operation = crate::observation_scope::scope("HOST", "sig:design:storage", "Session::take_server_error", self);
         let result = self.answer.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
         operation.finish(&result);
         result

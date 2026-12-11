@@ -184,7 +184,7 @@ pub fn prepare(
     verifier: &impl Verifier,
     resources: &mut ReplayPreparation<'_>,
 ) -> Result<PreparedReplay, ReplayFailure> {
-    let operation = cli_common::observation::scope(
+    let operation = crate::observation_scope::scope(
         "HOST",
         "sig:design:storage",
         "storage::tree::rebuild::prepare",
@@ -741,7 +741,7 @@ pub fn replay_memory<'p>(
     prepared: &'p PreparedReplay,
     resources: &mut ReplayExecution<'_>,
 ) -> Result<CompletedMemory<'p>, ReplayFailure> {
-    let operation = cli_common::observation::scope(
+    let operation = crate::observation_scope::scope(
         "HOST",
         "sig:design:storage",
         "storage::tree::rebuild::replay_memory",
@@ -886,7 +886,7 @@ pub async fn replay_server(
     reference: &CompletedMemory<'_>,
     resources: &mut ReplayExecution<'_>,
 ) -> Result<ReplayComplete, ReplayFailure> {
-    let operation = cli_common::observation::scope(
+    let operation = crate::observation_scope::scope(
         "HOST",
         "sig:design:storage",
         "storage::tree::rebuild::replay_server",

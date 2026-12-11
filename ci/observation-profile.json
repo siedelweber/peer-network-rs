@@ -1,0 +1,34 @@
+{
+  "operations": [
+    ["Command", "clicommon__peernetwork__rule__observe__metering", "CLICOMMON", "rule:observe:metering"],
+    ["Child", "execwrap__peernetwork__rule__observe__privacy", "EXECWRAP", "rule:observe:privacy"],
+    ["Bootstrap", "clicommon__peernetwork__dec__observe__sinks", "CLICOMMON", "dec:observe:sinks"],
+    ["Document", "documents__peernetwork__rule__observe__spans", "DOCUMENTS", "rule:observe:spans"],
+    ["Interchange", "interchange__peernetwork__rule__observe__spans", "INTERCHANGE", "rule:observe:spans"],
+    ["PublicCli", "clicommon__peernetwork__rule__observe__spans", "CLICOMMON", "rule:observe:spans"],
+    ["PublicExec", "execwrap__peernetwork__rule__observe__spans", "EXECWRAP", "rule:observe:spans"],
+    ["Records", "records__peernetwork__sig__design__records", "RECORDS", "sig:design:records"],
+    ["Host", "host__peernetwork__sig__design__storage", "HOST", "sig:design:storage"],
+    ["Wallet", "wallet__peernetwork__sig__design__devnet", "WALLET", "sig:design:devnet"],
+    ["Graph", "graph__peernetwork__sig__design__graph", "GRAPH", "sig:design:graph"],
+    ["Epoch", "epoch__peernetwork__sig__design__epoch", "EPOCH", "sig:design:epoch"],
+    ["ActProfile", "actprofile__peernetwork__amend__decomposition__act_profile", "ACTPROFILE", "amend:decomposition:act-profile"],
+    ["WalletSecretMemory", "descriptorwallet__descriptorwallet__spec__wdguide__memory_observation", "DESCRIPTORWALLET", "spec:wdguide:memory-observation"],
+    ["WalletCredentialDerivation", "descriptorwallet__descriptorwallet__spec__wdguide__derivation_observation", "DESCRIPTORWALLET", "spec:wdguide:derivation-observation"],
+    ["CredentialGenerator", "generator__peernetwork__dec__observe__first_start_route", "GENERATOR", "dec:observe:first-start-route"],
+    ["Fixtures", "fixtures__peernetwork__amend__storage__fixture_replay_interface", "FIXTURES", "amend:storage:fixture-replay-interface"]
+  ],
+  "extra_stems": ["node__peernetwork__rule__observe__spans"],
+  "core": ["Command", "Bootstrap", "Child"],
+  "owner_selectors": {
+    "DOCUMENTS": "Document", "INTERCHANGE": "Interchange", "RECORDS": "Records", "HOST": "Host",
+    "GRAPH": "Graph", "FIXTURES": "Fixtures", "EPOCH": "Epoch", "ACTPROFILE": "ActProfile",
+    "GENERATOR": "CredentialGenerator", "CLICOMMON": "PublicCli", "EXECWRAP": "PublicExec"
+  },
+  "command_source_items": ["run_stdout_json_command", "run_no_stdout_command", "run_no_stdout_command_async", "run_check_command", "run_document_mode", "execute", "run_guarded_stdout_json_command", "run_check_write_command"],
+  "sites": {
+    "CommandScope": "rule:observe:spans", "Runner": "rule:observe:spans", "Publication": "rule:observe:spans", "PublicationFailure": "dec:output:policy",
+    "Status": "dec:observe:sinks", "TraceEnvelope": "rule:observe:spans", "MetricSummary": "conv:observe:metrics", "ExportDelivery": "proposal:observe:export"
+  },
+  "export": ["peer-network-command", "peer-network-observation", "peer-network-observation"]
+}

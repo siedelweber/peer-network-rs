@@ -200,11 +200,14 @@ fn main() -> ExitCode {
     let origin = EntryOrigin::capture(RECORDS_CATALOGUE);
     cli_common::select_observation_policy_or_exit("pn");
     let version_query_switch = cli_common::select_version_query_switch_or_exit("pn");
-    cli_common::run_host_stdout_json_command_from_origin_with_load(
+    cli_common::run_guarded_stdout_json_command_from_origin_with_load(
         origin,
         "pn",
-        false,
-        tracing::Level::INFO,
+        cli_common::GuardedRunnerSettings {
+            debug: false,
+            default_level: tracing::Level::INFO,
+            selection: cli_common::observation::EnvironmentSelection::denied(),
+        },
         |environment_parse| {
             let preparation_at = Instant::now();
             let arguments =
@@ -487,5 +490,4 @@ mod tests {
 
 #[path = "../../../ci/generated/records_operations.rs"]
 mod compiled_records_operations;
-const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
-    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);
+const RECORDS_CATALOGUE: &cli_common::observation::ObservationProfile = &compiled_records_operations::PROFILE;

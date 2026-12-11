@@ -8,12 +8,12 @@ mod admitted_carrier_tests;
 #[path = "../../../ci/generated/records_operations.rs"]
 mod compiled_records_operations;
 #[cfg(test)]
-const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
-    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);
+const RECORDS_CATALOGUE: &cli_common::observation::ObservationProfile = &compiled_records_operations::PROFILE;
 mod admitted_result;
 /// Explicit binary64 fragments, without publication or admission integration.
 /// (´[PEERNETWORK-rule:design:binary64-evidence]´)
 pub mod binary64;
+pub mod observation_scope;
 /// Budgeted positions computed only from borrowed admitted packages.
 /// (´[PEERNETWORK-amend:identity:result-position-recipe]´)
 pub use admitted_result::position;
@@ -217,7 +217,7 @@ impl ServerError {
     /// Return the closed cause under (´def:host:server-error´).
     #[must_use]
     pub fn cause(self) -> Cause {
-        let operation = cli_common::observation::scope("HOST", "sig:design:storage", "ServerError::cause", &self);
+        let operation = crate::observation_scope::scope("HOST", "sig:design:storage", "ServerError::cause", &self);
         let result = match self {
             Self::Failed(cause) | Self::Uncertain(cause) => cause,
         };
@@ -228,7 +228,7 @@ impl ServerError {
     /// Whether the failing transaction's changes were not committed, under (´def:host:server-error´).
     #[must_use]
     pub fn took_no_effect(self) -> bool {
-        let operation = cli_common::observation::scope("HOST", "sig:design:storage", "ServerError::took_no_effect", &self);
+        let operation = crate::observation_scope::scope("HOST", "sig:design:storage", "ServerError::took_no_effect", &self);
         let result = matches!(self, Self::Failed(_));
         operation.finish(&result);
         result
@@ -237,7 +237,7 @@ impl ServerError {
     /// When repeating can help under (´def:host:server-error´); uncertainty still requires equality-checked repetition.
     #[must_use]
     pub fn retry(self) -> Retry {
-        let operation = cli_common::observation::scope("HOST", "sig:design:storage", "ServerError::retry", &self);
+        let operation = crate::observation_scope::scope("HOST", "sig:design:storage", "ServerError::retry", &self);
         let cause = match self {
             Self::Failed(cause) | Self::Uncertain(cause) => cause,
         };
@@ -260,7 +260,7 @@ impl ServerError {
     /// The concern owner under (´def:host:server-error´).
     #[must_use]
     pub fn concern(self) -> Concern {
-        let operation = cli_common::observation::scope("HOST", "sig:design:storage", "ServerError::concern", &self);
+        let operation = crate::observation_scope::scope("HOST", "sig:design:storage", "ServerError::concern", &self);
         let cause = match self {
             Self::Failed(cause) | Self::Uncertain(cause) => cause,
         };
@@ -635,7 +635,7 @@ impl Session {
     /// (´sig:host:take-server-error´)
     /// The storage request owner consumes answers; teardown discards an unconsumed answer.
     pub(crate) fn take_server_error(&self) -> Option<ServerError> {
-        let operation = cli_common::observation::scope("HOST", "sig:design:storage", "Session::take_server_error", &self);
+        let operation = crate::observation_scope::scope("HOST", "sig:design:storage", "Session::take_server_error", &self);
         let result = self
             .server_error
             .lock()
@@ -650,7 +650,7 @@ impl Session {
     #[must_use]
     #[cfg(test)]
     pub(crate) fn client(&self) -> &tokio_postgres::Client {
-        let operation = cli_common::observation::scope("HOST", "sig:design:storage", "Session::client", &self);
+        let operation = crate::observation_scope::scope("HOST", "sig:design:storage", "Session::client", &self);
         let result = self.client.fixture();
         operation.finish(&"public placeholder client");
         result
@@ -703,7 +703,7 @@ impl Session {
     /// # Errors
     /// Refuses poisoned diagnostic ownership instead of formatting its contents.
     pub fn private_diagnostics(&self) -> Result<Vec<PrivateDiagnostic>, Refusal> {
-        let operation = cli_common::observation::scope("HOST", "sig:design:storage", "Session::private_diagnostics", &self);
+        let operation = crate::observation_scope::scope("HOST", "sig:design:storage", "Session::private_diagnostics", &self);
         let result = self
             .diagnostics
             .lock()
@@ -725,7 +725,7 @@ impl Session {
     /// (´sig:host:last-refusal´)
     #[must_use]
     pub fn last_refusal(&self) -> Option<Refusal> {
-        let operation = cli_common::observation::scope("HOST", "sig:design:storage", "Session::last_refusal", &self);
+        let operation = crate::observation_scope::scope("HOST", "sig:design:storage", "Session::last_refusal", &self);
         let result = *self.last_refusal.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         operation.finish(&result);
         result
@@ -966,7 +966,7 @@ async fn relay_outbound(state: Outbound) -> Result<(), Refusal> {
 }
 
 fn server_error(frame: &wire::ExchangeFrame) -> ServerError {
-    let operation = cli_common::observation::scope("HOST", "sig:design:storage", "server_error", &frame.kind);
+    let operation = crate::observation_scope::scope("HOST", "sig:design:storage", "server_error", &frame.kind);
     let bytes = frame.payload.as_slice();
     let mut severity = None;
     let mut code = None;

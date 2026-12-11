@@ -195,5 +195,4 @@ fn joined_results() -> String {
 
 #[path = "../../../ci/generated/records_operations.rs"]
 mod compiled_records_operations;
-const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
-    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);
+const RECORDS_CATALOGUE: &cli_common::observation::ObservationProfile = &compiled_records_operations::PROFILE;

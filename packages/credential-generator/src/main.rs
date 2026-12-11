@@ -40,11 +40,12 @@ fn main() -> ExitCode {
             };
         }
     };
-    cli_common::run_host_stdout_json_command(
+    cli_common::run_guarded_stdout_json_command(
         "pn-credential-generator",
         args.common.debug,
         tracing::Level::INFO,
         RECORDS_CATALOGUE,
+        cli_common::observation::EnvironmentSelection::denied(),
         || entry(receivers, protection),
     )
 }
@@ -188,5 +189,4 @@ mod tests;
 
 #[path = "../../../ci/generated/records_operations.rs"]
 mod compiled_records_operations;
-const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
-    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);
+const RECORDS_CATALOGUE: &cli_common::observation::ObservationProfile = &compiled_records_operations::PROFILE;

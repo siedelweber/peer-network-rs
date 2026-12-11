@@ -180,13 +180,16 @@ pub(crate) fn run(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<
 
 #[cfg(not(test))]
 fn main() -> std::process::ExitCode {
-    cli_common::run_stdout_json_command("control-register", false, tracing::Level::INFO, EMPTY_CATALOGUE, || {
+    cli_common::run_stdout_json_command("control-register", false, tracing::Level::INFO, CONTROL_PROFILE, || {
         run(std::env::args_os().skip(1))
     })
 }
 
 #[cfg(not(test))]
-const EMPTY_CATALOGUE: cli_common::observation::OperationCatalogue = cli_common::observation::OperationCatalogue::new(&[]);
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;
+#[cfg(not(test))]
+const CONTROL_PROFILE: &cli_common::observation::ObservationProfile = &compiled_records_operations::PROFILE;
 
 #[cfg(test)]
 mod tests {

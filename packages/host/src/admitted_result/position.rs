@@ -90,7 +90,7 @@ impl<'a> Position<'a> {
         usage: &mut EncodingUsage,
         mut reservation: impl FnMut(usize) -> Result<(), ()>,
     ) -> Result<Self, Error> {
-        let operation = cli_common::observation::scope(
+        let operation = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "admitted_result::position::Position < 'a >::from_package",

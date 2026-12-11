@@ -93,7 +93,10 @@ fn main() -> ExitCode {
         RECORDS_CATALOGUE,
     ) {
         Ok(guard) => Some(guard),
-        Err(error @ cli_common::observation::BootstrapError::Configuration(_)) => {
+        Err(
+            error @ (cli_common::observation::BootstrapError::Configuration(_)
+            | cli_common::observation::BootstrapError::Profile(_)),
+        ) => {
             let mut record = cli_common::ControlPlaneRecord::usage_error(COMMAND_NAME, "observation_configuration");
             record.message = error.to_string();
             let _ignored = emit_control_plane_record(&record);
@@ -106,7 +109,7 @@ fn main() -> ExitCode {
 }
 
 fn execute(args: Args) -> ExitCode {
-    let scope = cli_common::observation::scope("EXECWRAP", "rule:observe:spans", "execute", &args);
+    let scope = execwrap::observation_scope::scope("EXECWRAP", "rule:observe:spans", "execute", &args);
     let result = (|| {
         let cfg = RoutingConfig {
             redirect: args.redirect,
@@ -210,5 +213,4 @@ fn emit_notification(notification: &Notification) {
 
 #[path = "../../../../ci/generated/records_operations.rs"]
 mod compiled_records_operations;
-const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
-    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);
+const RECORDS_CATALOGUE: &cli_common::observation::ObservationProfile = &compiled_records_operations::PROFILE;

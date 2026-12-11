@@ -13,7 +13,7 @@ fn main() -> ExitCode {
     let guard = match bootstrap(mode != "disabled", false, tracing::Level::INFO, RECORDS_CATALOGUE) {
         Ok(guard) => Some(guard),
         Err(BootstrapError::Unavailable(_)) => None,
-        Err(error @ BootstrapError::Configuration(_)) => {
+        Err(error @ (BootstrapError::Configuration(_) | BootstrapError::Profile(_))) => {
             let mut record = cli_common::ControlPlaneRecord::usage_error("burn-observation", "observation_configuration");
             record.message = error.to_string();
             let _ignored = cli_common::emit_control_plane_record(&record);
@@ -36,5 +36,4 @@ fn main() -> ExitCode {
 
 #[path = "../../../ci/generated/records_operations.rs"]
 mod compiled_records_operations;
-const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
-    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);
+const RECORDS_CATALOGUE: &cli_common::observation::ObservationProfile = &compiled_records_operations::PROFILE;

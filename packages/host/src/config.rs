@@ -108,7 +108,7 @@ impl Configuration {
         reader: &mut impl Read,
         selection: EnvironmentSelection,
     ) -> Result<Self, Refusal> {
-        let operation = cli_common::observation::scope(
+        let operation = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "config::Configuration::acquire",

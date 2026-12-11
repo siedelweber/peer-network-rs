@@ -490,7 +490,7 @@ impl<'a> MemoryTree<'a> {
     /// # Errors
     /// Refuses the first damaged domain, exhausted allowance or admitted allocator refusal.
     pub fn audit(&self, budget: AuditBudget, usage: &mut AuditUsage) -> Result<AuditInventory, AuditFailure> {
-        let operation = cli_common::observation::scope(
+        let operation = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "storage::tree::MemoryTree < 'a >::audit",
@@ -520,7 +520,7 @@ impl<'a> MemoryTree<'a> {
         budget: ReadBudget,
         usage: &mut Usage,
     ) -> Result<Judgement<'_>, Error> {
-        let operation = cli_common::observation::scope(
+        let operation = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "storage::tree::MemoryTree < 'a >::commit",
@@ -934,7 +934,7 @@ impl<'a> MemoryTree<'a> {
     /// # Errors
     /// Refuses malformed or prohibited generations, a conflicting delta, or a storage limit.
     pub fn install_generation(&mut self, input: &'a Generation, budget: ReadBudget, usage: &mut Usage) -> Result<bool, Error> {
-        let operation = cli_common::observation::scope(
+        let operation = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "storage::tree::MemoryTree < 'a >::install_generation",

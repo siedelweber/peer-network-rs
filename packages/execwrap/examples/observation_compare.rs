@@ -1,7 +1,7 @@
 //! Process witness for (´[PEERNETWORK-inv:observe:noninterference]´).
 
 use cli_common::observation_export::{ExportConfig, ExportFailure, ExportTransport};
-use cli_common::secrets::{PrivateString, SecretRole, SecretString};
+use cli_common::secrets::{PrivateString, RoleCatalogue, SecretString};
 use pn_interchange::{Content, ContentKey, Coordinate, Document, Envelope, NamespaceLabel, Registry, Theory, Value, Version};
 use serde_json::json;
 use std::path::Path;
@@ -57,13 +57,22 @@ fn workload() -> Result<serde_json::Value, Box<dyn std::error::Error + Send + Sy
 fn main() -> ExitCode {
     let mode = std::env::args().nth(1).unwrap_or_else(|| "default".into());
     let guard = if mode == "failing-export" {
+        let Ok(roles) = RoleCatalogue::try_new(&["Authentication"]) else {
+            return ExitCode::FAILURE;
+        };
+        let Some(authentication) = roles.role("Authentication") else {
+            return ExitCode::FAILURE;
+        };
+        let Ok(credential) = PrivateString::new(&roles, authentication, SecretString::from("fixture-private-token")) else {
+            return ExitCode::FAILURE;
+        };
         cli_common::observation::bootstrap_with_export(
             true,
             false,
             tracing::Level::INFO,
             ExportConfig {
                 transport: Arc::new(Unavailable),
-                credential: PrivateString::new(SecretRole::Authentication, SecretString::from("fixture-private-token")),
+                credential,
             },
             RECORDS_CATALOGUE,
         )
@@ -73,7 +82,10 @@ fn main() -> ExitCode {
     let observation_guard = match guard {
         Ok(guard) => Some(guard),
         Err(cli_common::observation::BootstrapError::Unavailable(_)) => None,
-        Err(error @ cli_common::observation::BootstrapError::Configuration(_)) => {
+        Err(
+            error @ (cli_common::observation::BootstrapError::Configuration(_)
+            | cli_common::observation::BootstrapError::Profile(_)),
+        ) => {
             let mut record = cli_common::ControlPlaneRecord::usage_error("observation-compare", "observation_configuration");
             record.message = error.to_string();
             let _ignored = cli_common::emit_control_plane_record(&record);
@@ -101,5 +113,4 @@ fn main() -> ExitCode {
 
 #[path = "../../../ci/generated/records_operations.rs"]
 mod compiled_records_operations;
-const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
-    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);
+const RECORDS_CATALOGUE: &cli_common::observation::ObservationProfile = &compiled_records_operations::PROFILE;

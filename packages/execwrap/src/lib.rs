@@ -11,7 +11,11 @@ use std::thread;
 
 use thiserror::Error;
 
+pub mod observation_scope;
 pub mod writer;
+
+#[path = "../../../ci/generated/child_operation_key.rs"]
+mod compiled_child_key;
 
 #[cfg(test)]
 mod tests;
@@ -400,8 +404,11 @@ pub struct ExecOutcome {
 ///
 /// Panics if the child's stdout/stderr pipes cannot be taken after being
 /// configured as piped, which should never happen.
+/// Panics if an executable calling `run` installs a profile without the generated
+/// Child key or with a different checked identity; `ci/observe.py` checks that
+/// key against the authored profile, which every such executable installs.
 pub fn run(command: &[OsString], cfg: &RoutingConfig, mut notify: impl FnMut(&Notification)) -> Result<ExecOutcome, ExecError> {
-    let scope = cli_common::observation::scope(
+    let scope = observation_scope::scope(
         "EXECWRAP",
         "rule:observe:spans",
         "run",
@@ -409,14 +416,17 @@ pub fn run(command: &[OsString], cfg: &RoutingConfig, mut notify: impl FnMut(&No
     );
     let observation = cli_common::observation::Observation::current();
     let mut operation = observation.as_ref().map(|o| {
-        o.operation(cli_common::observation::OperationKind::Child, o.capture(|| serde_json::json!({
+        // ci/observe.py checks CHILD_KEY against the authored profile; every executable caller installs it.
+        let key = o.operation_key(compiled_child_key::CHILD_KEY).expect("installed profile declares Child");
+        // The key above comes from this installed profile, so checked_operation accepts its identity.
+        o.checked_operation(key, o.capture(|| serde_json::json!({
         "command": command.iter().map(|arg| cli_common::observation::public_bytes(arg.as_encoded_bytes())).collect::<Vec<_>>(),
         "configuration": {"redirect":cfg.redirect.as_ref().map(|p|cli_common::observation::public_bytes(p.as_os_str().as_encoded_bytes())),
             "redirect_output":cfg.redirect_output.as_ref().map(|p|cli_common::observation::public_bytes(p.as_os_str().as_encoded_bytes())),
             "redirect_error":cfg.redirect_error.as_ref().map(|p|cli_common::observation::public_bytes(p.as_os_str().as_encoded_bytes())),
             "redirect_prefixed":cfg.redirect_prefixed.as_ref().map(|p|cli_common::observation::public_bytes(p.as_os_str().as_encoded_bytes())),
             "notify_on_write":cfg.notify_on_write,"debug":cfg.debug}
-    })))
+    }))).expect("checked Child key belongs to installed profile")
     });
     let result = run_observed(command, cfg, &mut notify, &mut operation);
     if let Some(operation) = operation {
@@ -667,7 +677,7 @@ fn spawn_reader<R: Read + Send + 'static>(stream: Stream, source: R, tx: Sender<
 }
 
 fn read_stream<R: Read>(stream: Stream, mut source: R, tx: &Sender<ChannelMessage>) {
-    let scope = cli_common::observation::scope(
+    let scope = crate::observation_scope::scope(
         "EXECWRAP",
         "rule:observe:spans",
         "read_stream",

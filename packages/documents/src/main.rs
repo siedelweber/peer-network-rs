@@ -120,13 +120,24 @@ fn main() -> ExitCode {
             );
         }
     };
-    cli_common::run_document_mode(
+    let route = if arguments.output.is_some() {
+        cli_common::ReportRoute::Stdout
+    } else if files.report.is_some() {
+        cli_common::ReportRoute::Files
+    } else {
+        cli_common::ReportRoute::None
+    };
+    cli_common::run_check_write_command(
         "documents",
         arguments.base.debug,
         tracing::Level::INFO,
-        cli_common::DocumentModeSettings {
-            check,
-            stdout_report: arguments.output.is_some(),
+        cli_common::CheckWriteSettings {
+            mode: if check {
+                cli_common::CheckWriteMode::Check
+            } else {
+                cli_common::CheckWriteMode::Write
+            },
+            route,
             catalogue: RECORDS_CATALOGUE,
         },
         &files,
@@ -140,5 +151,4 @@ fn main() -> ExitCode {
 
 #[path = "../../../ci/generated/records_operations.rs"]
 mod compiled_records_operations;
-const RECORDS_CATALOGUE: cli_common::observation::OperationCatalogue =
-    cli_common::observation::OperationCatalogue::new(&compiled_records_operations::RECORDS_OPERATIONS);
+const RECORDS_CATALOGUE: &cli_common::observation::ObservationProfile = &compiled_records_operations::PROFILE;

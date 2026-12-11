@@ -895,14 +895,6 @@ fn chaotic_readings() {
 /// ´test:integration:observation´
 #[test]
 fn observation() {
-    const OPERATIONS: &[&str] = &[
-        "oracle-mock-append",
-        "oracle-mock-select",
-        "oracle-mock-accept",
-        "oracle-mock-selection",
-        "oracle-mock-prepare",
-        "oracle-mock-compare",
-    ];
     if std::env::var_os("PN_MOCK_OBSERVE_CHILD").is_some() {
         tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -910,13 +902,9 @@ fn observation() {
             .unwrap()
             .block_on(async {
                 let mut mock = setup("observation").await;
-                let guard = cli_common::observation::bootstrap(
-                    true,
-                    false,
-                    tracing::Level::INFO,
-                    cli_common::observation::OperationCatalogue::new(OPERATIONS),
-                )
-                .unwrap();
+                let guard =
+                    cli_common::observation::bootstrap(true, false, tracing::Level::INFO, &compiled_records_operations::PROFILE)
+                        .unwrap();
                 assert_eq!(
                     mock.append(Some(PositionId([7; 32])), word(0), &empty()).await.outcome,
                     Write::Refused(InputRefusal::InvalidWord)
@@ -947,3 +935,5 @@ fn observation() {
         }
     }
 }
+#[path = "../../../ci/generated/records_operations.rs"]
+mod compiled_records_operations;

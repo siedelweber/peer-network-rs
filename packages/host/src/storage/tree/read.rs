@@ -76,7 +76,7 @@ impl<'s, 'a> Reader<'s, 'a> {
     /// # Errors
     /// Refuses malformed scope ranges, corrupt retained content or a cumulative read limit.
     pub fn exact(&mut self, scope: &EpochScope, identity: Identity) -> Result<Option<ResultRead<'a>>, Error> {
-        let operation = cli_common::observation::scope(
+        let operation = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "storage::tree::read::Reader < 's , 'a >::exact",
@@ -100,7 +100,7 @@ impl<'s, 'a> Reader<'s, 'a> {
     /// # Errors
     /// Refuses malformed ranges, an absent tip, corrupt placement or a cumulative read limit.
     pub fn as_of(&mut self, scope: &EpochScope, tip: Identity, depth: u64) -> Result<Option<ResultRead<'a>>, Error> {
-        let operation = cli_common::observation::scope(
+        let operation = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "storage::tree::read::Reader < 's , 'a >::as_of",
@@ -332,7 +332,7 @@ impl<'s, 'a> Reader<'s, 'a> {
     /// # Errors
     /// Refuses malformed scope or limit, corrupt delivered rows, or a cumulative read limit.
     pub fn roots(&mut self, scope: &EpochScope, after: Option<Identity>, limit: usize) -> Result<Page, Error> {
-        let operation = cli_common::observation::scope(
+        let operation = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "storage::tree::read::Reader < 's , 'a >::roots",
@@ -353,7 +353,7 @@ impl<'s, 'a> Reader<'s, 'a> {
         after: Option<Identity>,
         limit: usize,
     ) -> Result<Page, Error> {
-        let operation = cli_common::observation::scope(
+        let operation = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "storage::tree::read::Reader < 's , 'a >::children",
@@ -407,7 +407,7 @@ impl<'s, 'a> Reader<'s, 'a> {
     /// # Errors
     /// Refuses malformed scope or limit, corrupt delivered rows, or a cumulative read limit.
     pub fn candidates(&mut self, scope: &EpochScope, after: Option<Identity>, limit: usize) -> Result<Page, Error> {
-        let operation = cli_common::observation::scope(
+        let operation = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "storage::tree::read::Reader < 's , 'a >::candidates",
@@ -449,7 +449,7 @@ impl<'s, 'a> Reader<'s, 'a> {
     /// # Errors
     /// Refuses malformed scope or a cumulative read limit.
     pub fn has_child(&mut self, scope: &EpochScope, parent: Identity) -> Result<bool, Error> {
-        let operation = cli_common::observation::scope(
+        let operation = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "storage::tree::read::Reader < 's , 'a >::has_child",
@@ -473,7 +473,7 @@ impl<'s, 'a> Reader<'s, 'a> {
     /// # Errors
     /// Refuses malformed scope or limit, corrupt delivered rows, or a cumulative read limit.
     pub fn tips(&mut self, scope: &EpochScope, after: Option<Identity>, limit: usize) -> Result<Page, Error> {
-        let operation = cli_common::observation::scope(
+        let operation = crate::observation_scope::scope(
             "HOST",
             "sig:design:storage",
             "storage::tree::read::Reader < 's , 'a >::tips",

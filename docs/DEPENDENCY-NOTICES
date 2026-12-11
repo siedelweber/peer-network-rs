@@ -208,7 +208,7 @@ Source: registry+https://github.com/rust-lang/crates.io-index
 ## cli-common 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-common?rev&#x3D;2036ca064c0387a0955842742368910f2dbd342e#2036ca064c0387a0955842742368910f2dbd342e
+Source: git+https://github.com/siedelweber/pn-common?rev&#x3D;6cb2ede241248499c25fcf1b2d14b0813460fcbd#6cb2ede241248499c25fcf1b2d14b0813460fcbd
 Authors: Peer Network contributors
 ## cmov 0.5.4
 
@@ -864,7 +864,7 @@ Authors: Peer Network contributors
 ## pn-environment-context 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-common?rev&#x3D;2036ca064c0387a0955842742368910f2dbd342e#2036ca064c0387a0955842742368910f2dbd342e
+Source: git+https://github.com/siedelweber/pn-common?rev&#x3D;6cb2ede241248499c25fcf1b2d14b0813460fcbd#6cb2ede241248499c25fcf1b2d14b0813460fcbd
 Authors: Peer Network contributors
 ## pn-epoch 0.1.0
 
@@ -918,7 +918,7 @@ Authors: Peer Network contributors
 ## pn-testkit 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-common?rev&#x3D;2036ca064c0387a0955842742368910f2dbd342e#2036ca064c0387a0955842742368910f2dbd342e
+Source: git+https://github.com/siedelweber/pn-common?rev&#x3D;6cb2ede241248499c25fcf1b2d14b0813460fcbd#6cb2ede241248499c25fcf1b2d14b0813460fcbd
 Authors: Peer Network contributors
 ## pn-verification 0.1.0
 
