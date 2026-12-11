@@ -829,12 +829,12 @@ Authors: Peer Network contributors
 ## pn-cbor-serde 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;d0831b01f6309ec393384e8dd582aa963f0039e2#d0831b01f6309ec393384e8dd582aa963f0039e2
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;86a35256ca25d022b33c3ec342f3a6e669928908#86a35256ca25d022b33c3ec342f3a6e669928908
 Authors: Peer Network contributors
 ## pn-cddl-serde 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;d0831b01f6309ec393384e8dd582aa963f0039e2#d0831b01f6309ec393384e8dd582aa963f0039e2
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;86a35256ca25d022b33c3ec342f3a6e669928908#86a35256ca25d022b33c3ec342f3a6e669928908
 Authors: Peer Network contributors
 ## pn-credential-generator 0.1.0
 
@@ -844,12 +844,12 @@ Authors: Peer Network contributors
 ## pn-document 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;d0831b01f6309ec393384e8dd582aa963f0039e2#d0831b01f6309ec393384e8dd582aa963f0039e2
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;86a35256ca25d022b33c3ec342f3a6e669928908#86a35256ca25d022b33c3ec342f3a6e669928908
 Authors: Peer Network contributors
 ## pn-document-derive 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;d0831b01f6309ec393384e8dd582aa963f0039e2#d0831b01f6309ec393384e8dd582aa963f0039e2
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;86a35256ca25d022b33c3ec342f3a6e669928908#86a35256ca25d022b33c3ec342f3a6e669928908
 Authors: Peer Network contributors
 ## pn-domain-types 0.1.0
 
@@ -859,7 +859,7 @@ Authors: Peer Network contributors
 ## pn-envelope 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;d0831b01f6309ec393384e8dd582aa963f0039e2#d0831b01f6309ec393384e8dd582aa963f0039e2
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;86a35256ca25d022b33c3ec342f3a6e669928908#86a35256ca25d022b33c3ec342f3a6e669928908
 Authors: Peer Network contributors
 ## pn-environment-context 0.1.0
 
@@ -884,12 +884,12 @@ Authors: Peer Network contributors
 ## pn-graphql-cbor 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;d0831b01f6309ec393384e8dd582aa963f0039e2#d0831b01f6309ec393384e8dd582aa963f0039e2
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;86a35256ca25d022b33c3ec342f3a6e669928908#86a35256ca25d022b33c3ec342f3a6e669928908
 Authors: Peer Network contributors
 ## pn-hash 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;d0831b01f6309ec393384e8dd582aa963f0039e2#d0831b01f6309ec393384e8dd582aa963f0039e2
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;86a35256ca25d022b33c3ec342f3a6e669928908#86a35256ca25d022b33c3ec342f3a6e669928908
 Authors: Peer Network contributors
 ## pn-host 0.1.0
 
@@ -899,7 +899,7 @@ Authors: Peer Network contributors
 ## pn-interchange 0.1.0
 
 License: AGPL-3.0-only
-Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;d0831b01f6309ec393384e8dd582aa963f0039e2#d0831b01f6309ec393384e8dd582aa963f0039e2
+Source: git+https://github.com/siedelweber/pn-transport?rev&#x3D;86a35256ca25d022b33c3ec342f3a6e669928908#86a35256ca25d022b33c3ec342f3a6e669928908
 ## pn-oracle-consumer 0.1.0
 
 License: AGPL-3.0-only
