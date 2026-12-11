@@ -19,17 +19,20 @@ labels = [
   { label = "def:cborserde:leaf", head = "Definition (Canonical CBOR leaf)", kind = "def", file = "packages/cbor-serde/README.md" },
   { label = "guide:cborserde:overview", head = "Canonical CBOR leaf", kind = "guide", file = "packages/cbor-serde/README.md" },
   { label = "test:integration:boxed-declared-struct", head = "fn boxed_declared_struct() {", kind = "test", file = "packages/cbor-serde/tests/profiles.rs" },
+  { label = "test:integration:canonical-key-comparison-work", head = "fn canonical_key_comparison_work() {", kind = "test", file = "packages/cbor-serde/tests/profiles.rs" },
   { label = "test:integration:canonical-validation-borrows-content", head = "fn canonical_validation_borrows_content() {", kind = "test", file = "packages/cbor-serde/tests/validation.rs" },
   { label = "test:integration:canonical-validation-matches-strict-corpus", head = "fn canonical_validation_matches_strict_corpus() {", kind = "test", file = "packages/cbor-serde/tests/validation.rs" },
   { label = "test:integration:changed-count-clears-prefix", head = "fn changed_count_clears_prefix() {", kind = "test", file = "packages/cbor-serde/tests/profiles.rs" },
   { label = "test:integration:changed-omission-clears-prefix", head = "fn changed_omission_clears_prefix() {", kind = "test", file = "packages/cbor-serde/tests/profiles.rs" },
   { label = "test:integration:child-accessor-unwind-publishes-nothing", head = "fn child_accessor_unwind_publishes_nothing() {", kind = "test", file = "packages/cbor-serde/tests/profiles.rs" },
+  { label = "test:integration:declared-early-key-comparison-work", head = "fn declared_early_key_comparison_work() {", kind = "test", file = "packages/cbor-serde/tests/profiles.rs" },
   { label = "test:integration:declared-map-requires-members", head = "fn declared_map_requires_members() {", kind = "test", file = "packages/cbor-serde/tests/profiles.rs" },
   { label = "test:integration:declared-variant-layouts-match-their-visitors", head = "fn declared_variant_layouts_match_their_visitors() {", kind = "test", file = "packages/cbor-serde/tests/shapes.rs" },
   { label = "test:integration:derived-raw-names-and-variant-arrays", head = "fn derived_raw_names_and_variant_arrays() {", kind = "test", file = "packages/cbor-serde/tests/codec.rs" },
   { label = "test:integration:derived-unsigned-and-nested-profile", head = "fn derived_unsigned_and_nested_profile() {", kind = "test", file = "packages/cbor-serde/tests/codec.rs" },
   { label = "test:integration:empty-seed-refuses", head = "fn empty_seed_refuses() {", kind = "test", file = "packages/cbor-serde/tests/completion.rs" },
   { label = "test:integration:explicit-option-root", head = "fn explicit_option_root() {", kind = "test", file = "packages/cbor-serde/tests/shapes.rs" },
+  { label = "test:integration:general-key-comparison-work", head = "fn general_key_comparison_work() {", kind = "test", file = "packages/cbor-serde/tests/profiles.rs" },
   { label = "test:integration:general-key-meaning", head = "fn general_key_meaning() {", kind = "test", file = "packages/cbor-serde/tests/shapes.rs" },
   { label = "test:integration:length-plan-matches-success", head = "fn length_plan_matches_success() {", kind = "test", file = "packages/cbor-serde/tests/profiles.rs" },
   { label = "test:integration:limits-and-completion", head = "fn limits_and_completion() {", kind = "test", file = "packages/cbor-serde/tests/completion.rs" },
@@ -81,7 +84,7 @@ labels = [
 
 [source]
 owner = "CBORSERDE"
-commit = "9166fe78b05e982be95713022652636d8ae65add"
+commit = "d0831b01f6309ec393384e8dd582aa963f0039e2"
 
 [kinds]
 environments = [

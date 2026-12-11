@@ -239,7 +239,11 @@ fn frame_storage_boundary() {
     construct_limit(&entries, 14, |cap, bound| cap.codec.items = bound);
     construct_limit(&entries, 2, |cap, bound| cap.codec.scratch = bound);
     construct_limit(&entries, 3, |cap, bound| cap.codec.depth = bound);
-    construct_limit(&entries, bytes.len() + 14, |cap, bound| cap.codec.work = bound);
+    // Codec work is the 180 output bytes and 14 item visits plus one charge of the encoded key's
+    // length plus one before each adjacent canonical key comparison: 2 + 2 for the second and third
+    // one-byte root keys, and 35 for the second body key, 32 bytes behind a two-byte head. 233 in all.
+    let codec_work = bytes.len() + 14 + 2 * (1 + 1) + (2 + 32 + 1);
+    construct_limit(&entries, codec_work, |cap, bound| cap.codec.work = bound);
 }
 
 fn read_limit(bytes: &[u8], threshold: usize, set: fn(&mut InstanceLimits, usize)) {

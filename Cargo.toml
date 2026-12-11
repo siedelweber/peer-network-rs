@@ -24,13 +24,13 @@ nrz-scalar = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentr
 nrz-accuracy = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum", rev = "2628abd36f8b700c60a35e5a9134b7f7c8ed2367" }
 nrz-cas = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum", rev = "2628abd36f8b700c60a35e5a9134b7f7c8ed2367" }
 pn-testkit = { git = "https://github.com/siedelweber/pn-common", rev = "2036ca064c0387a0955842742368910f2dbd342e", version = "0.1.0" }
-pn-cddl-serde = { git = "https://github.com/siedelweber/pn-transport", rev = "9166fe78b05e982be95713022652636d8ae65add" }
-pn-document = { git = "https://github.com/siedelweber/pn-transport", rev = "9166fe78b05e982be95713022652636d8ae65add" }
-pn-envelope = { git = "https://github.com/siedelweber/pn-transport", rev = "9166fe78b05e982be95713022652636d8ae65add" }
-pn-graphql-cbor = { git = "https://github.com/siedelweber/pn-transport", rev = "9166fe78b05e982be95713022652636d8ae65add", default-features = false, features = ["engine"] }
-pn-interchange = { git = "https://github.com/siedelweber/pn-transport", rev = "9166fe78b05e982be95713022652636d8ae65add" }
+pn-cddl-serde = { git = "https://github.com/siedelweber/pn-transport", rev = "d0831b01f6309ec393384e8dd582aa963f0039e2" }
+pn-document = { git = "https://github.com/siedelweber/pn-transport", rev = "d0831b01f6309ec393384e8dd582aa963f0039e2" }
+pn-envelope = { git = "https://github.com/siedelweber/pn-transport", rev = "d0831b01f6309ec393384e8dd582aa963f0039e2" }
+pn-graphql-cbor = { git = "https://github.com/siedelweber/pn-transport", rev = "d0831b01f6309ec393384e8dd582aa963f0039e2", default-features = false, features = ["engine"] }
+pn-interchange = { git = "https://github.com/siedelweber/pn-transport", rev = "d0831b01f6309ec393384e8dd582aa963f0039e2" }
 pn-domain-types = { path = "packages/domain-types" }
-pn-hash = { git = "https://github.com/siedelweber/pn-transport", rev = "9166fe78b05e982be95713022652636d8ae65add" }
+pn-hash = { git = "https://github.com/siedelweber/pn-transport", rev = "d0831b01f6309ec393384e8dd582aa963f0039e2" }
 pn-oracle-consumer = { path = "packages/oracle-consumer" }
 pn-oracle-mock = { path = "packages/oracle-mock" }
 # Measurement only; plotting and parallel analysis are unnecessary for owned smoke runs.
