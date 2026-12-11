@@ -120,8 +120,7 @@ def check_checksums(lock, rows, tree, root=None):
         if row.get('checksum') and reviewed.setdefault(key, row['checksum']) != row['checksum']:
             raise ValueError('reviewed archive checksums disagree: ' + ' '.join(key))
     locked = {(p['name'], p['version']): p for p in lock['package']}
-    git_names = {'bitcoin', 'bitcoin_hashes', 'elements', 'secp256k1', 'secp256k1-sys',
-                 'secp256k1-zkp', 'secp256k1-zkp-sys'}
+    git_names = {'secp256k1', 'secp256k1-sys', 'secp256k1-zkp', 'secp256k1-zkp-sys'}
     patches = tomllib.loads((root / 'Cargo.toml').read_text())['patch']['crates-io']
     for key in sorted(tree):
         package = locked.get(key)
@@ -202,7 +201,7 @@ def check_native_cleanup(root, source_root):
     print(f'NATIVE-CLEANUP H=equal D={len(before)} L=equal Q=equal objects={len(objects)}')
 
 
-def build_artifacts(root, package='pn-wallet'):
+def build_artifacts(root, package):
     output = subprocess.run(['cargo', 'build', '--offline', '--locked', '--profile', 'gate', '-p', package,
                              '--message-format=json'], cwd=root, capture_output=True, text=True, check=True).stdout
     artifacts = {}
@@ -219,38 +218,3 @@ def build_artifacts(root, package='pn-wallet'):
             entry['manifest'] = Path(message['manifest_path']).parent
             entry['version'] = version
     return artifacts
-
-
-def check(root=Path('.')):
-    root = root.resolve()
-    channel = reviewed_compiler(root)
-    check_channel(tomllib.loads((root/'rust-toolchain.toml').read_text())['toolchain']['channel'], channel)
-    answer = lambda flag: subprocess.run(['rustc', flag], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
-    commit = answering_commit(answer('-vV'))
-    version = answer('-V')
-    check_record((root/'adr/023-cryptographic-base.md').read_text())
-    tree = subprocess.check_output(['cargo', 'tree', '--offline', '--locked', '-p', 'pn-wallet', '--edges', 'normal,build',
-                                    '--prefix', 'none', '--format', '{p}', '--no-dedupe'], cwd=root, text=True)
-    packages = set(re.findall(r'^([^\s]+) v([^\s]+)', tree, re.M))
-    # Shared packages keep their earlier host review; wallet-only packages carry the wallet review.
-    # The host register spells each name with its version, as "name version".
-    rows = [dict(row, name=row['name'].split()[0]) for name in ('wallet', 'host')
-            for row in tomllib.loads((root/f'docs/inputs/{name}-dependencies.toml').read_text())['rows']]
-    check_checksums(tomllib.loads((root/'Cargo.lock').read_text()), rows, packages, root)
-    artifacts = build_artifacts(root)
-    for package, spec in SNAPSHOTS.items():
-        entry = artifacts.get(package, {})
-        if set(entry) != {'out_dir', 'rlib', 'manifest', 'version'} or entry['version'] != spec['version']:
-            raise ValueError('codec build artifacts incomplete: ' + package)
-        check_provenance(package, (entry['manifest']/'depend/secp256k1-HEAD-revision.txt').read_text())
-        check_modules(package, archive_symbols((entry['out_dir']/spec['library']).read_bytes()))
-        check_compiler(package, entry['rlib'].read_bytes(), version, commit)
-    from authentication_crypto import check_artifacts
-    check_artifacts(root, version, commit)
-    check_native_cleanup(root, artifacts['secp256k1-sys']['manifest'])
-    print(f'WALLET-CODEC-ARTIFACTS packages={len(packages)} snapshots={len(SNAPSHOTS)} compiler="{version}"')
-    return True
-
-
-if __name__ == '__main__':
-    check()

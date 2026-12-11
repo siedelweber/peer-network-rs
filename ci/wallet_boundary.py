@@ -6,8 +6,7 @@ import itertools
 from dependency_identity import metadata, spellings
 from source_sites import rust_mask
 
-CODEC_PACKAGES = {'elements', 'bitcoin', 'bitcoin_hashes', 'secp256k1', 'secp256k1-zkp',
-                  'secp256k1-sys', 'secp256k1-zkp-sys', 'bitcoin-consensus-encoding'}
+CODEC_PACKAGES = {'secp256k1', 'secp256k1-zkp', 'secp256k1-sys', 'secp256k1-zkp-sys'}
 
 
 def workspace_selections(data, *, first_party_only=False):

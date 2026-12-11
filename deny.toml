@@ -11,8 +11,6 @@ allow-git = [
   "https://github.com/siedelweber/pn-common",
   "https://github.com/siedelweber/pn-transport",
   "https://github.com/siedelweber/regexml",
-  "https://github.com/siedelweber/rust-bitcoin",
-  "https://github.com/siedelweber/rust-elements",
   "https://github.com/siedelweber/rust-secp256k1",
   "https://github.com/siedelweber/rust-secp256k1-zkp",
 ]

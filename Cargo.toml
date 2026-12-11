@@ -104,7 +104,6 @@ debug-assertions = true
 overflow-checks = true
 
 [patch.crates-io]
-bitcoin_hashes = { git = "https://github.com/siedelweber/rust-bitcoin", rev = "e78b19e36be6f198c117e174519edb9ac5e8592a" }
 secp256k1 = { git = "https://github.com/siedelweber/rust-secp256k1", rev = "bb5d882fef10d460e39992e5351e5b5095e5b429" }
 secp256k1-sys = { git = "https://github.com/siedelweber/rust-secp256k1", rev = "bb5d882fef10d460e39992e5351e5b5095e5b429" }
 secp256k1-zkp = { git = "https://github.com/siedelweber/rust-secp256k1-zkp", rev = "82bf440ae43747589247e4e3c8e4e42e601e3add" }
