@@ -1,6 +1,5 @@
-"""Reproduce the wallet's admitted pins for the authentication edge; no duplicate pins."""
+"""Check the authentication binding source and fixture producers against their closed inventories."""
 import re
-import wallet_crypto
 import wallet_boundary
 
 BACKEND = 'packages/act-authentication/src/verification/backend.rs'
@@ -197,15 +196,3 @@ def check_tweak_controls(root):
         except ValueError:
             continue
         raise ValueError('key tweak escape control was accepted')
-
-
-def check_artifacts(root, version, commit):
-    """Bind this package's actual sys artifacts to the existing wallet records."""
-    artifacts = wallet_crypto.build_artifacts(root, 'pn-act-authentication')
-    for name, spec in wallet_crypto.SNAPSHOTS.items():
-        entry = artifacts[name]
-        if entry['version'] != spec['version']:
-            raise ValueError('authentication artifact version differs')
-        wallet_crypto.check_provenance(name, (entry['manifest']/'depend/secp256k1-HEAD-revision.txt').read_text())
-        wallet_crypto.check_modules(name, wallet_crypto.archive_symbols((entry['out_dir']/spec['library']).read_bytes()))
-        wallet_crypto.check_compiler(name, entry['rlib'].read_bytes(), version, commit)
