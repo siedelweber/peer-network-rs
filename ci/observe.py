@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import sys
 
 from source_sites import StructuralError
@@ -112,6 +113,48 @@ def child_key_source(profile):
             'cli_common::observation::DefinitionKey::new('+str(names['Child'])+');\n')
 
 
+def check_old_pin_correspondence(profile, source):
+    """Keep the consumer declarations equal to the recorded pre-generic contract."""
+    old = json.loads(Path('ci/observation-old-pin.json').read_text())
+    if sorted(profile['operations']) != sorted(old['operations']):
+        raise StructuralError('operation definitions differ from old pin')
+    stems = sorted([row[1] for row in profile['operations']] + profile['extra_stems'])
+    if stems != sorted(old['stems']):
+        raise StructuralError('metric stems differ from old pin')
+    if profile['sites'] != old['sites'] or profile['export'] != old['export']:
+        raise StructuralError('support sites or export identity differ from old pin')
+
+    actual = set()
+    for line in source.splitlines():
+        if 'InstrumentDefinition { stem:' not in line:
+            continue
+        def part(pattern):
+            match = re.search(pattern, line)
+            if match is None:
+                raise StructuralError('unreadable generated instrument')
+            return match.group(1)
+        actual.add((part(r'stem: "([^"]+)"'), part(r'suffix: "([^"]+)"'),
+                    part(r'InstrumentKind::(\w+)'), part(r'InstrumentUnit::(\w+)'),
+                    'Names' if 'OperationDimensions::Names(' in line else 'None',
+                    part(r'outcomes: (true|false)'), part(r'bounds: (None|Some\(\[[^]]+\]\))')))
+    expected = set()
+    for stem in old['stems']:
+        measures = old['measures'][:]
+        if stem == 'records__peernetwork__sig__design__records':
+            measures += old['records_measures']
+        if stem == 'host__peernetwork__sig__design__storage':
+            measures += old['host_measures']
+        for suffix, kind, unit in measures:
+            dimensions = ('Names' if stem == 'records__peernetwork__sig__design__records'
+                          and suffix in ('started_operations', 'completed_operations') else 'None')
+            bounds = ('Some([0.001, 0.01, 0.1, 1.0])' if unit == 'seconds'
+                      else 'Some([1.0, 1024.0, 65_536.0, 1_048_576.0])') if kind == 'histogram' else 'None'
+            expected.add((stem, suffix, kind.capitalize(), unit.capitalize(), dimensions,
+                          str(suffix == 'completed_operations').lower(), bounds))
+    if len(actual) != 183 or actual != expected:
+        raise StructuralError('generated instruments differ from old pin')
+
+
 def check_consumer_catalogues(root):
     """Keep retained Rust routes on this repository's generated vocabulary."""
     for path in (root/'packages').rglob('*.rs'):
@@ -147,6 +190,7 @@ def main():
         source = operation_source(raw_registry)
         child_path = Path('ci/generated/child_operation_key.rs')
         child_source = child_key_source(json.loads(Path('ci/observation-profile.json').read_text()))
+        check_old_pin_correspondence(json.loads(Path('ci/observation-profile.json').read_text()), source)
         if args.write_operation_vocabulary:
             vocabulary_path.write_text(source)
             child_path.write_text(child_source)

@@ -25,7 +25,7 @@
     "GRAPH": "Graph", "FIXTURES": "Fixtures", "EPOCH": "Epoch", "ACTPROFILE": "ActProfile",
     "GENERATOR": "CredentialGenerator", "CLICOMMON": "PublicCli", "EXECWRAP": "PublicExec"
   },
-  "command_source_items": ["run_stdout_json_command", "run_no_stdout_command", "run_no_stdout_command_async", "run_check_command", "run_document_mode", "execute", "run_guarded_stdout_json_command", "run_check_write_command"],
+  "command_source_items": ["run_stdout_json_command", "run_no_stdout_command", "run_no_stdout_command_async", "run_check_command", "execute", "run_check_write_command"],
   "sites": {
     "CommandScope": "rule:observe:spans", "Runner": "rule:observe:spans", "Publication": "rule:observe:spans", "PublicationFailure": "dec:output:policy",
     "Status": "dec:observe:sinks", "TraceEnvelope": "rule:observe:spans", "MetricSummary": "conv:observe:metrics", "ExportDelivery": "proposal:observe:export"

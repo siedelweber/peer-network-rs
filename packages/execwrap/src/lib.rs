@@ -404,9 +404,9 @@ pub struct ExecOutcome {
 ///
 /// Panics if the child's stdout/stderr pipes cannot be taken after being
 /// configured as piped, which should never happen.
-/// Panics if an executable calling `run` installs a profile without the generated
-/// Child key or with a different checked identity; `ci/observe.py` checks that
-/// key against the authored profile, which every such executable installs.
+/// The operation-key lookup panics only if the installed profile has no
+/// definition at the generated `CHILD_KEY`; `ci/observe.py` binds that key to
+/// Child in the profile installed by every executable caller.
 pub fn run(command: &[OsString], cfg: &RoutingConfig, mut notify: impl FnMut(&Notification)) -> Result<ExecOutcome, ExecError> {
     let scope = observation_scope::scope(
         "EXECWRAP",

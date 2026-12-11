@@ -642,10 +642,22 @@ fn generic_profile_observation_correspondence() {
         let mut identities: Vec<_> = records
             .iter()
             .map(|row| {
-                fields
+                let mut identity = fields
                     .iter()
                     .map(|field| row.get(field).cloned().unwrap_or(serde_json::Value::Null))
-                    .collect::<Vec<_>>()
+                    .collect::<Vec<_>>();
+                for field in ["execution_owner", "claim_owner", "claim_label"] {
+                    identity.push(row["fields"].get(field).cloned().unwrap_or(serde_json::Value::Null));
+                }
+                identity.push(serde_json::Value::Array(
+                    row["spans"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .map(|span| span["name"].clone())
+                        .collect(),
+                ));
+                identity
             })
             .collect();
         identities.sort_by_key(|row| serde_json::Value::Array(row.clone()).to_string());
