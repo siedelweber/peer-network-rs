@@ -327,10 +327,6 @@ The implementation owner is the foundation implementer with repository review. T
 
 
 
-**Caveat (Retired password pipe exit)** · `cav:observe:secret-home-password-pipe` The former local protected-region-to-password-pipe exit moved to the pinned wallet-secret-memory owner under (`[DESCRIPTORWALLET-cav:wdguide:memory-password-pipe]`). This retired label preserves the producer's existing citation; it is no longer a local source-exit permission or census row.
-
-**Caveat (Retired verifier pipe exit)** · `cav:observe:secret-home-verifier-pipe` The former local protected-region-to-verifier-pipe exit moved to the pinned wallet-secret-memory owner under (`[DESCRIPTORWALLET-cav:wdguide:memory-verifier-pipe]`). This retired label preserves the producer's existing citation; it is no longer a local source-exit permission or census row.
-
 **Caveat (Explicit secret exit)** · `cav:observe:secret-cli-tests-parse-connection-1` In pn-common’s `packages/cli-common/src/observation/tests.rs` at `887b5d9d01ed853dc193c90a5214309453603b68`, function `parse_connection`: The fixture parser borrows private fixture text and computes an ordinary temporary port until assigning it back into the carrier; string and numeric parsers require ordinary types. Source method: `expose_secret`. Fixture-only boundary.
 
 **Caveat (Explicit secret exit)** · `cav:observe:secret-cli-tests-parse-connection-2` In pn-common’s `packages/cli-common/src/observation/tests.rs` at `887b5d9d01ed853dc193c90a5214309453603b68`, function `parse_connection`: The fixture parser writes the parsed port into the protected aggregate through a borrow ending at assignment; no carrier field setter exists. Source method: `expose_secret_mut`. Fixture-only boundary.
