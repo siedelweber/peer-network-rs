@@ -59,6 +59,19 @@ pub enum FixtureStartOutcome<S, E> {
     RuntimeFailure(E),
 }
 
+#[cfg(feature = "fixture")]
+impl<S, E> std::fmt::Debug for FixtureStartOutcome<S, E> {
+    /// Justified: Outcome formatting names only the class, because the caller owns its state and cause and neither type needs a representation here.
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let class = match self {
+            Self::Complete(_) => "Complete",
+            Self::TerminalRefusal(_) => "TerminalRefusal",
+            Self::RuntimeFailure(_) => "RuntimeFailure",
+        };
+        formatter.debug_tuple(class).finish_non_exhaustive()
+    }
+}
+
 /// The byte message and the separately retained fixture start outcome.
 /// (´[PEERNETWORK-amend:api:fixture-dispatch-bridge]´)
 #[cfg(feature = "fixture")]
@@ -67,6 +80,18 @@ pub struct FixtureDispatch<S, E> {
     pub message: Result<TransportMessage, EntryError>,
     /// Present only when the admitted Start resolver invoked the scoped operation.
     pub start: Option<FixtureStartOutcome<S, E>>,
+}
+
+#[cfg(feature = "fixture")]
+impl<S, E> std::fmt::Debug for FixtureDispatch<S, E> {
+    /// Justified: Dispatch formatting gives the enclosing byte-entry span its message and the start's class.
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("FixtureDispatch")
+            .field("message", &self.message)
+            .field("start", &self.start)
+            .finish()
+    }
 }
 
 #[cfg(feature = "fixture")]
@@ -684,6 +709,8 @@ impl ControlMutation {
                         Some("StartFailed")
                     } else {
                         match completed.await {
+                            // (´[PEERNETWORK-amend:api:fixture-dispatch-bridge]´) A stop that arrived while the start was pending withholds readiness; a returned failure keeps its cause.
+                            Ok(FixtureStartSignal::Complete) if run.cancelled.load(Ordering::Acquire) => Some("Cancelled"),
                             Ok(FixtureStartSignal::Complete) => None,
                             Ok(FixtureStartSignal::Failed) | Err(_) => Some("StartFailed"),
                             Ok(FixtureStartSignal::ResourceLimit) => Some("ResourceLimit"),
@@ -1120,7 +1147,8 @@ where
         claim_label = "rule:observe:spans",
         source_item = "executor::execute_with_fixture_start"
     ),
-    skip(start)
+    skip(start),
+    ret
 )]
 pub async fn execute_with_fixture_start<S, E, Start, StartFuture>(
     bytes: &[u8],
@@ -1270,28 +1298,100 @@ pub(crate) mod tests {
         assert_eq!(called.load(Ordering::Acquire), 0);
     }
 
-    /// Claim: The admitted resolver requests one borrowed start and completes only after its wake.
+    /// Counts the wakes a hand-polled dispatch receives.
+    #[cfg(feature = "fixture")]
+    struct WakeCount(AtomicUsize);
+
+    #[cfg(feature = "fixture")]
+    impl std::task::Wake for WakeCount {
+        fn wake(self: Arc<Self>) {
+            self.0.fetch_add(1, Ordering::AcqRel);
+        }
+    }
+
+    /// Claim: The admitted resolver requests one borrowed start, withholds its result until completion wakes it,
+    /// and answers from the returned outcome and any stop that arrived meanwhile.
     /// (´[PEERNETWORK-amend:api:fixture-dispatch-bridge]´)
     /// ´test:unit:fixture-dispatch-pending-then-complete´
     #[cfg(feature = "fixture")]
     #[test]
     fn fixture_dispatch_pending_then_complete() {
-        let context = context(limits(), start());
-        let bytes = request("mutation { start { ready edition failure } }");
-        let (release, wait) = oneshot::channel();
-        let called = Arc::new(AtomicUsize::new(0));
-        let seen = Arc::clone(&called);
-        let mut dispatch = std::pin::pin!(execute_with_fixture_start(&bytes, &context, || async move {
-            seen.fetch_add(1, Ordering::AcqRel);
-            wait.await.expect("test releases start");
-            FixtureStartOutcome::<&'static str, ()>::Complete("live")
-        }));
-        assert!(dispatch.as_mut().now_or_never().is_none());
-        assert_eq!(called.load(Ordering::Acquire), 1);
-        release.send(()).expect("waiting start");
-        let result = dispatch.as_mut().now_or_never().expect("completion wakes resolver");
-        assert!(result.message.is_ok());
-        assert!(matches!(result.start, Some(FixtureStartOutcome::Complete("live"))));
+        /// Caller state with neither a static lifetime nor a `Debug` representation.
+        struct Carried<'a>(&'a str);
+
+        let prepared = String::from("prepared owner");
+        let carried = || Carried(&prepared);
+        for (outcome, stop, class, failure) in [
+            (FixtureStartOutcome::Complete(carried()), false, "Complete", None),
+            (
+                FixtureStartOutcome::TerminalRefusal(carried()),
+                false,
+                "TerminalRefusal",
+                Some("StartFailed"),
+            ),
+            (
+                FixtureStartOutcome::RuntimeFailure(carried()),
+                false,
+                "RuntimeFailure",
+                Some("StartFailed"),
+            ),
+            (FixtureStartOutcome::Complete(carried()), true, "Complete", Some("Cancelled")),
+            (
+                FixtureStartOutcome::TerminalRefusal(carried()),
+                true,
+                "TerminalRefusal",
+                Some("StartFailed"),
+            ),
+        ] {
+            let context = context(limits(), start());
+            let bytes = request("mutation { start { ready edition failure } }");
+            let (release, wait) = oneshot::channel();
+            let called = AtomicUsize::new(0);
+            let seen = &called;
+            let tally = Arc::new(WakeCount(AtomicUsize::new(0)));
+            let waker = std::task::Waker::from(Arc::clone(&tally));
+            let mut task = std::task::Context::from_waker(&waker);
+            let mut dispatch = std::pin::pin!(execute_with_fixture_start(&bytes, &context, || async move {
+                seen.fetch_add(1, Ordering::AcqRel);
+                wait.await.expect("test releases start");
+                outcome
+            }));
+
+            assert!(
+                dispatch.as_mut().poll(&mut task).is_pending(),
+                "the result waits for the start"
+            );
+            assert_eq!(called.load(Ordering::Acquire), 1, "one request invokes one start");
+            context.cancelled.store(stop, Ordering::Release);
+            let pending = tally.0.load(Ordering::Acquire);
+            release.send(()).expect("waiting start");
+            let released = tally.0.load(Ordering::Acquire);
+            assert!(released > pending, "start completion wakes the dispatch");
+            let std::task::Poll::Ready(result) = dispatch.as_mut().poll(&mut task) else {
+                panic!("the completed start settles the dispatch");
+            };
+            assert!(
+                tally.0.load(Ordering::Acquire) > released,
+                "the completion signal wakes the resolver"
+            );
+
+            let message = result.message.as_ref().expect("bounded start result");
+            assert_eq!(
+                start_result(message, "start"),
+                (failure.is_none(), failure.map(str::to_owned)),
+                "{class} with stop {stop}"
+            );
+            assert_eq!(format!("{:?}", result.start), format!("Some({class}(..))"));
+            let Some(
+                FixtureStartOutcome::Complete(returned)
+                | FixtureStartOutcome::TerminalRefusal(returned)
+                | FixtureStartOutcome::RuntimeFailure(returned),
+            ) = result.start
+            else {
+                panic!("the completed start is retained");
+            };
+            assert_eq!(returned.0, prepared);
+        }
     }
 
     pub(crate) fn assert_served_unsupported(context: &ExecutionContext, source: &str) {
