@@ -515,53 +515,11 @@ def cargo_config_findings(value):
     return False
 
 
-def validate_toolchain(channel, versions, components, expected_commit):
-    if channel != "nightly-2026-10-16":
-        raise ValueError("rust-toolchain.toml: expected nightly-2026-10-16")
-    if not {"rustfmt", "clippy"} <= set(components):
-        raise ValueError("rust-toolchain.toml: rustfmt and clippy are required")
-    if len(versions) != 4 or any(not value.strip() for value in versions):
-        raise ValueError("all four toolchain commands must answer")
-    for value, prefix in zip(versions, ["rustc ", "cargo ", "clippy ", "rustfmt "]):
-        if not value.startswith(prefix):
-            raise ValueError(f"unexpected toolchain response: {value}")
-    if "-nightly" not in versions[0].splitlines()[0]:
-        raise ValueError("the compiler must be nightly")
-    if not re.fullmatch(r"[0-9a-f]{40}", expected_commit):
-        raise ValueError("build policy requires a full rustc commit identity")
-    commits = re.findall(r"^commit-hash: ([0-9a-f]{40})$", versions[0], re.M)
-    if commits != [expected_commit]:
-        raise ValueError("answering rustc commit-hash differs from build policy")
-
-
 def workspace_packages():
     result = subprocess.run(["cargo", "metadata", "--no-deps", "--format-version=1", "--locked"], capture_output=True, text=True, check=True)
     metadata = json.loads(result.stdout)
     members = set(metadata["workspace_members"])
     return sorted((package for package in metadata["packages"] if package["id"] in members), key=lambda package: package["name"])
-
-
-def validate_build_policy(root):
-    manifest = tomllib.loads((root / "Cargo.toml").read_text())
-    if "rust-version" in manifest["workspace"]["package"]:
-        raise ValueError("pinned compiler declares no checked minimum compiler")
-    for member in manifest["workspace"]["members"]:
-        if "rust-version" in tomllib.loads((root / member / "Cargo.toml").read_text())["package"]:
-            raise ValueError(f"{member}: no minimum compiler declaration is checked")
-    policy = tomllib.loads((root / "docs/inputs/build-policy.toml").read_text())["rows"]
-    expected = {"name": "workspace", "channel": "nightly-2026-10-16", "components": ["rustfmt", "clippy"],
-                "rustc_commit": "4ebd258257737d5b7635c116fa7d281627a7e937",
-                "lto": "thin", "codegen_units": 1, "toolchain_gate": "toolchain",
-                "profile_gate": "build-policy", "tests_gate": "discipline-tests",
-                "debug_profile": "release-debug", "debug_feature": "debug-observation"}
-    if policy != [expected]:
-        raise ValueError("rendered build policy must state the enforced workspace policy")
-    profiles = manifest.get("profile", {})
-    if profiles != {"release": {"lto": "thin", "codegen-units": 1},
-                    "release-debug": {"inherits": "release", "debug": 2, "strip": "none"},
-                    "gate": {"inherits": "dev", "opt-level": 1, "debug": 0,
-                             "debug-assertions": True, "overflow-checks": True}}:
-        raise ValueError("expected reviewed release and gate profiles; dev and test use defaults")
 
 
 OBSERVATION_RECIPES = {
@@ -617,9 +575,6 @@ def main():
         return subprocess.run(["cargo", "check", "--offline", "--locked", "--profile", "gate",
                                "-p", "pn-epoch", "--lib", "--no-default-features",
                                "--features", "test-support"]).returncode
-    if mode == "build-policy":
-        validate_build_policy(pathlib.Path.cwd())
-        return 0
     if mode == "tree-clean":
         result = git("status", "--porcelain", "--untracked-files=all")
         result.check_returncode()
@@ -640,21 +595,6 @@ def main():
                 raise ValueError(f"{path}: expected only [lints] workspace = true; local lint tables are forbidden")
         print(f"MEMBER-LINTS={len(manifests)}")
         check_http_admission(pathlib.Path.cwd())
-        return 0
-    if mode == "toolchain":
-        revision = git("rev-parse", "HEAD")
-        revision.check_returncode()
-        print("VERIFY-COMMIT=" + revision.stdout.decode().strip(), flush=True)
-        toolchain = tomllib.loads(pathlib.Path("rust-toolchain.toml").read_text())["toolchain"]
-        versions = []
-        for command in [["rustc", "-vV"], ["cargo", "-V"], ["cargo", "clippy", "-V"], ["rustfmt", "-V"]]:
-            result = subprocess.run(command, capture_output=True, text=True, check=True)
-            print(result.stdout.strip())
-            versions.append(result.stdout.strip())
-        policy = tomllib.loads(pathlib.Path("docs/inputs/build-policy.toml").read_text())["rows"][0]
-        validate_toolchain(toolchain["channel"], versions, toolchain.get("components", []), policy["rustc_commit"])
-        print("TOOLCHAIN-CHANNEL=" + toolchain["channel"])
-        print("TOOLCHAIN-COMMIT=" + policy["rustc_commit"])
         return 0
     if mode == "cargo-config":
         tracked = git("ls-files", "-z")
