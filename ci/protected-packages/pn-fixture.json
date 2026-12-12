@@ -302,7 +302,7 @@
       "name": "cli-common",
       "version": "0.1.0",
       "features": [],
-      "source": "git+https://github.com/siedelweber/pn-common?rev=6cb2ede241248499c25fcf1b2d14b0813460fcbd#6cb2ede241248499c25fcf1b2d14b0813460fcbd",
+      "source": "git+https://github.com/siedelweber/pn-common?rev=9aa42d713e4294668efea1f2ad5b5b5a4407f2ef#9aa42d713e4294668efea1f2ad5b5b5a4407f2ef",
       "checksum": null
     },
     {
@@ -1347,7 +1347,7 @@
       "features": [
         "parse"
       ],
-      "source": "git+https://github.com/siedelweber/pn-common?rev=6cb2ede241248499c25fcf1b2d14b0813460fcbd#6cb2ede241248499c25fcf1b2d14b0813460fcbd",
+      "source": "git+https://github.com/siedelweber/pn-common?rev=9aa42d713e4294668efea1f2ad5b5b5a4407f2ef#9aa42d713e4294668efea1f2ad5b5b5a4407f2ef",
       "checksum": null
     },
     {

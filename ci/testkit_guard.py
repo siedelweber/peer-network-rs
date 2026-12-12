@@ -39,7 +39,7 @@ EXTERNAL_FEATURES = {
     'pn-envelope': {'default': 'production', 'derive': 'production', 'naming': 'production'},
     'pn-cddl-serde': {},
 }
-PN_COMMON_SOURCE = 'git+https://github.com/siedelweber/pn-common?rev=6cb2ede241248499c25fcf1b2d14b0813460fcbd#6cb2ede241248499c25fcf1b2d14b0813460fcbd'
+PN_COMMON_SOURCE = 'git+https://github.com/siedelweber/pn-common?rev=9aa42d713e4294668efea1f2ad5b5b5a4407f2ef#9aa42d713e4294668efea1f2ad5b5b5a4407f2ef'
 PN_TRANSPORT_SOURCE = 'git+https://github.com/siedelweber/pn-transport?rev=86a35256ca25d022b33c3ec342f3a6e669928908#86a35256ca25d022b33c3ec342f3a6e669928908'
 EXTERNAL_SOURCES = {name: PN_COMMON_SOURCE for name in ('cli-common', 'pn-environment-context', 'pn-testkit')}
 EXTERNAL_SOURCES.update({name: PN_TRANSPORT_SOURCE for name in (

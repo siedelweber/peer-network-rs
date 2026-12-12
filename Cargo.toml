@@ -22,7 +22,7 @@ petgraph = { version = "0.8", features = ["serde-1"] }
 nrz-scalar = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum", rev = "2628abd36f8b700c60a35e5a9134b7f7c8ed2367" }
 nrz-accuracy = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum", rev = "2628abd36f8b700c60a35e5a9134b7f7c8ed2367" }
 nrz-cas = { git = "https://github.com/naturrhythmuszentrum/naturrhythmuszentrum", rev = "2628abd36f8b700c60a35e5a9134b7f7c8ed2367" }
-pn-testkit = { git = "https://github.com/siedelweber/pn-common", rev = "6cb2ede241248499c25fcf1b2d14b0813460fcbd", version = "0.1.0" }
+pn-testkit = { git = "https://github.com/siedelweber/pn-common", rev = "9aa42d713e4294668efea1f2ad5b5b5a4407f2ef", version = "0.1.0" }
 pn-cddl-serde = { git = "https://github.com/siedelweber/pn-transport", rev = "86a35256ca25d022b33c3ec342f3a6e669928908" }
 pn-document = { git = "https://github.com/siedelweber/pn-transport", rev = "86a35256ca25d022b33c3ec342f3a6e669928908" }
 pn-envelope = { git = "https://github.com/siedelweber/pn-transport", rev = "86a35256ca25d022b33c3ec342f3a6e669928908" }
@@ -34,7 +34,7 @@ pn-oracle-consumer = { path = "packages/oracle-consumer" }
 pn-oracle-mock = { path = "packages/oracle-mock" }
 # Measurement only; plotting and parallel analysis are unnecessary for owned smoke runs.
 criterion = { version = "0.8", default-features = false }
-cli-common = { git = "https://github.com/siedelweber/pn-common", rev = "6cb2ede241248499c25fcf1b2d14b0813460fcbd", version = "0.1.0" }
+cli-common = { git = "https://github.com/siedelweber/pn-common", rev = "9aa42d713e4294668efea1f2ad5b5b5a4407f2ef", version = "0.1.0" }
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }

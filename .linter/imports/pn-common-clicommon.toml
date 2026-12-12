@@ -258,6 +258,7 @@ labels = [
   { label = "test:integration:checker-file-role-spellings", head = "fn checker_file_role_spellings() {", kind = "test", file = "packages/cli-common/tests/integration.rs" },
   { label = "test:integration:control-record-roundtrip", head = "fn control_record_roundtrip() {", kind = "test", file = "packages/cli-common/tests/public.rs" },
   { label = "test:integration:emit-real-stdout-through-public-api", head = "fn emit_real_stdout_through_public_api() {", kind = "test", file = "packages/cli-common/tests/integration.rs" },
+  { label = "test:integration:guarded-callback-terminal-refusal", head = "fn guarded_callback_terminal_refusal() {", kind = "test", file = "packages/cli-common/tests/integration.rs" },
   { label = "test:integration:parse-args-from-wraps-help-as-json-control-record", head = "fn parse_args_from_wraps_help_as_json_control_record() {", kind = "test", file = "packages/cli-common/tests/integration.rs" },
   { label = "test:unit:allowed-for-test-does-not-complete-process", head = "fn allowed_for_test_does_not_complete_process() {", kind = "test", file = "packages/environment-context/src/parse/tests.rs" },
   { label = "test:unit:artifact-digest-vector", head = "fn artifact_digest_vector() {", kind = "test", file = "packages/cli-common/src/observation/tests.rs" },
@@ -309,6 +310,8 @@ labels = [
   { label = "test:unit:profile-support-callsite", head = "fn profile_support_callsite() {", kind = "test", file = "packages/cli-common/src/observation/profile.rs" },
   { label = "test:unit:provider-bridge", head = "fn provider_bridge() {", kind = "test", file = "packages/cli-common/src/observation/tests.rs" },
   { label = "test:unit:public-content-encoding", head = "fn public_content_encoding() {", kind = "test", file = "packages/cli-common/src/observation/tests.rs" },
+  { label = "test:unit:publication-failure-call-sites-fallback", head = "fn publication_failure_call_sites_fallback() {", kind = "test", file = "packages/cli-common/src/observation/tests.rs" },
+  { label = "test:unit:publication-failure-call-sites-split", head = "fn publication_failure_call_sites_split() {", kind = "test", file = "packages/cli-common/src/observation/tests.rs" },
   { label = "test:unit:publication-failure-site-is-separate", head = "fn publication_failure_site_is_separate() {", kind = "test", file = "packages/cli-common/src/observation/tests.rs" },
   { label = "test:unit:recursive-observation", head = "fn recursive_observation() {", kind = "test", file = "packages/cli-common/src/observation/tests.rs" },
   { label = "test:unit:secret-representations", head = "fn secret_representations() {", kind = "test", file = "packages/cli-common/src/observation/tests.rs" },
@@ -324,7 +327,7 @@ labels = [
 
 [source]
 owner = "CLICOMMON"
-commit = "6cb2ede241248499c25fcf1b2d14b0813460fcbd"
+commit = "9aa42d713e4294668efea1f2ad5b5b5a4407f2ef"
 
 [kinds]
 environments = [
