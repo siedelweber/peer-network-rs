@@ -1,5 +1,7 @@
 # Peer Network · `guide:foundation:overview`
 
+peer-network-rs realizes the Peer Network's executable public record of participation and its consequences, so participants can examine how their acts are treated and independently check the standing, title and admission verdicts published about them. (`goal:vision:implementation`)
+
 **Definition (Specification)** · `def:foundation:specification` The specification is the Peer Network paper at the version this repository follows, network-v0.40.0. Every label of the paper's statement inventory (`reg:inventory:overview`) displayed in double backticks names that statement of the specification; a citation of this definition marks the reference. Following a newer version is a change of this definition, made together with the statements, source data, golden values and controls that depend on a changed paper statement; no reader or field is kept for the earlier version.
 
 One named specification makes a reference identify its authority without repeating the release in every consumer. The paper label identifies the statement and its class keeps the adopted boundary visible; the repository citation supplies a resolvable local name, not a proof of conformance. Values remain reproducible from their declared inputs and computation, and changing the selected specification calls for comparison of those values rather than relabelling earlier evidence.
