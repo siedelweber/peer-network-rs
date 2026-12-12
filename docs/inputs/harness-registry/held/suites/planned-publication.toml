@@ -4,5 +4,5 @@ status = "held"
 tier = "service"
 implementation = ""
 cases = []
-reason = "contract not implemented; first contributing domain bite 8"
+reason = "Historical planned-suite placeholder for domain bite 8; no implementation or cases are registered in this row, so it supplies no execution evidence. Product duties retain their owning records; the retired suite/result join is not a current closing task."
 contract = "complete required causes and exact admitted payload bytes; unchanged version-one package controls"

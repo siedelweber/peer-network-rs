@@ -891,7 +891,7 @@
       "implementation": "",
       "kind": "suite",
       "name": "planned-api",
-      "reason": "contract not implemented; first contributing domain bite 8",
+      "reason": "Historical planned-suite placeholder for domain bite 8; no implementation or cases are registered in this row, so it supplies no execution evidence. Product duties retain their owning records; the retired suite/result join is not a current closing task.",
       "status": "held",
       "tier": "service"
     },
@@ -911,7 +911,7 @@
       "implementation": "",
       "kind": "suite",
       "name": "planned-client",
-      "reason": "contract not implemented; first contributing domain bite 8",
+      "reason": "Historical planned-suite placeholder for domain bite 8; no implementation or cases are registered in this row, so it supplies no execution evidence. Product duties retain their owning records; the retired suite/result join is not a current closing task.",
       "status": "held",
       "tier": "service"
     },
@@ -958,7 +958,7 @@
       "implementation": "",
       "kind": "suite",
       "name": "planned-devnet",
-      "reason": "contract not implemented; first contributing domain bite 2",
+      "reason": "Historical planned-suite placeholder for domain bite 2; no implementation or cases are registered in this row, so it supplies no execution evidence. Product duties retain their owning records; the retired suite/result join is not a current closing task.",
       "status": "held",
       "tier": "service"
     },
@@ -1174,7 +1174,7 @@
       "implementation": "",
       "kind": "suite",
       "name": "planned-publication",
-      "reason": "contract not implemented; first contributing domain bite 8",
+      "reason": "Historical planned-suite placeholder for domain bite 8; no implementation or cases are registered in this row, so it supplies no execution evidence. Product duties retain their owning records; the retired suite/result join is not a current closing task.",
       "status": "held",
       "tier": "service"
     },
@@ -1184,7 +1184,7 @@
       "implementation": "",
       "kind": "suite",
       "name": "planned-readouts",
-      "reason": "contract not implemented; first contributing domain bite 10",
+      "reason": "Historical planned-suite placeholder for domain bite 10; no implementation or cases are registered in this row, so it supplies no execution evidence. Product duties retain their owning records; the retired suite/result join is not a current closing task.",
       "status": "held",
       "tier": "fast"
     },
@@ -1194,7 +1194,7 @@
       "implementation": "",
       "kind": "suite",
       "name": "planned-replay",
-      "reason": "contract not implemented; first contributing domain bite 9",
+      "reason": "Historical planned-suite placeholder for domain bite 9; no implementation or cases are registered in this row, so it supplies no execution evidence. Product duties retain their owning records; the retired suite/result join is not a current closing task.",
       "status": "held",
       "tier": "service"
     },

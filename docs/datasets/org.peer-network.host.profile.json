@@ -657,7 +657,7 @@
       "namespace": "org.peer-network.test.api-control-schema",
       "owner": "API implementer and repository reviewer",
       "source": "packages/node/schema/control.graphql",
-      "status": "control schema envelope and exact source carriage implemented; executable conformance not implemented",
+      "status": "control schema envelope and exact source carriage implemented; finite unserved reader and bounded executor controls implemented; served-edition conformance and installation remain owed",
       "theory": "GraphQL SDL text"
     },
     {
@@ -671,7 +671,7 @@
       "namespace": "org.peer-network.test.api-control-register",
       "owner": "API implementer and repository reviewer",
       "source": "packages/node/schema/control-register.toml",
-      "status": "control register envelope and exact source carriage implemented; executable conformance and installation remain owed",
+      "status": "control register envelope and exact source carriage implemented; finite unserved reader and bounded executor controls implemented; served-edition conformance and installation remain owed",
       "theory": "TOML register text"
     },
     {
