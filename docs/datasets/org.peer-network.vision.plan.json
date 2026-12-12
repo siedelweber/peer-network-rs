@@ -21,42 +21,6 @@
       "name": "responsibilities"
     },
     {
-      "bites": [
-        1,
-        2
-      ],
-      "name": "inputs"
-    },
-    {
-      "bites": [
-        3,
-        4
-      ],
-      "name": "structure"
-    },
-    {
-      "bites": [
-        5,
-        6,
-        7
-      ],
-      "name": "epoch"
-    },
-    {
-      "bites": [
-        8,
-        9
-      ],
-      "name": "publication"
-    },
-    {
-      "bites": [
-        10,
-        11
-      ],
-      "name": "closure"
-    },
-    {
       "choices": [
         {
           "class": "OWNER-CALL",
@@ -71,7 +35,7 @@
         {
           "class": "OWNER-CALL",
           "question": "Q05",
-          "topic": "certification procedure and refinement policy"
+          "topic": "certification and comparison interpretation"
         },
         {
           "class": "ANSWERED",

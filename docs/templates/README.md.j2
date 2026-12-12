@@ -1,6 +1,6 @@
 # Peer Network · `guide:foundation:overview`
 
-peer-network-rs realizes the Peer Network's executable public record of participation and its consequences, so participants can examine how their acts are treated and independently check the standing, title and admission verdicts published about them. (`goal:vision:implementation`)
+peer-network-rs realizes the Peer Network's executable public record of participation and its consequences, so participants can examine how their acts are treated and independently check the standing, title and admission verdicts published about them (`goal:vision:implementation`).
 
 **Definition (Specification)** · `def:foundation:specification` The specification is the Peer Network paper at the version this repository follows, network-v0.40.0. Every label of the paper's statement inventory (`reg:inventory:overview`) displayed in double backticks names that statement of the specification; a citation of this definition marks the reference. Following a newer version is a change of this definition, made together with the statements, source data, golden values and controls that depend on a changed paper statement; no reader or field is kept for the earlier version.
 
@@ -22,7 +22,7 @@ One named specification makes a reference identify its authority without repeati
 
 **Section (budget)** · `sec:foundation:area-budget` If resource admission loses its units, scope or consumed work, a refusal can hide expenditure or grant permission twice. The budgeting concept (`spec:budget:concept`) states the decided allocation and work contract, its process-containment stage and the implementations still owed.
 
-**Section (vision)** · `sec:foundation:area-vision` If the implementation concept fails, later packages can satisfy local contracts without delivering a complete, publicly recomputable epoch result. The concept (`spec:vision:concept`) states the purpose, obligations, boundaries, verification and phases of the whole implementation.
+**Section (vision)** · `sec:foundation:area-vision` If the implementation concept fails, locally correct components can disagree on the meaning, admission or publication of participation and leave readers unable to check the resulting public account. The concept (`spec:vision:concept`) states the purpose, responsibilities, obligations, boundaries and evidence that make the public participation record of (`goal:vision:implementation`) a coherent whole.
 
 **Section (interchange)** · `sec:foundation:area-interchange` If interchange conformance fails, an external reader cannot determine a document's governing theory or acceptance. The conventions (`rec:interchange:consumer-contract`) fix that boundary and the implementation (`[PNTRANSPORT-spec:xchg:concept]`) supplies its canonical bytes and acceptance verdicts.
 
