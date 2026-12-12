@@ -135,9 +135,22 @@ def resolve_record(root, record):
     if manifest is None:
         return resolve(root, package, features=tuple(selection['features']), default=selection['default'])
     manifest = Path(manifest)
-    producer_root = next((parent for parent in manifest.parents if (parent/'Cargo.lock').is_file()), None)
-    if producer_root is None:
-        raise ValueError('protected Git package has no locked workspace: '+package)
+    metadata_result = subprocess.run(
+        ['cargo','metadata','--offline','--locked','--no-deps','--format-version=1',
+         '--manifest-path',str(manifest)],
+        text=True,capture_output=True)
+    if metadata_result.returncode:
+        project = subprocess.run(
+            ['cargo','locate-project','--workspace','--message-format','plain',
+             '--manifest-path',str(manifest)],
+            text=True,capture_output=True,check=True)
+        if not (Path(project.stdout.strip()).parent/'Cargo.lock').is_file():
+            raise ValueError('protected Git package workspace has no Cargo.lock: '+package)
+        metadata_result.check_returncode()
+    producer_metadata = json.loads(metadata_result.stdout)
+    producer_root = Path(producer_metadata['workspace_root'])
+    if not (producer_root/'Cargo.lock').is_file():
+        raise ValueError('protected Git package workspace has no Cargo.lock: '+package)
     rows = resolve(producer_root, package, features=tuple(selection['features']), default=selection['default'])
     root_row = [row for row in record['closure'] if row['name'] == package]
     if len(root_row) != 1 or not root_row[0]['source'].startswith('git+'):
