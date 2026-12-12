@@ -13,3 +13,5 @@ mod executor;
 pub mod lifecycle;
 
 pub use executor::{EntryError, ExecutionContext, execute};
+#[cfg(feature = "fixture")]
+pub use executor::{FixtureDispatch, FixtureStartOutcome, execute_with_fixture_start};

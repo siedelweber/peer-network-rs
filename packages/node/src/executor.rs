@@ -1,6 +1,8 @@
 //! Bounded in-process byte entry for the unserved control edition.
 //! (´[PEERNETWORK-amend:api:node-package]´) (´[PEERNETWORK-amend:api:control-message-errors]´)
 
+#[cfg(feature = "fixture")]
+use pn_graphql_cbor::engine::futures_util::future::{Either, select};
 use pn_graphql_cbor::engine::{
     Context, EmptySubscription, Object, Request, Response, Schema, ServerError, SimpleObject, Value as GraphValue,
     extensions::{Extension, ExtensionContext, ExtensionFactory, NextExecute},
@@ -14,12 +16,15 @@ use pn_interchange::{
     TransportUsage, Value, write_transport_response,
 };
 use std::{
+    future::Future,
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     time::{Duration, Instant},
 };
+#[cfg(feature = "fixture")]
+use tokio::sync::{mpsc, oneshot};
 
 use crate::admission as admitted_source;
 use pn_graphql_cbor as graphql_cbor;
@@ -41,6 +46,39 @@ pub enum EntryError {
     /// Response presentation supplied a value outside its vocabulary.
     ResponseValueUnsupported,
 }
+
+/// A completed fixture start, retaining its caller-owned state or typed failure.
+/// (´[PEERNETWORK-amend:api:fixture-dispatch-bridge]´)
+#[cfg(feature = "fixture")]
+pub enum FixtureStartOutcome<S, E> {
+    /// Connection, catalogue opening, replay and reader endings completed.
+    Complete(S),
+    /// A deterministic refusal selected by the caller's typed replay classification.
+    TerminalRefusal(E),
+    /// A runtime or store failure, retaining the caller's typed cause and usage.
+    RuntimeFailure(E),
+}
+
+/// The byte message and the separately retained fixture start outcome.
+/// (´[PEERNETWORK-amend:api:fixture-dispatch-bridge]´)
+#[cfg(feature = "fixture")]
+pub struct FixtureDispatch<S, E> {
+    /// Ordinary bounded byte-entry result.
+    pub message: Result<TransportMessage, EntryError>,
+    /// Present only when the admitted Start resolver invoked the scoped operation.
+    pub start: Option<FixtureStartOutcome<S, E>>,
+}
+
+#[cfg(feature = "fixture")]
+#[derive(Clone, Copy)]
+enum FixtureStartSignal {
+    Complete,
+    Failed,
+    ResourceLimit,
+}
+
+#[cfg(feature = "fixture")]
+type FixtureRequest = oneshot::Sender<FixtureStartSignal>;
 
 #[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,6 +170,8 @@ struct StartRun {
     cancelled: Arc<AtomicBool>,
     deadline: Instant,
     edition: String,
+    #[cfg(feature = "fixture")]
+    fixture_request: Option<mpsc::Sender<FixtureRequest>>,
 }
 
 /// An admitted execution context. The build-owned draft cannot construct a served context while any value is pending.
@@ -636,7 +676,27 @@ impl ControlMutation {
         } else if forced_failure {
             Some("StartFailed")
         } else {
-            None
+            #[cfg(feature = "fixture")]
+            {
+                if let Some(request) = &run.fixture_request {
+                    let (reply, completed) = oneshot::channel();
+                    if request.send(reply).await.is_err() {
+                        Some("StartFailed")
+                    } else {
+                        match completed.await {
+                            Ok(FixtureStartSignal::Complete) => None,
+                            Ok(FixtureStartSignal::Failed) | Err(_) => Some("StartFailed"),
+                            Ok(FixtureStartSignal::ResourceLimit) => Some("ResourceLimit"),
+                        }
+                    }
+                } else {
+                    None
+                }
+            }
+            #[cfg(not(feature = "fixture"))]
+            {
+                None
+            }
         };
         ControlStartResult {
             ready: failure.is_none(),
@@ -817,6 +877,7 @@ async fn dispatch_graphql(
     operation_name: Option<&str>,
     deadline: Instant,
     cost: Option<usize>,
+    #[cfg(feature = "fixture")] fixture_request: Option<mpsc::Sender<FixtureRequest>>,
 ) -> Result<Response, Refusal> {
     let exceeded = Arc::new(AtomicBool::new(false));
     let cost_gate = CostGate {
@@ -833,6 +894,8 @@ async fn dispatch_graphql(
         cancelled: context.cancelled.clone(),
         deadline,
         edition: context.edition.clone(),
+        #[cfg(feature = "fixture")]
+        fixture_request,
     };
     let mut request = Request::new(source).data(run);
     if let Some(name) = operation_name {
@@ -850,25 +913,30 @@ async fn dispatch_graphql(
     Ok(response)
 }
 
-/// Execute one bounded CBOR GraphQL control message in process.
-/// A served context cannot currently be constructed from the pending build-owned register.
-/// (´[PEERNETWORK-amend:api:node-package]´) (´[PEERNETWORK-amend:api:control-message-errors]´)
-/// A `ResourceLimit` with `response` or no ceiling after dispatch, or any typed refusal,
-/// means only that the result was not presented. Its start outcome is unknown, never readiness.
-///
-/// # Errors
-/// Returns a typed no-message refusal when construction, decoder contracts, or both bounded response attempts prevent a message.
-#[tracing::instrument(
-    name = "rule:observe:spans",
-    fields(
-        execution_owner = "NODE",
-        claim_owner = "PEERNETWORK",
-        claim_label = "rule:observe:spans",
-        source_item = "executor::execute"
-    ),
-    ret
-)]
-pub async fn execute(bytes: &[u8], context: &ExecutionContext) -> Result<TransportMessage, EntryError> {
+async fn present_admitted<D, F>(
+    context: &ExecutionContext,
+    source: &str,
+    operation: Option<&str>,
+    deadline: Instant,
+    cost: Option<usize>,
+    dispatch: D,
+) -> Result<TransportMessage, EntryError>
+where
+    D: FnOnce(String, Option<String>, Instant, Option<usize>) -> F,
+    F: Future<Output = Result<Response, Refusal>>,
+{
+    let response = match dispatch(source.to_owned(), operation.map(str::to_owned), deadline, cost).await {
+        Ok(response) => response,
+        Err(refusal) => return refuse(context, refusal),
+    };
+    present_with_replacement(context, || present_result(context, &response))
+}
+
+async fn execute_inner<D, F>(bytes: &[u8], context: &ExecutionContext, dispatch: D) -> Result<TransportMessage, EntryError>
+where
+    D: FnOnce(String, Option<String>, Instant, Option<usize>) -> F,
+    F: Future<Output = Result<Response, Refusal>>,
+{
     let nanoseconds = context.limits.execution;
     let deadline = Instant::now()
         .checked_add(Duration::from_nanos(nanoseconds))
@@ -963,11 +1031,115 @@ pub async fn execute(bytes: &[u8], context: &ExecutionContext) -> Result<Transpo
         Ok(cost) => cost,
         Err(refusal) => return refuse(context, refusal),
     };
-    let response = match dispatch_graphql(context, admitted.source(), message.operation_name, deadline, cost).await {
-        Ok(response) => response,
-        Err(refusal) => return refuse(context, refusal),
-    };
-    present_with_replacement(context, || present_result(context, &response))
+    present_admitted(context, admitted.source(), message.operation_name, deadline, cost, dispatch).await
+}
+
+/// Execute one bounded CBOR GraphQL control message in process.
+/// A served context cannot currently be constructed from the pending build-owned register.
+/// (´[PEERNETWORK-amend:api:node-package]´) (´[PEERNETWORK-amend:api:control-message-errors]´)
+/// A `ResourceLimit` with `response` or no ceiling after dispatch, or any typed refusal,
+/// means only that the result was not presented. Its start outcome is unknown, never readiness.
+///
+/// # Errors
+/// Returns a typed no-message refusal when construction, decoder contracts, or both bounded response attempts prevent a message.
+#[tracing::instrument(
+    name = "rule:observe:spans",
+    fields(
+        execution_owner = "NODE",
+        claim_owner = "PEERNETWORK",
+        claim_label = "rule:observe:spans",
+        source_item = "executor::execute"
+    ),
+    ret
+)]
+pub async fn execute(bytes: &[u8], context: &ExecutionContext) -> Result<TransportMessage, EntryError> {
+    execute_inner(bytes, context, |source, operation, deadline, cost| async move {
+        dispatch_graphql(
+            context,
+            &source,
+            operation.as_deref(),
+            deadline,
+            cost,
+            #[cfg(feature = "fixture")]
+            None,
+        )
+        .await
+    })
+    .await
+}
+
+#[cfg(feature = "fixture")]
+async fn dispatch_fixture<S, E, Start, StartFuture>(
+    context: &ExecutionContext,
+    source: &str,
+    operation: Option<&str>,
+    deadline: Instant,
+    cost: Option<usize>,
+    start: Start,
+) -> (Result<Response, Refusal>, Option<FixtureStartOutcome<S, E>>)
+where
+    Start: FnOnce() -> StartFuture,
+    StartFuture: Future<Output = FixtureStartOutcome<S, E>>,
+{
+    let (request, mut requested) = mpsc::channel(1);
+    let schema = dispatch_graphql(context, source, operation, deadline, cost, Some(request));
+    let mut schema = std::pin::pin!(schema);
+    let next = requested.recv();
+    let mut next = std::pin::pin!(next);
+    match select(schema.as_mut(), next.as_mut()).await {
+        Either::Left((response, _)) => (response, None),
+        Either::Right((None, schema)) => (schema.await, None),
+        Either::Right((Some(reply), schema)) => {
+            if Instant::now() >= deadline {
+                let _ = reply.send(FixtureStartSignal::ResourceLimit);
+                return (schema.await, None);
+            }
+            let completed = start().await;
+            let signal = match &completed {
+                FixtureStartOutcome::Complete(_) => FixtureStartSignal::Complete,
+                FixtureStartOutcome::TerminalRefusal(_) | FixtureStartOutcome::RuntimeFailure(_) => FixtureStartSignal::Failed,
+            };
+            let _ = reply.send(signal);
+            (schema.await, Some(completed))
+        }
+    }
+}
+
+/// Execute the admitted control bytes with one invocation-scoped fixture start.
+/// The returned typed outcome remains separate from response presentation.
+/// (´[PEERNETWORK-amend:api:fixture-dispatch-bridge]´)
+///
+/// # Errors
+/// The message field retains the ordinary byte-entry typed refusal.
+#[cfg(feature = "fixture")]
+#[tracing::instrument(
+    name = "rule:observe:spans",
+    fields(
+        execution_owner = "NODE",
+        claim_owner = "PEERNETWORK",
+        claim_label = "rule:observe:spans",
+        source_item = "executor::execute_with_fixture_start"
+    ),
+    skip(start)
+)]
+pub async fn execute_with_fixture_start<S, E, Start, StartFuture>(
+    bytes: &[u8],
+    context: &ExecutionContext,
+    start: Start,
+) -> FixtureDispatch<S, E>
+where
+    Start: FnOnce() -> StartFuture,
+    StartFuture: Future<Output = FixtureStartOutcome<S, E>>,
+{
+    let mut outcome = None;
+    let slot = &mut outcome;
+    let message = execute_inner(bytes, context, |source, operation, deadline, cost| async move {
+        let (response, completed) = dispatch_fixture(context, &source, operation.as_deref(), deadline, cost, start).await;
+        *slot = completed;
+        response
+    })
+    .await;
+    FixtureDispatch { message, start: outcome }
 }
 
 #[cfg(test)]
@@ -1059,6 +1231,67 @@ pub(crate) mod tests {
 
     fn request(query: &str) -> Vec<u8> {
         request_parts(query, None, None)
+    }
+
+    /// Claim: Byte and operation admission refuse before invoking a fixture start.
+    /// (´[PEERNETWORK-amend:api:fixture-dispatch-bridge]´)
+    /// ´test:unit:fixture-dispatch-admission-blocks-start´
+    #[cfg(feature = "fixture")]
+    #[test]
+    fn fixture_dispatch_admission_blocks_start() {
+        for bytes in [
+            vec![0],
+            request("query { unavailable }"),
+            request("mutation { missing }"),
+            request("mutation { start @skip(if:true) { ready edition failure } }"),
+        ] {
+            let called = Arc::new(AtomicUsize::new(0));
+            let seen = Arc::clone(&called);
+            let result = execute_with_fixture_start(&bytes, &context(limits(), start()), || async move {
+                seen.fetch_add(1, Ordering::AcqRel);
+                FixtureStartOutcome::<(), ()>::Complete(())
+            })
+            .now_or_never()
+            .expect("pre-start refusal settles");
+            assert!(result.start.is_none());
+            assert_eq!(called.load(Ordering::Acquire), 0);
+        }
+        let mut cost_context = context(limits(), start());
+        cost_context.limits.resolver_work = 0;
+        let called = Arc::new(AtomicUsize::new(0));
+        let seen = Arc::clone(&called);
+        let result = execute_with_fixture_start(&request("mutation { start { ready } }"), &cost_context, || async move {
+            seen.fetch_add(1, Ordering::AcqRel);
+            FixtureStartOutcome::<(), ()>::Complete(())
+        })
+        .now_or_never()
+        .expect("cost refusal settles");
+        assert!(result.start.is_none());
+        assert_eq!(called.load(Ordering::Acquire), 0);
+    }
+
+    /// Claim: The admitted resolver requests one borrowed start and completes only after its wake.
+    /// (´[PEERNETWORK-amend:api:fixture-dispatch-bridge]´)
+    /// ´test:unit:fixture-dispatch-pending-then-complete´
+    #[cfg(feature = "fixture")]
+    #[test]
+    fn fixture_dispatch_pending_then_complete() {
+        let context = context(limits(), start());
+        let bytes = request("mutation { start { ready edition failure } }");
+        let (release, wait) = oneshot::channel();
+        let called = Arc::new(AtomicUsize::new(0));
+        let seen = Arc::clone(&called);
+        let mut dispatch = std::pin::pin!(execute_with_fixture_start(&bytes, &context, || async move {
+            seen.fetch_add(1, Ordering::AcqRel);
+            wait.await.expect("test releases start");
+            FixtureStartOutcome::<&'static str, ()>::Complete("live")
+        }));
+        assert!(dispatch.as_mut().now_or_never().is_none());
+        assert_eq!(called.load(Ordering::Acquire), 1);
+        release.send(()).expect("waiting start");
+        let result = dispatch.as_mut().now_or_never().expect("completion wakes resolver");
+        assert!(result.message.is_ok());
+        assert!(matches!(result.start, Some(FixtureStartOutcome::Complete("live"))));
     }
 
     pub(crate) fn assert_served_unsupported(context: &ExecutionContext, source: &str) {
@@ -1439,6 +1672,8 @@ pub(crate) mod tests {
             cancelled: Arc::new(AtomicBool::new(false)),
             deadline: Instant::now().checked_add(duration).expect("finite witness deadline"),
             edition: EDITION.to_owned(),
+            #[cfg(feature = "fixture")]
+            fixture_request: None,
         };
         let schema = Schema::build(ControlQuery, ControlMutation, EmptySubscription).finish();
         let direct = schema

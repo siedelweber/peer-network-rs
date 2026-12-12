@@ -9,7 +9,7 @@ publish.workspace = true
 
 [features]
 debug-observation = ["cli-common/debug-observation"]
-fixture = ["dep:pn-fixtures", "dep:pn-host"]
+fixture = ["dep:pn-fixtures", "dep:pn-host", "tokio/sync"]
 
 [dependencies]
 clap.workspace = true
