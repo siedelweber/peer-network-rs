@@ -380,7 +380,7 @@ pub enum MarkerJudgement {
     Valid,
 }
 
-/// Boundary left to the owner of invalid-payload policy.
+/// Invalid-payload policy remains outside this lineage judgement.
 /// A consumer must carry this without turning it into a lineage verdict.
 /// (´[PEERNETWORK-rule:identity:marker-judgement]´)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
