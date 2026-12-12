@@ -12,10 +12,26 @@ fn allowance() -> AuditBudget {
     AuditBudget {
         page_rows: 64,
         rows: 100_000_000,
-        allocation_bytes: 1_000_000_000,
+        allocation_bytes: Some(1_000_000_000),
         retained_bytes: 1_000_000_000,
         items: 10_000_000,
     }
+}
+
+/// Claim: An absent allocation allowance preserves the audit's measured allocation usage without refusing at the former finite ceiling.
+/// ´test:unit:tree-audit-unmetered-allocation´
+#[test]
+fn tree_audit_unmetered_allocation() {
+    let budget = AuditBudget {
+        allocation_bytes: None,
+        ..allowance()
+    };
+    let mut meter = AuditMeter::new(budget);
+    meter.begin(budget).expect("diagnostic reservation");
+    meter
+        .allocation(300_000, super::AuditSite::NotRead)
+        .expect("unmetered allocation");
+    assert_eq!(meter.usage().allocation_bytes, 302_127);
 }
 
 fn fields(value: &Value) -> &[Value] {
@@ -324,7 +340,7 @@ fn tree_audit_memory_orphan() {
     assert_eq!(location.key_integer(0), None);
     assert!(!location.is_not_read() && !location.is_over_bound());
     let mut exact = allowance();
-    exact.allocation_bytes = usage.allocation_bytes;
+    exact.allocation_bytes = Some(usage.allocation_bytes);
     let mut exact_usage = AuditUsage::default();
     let Err(AuditFailure::Refused {
         error: Error::Storage(StorageError::CorruptHistory),
@@ -334,15 +350,15 @@ fn tree_audit_memory_orphan() {
         panic!("orphan must retain its cause at the observed allocation ceiling")
     };
     assert_eq!(exact_location, location);
-    assert_eq!(exact_usage.allocation_bytes, exact.allocation_bytes);
+    assert_eq!(Some(exact_usage.allocation_bytes), exact.allocation_bytes);
 
     let mut meter = AuditMeter::new(AuditBudget {
-        allocation_bytes: 2127,
+        allocation_bytes: Some(2127),
         ..allowance()
     });
     meter
         .begin(AuditBudget {
-            allocation_bytes: 2127,
+            allocation_bytes: Some(2127),
             ..allowance()
         })
         .unwrap();
@@ -378,7 +394,7 @@ fn tree_audit_memory_limit() {
     for ceiling in [
         AuditBudget { rows: 0, ..allowance() },
         AuditBudget {
-            allocation_bytes: 0,
+            allocation_bytes: Some(0),
             ..allowance()
         },
         AuditBudget {
@@ -396,7 +412,7 @@ fn tree_audit_memory_limit() {
             })
         ));
         assert_eq!(snapshot(&tree), before);
-        assert!(usage.allocation_bytes <= ceiling.allocation_bytes);
+        assert!(usage.allocation_bytes <= ceiling.allocation_bytes.expect("finite allowance"));
         assert!(usage.rows <= ceiling.rows);
         assert!(usage.retained_bytes <= ceiling.retained_bytes);
         assert!(usage.items <= ceiling.items);

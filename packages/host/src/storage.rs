@@ -5,6 +5,19 @@ use cli_common::observation::EnvironmentSelection;
 use pn_hash::{Blake3Hasher, Hasher};
 use pn_interchange::Value;
 use std::collections::BTreeMap;
+use std::fmt;
+
+// Keep a supplied budget's Debug span field identical to its former scalar form.
+pub(crate) struct AllowanceDisplay(pub Option<usize>);
+
+impl fmt::Debug for AllowanceDisplay {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.0 {
+            Some(value) => fmt::Debug::fmt(&value, formatter),
+            None => formatter.write_str("absent"),
+        }
+    }
+}
 
 pub use crate::admitted_result::{AdmittedEpoch, CarrierError, DebitKey, DebitVintage, DeclarationUse, EpochKey, EpochScope};
 

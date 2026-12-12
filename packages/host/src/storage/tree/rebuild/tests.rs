@@ -108,7 +108,7 @@ fn audit_budget() -> AuditBudget {
     AuditBudget {
         page_rows: 8,
         rows: 1_000_000,
-        allocation_bytes: 100_000_000,
+        allocation_bytes: Some(100_000_000),
         retained_bytes: 100_000_000,
         items: 1_000_000,
     }
@@ -1163,7 +1163,7 @@ async fn nonempty_target_case(prepared: &PreparedReplay, reference: &CompletedMe
 
 async fn opening_audit_limit_case(prepared: &PreparedReplay, reference: &CompletedMemory<'_>) {
     let mut schedule = server_schedule(prepared);
-    schedule.opening_audit.as_mut().unwrap().allocation_bytes = 0;
+    schedule.opening_audit.as_mut().unwrap().allocation_bytes = Some(0);
     schedule.opening_audit.as_mut().unwrap().page_rows = 1;
     let mut target = super::super::server::tests::empty_server_tree().await;
     let before = super::super::server::tests::complete_snapshot(&mut target).await;

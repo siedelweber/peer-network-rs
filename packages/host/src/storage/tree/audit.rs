@@ -6,6 +6,7 @@ use crate::storage::{DebitVintage, DeclarationUse, EpochScope, ReadBudget, Stora
 use pn_interchange::Value;
 use pn_records::ActId;
 use std::cell::OnceCell;
+use std::fmt;
 
 mod memory;
 mod output;
@@ -13,15 +14,29 @@ pub(super) mod server;
 #[cfg(test)]
 mod tests;
 
-/// Explicit ceilings for a complete audit invocation.
+/// Explicit ceilings for a complete audit invocation, with optional allocation metering.
 /// (´[PEERNETWORK-amend:storage:tree-audit]´)
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct AuditBudget {
     pub page_rows: usize,
     pub rows: usize,
-    pub allocation_bytes: usize,
+    /// `None` leaves allocation unmetered while retaining its usage count.
+    pub allocation_bytes: Option<usize>,
     pub retained_bytes: usize,
     pub items: usize,
+}
+
+impl fmt::Debug for AuditBudget {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("AuditBudget")
+            .field("page_rows", &self.page_rows)
+            .field("rows", &self.rows)
+            .field("allocation_bytes", &super::super::AllowanceDisplay(self.allocation_bytes))
+            .field("retained_bytes", &self.retained_bytes)
+            .field("items", &self.items)
+            .finish()
+    }
 }
 
 /// Cumulative work and logical retention consumed by one audit attempt.
@@ -307,7 +322,7 @@ impl AuditMeter {
             core: Meter {
                 limit: ReadBudget {
                     rows: budget.rows,
-                    bytes: budget.allocation_bytes,
+                    bytes: budget.allocation_bytes.unwrap_or(usize::MAX),
                 },
                 used: super::Usage::default(),
             },
