@@ -651,7 +651,7 @@ impl ReadContract for MemoryTree<'static> {
     fn read(&self, scope: &super::EpochScope, identity: Identity, depth: Option<u64>) -> Result<Option<ReadView>, Error> {
         let mut reader = self.reader(super::ReadBudget {
             rows: 100_000,
-            bytes: 100_000_000,
+            bytes: Some(100_000_000),
         });
         let result = match depth {
             Some(depth) => reader.as_of(scope, identity, depth),

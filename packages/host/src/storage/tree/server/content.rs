@@ -436,7 +436,7 @@ mod tests {
                 let mut meter = Meter {
                     limit: ReadBudget {
                         rows: 0,
-                        bytes: 1_000_000,
+                        bytes: Some(1_000_000),
                     },
                     used: Usage::default(),
                 };

@@ -100,7 +100,7 @@ fn fixture() -> Fixture {
 fn budget() -> ReadBudget {
     ReadBudget {
         rows: 1_000_000,
-        bytes: 100_000_000,
+        bytes: Some(100_000_000),
     }
 }
 

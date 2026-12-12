@@ -6,7 +6,10 @@ fn declared() -> super::super::super::Generation {
 
 fn meter(rows: usize, bytes: usize) -> Meter {
     Meter {
-        limit: ReadBudget { bytes, rows },
+        limit: ReadBudget {
+            bytes: Some(bytes),
+            rows,
+        },
         used: Usage::default(),
     }
 }

@@ -13,9 +13,23 @@ pub(super) fn allocation_request(bytes: usize) {
 
 pub(super) fn budget() -> ReadBudget {
     ReadBudget {
-        bytes: 1_000_000,
+        bytes: Some(1_000_000),
         rows: 10_000,
     }
+}
+
+/// Claim: An absent read-byte allowance still counts a request larger than the fixture's former ceiling, while row visits retain their ceiling.
+/// ´test:unit:tree-read-unmetered-bytes´
+#[test]
+fn tree_read_unmetered_bytes() {
+    let mut meter = Meter {
+        limit: ReadBudget { rows: 1, bytes: None },
+        used: Usage::default(),
+    };
+    meter.allocation(264_411).expect("unmetered byte request");
+    assert_eq!(meter.used.allocation_bytes, 264_411);
+    meter.row(|| ()).expect("first row");
+    assert_eq!(meter.row(|| ()), Err(Error::Storage(StorageError::ReadLimit)));
 }
 pub(super) fn declared() -> Generation {
     Generation {
@@ -78,7 +92,7 @@ fn tree_stored_text_domain() {
         let before = snapshot(&store);
         let mut usage = Usage::default();
         assert_eq!(
-            store.install_generation(&input, ReadBudget { rows: 0, bytes: 0 }, &mut usage),
+            store.install_generation(&input, ReadBudget { rows: 0, bytes: Some(0) }, &mut usage),
             Err(Error::Storage(StorageError::Representation)),
             "stored text field {field}"
         );
@@ -99,7 +113,7 @@ fn tree_stored_text_domain() {
     let before = snapshot(&store);
     let mut usage = Usage::default();
     assert_eq!(
-        store.commit(root, Some("unstable\0"), ReadBudget { rows: 0, bytes: 0 }, &mut usage),
+        store.commit(root, Some("unstable\0"), ReadBudget { rows: 0, bytes: Some(0) }, &mut usage),
         Err(Error::Storage(StorageError::Representation))
     );
     assert_eq!(usage, Usage::default());
@@ -143,7 +157,7 @@ fn generation_limits(input: &Generation) {
             store.install_generation(
                 input,
                 ReadBudget {
-                    bytes: prefix - 1,
+                    bytes: Some(prefix - 1),
                     ..budget()
                 },
                 &mut Usage::default()
@@ -158,7 +172,7 @@ fn generation_limits(input: &Generation) {
             input,
             ReadBudget {
                 rows: usage.rows,
-                bytes: usage.allocation_bytes
+                bytes: Some(usage.allocation_bytes)
             },
             &mut Usage::default()
         ),
@@ -268,7 +282,7 @@ fn key_refusals() {
         let before = snapshot(&store);
         let mut usage = Usage::default();
         assert_eq!(
-            store.install_generation(&input, ReadBudget { rows: 0, bytes: 0 }, &mut usage),
+            store.install_generation(&input, ReadBudget { rows: 0, bytes: Some(0) }, &mut usage),
             Err(Error::InvalidAdmissionGeneration)
         );
         assert_eq!(usage, Usage::default());
@@ -295,7 +309,10 @@ fn tree_generation_refusals() {
         for budget in [
             budget(),
             ReadBudget { rows: 0, ..budget() },
-            ReadBudget { bytes: 0, ..budget() },
+            ReadBudget {
+                bytes: Some(0),
+                ..budget()
+            },
         ] {
             let mut store = MemoryTree::default();
             let before = snapshot(&store);
@@ -323,7 +340,13 @@ fn tree_generation_refusals() {
         "different valid delta cannot replace an installed generation"
     );
     assert_eq!(snapshot(&store), before);
-    for limit in [ReadBudget { rows: 0, ..budget() }, ReadBudget { bytes: 0, ..budget() }] {
+    for limit in [
+        ReadBudget { rows: 0, ..budget() },
+        ReadBudget {
+            bytes: Some(0),
+            ..budget()
+        },
+    ] {
         let mut store = MemoryTree::default();
         let before = snapshot(&store);
         assert_eq!(
@@ -336,7 +359,7 @@ fn tree_generation_refusals() {
     let mut meter = Meter {
         limit: ReadBudget {
             rows: usize::MAX,
-            bytes: usize::MAX,
+            bytes: Some(usize::MAX),
         },
         used: Usage {
             rows: usize::MAX,
@@ -530,7 +553,10 @@ fn tree_writer_input_budget() {
     for limit in [
         budget(),
         ReadBudget { rows: 0, ..budget() },
-        ReadBudget { bytes: 0, ..budget() },
+        ReadBudget {
+            bytes: Some(0),
+            ..budget()
+        },
     ] {
         for (label, expected) in [
             (None, Error::MissingGenerationLabel),
@@ -775,7 +801,15 @@ fn allocation_limits<'a>(requests: &[usize], setup: &impl Fn() -> MemoryTree<'a>
         let before = snapshot(&store);
         let mut usage = Usage::default();
         assert_eq!(
-            store.commit(input, Some("unstable"), ReadBudget { bytes, ..budget() }, &mut usage),
+            store.commit(
+                input,
+                Some("unstable"),
+                ReadBudget {
+                    bytes: Some(bytes),
+                    ..budget()
+                },
+                &mut usage
+            ),
             Err(Error::Storage(StorageError::ReadLimit)),
             "each reconstruction request refuses before publication"
         );
@@ -842,7 +876,7 @@ fn tree_writer_limits() {
                 input,
                 Some("unstable"),
                 ReadBudget {
-                    bytes: usage.allocation_bytes - 1,
+                    bytes: Some(usage.allocation_bytes - 1),
                     ..budget()
                 },
                 &mut Usage::default()
@@ -858,7 +892,7 @@ fn tree_writer_limits() {
                     Some("unstable"),
                     ReadBudget {
                         rows: usage.rows,
-                        bytes: usage.allocation_bytes
+                        bytes: Some(usage.allocation_bytes)
                     },
                     &mut exact
                 )
@@ -868,7 +902,7 @@ fn tree_writer_limits() {
         assert_eq!(exact, usage, "exact admitted requests reproduce the successful path");
     }
     let mut meter = Meter {
-        limit: ReadBudget { rows: 0, bytes: 0 },
+        limit: ReadBudget { rows: 0, bytes: Some(0) },
         used: Usage::default(),
     };
     let mut fetched = false;
@@ -915,7 +949,7 @@ fn tree_writer_ranges() {
         let before = snapshot(&store);
         let mut usage = Usage::default();
         assert_eq!(
-            store.install_generation(input, ReadBudget { rows: 0, bytes: 0 }, &mut usage),
+            store.install_generation(input, ReadBudget { rows: 0, bytes: Some(0) }, &mut usage),
             Err(Error::Storage(StorageError::Representation))
         );
         assert_eq!(usage, Usage::default());
@@ -966,7 +1000,7 @@ fn tree_index_reservations() {
     let mut meter = Meter {
         limit: ReadBudget {
             rows: 0,
-            bytes: bytes - 1,
+            bytes: Some(bytes - 1),
         },
         used: Usage::default(),
     };
@@ -985,7 +1019,7 @@ fn tree_index_reservations() {
     let mut meter = Meter {
         limit: ReadBudget {
             rows: 0,
-            bytes: bytes * 64,
+            bytes: Some(bytes * 64),
         },
         used: Usage::default(),
     };
@@ -1073,7 +1107,7 @@ fn tree_result_indexes() {
     let mut expected = IndexRows::default();
     let allowance = ReadBudget {
         rows: 1_000_000,
-        bytes: 100_000_000,
+        bytes: Some(100_000_000),
     };
     // Arrival is ancestry-valid and is not sorted by either index's identity key.
     for input in chain.iter().chain([&fixture.side[2], &third[2]]) {
@@ -1154,7 +1188,7 @@ pub(super) fn index_events(events: &[Write]) {
 fn read_budget() -> ReadBudget {
     ReadBudget {
         rows: 100_000,
-        bytes: 100_000_000,
+        bytes: Some(100_000_000),
     }
 }
 
@@ -1462,7 +1496,7 @@ fn read_limits(store: &MemoryTree<'_>, input: &Retained, depth: u64, expected_us
         }
         let mut reader = store.reader(ReadBudget {
             rows: read_budget().rows,
-            bytes: sum - 1,
+            bytes: Some(sum - 1),
         });
         assert_eq!(
             reader.as_of(input.event().0, *input.event().1, depth),
@@ -1473,7 +1507,7 @@ fn read_limits(store: &MemoryTree<'_>, input: &Retained, depth: u64, expected_us
     }
     let mut reader = store.reader(ReadBudget {
         rows: used.rows,
-        bytes: used.allocation_bytes,
+        bytes: Some(used.allocation_bytes),
     });
     assert_eq!(reader.as_of(input.event().0, *input.event().1, depth), Ok(expected));
     assert_eq!(snapshot(store), before);
@@ -1513,7 +1547,7 @@ fn tree_read_limits() {
             allocation_bytes: 122_730,
         },
     );
-    let mut reader = store.reader(ReadBudget { rows: 0, bytes: 0 });
+    let mut reader = store.reader(ReadBudget { rows: 0, bytes: Some(0) });
     assert_eq!(reader.exact(f.main[0].event().0, [255; 32]), Ok(None));
     super::read::FETCHES.with(|n| n.set(0));
     assert_eq!(
@@ -1745,14 +1779,14 @@ fn tree_read_page_limits() {
         assert_eq!(
             query(&mut store.reader(ReadBudget {
                 rows: used.rows,
-                bytes: used.allocation_bytes - 1
+                bytes: Some(used.allocation_bytes - 1)
             })),
             Err(Error::Storage(StorageError::ReadLimit))
         );
         assert_eq!(
             query(&mut store.reader(ReadBudget {
                 rows: used.rows,
-                bytes: used.allocation_bytes
+                bytes: Some(used.allocation_bytes)
             })),
             Ok(expected)
         );
@@ -1786,7 +1820,7 @@ fn tree_read_shapes() {
         "zero child page refuses with a generous allowance"
     );
     assert_eq!(generous.usage(), Usage::default(), "zero child page admits no work");
-    let zero = ReadBudget { rows: 0, bytes: 0 };
+    let zero = ReadBudget { rows: 0, bytes: Some(0) };
     let mut reader = store.reader(zero);
     assert_eq!(
         reader.roots(scope, None, 0),

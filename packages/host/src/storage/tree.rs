@@ -87,7 +87,7 @@ impl Meter {
     }
     fn allocation(&mut self, bytes: usize) -> Result<(), Error> {
         let next = self.used.allocation_bytes.checked_add(bytes).ok_or(StorageError::ReadLimit)?;
-        if next > self.limit.bytes {
+        if self.limit.bytes.is_some_and(|ceiling| next > ceiling) {
             return Err(StorageError::ReadLimit.into());
         }
         #[cfg(test)]

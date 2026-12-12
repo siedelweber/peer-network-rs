@@ -167,7 +167,7 @@ fn session_end_tree_drop_multithread() {
 fn allowance() -> ReadBudget {
     ReadBudget {
         rows: 100_000,
-        bytes: 100_000_000,
+        bytes: Some(100_000_000),
     }
 }
 

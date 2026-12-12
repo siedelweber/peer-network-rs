@@ -555,16 +555,18 @@ impl<'a> AuditSource<'a> for MemoryTree<'a> {
             .ok_or_else(|| meter.refused(StorageError::CorruptHistory, result_location(row.scope, row.identity)))?;
         let mut usage = EncodingUsage::default();
         let mut refusal = None;
-        let value = node.input.audit_context(meter.core.limit.bytes, &mut usage, &mut |bytes| {
-            let location = result_location(row.scope, row.identity);
-            match meter.allocation(bytes, location) {
-                Ok(_) => Ok(()),
-                Err(error) => {
-                    refusal = Some(error);
-                    Err(())
+        let value = node
+            .input
+            .audit_context(meter.core.limit.bytes.unwrap_or(usize::MAX), &mut usage, &mut |bytes| {
+                let location = result_location(row.scope, row.identity);
+                match meter.allocation(bytes, location) {
+                    Ok(_) => Ok(()),
+                    Err(error) => {
+                        refusal = Some(error);
+                        Err(())
+                    }
                 }
-            }
-        });
+            });
         if let Some(error) = refusal {
             return Err(error);
         }

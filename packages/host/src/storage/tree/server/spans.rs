@@ -44,7 +44,7 @@ impl<'a> Validated<'a> {
         let mut meter = Meter {
             limit: super::ReadBudget {
                 rows: usize::MAX,
-                bytes: usize::MAX,
+                bytes: Some(usize::MAX),
             },
             used: super::Usage::default(),
         };
@@ -52,7 +52,11 @@ impl<'a> Validated<'a> {
     }
 
     pub(super) fn new(bytes: &'a [u8], meter: &mut Meter) -> Result<Self, Error> {
-        let allowance = meter.limit.bytes.saturating_sub(meter.used.allocation_bytes);
+        let allowance = meter
+            .limit
+            .bytes
+            .unwrap_or(usize::MAX)
+            .saturating_sub(meter.used.allocation_bytes);
         let visitor = Visitor {
             meter: Cell::new(Some(meter)),
         };

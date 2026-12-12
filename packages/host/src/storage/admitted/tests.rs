@@ -1,6 +1,18 @@
 use super::*;
 use crate::storage::{Family, Predecessor, Version};
 
+/// Claim: An absent read-byte ceiling retains the measured request without weakening the row ceiling.
+/// ´test:unit:admitted-read-unmetered-bytes´
+#[test]
+fn admitted_read_unmetered_bytes() {
+    let budget = ReadBudget { bytes: None, rows: 1 };
+    let mut meter = ReadMeter::default();
+    meter.allocation(264_411, budget).expect("unmetered byte request");
+    assert_eq!(meter.allocated, 264_411);
+    meter.row(budget, || ()).expect("first row");
+    assert_eq!(meter.row(budget, || ()), Err(StorageError::ReadLimit));
+}
+
 // The roster uses this adapter boundary; PostgreSQL supplies the same operations
 // and complete logical snapshot in its cut, without changing the assertions.
 trait Contract: Sized {
@@ -276,7 +288,7 @@ fn admitted_memory_reads() {
 
 fn assert_retained<A: Contract>(store: &A, input: &AdmittedEpoch) {
     let budget = ReadBudget {
-        bytes: usize::MAX,
+        bytes: Some(usize::MAX),
         rows: usize::MAX,
     };
     for read in [store.read(input.event(), budget), store.as_of(input.event(), budget)] {
@@ -357,7 +369,7 @@ fn read_conformance<A: Contract>() {
 
 fn read_boundaries<A: Contract>(store: &A, first: &AdmittedEpoch, later: &AdmittedEpoch) {
     let budget = ReadBudget {
-        bytes: usize::MAX,
+        bytes: Some(usize::MAX),
         rows: usize::MAX,
     };
     let mut key = first.event().clone();
@@ -409,13 +421,13 @@ fn read_limits<A: Contract>(store: &A, input: &AdmittedEpoch) {
     let (expected, used) = store.measured_read(
         input.event(),
         ReadBudget {
-            bytes: usize::MAX,
+            bytes: Some(usize::MAX),
             rows: usize::MAX,
         },
     );
     assert!(expected.as_ref().unwrap().is_some());
     let exact = ReadBudget {
-        bytes: used.allocated,
+        bytes: Some(used.allocated),
         rows: used.visited,
     };
     assert_eq!(
@@ -426,7 +438,7 @@ fn read_limits<A: Contract>(store: &A, input: &AdmittedEpoch) {
     );
     for budget in [
         ReadBudget {
-            bytes: exact.bytes - 1,
+            bytes: Some(exact.bytes.expect("finite read allowance") - 1),
             ..exact
         },
         ReadBudget {
@@ -434,7 +446,7 @@ fn read_limits<A: Contract>(store: &A, input: &AdmittedEpoch) {
             ..exact
         },
         ReadBudget { rows: 0, ..exact },
-        ReadBudget { bytes: 0, ..exact },
+        ReadBudget { bytes: Some(0), ..exact },
     ] {
         let (result, meter) = store.measured_read(input.event(), budget);
         assert_eq!(
@@ -444,7 +456,7 @@ fn read_limits<A: Contract>(store: &A, input: &AdmittedEpoch) {
             store.implementation()
         );
         assert!(
-            meter.allocated <= budget.bytes,
+            meter.allocated <= budget.bytes.expect("finite read allowance"),
             "{} allocation crossed budget",
             store.implementation()
         );
@@ -472,7 +484,7 @@ fn corrupt_counts<A: Contract>(store: &A, input: &AdmittedEpoch) {
         }
         let broken = A::from_snapshot((history, state));
         let budget = ReadBudget {
-            bytes: usize::MAX,
+            bytes: Some(usize::MAX),
             rows: usize::MAX,
         };
         assert_eq!(

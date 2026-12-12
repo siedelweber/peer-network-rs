@@ -70,19 +70,23 @@ pub(super) fn run(fixture: &Fixture<'_>) {
             let mut distinct = 0;
             for allocation in [false, true] {
                 let mut low = 0;
-                let mut high = if allocation { allowance().bytes } else { allowance().rows };
+                let mut high = if allocation {
+                    allowance().bytes.expect("finite allowance")
+                } else {
+                    allowance().rows
+                };
                 while low < high {
                     let mid = low + (high - low) / 2;
                     let mut budget = allowance();
                     if allocation {
-                        budget.bytes = mid;
+                        budget.bytes = Some(mid);
                     } else {
                         budget.rows = mid;
                     }
                     let (result, usage) = query(&mut store, kind, budget).await;
                     distinct += 1;
                     assert!(
-                        usage.rows <= budget.rows && usage.allocation_bytes <= budget.bytes,
+                        usage.rows <= budget.rows && usage.allocation_bytes <= budget.bytes.expect("finite allowance"),
                         "refusal usage stays admitted"
                     );
                     match result {
@@ -94,13 +98,13 @@ pub(super) fn run(fixture: &Fixture<'_>) {
                     }
                 }
                 if allocation {
-                    minima.bytes = low;
+                    minima.bytes = Some(low);
                 } else {
                     minima.rows = low;
                 }
                 let mut below = allowance();
                 if allocation {
-                    below.bytes = low - 1;
+                    below.bytes = Some(low - 1);
                 } else {
                     below.rows = low - 1;
                 }
@@ -141,7 +145,7 @@ pub(super) fn run(fixture: &Fixture<'_>) {
 pub(super) async fn shapes(store: &mut ServerTree) {
     let f = forks();
     let scope = f.main[0].event().0;
-    let mut reader = store.reader(ReadBudget { rows: 0, bytes: 0 }).await.unwrap();
+    let mut reader = store.reader(ReadBudget { rows: 0, bytes: Some(0) }).await.unwrap();
     let mut oversized = scope.clone();
     oversized.history = "x".repeat(1025);
     assert_eq!(
@@ -169,7 +173,7 @@ pub(super) async fn shapes(store: &mut ServerTree) {
         ([255; 32], Ok(None)),
         (*f.main[0].event().1, Err(StorageError::ReadLimit.into())),
     ] {
-        let mut reader = store.reader(ReadBudget { bytes: 7, rows: 0 }).await.unwrap();
+        let mut reader = store.reader(ReadBudget { bytes: Some(7), rows: 0 }).await.unwrap();
         let refused = expected.is_err();
         reset_fetches();
         assert_eq!(
@@ -222,7 +226,13 @@ pub(super) async fn delivery(store: &mut ServerTree) {
         .await
         .unwrap();
     for (rows, bytes, ok) in [(2, 264_411, true), (1, 264_411, false), (2, 264_410, false)] {
-        let mut reader = store.reader(ReadBudget { bytes, rows }).await.unwrap();
+        let mut reader = store
+            .reader(ReadBudget {
+                bytes: Some(bytes),
+                rows,
+            })
+            .await
+            .unwrap();
         reset_fetches();
         let result = reader
             .request(
@@ -294,16 +304,25 @@ pub(super) async fn chunk_delivery(store: &mut ServerTree) {
         .await
         .unwrap();
     for budget in [
-        ReadBudget { bytes: 262_173, rows: 2 },
-        ReadBudget { bytes: 262_174, rows: 2 },
-        ReadBudget { bytes: 262_174, rows: 1 },
+        ReadBudget {
+            bytes: Some(262_173),
+            rows: 2,
+        },
+        ReadBudget {
+            bytes: Some(262_174),
+            rows: 2,
+        },
+        ReadBudget {
+            bytes: Some(262_174),
+            rows: 1,
+        },
     ] {
         let mut reader = store.reader(budget).await.unwrap();
         reset_fetches();
         let delivered = reader
             .request(Statement::ReadEpochChunks, &[&scope, &&id[..], &1_i64], 1, 262_174, true)
             .await;
-        if budget.bytes == 262_174 && budget.rows == 2 {
+        if budget.bytes == Some(262_174) && budget.rows == 2 {
             let rows = delivered.unwrap();
             assert_eq!(rows.len(), 1);
             let ordinal: i64 = rows[0].get(0);
@@ -324,7 +343,7 @@ pub(super) async fn chunk_delivery(store: &mut ServerTree) {
             );
             assert_eq!(fetches(), 0, "chunk delivery is admitted before execution");
         }
-        if budget.bytes != 262_174 || budget.rows != 2 {
+        if budget.bytes != Some(262_174) || budget.rows != 2 {
             reader.first_refusal = Some(StorageError::ReadLimit.into());
             assert_eq!(reader.end().await, Err(StorageError::ReadLimit.into()));
         } else {

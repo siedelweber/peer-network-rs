@@ -8,15 +8,26 @@ mod staging;
 use staging::{Mutation, Stage};
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::fmt;
 
 /// Explicit reconstruction limits; no production allowance is implied.
-/// Bytes bound cumulative requested heap bytes for reconstruction, rows bound fetched rows.
+/// A present byte ceiling bounds cumulative requested heap bytes; rows bound fetched rows.
 /// Index lookup and observation are outside reconstruction accounting.
 /// (´[PEERNETWORK-amend:storage:admitted-reads]´)
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct ReadBudget {
-    pub bytes: usize,
+    pub bytes: Option<usize>,
     pub rows: usize,
+}
+
+impl fmt::Debug for ReadBudget {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ReadBudget")
+            .field("bytes", &super::AllowanceDisplay(self.bytes))
+            .field("rows", &self.rows)
+            .finish()
+    }
 }
 
 /// Retained public debit encoding, not a newly checked numerical value.
@@ -47,6 +58,15 @@ struct ReadMeter {
     allocated: usize,
 }
 impl ReadMeter {
+    fn preflight(&self, rows: usize, bytes: usize, limit: ReadBudget) -> Result<(), StorageError> {
+        if rows > limit.rows.saturating_sub(self.rows)
+            || limit.bytes.is_some_and(|ceiling| bytes > ceiling.saturating_sub(self.bytes))
+        {
+            return Err(StorageError::ReadLimit);
+        }
+        Ok(())
+    }
+
     fn row<T>(&mut self, limit: ReadBudget, fetch: impl FnOnce() -> T) -> Result<T, StorageError> {
         self.rows = self.rows.checked_add(1).ok_or(StorageError::ReadLimit)?;
         if self.rows > limit.rows {
@@ -57,7 +77,7 @@ impl ReadMeter {
     }
     fn allocation(&mut self, bytes: usize, limit: ReadBudget) -> Result<(), StorageError> {
         self.bytes = self.bytes.checked_add(bytes).ok_or(StorageError::ReadLimit)?;
-        if self.bytes > limit.bytes {
+        if limit.bytes.is_some_and(|ceiling| self.bytes > ceiling) {
             return Err(StorageError::ReadLimit);
         }
         self.allocated += bytes;
@@ -75,9 +95,7 @@ fn read_chunks(
     if count != parts.len() || bytes == 0 || bytes.div_ceil(MAX_PACKAGE) != count {
         return Err(StorageError::CorruptHistory);
     }
-    if count > budget.rows.saturating_sub(meter.rows) || bytes > budget.bytes.saturating_sub(meter.bytes) {
-        return Err(StorageError::ReadLimit);
-    }
+    meter.preflight(count, bytes, budget)?;
     meter.allocation(bytes, budget)?;
     let mut output = Vec::with_capacity(bytes);
     for (index, part) in parts.iter().enumerate() {
@@ -282,9 +300,7 @@ impl MemoryStore {
             .checked_add(row.debit_count)
             .and_then(|n| n.checked_add(row.chunk_count))
             .ok_or(StorageError::CorruptHistory)?;
-        if minimum_rows > budget.rows.saturating_sub(meter.rows) || row.bytes > budget.bytes.saturating_sub(meter.bytes) {
-            return Err(StorageError::ReadLimit);
-        }
+        meter.preflight(minimum_rows, row.bytes, budget)?;
         let bytes = read_chunks(&row.chunks, row.chunk_count, row.bytes, budget, meter)?;
         let mut previous = None;
         for reference in &row.references {

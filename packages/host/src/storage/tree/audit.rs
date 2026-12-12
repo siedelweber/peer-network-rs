@@ -322,7 +322,7 @@ impl AuditMeter {
             core: Meter {
                 limit: ReadBudget {
                     rows: budget.rows,
-                    bytes: budget.allocation_bytes.unwrap_or(usize::MAX),
+                    bytes: budget.allocation_bytes,
                 },
                 used: super::Usage::default(),
             },
@@ -535,7 +535,11 @@ impl AuditMeter {
     }
 
     pub(super) fn remaining_allocation(&self) -> usize {
-        self.core.limit.bytes.saturating_sub(self.core.used.allocation_bytes)
+        self.core
+            .limit
+            .bytes
+            .unwrap_or(usize::MAX)
+            .saturating_sub(self.core.used.allocation_bytes)
     }
 
     pub(super) fn copy_text(&mut self, value: &str, site: AuditSite<'_>) -> Result<String, AuditFailure> {

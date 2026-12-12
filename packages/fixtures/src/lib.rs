@@ -299,10 +299,7 @@ fn preparation_limits() -> pn_epoch::publication::disclosures::Limits {
 }
 
 fn read_budget() -> ReadBudget {
-    ReadBudget {
-        rows: 256,
-        bytes: 262_144,
-    }
+    ReadBudget { rows: 256, bytes: None }
 }
 
 fn audit_budget() -> AuditBudget {

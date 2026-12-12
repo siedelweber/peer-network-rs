@@ -250,9 +250,12 @@ fn tree_server_result_admission() {
         for budget in [
             ReadBudget {
                 rows: 0,
-                bytes: 100_000_000,
+                bytes: Some(100_000_000),
             },
-            ReadBudget { rows: 100_000, bytes: 0 },
+            ReadBudget {
+                rows: 100_000,
+                bytes: Some(0),
+            },
         ] {
             store.generation_hook.points.clear();
             let mut usage = Usage::default();
