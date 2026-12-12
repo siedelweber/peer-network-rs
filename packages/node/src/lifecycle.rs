@@ -72,6 +72,8 @@ pub enum PreparationRefusal {
 #[derive(Debug)]
 pub struct CheckedBootstrap {
     edition: String,
+    #[cfg(feature = "fixture")]
+    fixture: bool,
 }
 
 impl CheckedBootstrap {
@@ -92,10 +94,26 @@ impl CheckedBootstrap {
     )]
     pub fn new(facts: &PreparationFacts<'_>) -> Result<Self, PreparationRefusal> {
         command(facts.arguments, "start")?;
-        reserved_input(facts)?;
+        reserved_input(facts, false)?;
         notification(facts)?;
         Ok(Self {
             edition: crate::admission::embedded_edition().clone(),
+            #[cfg(feature = "fixture")]
+            fixture: false,
+        })
+    }
+
+    /// Check fixture start's public advertisement while retaining the ordinary descriptor grammar.
+    /// # Errors
+    /// Returns a public usage reason for invalid arguments, descriptors, or notification.
+    #[cfg(feature = "fixture")]
+    pub fn new_fixture(facts: &PreparationFacts<'_>) -> Result<Self, PreparationRefusal> {
+        command(facts.arguments, "start")?;
+        reserved_input(facts, true)?;
+        notification(facts)?;
+        Ok(Self {
+            edition: crate::admission::embedded_edition().clone(),
+            fixture: true,
         })
     }
 
@@ -124,8 +142,8 @@ fn command(arguments: &[&str], wanted: &str) -> Result<(), PreparationRefusal> {
     }
 }
 
-fn reserved_input(facts: &PreparationFacts<'_>) -> Result<(), PreparationRefusal> {
-    if facts.listen_pidfdid || facts.connection_input {
+fn reserved_input(facts: &PreparationFacts<'_>, allow_connection: bool) -> Result<(), PreparationRefusal> {
+    if facts.listen_pidfdid || (facts.connection_input && !allow_connection) {
         return Err(PreparationRefusal::ReservedInput);
     }
     match (facts.listen_pid, facts.listen_fds, facts.listen_fdnames) {
@@ -214,6 +232,15 @@ pub enum Cause {
     TransitionRefused,
 }
 
+/// A completed fixture operation, independent of the GraphQL presentation result.
+#[cfg(feature = "fixture")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FixtureCompletion {
+    Complete,
+    TerminalRefusal,
+    RuntimeFailure,
+}
+
 /// A finite supplied fact for one transition; effects are reported separately.
 /// (´[PEERNETWORK-amend:api:node-package]´)
 #[derive(Debug)]
@@ -241,6 +268,9 @@ pub enum Event {
         result: Result<TransportMessage, EntryError>,
         at: u64,
     },
+    /// Retain the completed fixture operation before inspecting its presentation.
+    #[cfg(feature = "fixture")]
+    FixtureCompleted(FixtureCompletion),
     /// A final check just before authorizing notification.
     ReadyChecked { at: u64, stop: bool, checked_failure: bool },
     /// The adapter reports the one send outcome and facts first observed after authorization.
@@ -350,6 +380,10 @@ pub struct Controller {
     state: State,
     bootstrap: Option<CheckedBootstrap>,
     terminal_exit: Option<u8>,
+    #[cfg(feature = "fixture")]
+    fixture_completion: Option<FixtureCompletion>,
+    #[cfg(feature = "fixture")]
+    fixture_terminal: bool,
     caps: Option<Caps>,
     preparation_at: Option<u64>,
     startup_deadline: Option<u64>,
@@ -392,6 +426,10 @@ impl Controller {
             state: State::Captured,
             bootstrap: None,
             terminal_exit: None,
+            #[cfg(feature = "fixture")]
+            fixture_completion: None,
+            #[cfg(feature = "fixture")]
+            fixture_terminal: false,
             caps: None,
             preparation_at: None,
             startup_deadline: None,
@@ -601,8 +639,35 @@ impl Controller {
                     Ok(Vec::new())
                 }
             }
+            #[cfg(feature = "fixture")]
+            (State::Starting | State::Retiring, Event::FixtureCompleted(completion))
+                if self.bootstrap.as_ref().is_some_and(|b| b.fixture) =>
+            {
+                if self.fixture_completion.is_some() {
+                    return Err(TransitionRefused);
+                }
+                self.fixture_completion = Some(completion);
+                Ok(Vec::new())
+            }
             (State::Starting, Event::EntryCompleted { result, at }) => {
                 self.work_pending = false;
+                #[cfg(feature = "fixture")]
+                if self.bootstrap.as_ref().is_some_and(|b| b.fixture) {
+                    match self.fixture_completion {
+                        Some(FixtureCompletion::Complete) => {}
+                        Some(FixtureCompletion::TerminalRefusal) => {
+                            self.fixture_terminal = self.cause.is_none();
+                            return self.retire(at, Cause::StartFailure("StartFailed"));
+                        }
+                        Some(FixtureCompletion::RuntimeFailure) => {
+                            return self.retire(at, Cause::StartFailure("StartFailed"));
+                        }
+                        None => {
+                            let cause = self.classify_entry(result).err().unwrap_or(Cause::PresentationUnknown);
+                            return self.retire(at, cause);
+                        }
+                    }
+                }
                 let outcome = self.classify_entry(result);
                 match outcome {
                     Ok(()) => {
@@ -712,7 +777,20 @@ impl Controller {
                     None
                 };
                 Ok(vec![Action::Complete {
-                    exit: u8::from(!success),
+                    exit: if success {
+                        0
+                    } else {
+                        #[cfg(feature = "fixture")]
+                        if self.fixture_terminal && !self.cleanup_failed && !self.stopping_timed_out {
+                            2
+                        } else {
+                            1
+                        }
+                        #[cfg(not(feature = "fixture"))]
+                        {
+                            1
+                        }
+                    },
                     stdout,
                     cause,
                     retirement_diagnostics: [
@@ -1174,6 +1252,187 @@ pub(crate) mod tests {
             panic!("completed action")
         };
         (exit, cause, stdout.is_some())
+    }
+
+    #[cfg(feature = "fixture")]
+    fn fixture_starting() -> Controller {
+        let args = ["pn", "start"];
+        let mut supplied = facts(&args);
+        supplied.connection_input = true;
+        let bootstrap = CheckedBootstrap::new_fixture(&supplied).expect("fixture advertisement");
+        let mut controller = Controller::new().with_test_caps(caps());
+        controller.advance(Event::Prepare { at: 0 }).expect("preparation");
+        controller.advance(Event::PreparedStart(bootstrap)).expect("prepared");
+        controller.advance(Event::Installed).expect("installed");
+        controller.advance(Event::Continue).expect("continue");
+        controller.construct_context().expect("construction").expect("context");
+        assert!(
+            matches!(controller.advance(Event::Constructed { result: Ok(()), at: 1 }), Ok(ref actions) if matches!(actions.as_slice(), [Action::Dispatch(_)]))
+        );
+        controller
+    }
+
+    /// Claim: A completed typed fixture refusal selects terminal two only when it is the first retained cause; runtime causes and presentation failures stay one.
+    /// ´test:unit:fixture-completion-exit-order´
+    #[cfg(feature = "fixture")]
+    #[test]
+    fn fixture_completion_exit_order() {
+        for (class, expected_exit) in [
+            (FixtureCompletion::TerminalRefusal, 2),
+            (FixtureCompletion::RuntimeFailure, 1),
+        ] {
+            let mut controller = fixture_starting();
+            controller.advance(Event::FixtureCompleted(class)).expect("typed completion");
+            controller
+                .advance(Event::EntryCompleted {
+                    result: Ok(response(false, Some("StartFailed"))),
+                    at: 2,
+                })
+                .expect("presented completion");
+            let (exit, cause, stdout) = retire_to_completion(&mut controller, 3, false);
+            assert_eq!(exit, expected_exit);
+            assert_eq!(cause, Some(Cause::StartFailure("StartFailed")));
+            assert!(!stdout);
+        }
+        let mut controller = fixture_starting();
+        controller
+            .advance(Event::FixtureCompleted(FixtureCompletion::TerminalRefusal))
+            .expect("typed completion");
+        controller
+            .advance(Event::EntryCompleted {
+                result: Err(EntryError::Configuration),
+                at: 2,
+            })
+            .expect("presentation failure");
+        assert_eq!(retire_to_completion(&mut controller, 3, false).0, 2);
+        let mut controller = fixture_starting();
+        controller
+            .advance(Event::EntryPendingCheck { at: 2, stop: true })
+            .expect("earlier stop");
+        controller
+            .advance(Event::FixtureCompleted(FixtureCompletion::TerminalRefusal))
+            .expect("late completion");
+        assert_eq!(retire_to_completion(&mut controller, 3, false).0, 1);
+    }
+
+    /// Claim: Starting and Retiring each retain one fixture completion class and refuse a duplicate without changing the first cause or exit.
+    /// ´test:unit:fixture-completion-duplicate-refused´
+    #[cfg(feature = "fixture")]
+    #[test]
+    fn fixture_completion_duplicate_refused() {
+        let mut starting = fixture_starting();
+        starting
+            .advance(Event::FixtureCompleted(FixtureCompletion::Complete))
+            .expect("first starting completion");
+        assert!(matches!(
+            starting.advance(Event::FixtureCompleted(FixtureCompletion::RuntimeFailure)),
+            Err(TransitionRefused)
+        ));
+        assert_eq!(starting.fixture_completion, Some(FixtureCompletion::Complete));
+
+        let mut retiring = fixture_starting();
+        retiring
+            .advance(Event::EntryPendingCheck { at: 2, stop: true })
+            .expect("retire before completion");
+        assert_eq!(retiring.state(), State::Retiring);
+        let first_cause = retiring.cause;
+        retiring
+            .advance(Event::FixtureCompleted(FixtureCompletion::TerminalRefusal))
+            .expect("late completion");
+        assert!(matches!(
+            retiring.advance(Event::FixtureCompleted(FixtureCompletion::Complete)),
+            Err(TransitionRefused)
+        ));
+        assert_eq!(retiring.fixture_completion, Some(FixtureCompletion::TerminalRefusal));
+        assert_eq!(retiring.cause, first_cause);
+        assert_eq!(retire_to_completion(&mut retiring, 3, false).0, 1);
+    }
+
+    /// Claim: A completed fixture and checked presentation can become ready, then a reported store end retires it with runtime failure.
+    /// ´test:unit:fixture-store-loss-ends-run´
+    #[cfg(feature = "fixture")]
+    #[test]
+    fn fixture_store_loss_ends_run() {
+        let mut controller = fixture_starting();
+        controller
+            .advance(Event::FixtureCompleted(FixtureCompletion::Complete))
+            .expect("complete replay");
+        controller
+            .advance(Event::EntryCompleted {
+                result: Ok(response(true, None)),
+                at: 2,
+            })
+            .expect("presented ready");
+        assert_eq!(controller.state(), State::ReadyCheck);
+        controller
+            .advance(Event::ReadyChecked {
+                at: 3,
+                stop: false,
+                checked_failure: false,
+            })
+            .expect("checked ready");
+        controller
+            .advance(Event::NotificationCompleted {
+                sent: true,
+                at: 4,
+                stop: false,
+                checked_failure: false,
+            })
+            .expect("notified");
+        assert_eq!(controller.state(), State::Ready);
+        controller
+            .advance(Event::RuntimeFailure { at: 5 })
+            .expect("reported session end");
+        let (exit, cause, stdout) = retire_to_completion(&mut controller, 6, false);
+        assert_eq!((exit, cause, stdout), (1, Some(Cause::EntryFailure("Configuration")), false));
+    }
+
+    /// Claim: Once a reported loss retires the fixture run, later reachability or stop facts cannot resume or republish it.
+    /// ´test:unit:fixture-store-loss-never-resumes´
+    #[cfg(feature = "fixture")]
+    #[test]
+    fn fixture_store_loss_never_resumes() {
+        let mut controller = fixture_starting();
+        controller
+            .advance(Event::FixtureCompleted(FixtureCompletion::Complete))
+            .expect("complete replay");
+        controller
+            .advance(Event::EntryCompleted {
+                result: Ok(response(true, None)),
+                at: 2,
+            })
+            .expect("presented ready");
+        controller
+            .advance(Event::ReadyChecked {
+                at: 3,
+                stop: false,
+                checked_failure: false,
+            })
+            .expect("checked ready");
+        controller
+            .advance(Event::NotificationCompleted {
+                sent: true,
+                at: 4,
+                stop: false,
+                checked_failure: false,
+            })
+            .expect("notified");
+        controller
+            .advance(Event::RuntimeFailure { at: 5 })
+            .expect("reported session end");
+        assert_eq!(controller.state(), State::Retiring);
+        assert!(
+            controller
+                .advance(Event::ReadyChecked {
+                    at: 6,
+                    stop: false,
+                    checked_failure: false
+                })
+                .is_err()
+        );
+        assert_eq!(controller.state(), State::Retiring);
+        assert_eq!(retire_to_completion(&mut controller, 7, false).0, 1);
+        assert_eq!(controller.state(), State::Finalizing);
     }
 
     /// Claim: An incomplete empty barrier refuses reserved input and cannot authorize construction or a worker.

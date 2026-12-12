@@ -134,7 +134,7 @@ fn fixture_arguments(arguments: Vec<OsString>) -> (Vec<OsString>, FixtureRequest
     (arguments, FixtureRequest::Disabled)
 }
 
-fn parse_and_prepare(
+fn parse_and_prepare<'a>(
     arguments: cli_common::observation::EnvironmentValue<Vec<OsString>>,
     preparation_at: Instant,
     parse: impl FnOnce(
@@ -155,8 +155,10 @@ fn parse_and_prepare(
         Instant,
         &FixtureRequest,
         cli_common::observation::EnvironmentSelection,
-    ) -> OriginPreparation<process_adapter::Prepared>,
-) -> OriginPreparation<process_adapter::Prepared> {
+        &'a process_adapter::FixtureOwner,
+    ) -> OriginPreparation<process_adapter::Prepared<'a>>,
+    owner: &'a process_adapter::FixtureOwner,
+) -> OriginPreparation<process_adapter::Prepared<'a>> {
     let observed = serde_json::json!({
         "arguments": cli_common::observation::ENVIRONMENT_WITHHELD
     });
@@ -178,6 +180,7 @@ fn parse_and_prepare(
                 preparation_at,
                 &fixture,
                 selection,
+                owner,
             )
         }
         Err(exit) => {
@@ -197,10 +200,11 @@ fn parse_and_prepare(
 /// (´[PEERNETWORK-amend:observe:entry-origin]´) (´[PEERNETWORK-amend:api:health-lifecycle]´)
 /// Justified: Entry capture must precede all instrumentation; this binary delegates the observed command root, terminal output and exit to the origin runner.
 fn main() -> ExitCode {
+    let owner = process_adapter::FixtureOwner::new();
     let origin = EntryOrigin::capture(RECORDS_CATALOGUE);
     cli_common::select_observation_policy_or_exit("pn");
     let version_query_switch = cli_common::select_version_query_switch_or_exit("pn");
-    cli_common::run_guarded_stdout_json_command_from_origin_with_load(
+    cli_common::run_guarded_stdout_json_command_from_origin_with_load_outcome(
         origin,
         "pn",
         cli_common::GuardedRunnerSettings {
@@ -217,6 +221,7 @@ fn main() -> ExitCode {
                 preparation_at,
                 |arguments, shared| environment_parse.parse::<Arguments>(arguments, shared),
                 process_adapter::prepare,
+                &owner,
             )
         },
         || {
@@ -231,7 +236,16 @@ fn main() -> ExitCode {
                 );
             }
         },
-        process_adapter::run,
+        |prepared| {
+            #[cfg(feature = "fixture")]
+            {
+                process_adapter::run_outcome(prepared)
+            }
+            #[cfg(not(feature = "fixture"))]
+            {
+                process_adapter::run(prepared).into()
+            }
+        },
     )
 }
 
@@ -253,6 +267,7 @@ mod tests {
     #[test]
     fn environment_node_capture() {
         if let Ok(mode) = std::env::var("PN_NODE_ENV_CAPTURE_CHILD") {
+            let owner = process_adapter::FixtureOwner::new();
             let origin = cli_common::observation::EntryOrigin::capture(super::RECORDS_CATALOGUE);
             let guard = cli_common::observation::bootstrap(true, false, tracing::Level::TRACE, super::RECORDS_CATALOGUE).unwrap();
             let arguments = if mode == "selected" {
@@ -276,6 +291,7 @@ mod tests {
                         Instant::now(),
                         |arguments, shared| ticket.parse::<super::Arguments>(arguments, shared),
                         process_adapter::prepare,
+                        &owner,
                     )
                 },
                 || {},
@@ -310,6 +326,7 @@ mod tests {
     #[test]
     fn environment_off_with_option() {
         if let Ok(mode) = std::env::var("PN_NODE_OFF_CHILD") {
+            let owner = process_adapter::FixtureOwner::new();
             let origin = cli_common::observation::EntryOrigin::capture(super::RECORDS_CATALOGUE);
             cli_common::observation::select_process_policy().expect("valid child observation policy");
             let mut arguments = vec!["pn"];
@@ -333,6 +350,7 @@ mod tests {
                         Instant::now(),
                         |arguments, shared| ticket.parse::<super::Arguments>(arguments, shared),
                         process_adapter::prepare,
+                        &owner,
                     )
                 },
                 || {},
@@ -362,9 +380,10 @@ mod tests {
         }
     }
 
-    fn entry(arguments: &[&str], calls: &RefCell<Vec<&'static str>>) -> OriginPreparation<process_adapter::Prepared> {
+    fn entry(arguments: &[&str], calls: &RefCell<Vec<&'static str>>) -> cli_common::CliExit {
+        let owner = process_adapter::FixtureOwner::new();
         let arguments = arguments.iter().map(OsString::from).collect::<Vec<_>>();
-        parse_and_prepare(
+        let result = parse_and_prepare(
             cli_common::observation::EnvironmentSelection::denied().value(arguments),
             Instant::now(),
             |arguments, shared| {
@@ -383,13 +402,11 @@ mod tests {
                     })
                     .map_err(Box::new)
             },
-            |command, arguments, shared, clock, fixture, selection| {
-                process_adapter::tested_prepare(command, (arguments, shared, selection), clock, fixture, true, calls)
+            |command, arguments, shared, clock, fixture, selection, owner| {
+                process_adapter::tested_prepare(command, (arguments, shared, selection), clock, fixture, true, calls, owner)
             },
-        )
-    }
-
-    fn terminal(result: OriginPreparation<process_adapter::Prepared>) -> cli_common::CliExit {
+            &owner,
+        );
         match result {
             OriginPreparation::Terminal { exit, .. } => exit,
             OriginPreparation::Continue { .. } => panic!("expected terminal entry"),
@@ -415,8 +432,8 @@ mod tests {
                 FixtureRequest::Candidate("root".to_owned()).accepted(&Command::Start),
                 FixtureAdmission::Selected(name) if name == "root"
             ));
-            let accepted = terminal(entry(&["pn", "start", "--fixture=root"], &calls));
-            assert_eq!(accepted.exit, CommandExit::Failure);
+            let accepted = entry(&["pn", "start", "--fixture=root"], &calls);
+            assert_eq!(accepted.exit, CommandExit::Usage);
             assert_eq!(accepted.record.message, "Configuration");
             for arguments in [
                 vec!["pn", "start"],
@@ -426,14 +443,14 @@ mod tests {
                 vec!["pn", "start", "--fixture=root", "--fixture=root"],
             ] {
                 calls.borrow_mut().clear();
-                let refused = terminal(entry(&arguments, &calls));
+                let refused = entry(&arguments, &calls);
                 assert_eq!(refused.exit, CommandExit::Usage);
                 assert_eq!(usage_kind(&refused), Some("fixture_selection"));
             }
         }
         #[cfg(not(feature = "fixture"))]
         {
-            let refused = terminal(entry(&["pn", "start", "--fixture=root"], &calls));
+            let refused = entry(&["pn", "start", "--fixture=root"], &calls);
             assert_eq!(refused.exit, CommandExit::Usage);
             assert_eq!(usage_kind(&refused), Some("unknown_argument"));
             assert!(calls.borrow().is_empty());
@@ -448,43 +465,30 @@ mod tests {
         let calls = RefCell::new(Vec::new());
         #[cfg(feature = "fixture")]
         {
-            let helped = terminal(entry(&["pn", "start", "--fixture=other", "--help"], &calls));
+            let helped = entry(&["pn", "start", "--fixture=other", "--help"], &calls);
             assert_eq!(helped.exit, CommandExit::Success);
-            let versioned = terminal(entry(&["pn", "--version", "start", "--fixture=other"], &calls));
+            let versioned = entry(&["pn", "--version", "start", "--fixture=other"], &calls);
             assert_eq!(versioned.exit, CommandExit::Success);
             assert!(calls.borrow().is_empty());
-            let shared = terminal(entry(&["pn", "start", "--fixture=other", "--unknown"], &calls));
+            let shared = entry(&["pn", "start", "--fixture=other", "--unknown"], &calls);
             assert_eq!(shared.exit, CommandExit::Usage);
             assert_ne!(usage_kind(&shared), Some("fixture_selection"));
-            let deferred = terminal(entry(&["pn", "start", "--fixture=other"], &calls));
+            let deferred = entry(&["pn", "start", "--fixture=other"], &calls);
             assert_eq!(deferred.exit, CommandExit::Usage);
             assert_eq!(usage_kind(&deferred), Some("fixture_selection"));
             assert!(calls.borrow().is_empty());
         }
         #[cfg(not(feature = "fixture"))]
         {
-            let refused = terminal(entry(&["pn", "start", "--fixture=other"], &calls));
+            let refused = entry(&["pn", "start", "--fixture=other"], &calls);
             assert_eq!(refused.exit, CommandExit::Usage);
             assert_eq!(usage_kind(&refused), Some("unknown_argument"));
             assert!(calls.borrow().is_empty());
-            let earlier_unknown = terminal(entry(&["pn", "start", "--fixture=other", "--help"], &calls));
+            let earlier_unknown = entry(&["pn", "start", "--fixture=other", "--help"], &calls);
             assert_eq!(earlier_unknown.record.kind, ControlPlaneRecordKind::UsageError);
-            let helped = terminal(entry(&["pn", "start", "--help", "--fixture=other"], &calls));
+            let helped = entry(&["pn", "start", "--help", "--fixture=other"], &calls);
             assert_eq!(helped.record.kind, ControlPlaneRecordKind::Help);
         }
-    }
-
-    /// Claim: An accepted fixture name ends synchronous preparation as Configuration failure without continuing into command work.
-    /// ´claim:lifecycle:fixture-unbound-start-never-runs´
-    /// ´test:unit:fixture-unbound-start-never-runs´
-    #[cfg(feature = "fixture")]
-    #[test]
-    fn fixture_unbound_start_never_runs() {
-        let calls = RefCell::new(Vec::new());
-        let accepted = terminal(entry(&["pn", "start", "--fixture=root"], &calls));
-        assert_eq!(accepted.exit, CommandExit::Failure);
-        assert_eq!(accepted.record.message, "Configuration");
-        assert_eq!(*calls.borrow(), vec!["signal_registration", "public_inputs", "notification"]);
     }
 }
 

@@ -1394,6 +1394,50 @@ pub(crate) mod tests {
         }
     }
 
+    /// Claim: A completed typed fixture failure keeps its phase, coordinate, cause, target disposition and attempted usage even when response presentation refuses.
+    /// ´test:unit:fixture-start-preserves-cause-and-usage´
+    #[cfg(feature = "fixture")]
+    #[test]
+    fn fixture_start_preserves_cause_and_usage() {
+        struct Evidence {
+            phase: &'static str,
+            coordinate: usize,
+            cause: &'static str,
+            disposition: &'static str,
+            usage: Vec<Option<u64>>,
+        }
+        let evidence = Evidence {
+            phase: "TargetOpening",
+            coordinate: 7,
+            cause: "TargetNotEmpty",
+            disposition: "RejectedNonempty",
+            usage: vec![Some(3), None],
+        };
+        let mut bounded = limits();
+        bounded.response = 1;
+        let context = context(bounded, start());
+        let bytes = request("mutation { start { ready edition failure } }");
+        let mut dispatch = std::pin::pin!(execute_with_fixture_start(&bytes, &context, || async {
+            FixtureStartOutcome::<(), _>::TerminalRefusal(evidence)
+        }));
+        let mut task = std::task::Context::from_waker(std::task::Waker::noop());
+        let result = (0..10)
+            .find_map(|_| match dispatch.as_mut().poll(&mut task) {
+                std::task::Poll::Ready(result) => Some(result),
+                std::task::Poll::Pending => None,
+            })
+            .expect("an immediate fixture start settles without an external wake");
+        assert!(result.message.is_err(), "response presentation must refuse its tiny ceiling");
+        let Some(FixtureStartOutcome::TerminalRefusal(returned)) = result.start else {
+            panic!("completed typed failure remains available");
+        };
+        assert_eq!(
+            (returned.phase, returned.coordinate, returned.cause, returned.disposition),
+            ("TargetOpening", 7, "TargetNotEmpty", "RejectedNonempty")
+        );
+        assert_eq!(returned.usage, vec![Some(3), None]);
+    }
+
     pub(crate) fn assert_served_unsupported(context: &ExecutionContext, source: &str) {
         let admitted = crate::admission::embedded_limits().expect("completed register");
         let value = |name| admitted.value(name).expect("admitted ceiling");
