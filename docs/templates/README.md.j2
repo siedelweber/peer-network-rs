@@ -22,7 +22,7 @@ One named specification makes a reference identify its authority without repeati
 
 **Section (budget)** · `sec:foundation:area-budget` If resource admission loses its units, scope or consumed work, a refusal can hide expenditure or grant permission twice. The budgeting concept (`spec:budget:concept`) states the decided allocation and work contract, its process-containment stage and the implementations still owed.
 
-**Section (vision)** · `sec:foundation:area-vision` If the implementation concept fails, locally correct components can disagree on the meaning, admission or publication of participation and leave readers unable to check the resulting public account. The concept (`spec:vision:concept`) states the purpose, responsibilities, obligations, boundaries and evidence that make the public participation record of (`goal:vision:implementation`) a coherent whole.
+**Section (vision)** · `sec:foundation:area-vision` If the implementation concept fails, locally correct components can disagree on the meaning, admission or publication of participation and leave readers unable to check the resulting public account. The vision (`guide:vision:overview`) states the purpose, readers and conceptual choices; the concept (`spec:vision:concept`) carries the responsibilities, obligations, boundaries and evidence that make the public participation record of (`goal:vision:implementation`) a coherent whole.
 
 **Section (interchange)** · `sec:foundation:area-interchange` If interchange conformance fails, an external reader cannot determine a document's governing theory or acceptance. The conventions (`rec:interchange:consumer-contract`) fix that boundary and the implementation (`[PNTRANSPORT-spec:xchg:concept]`) supplies its canonical bytes and acceptance verdicts.
 
