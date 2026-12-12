@@ -1099,7 +1099,7 @@
     },
     {
       "claims": [],
-      "closing_condition": "Each integration demonstrates inv:intranet:explicit-case and rule:intranet:secret-reachability with reviewed source-matched execution evidence before enabling its service path.",
+      "closing_condition": "Each integration demonstrates inv:intranet:explicit-case, rule:intranet:case-acquisition and rule:intranet:secret-reachability with reviewed source-matched execution evidence before enabling its service path.",
       "closing_step": "Bite 2 storage integration, wallet integration and telemetry service transport admission, each before use",
       "hold": "PEERNETWORK::open:design:secret-integrations",
       "missing": "Explicit-case acquisition refusals and secret-preserving service integrations under the host-secured non-claim; the guarded transport remains separately held.",
