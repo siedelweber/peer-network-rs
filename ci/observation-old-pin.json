@@ -338,8 +338,8 @@
       ["WalletCredentialDerivation", [["execution_owner", "DESCRIPTORWALLET"], ["claim_label", "spec:wdguide:derivation-observation"]]]
     ],
     "intended_differences": {
-      "removed_command_source_item": ["run_document_mode", "Its old span left pn-common with document mode; no current span has this source item."],
-      "added_command_source_item": ["run_check_write_command", "The current check-write runner has this source coordinate; it replaces the retired command-selector position, without claiming it is the old operation."],
+      "removed_command_source_item": ["run_document_mode", "The old coordinate of one rename: pn-common 498ad95 renamed run_document_mode to run_check_write_command and DocumentModeSettings to CheckWriteSettings. The documents command root is still Command."],
+      "added_command_source_item": ["run_check_write_command", "The new coordinate of that same rename, not a second difference; its selector still names the Command operation."],
       "removed_owner_selector": ["WALLET", "Wallet", "The pn-wallet producer left before generic uptake; no current span has this owner."],
       "owner_arm_order": "The current distinct-owner selectors follow the generic owner selectors; their predicates cannot overlap."
     }
