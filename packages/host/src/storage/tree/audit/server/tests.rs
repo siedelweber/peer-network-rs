@@ -37,7 +37,7 @@ async fn refuse_foreign_identities(tree: &mut ServerTree, session: &Session, suf
             tree.audit(
                 AuditBudget {
                     page_rows: 1,
-                    rows: 15,
+                    rows: Some(15),
                     allocation_bytes: Some(sufficient),
                     retained_bytes: 0,
                     items: 5
@@ -76,7 +76,7 @@ fn tree_audit_server_limits() {
         let transaction = session.client.snapshot(session.store_requests.clone()).await.unwrap();
         let identity_budget = |allocation_bytes| AuditBudget {
             page_rows: 1,
-            rows: 1,
+            rows: Some(1),
             allocation_bytes: Some(allocation_bytes),
             retained_bytes: 0,
             items: 0,
@@ -101,7 +101,7 @@ fn tree_audit_server_limits() {
             .audit(
                 AuditBudget {
                     page_rows: 1,
-                    rows: 15,
+                    rows: Some(15),
                     allocation_bytes: Some(266_592),
                     retained_bytes: 0,
                     items: 5,
@@ -122,7 +122,7 @@ fn tree_audit_server_limits() {
             .audit(
                 AuditBudget {
                     page_rows: 1,
-                    rows: 15,
+                    rows: Some(15),
                     allocation_bytes: Some(sufficient),
                     retained_bytes: 0,
                     items: 5,
@@ -150,7 +150,7 @@ fn tree_audit_server_inventory() {
         let mut tree = empty_store().await;
         let allowance = AuditBudget {
             page_rows: 64,
-            rows: 1_000_000,
+            rows: Some(1_000_000),
             allocation_bytes: Some(1_000_000_000),
             retained_bytes: 1_000_000_000,
             items: 10_000_000,
@@ -237,7 +237,7 @@ fn tree_audit_server_cursor() {
             .unwrap();
         let allowance = AuditBudget {
             page_rows: 64,
-            rows: 1_000_000,
+            rows: Some(1_000_000),
             allocation_bytes: Some(1_000_000_000),
             retained_bytes: 1_000_000_000,
             items: 10_000_000,
@@ -266,7 +266,7 @@ fn tree_audit_server_location() {
         let (scope, identity) = tests::audit_root();
         let allowance = AuditBudget {
             page_rows: 64,
-            rows: 1_000_000,
+            rows: Some(1_000_000),
             allocation_bytes: Some(1_000_000_000),
             retained_bytes: 1_000_000_000,
             items: 10_000_000,
@@ -350,7 +350,7 @@ fn tree_audit_server_chunk_bound() {
         let (scope, identity) = tests::audit_root();
         let allowance = AuditBudget {
             page_rows: 64,
-            rows: 1_000_000,
+            rows: Some(1_000_000),
             allocation_bytes: Some(1_000_000_000),
             retained_bytes: 1_000_000_000,
             items: 10_000_000,

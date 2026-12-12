@@ -14,12 +14,13 @@ pub(super) mod server;
 #[cfg(test)]
 mod tests;
 
-/// Explicit ceilings for a complete audit invocation, with optional allocation metering.
+/// Explicit ceilings for a complete audit invocation, with optional row and allocation metering.
 /// (´[PEERNETWORK-amend:storage:tree-audit]´)
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct AuditBudget {
     pub page_rows: usize,
-    pub rows: usize,
+    /// `None` leaves row visits unmetered while retaining their usage count.
+    pub rows: Option<usize>,
     /// `None` leaves allocation unmetered while retaining its usage count.
     pub allocation_bytes: Option<usize>,
     pub retained_bytes: usize,
@@ -31,7 +32,7 @@ impl fmt::Debug for AuditBudget {
         formatter
             .debug_struct("AuditBudget")
             .field("page_rows", &self.page_rows)
-            .field("rows", &self.rows)
+            .field("rows", &super::super::AllowanceDisplay(self.rows))
             .field("allocation_bytes", &super::super::AllowanceDisplay(self.allocation_bytes))
             .field("retained_bytes", &self.retained_bytes)
             .field("items", &self.items)
@@ -321,7 +322,7 @@ impl AuditMeter {
         Self {
             core: Meter {
                 limit: ReadBudget {
-                    rows: budget.rows,
+                    rows: budget.rows.unwrap_or(usize::MAX),
                     bytes: budget.allocation_bytes,
                 },
                 used: super::Usage::default(),

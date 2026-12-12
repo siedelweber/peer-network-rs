@@ -11,7 +11,7 @@ use pn_interchange::{Array, Value};
 fn allowance() -> AuditBudget {
     AuditBudget {
         page_rows: 64,
-        rows: 100_000_000,
+        rows: Some(100_000_000),
         allocation_bytes: Some(1_000_000_000),
         retained_bytes: 1_000_000_000,
         items: 10_000_000,
@@ -32,6 +32,29 @@ fn tree_audit_unmetered_allocation() {
         .allocation(300_000, super::AuditSite::NotRead)
         .expect("unmetered allocation");
     assert_eq!(meter.usage().allocation_bytes, 302_127);
+}
+
+/// Claim: An absent audit-row ceiling retains the measured visits without refusing at the former finite ceiling.
+/// ´test:unit:tree-audit-unmetered-rows´
+#[test]
+fn tree_audit_unmetered_rows() {
+    let finite = AuditBudget {
+        rows: Some(1),
+        ..allowance()
+    };
+    let mut bounded = AuditMeter::new(finite);
+    bounded.begin(finite).expect("diagnostic reservation");
+    bounded.visit(super::AuditSite::NotRead).expect("first row");
+    assert!(matches!(
+        bounded.visit(super::AuditSite::NotRead),
+        Err(AuditFailure::Refused { .. })
+    ));
+    let absent = AuditBudget { rows: None, ..finite };
+    let mut unmetered = AuditMeter::new(absent);
+    unmetered.begin(absent).expect("diagnostic reservation");
+    unmetered.visit(super::AuditSite::NotRead).expect("first row");
+    unmetered.visit(super::AuditSite::NotRead).expect("second row");
+    assert_eq!(unmetered.usage().rows, 2);
 }
 
 fn fields(value: &Value) -> &[Value] {
@@ -392,7 +415,10 @@ fn tree_audit_memory_limit() {
     install(&mut tree, &declaration);
     let before = snapshot(&tree);
     for ceiling in [
-        AuditBudget { rows: 0, ..allowance() },
+        AuditBudget {
+            rows: Some(0),
+            ..allowance()
+        },
         AuditBudget {
             allocation_bytes: Some(0),
             ..allowance()
@@ -413,7 +439,7 @@ fn tree_audit_memory_limit() {
         ));
         assert_eq!(snapshot(&tree), before);
         assert!(usage.allocation_bytes <= ceiling.allocation_bytes.expect("finite allowance"));
-        assert!(usage.rows <= ceiling.rows);
+        assert!(usage.rows <= ceiling.rows.expect("finite allowance"));
         assert!(usage.retained_bytes <= ceiling.retained_bytes);
         assert!(usage.items <= ceiling.items);
         if ceiling.retained_bytes == 0 || ceiling.items == 5 {

@@ -107,7 +107,7 @@ fn budget() -> ReadBudget {
 fn audit_budget() -> AuditBudget {
     AuditBudget {
         page_rows: 8,
-        rows: 1_000_000,
+        rows: Some(1_000_000),
         allocation_bytes: Some(100_000_000),
         retained_bytes: 100_000_000,
         items: 1_000_000,
