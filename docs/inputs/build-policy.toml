@@ -9,4 +9,3 @@ lto = "thin"
 codegen_units = 1
 debug_profile = "release-debug"
 debug_feature = "debug-observation"
-tests_gate = "discipline-tests"

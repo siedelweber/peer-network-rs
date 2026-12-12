@@ -16,8 +16,7 @@
       "debug_feature": "debug-observation",
       "debug_profile": "release-debug",
       "lto": "thin",
-      "name": "workspace",
-      "tests_gate": "discipline-tests"
+      "name": "workspace"
     }
   ]
 }
